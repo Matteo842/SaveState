@@ -1083,21 +1083,25 @@ def _get_compression_settings(compression_mode: str) -> tuple:
     Get ZIP compression settings based on mode.
     
     Args:
-        compression_mode: One of 'standard', 'best', 'fast', 'none'
+        compression_mode: One of 'standard', 'maximum', 'stored'. These are the values
+            saved by the settings and profile dialogs. 'best', 'fast' and 'none'
+            are accepted as aliases.
         
     Returns:
         Tuple (compression_type, compression_level)
     """
-    if compression_mode == "best":
+    if compression_mode in ("best", "maximum"):
         logging.info("Compression Mode: Maximum (Deflate Level 9)")
         return zipfile.ZIP_DEFLATED, 9
     elif compression_mode == "fast":
         logging.info("Compression Mode: Fast (Deflate Level 1)")
         return zipfile.ZIP_DEFLATED, 1
-    elif compression_mode == "none":
+    elif compression_mode in ("none", "stored"):
         logging.info("Compression Mode: None (Store)")
         return zipfile.ZIP_STORED, None
     else:  # "standard" or default
+        if compression_mode != "standard":
+            logging.warning(f"Invalid compression_mode value ('{compression_mode}'), using default 'standard'.")
         logging.info("Compression Mode: Standard (Deflate Level 6)")
         return zipfile.ZIP_DEFLATED, 6
 
@@ -1690,7 +1694,7 @@ def perform_backup(profile_name, source_paths, backup_base_dir, max_backups, max
         backup_base_dir: Base directory for storing backups
         max_backups: Maximum number of backups to keep (-1 for unlimited)
         max_source_size_mb: Maximum source size in MB (-1 for no limit)
-        compression_mode: 'standard', 'best', 'fast', or 'none'
+        compression_mode: 'standard', 'maximum', or 'stored'
         profile_data: Optional profile data dictionary (for emulator-specific handling)
         
     Returns:

@@ -124,7 +124,7 @@ BACKUP_BASE_DIR = get_default_backup_dir()
 MAX_BACKUPS = 3
 MIN_FREE_SPACE_GB = 2
 MAX_SOURCE_SIZE_MB = 200  # Default max source size in MB for backups
-COMPRESSION_MODE = "standard"  # Default compression mode: standard, fast, best, none
+COMPRESSION_MODE = "standard"  # Default compression mode: standard, maximum, stored
 
 # List of common subdirectories SPECIFICALLY used to contain save files
 # within the main game or publisher folder.
