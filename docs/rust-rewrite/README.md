@@ -19,6 +19,7 @@ lavorare e come provare che la versione Rust fa le stesse cose (o meglio).
 | [05-build-firma-rilascio.md](05-build-firma-rilascio.md) | CI GitHub Actions, firma SignPath, WinGet, VirusTotal, AppImage/Flatpak, updater |
 | [06-strategia-test.md](06-strategia-test.md) | Tutti i test da scrivere, il "Python come oracolo", fixture, CI |
 | [07-tauri-e-velocita.md](07-tauri-e-velocita.md) | Tauri 2 spiegato per chi viene da egui, analisi di Anker Launcher, come fare un'app istantanea, obiettivi di avvio e peso, revisione UI/UX |
+| [08-ui-ux.md](08-ui-ux.md) | Ogni schermata della 3.4 con screenshot (`ui-3.4/`) e misure lette dal codice, testi tagliati in DE/RU, cambiamenti decisi da Matteo, note per React |
 
 ## Sintesi in 10 punti
 
@@ -83,7 +84,10 @@ Decise da Matteo il 2026-12-12:
 - **Distribuzione Windows**: zip portatile come oggi, updater nostro con firma.
   Niente installer Velopack.
 - **Linux**: AppImage al lancio, Flatpak dopo la 4.0.
-- **Revisione UI/UX**: in parallelo alla fase 1, in una sessione separata.
+- **Revisione UI/UX**: fatta in parallelo alla fase 1 (`08-ui-ux.md`). La
+  Home resta identica; tutte le schermate restano come nella 3.4 salvo i
+  cambiamenti in `08-ui-ux.md` §20 (per esempio dialoghi dentro la finestra
+  principale, posizione e dimensione della finestra ricordate).
 - **Notifiche personalizzate**: restano.
 - **Non portati**: effetto drag globale (pynput), `tools/` e file `.spec`,
   macOS.
@@ -94,6 +98,5 @@ Decise da Matteo il 2026-12-12:
 ## Decisioni aperte
 
 - Conferma finale della GUI dopo il prototipo della fase 0.
-- Layout e schermate: escono dalla revisione UI/UX (`08-ui-ux.md`).
 - Manifest Ludusavi come fonte extra di rilevamento (fase 3): licenza da
   verificare.
