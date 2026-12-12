@@ -27,7 +27,11 @@ Cosa salva oggi:
   `perform_backup`, legge i due zip (`validate_backup_zip`, `testzip`) e li
   ripristina tutti e due con `perform_restore`, ogni volta dopo aver cambiato
   un file e aggiunto un file estraneo. Salva i file di ogni zip e l'albero
-  dopo ogni ripristino.
+  dopo ogni ripristino;
+- `archive/<caso>.zip`: lo zip fatto dalla 3.x, per i test di ripristino in
+  Rust. Per averlo uguale a ogni export, lo script fissa l'orologio di
+  `core_logic` (`datetime.now()`) e le date dei file, e nel manifest
+  sostituisce il percorso della sandbox con `<SANDBOX>`.
 
 ### Sicurezza (sandbox)
 

@@ -10,6 +10,7 @@ use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
 
 use crate::name::{is_backup_file_name, is_temporary_file_name, time_in_name};
+use crate::paths::same_file;
 
 /// A finished backup found in a profile folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,16 +150,4 @@ pub fn remove_stale_temporary_files(profile_dir: &Path, older_than: Duration) ->
         }
     }
     removed
-}
-
-/// Same file on disk. 3.x compares the paths ignoring case; when both files
-/// exist the system decides instead.
-fn same_file(a: &Path, b: &Path) -> bool {
-    match (fs::canonicalize(a), fs::canonicalize(b)) {
-        (Ok(a), Ok(b)) => a == b,
-        _ if cfg!(windows) => {
-            a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
-        }
-        _ => a == b,
-    }
 }

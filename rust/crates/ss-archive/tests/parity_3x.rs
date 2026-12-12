@@ -7,7 +7,8 @@
 //! - a Rust zip has the same entries as a 3.x zip (names, sizes, checksums,
 //!   compression method), apart from the manifest;
 //! - 3.x reads the Rust zip and its manifest;
-//! - 3.x restores the Rust zip exactly as it restores its own zip.
+//! - 3.x restores the Rust zip exactly as it restores its own zip;
+//! - Rust restores the 3.x zip (`<case>.zip`, saved by the export).
 
 mod common;
 
@@ -16,10 +17,10 @@ use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
-use common::{TestRoot, now, request};
+use common::{TestRoot, now, request, tree};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use ss_archive::{MANIFEST_PATH, NoObserver, write_backup};
+use ss_archive::{MANIFEST_PATH, Mapping, NoObserver, plan_restore, restore, write_backup};
 use ss_model::FolderName;
 
 /// Cases that 3.x cannot restore, from its own zips too, with the reason.
@@ -91,8 +92,8 @@ fn sha256_hex(bytes: &[u8]) -> String {
         })
 }
 
-/// Builds the case's tree below `root.saves()` and backs it up with Rust.
-fn rust_backup(root: &TestRoot, case: &Value) -> PathBuf {
+/// Builds the case's tree below `root.saves()`; returns the sources.
+fn build_tree(root: &TestRoot, case: &Value) -> Vec<PathBuf> {
     for (relative, content) in case["files"].as_object().expect("files") {
         let path = join_relative(&root.saves(), relative);
         fs::create_dir_all(path.parent().expect("parent")).expect("create dir");
@@ -101,10 +102,15 @@ fn rust_backup(root: &TestRoot, case: &Value) -> PathBuf {
     for relative in text_list(&case["empty_folders"]) {
         fs::create_dir_all(join_relative(&root.saves(), &relative)).expect("create dir");
     }
-    let sources: Vec<PathBuf> = text_list(&case["sources"])
+    text_list(&case["sources"])
         .iter()
         .map(|relative| join_relative(&root.saves(), relative))
-        .collect();
+        .collect()
+}
+
+/// Builds the case's tree and backs it up with Rust.
+fn rust_backup(root: &TestRoot, case: &Value) -> PathBuf {
+    let sources = build_tree(root, case);
     let profile_name = case["profile_name"].as_str().expect("profile name");
     let folder = FolderName::from_profile_name(profile_name);
     let profile_dir = root.profile_dir(&folder);
@@ -159,7 +165,7 @@ fn every_case_has_a_python_result() {
     on_disk.sort();
     let mut expected: Vec<String> = cases()
         .into_iter()
-        .map(|(name, _, _)| format!("{name}.json"))
+        .flat_map(|(name, _, _)| [format!("{name}.json"), format!("{name}.zip")])
         .collect();
     expected.sort();
     assert_eq!(
@@ -239,5 +245,48 @@ fn the_3x_code_restores_rust_zips_like_its_own() {
             .map(|(relative, entry)| (relative.clone(), entry.clone()))
             .collect();
         assert_eq!(restored, expected, "case {name}");
+    }
+}
+
+/// As `parity_export.py` does before each restore: one save changed and a
+/// file that is not in the backup added to every source.
+fn damage(sources: &[PathBuf]) {
+    for source in sources {
+        if source.is_dir() {
+            let first = tree(source).into_keys().next().expect("a file");
+            fs::write(join_relative(source, &first), "damaged").expect("write");
+            fs::write(source.join("stray.tmp"), "not in the backup").expect("write");
+        } else {
+            fs::write(source, "damaged").expect("write");
+        }
+    }
+}
+
+#[test]
+fn rust_restores_the_3x_zips() {
+    // Also the folder-and-file case, which 3.x itself cannot restore.
+    for (name, case, _) in cases() {
+        let root = TestRoot::new();
+        let sources = build_tree(&root, &case);
+        damage(&sources);
+        let zip = workspace()
+            .join("tests/parity/archive")
+            .join(format!("{name}.zip"));
+
+        let plan = plan_restore(&zip, &sources).unwrap_or_else(|e| panic!("{name}: {e}"));
+        // The manifest holds `<SANDBOX>` paths: like a backup from another PC.
+        assert_eq!(plan.mapping, Mapping::SameNames, "case {name}");
+        restore(plan, &mut NoObserver).unwrap_or_else(|e| panic!("{name}: {e}"));
+
+        let expected: BTreeMap<String, String> = case["files"]
+            .as_object()
+            .expect("files")
+            .iter()
+            .map(|(relative, content)| {
+                let text = String::from_utf8(content_bytes(content)).expect("text");
+                (relative.clone(), text)
+            })
+            .collect();
+        assert_eq!(tree(&root.saves()), expected, "case {name}");
     }
 }

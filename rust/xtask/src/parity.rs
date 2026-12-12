@@ -176,6 +176,13 @@ pub fn run(options: &Options) -> Result<(), String> {
         text.push('\n');
         fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
         println!("wrote {}", path.display());
+        if case.archive.is_some() {
+            // The 3.x zip, for the Rust restore tests.
+            let zip = path.with_extension("zip");
+            fs::copy(sandbox.join("backup_3x.zip"), &zip)
+                .map_err(|e| format!("{}: {e}", zip.display()))?;
+            println!("wrote {}", zip.display());
+        }
         if !options.keep_sandbox {
             fs::remove_dir_all(&sandbox).map_err(|e| format!("{}: {e}", sandbox.display()))?;
         }

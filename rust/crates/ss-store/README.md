@@ -8,6 +8,10 @@
 - Scrive i file in modo atomico.
 - Prima della prima modifica copia i file 3.x in `backup-v3/`.
 - Scrive lo specchio `.savestate` nella cartella dei backup.
+- Legge `locked_backups.json` della 3.x (il backup bloccato di ogni
+  profilo). Se il file c'è ma non si legge lo dice, invece di fare finta che
+  non ci sia niente di bloccato: così la rotazione non cancella per errore il
+  backup bloccato.
 
 La lettura del JSON e i tipi dei dati sono in `ss-model`: questo crate si
 occupa solo di file e cartelle.
@@ -31,6 +35,7 @@ file), `serde_json`, `uuid`, `thiserror`. Nei test: `tempfile`.
 | `src/mirror.rs` | specchio `.savestate` con le copie datate (`mirror_rotation_keep`) |
 | `src/backup_v3.rs` | copia dei file 3.x in `backup-v3/<data_ora>/` |
 | `src/stamp.rs` | data e ora nei formati dei nomi (`20261212_170550`) |
+| `src/locked.rs` | lettura di `locked_backups.json` (solo lettura: scriverlo arriva con la GUI) |
 | `tests/location.rs` | tabella dei casi di `ConfigLocation::resolve` |
 | `tests/store.rs` | lettura, salvataggio, specchio, due scrittori insieme |
 

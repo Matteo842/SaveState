@@ -12,6 +12,8 @@ Usage:
 (sanitize_foldername on a fixed sample of names) or "archive" (one case of
 rust/tests/fixtures/archive/cases.json: the caller has already built its save
 tree in <sandbox>/saves and backed it up with the Rust code into <rust.zip>).
+The archive part also leaves a copy of the 3.x zip in <sandbox>/backup_3x.zip
+for the Rust tests.
 
 Safety: the caller points LOCALAPPDATA, APPDATA, TEMP, HOME and the XDG
 folders into <sandbox>. This script also sets config.BACKUP_BASE_DIR and
@@ -21,6 +23,7 @@ settings_manager._RUNTIME_CONFIG_DIR_OVERRIDE BEFORE importing core_logic
 or writing anything.
 """
 
+import datetime
 import hashlib
 import json
 import os
@@ -174,6 +177,19 @@ def export_sanitize(core_logic):
 
 MANIFEST = "savestate/manifest.json"
 
+# Time of the 3.x backup and of the files in it: with a fixed time the 3.x
+# zip is the same at every run.
+FIXED_TIME = datetime.datetime(2026, 12, 12, 17, 5, 50)
+
+
+class FixedClock(datetime.datetime):
+    """Replaces `datetime` in core_logic, which names the zip and fills
+    `created_at` from `datetime.now()`."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 12, 12, 17, 5, 50)
+
 
 def export_archive(core_logic, sandbox, cases_path, case_name, rust_zip):
     """Backs up the case's save tree with 3.x, then restores the 3.x zip and
@@ -188,6 +204,11 @@ def export_archive(core_logic, sandbox, cases_path, case_name, rust_zip):
     require_inside("Rust zip", rust_zip, sandbox)
 
     name = case["profile_name"]
+    stamp = FIXED_TIME.timestamp()
+    for folder, _, names in os.walk(saves):
+        for file_name in names:
+            os.utime(os.path.join(folder, file_name), (stamp, stamp))
+    core_logic.datetime = FixedClock
     # A list, as the 3.x GUI passes it; no source size limit; keep 3 backups.
     ok, message = core_logic.perform_backup(name, sources, backups, 3, -1, "standard")
     if not ok:
@@ -197,6 +218,7 @@ def export_archive(core_logic, sandbox, cases_path, case_name, rust_zip):
     if len(zips) != 1:
         sys.exit(f"parity_export: expected one 3.x zip in {folder}, found {zips}")
     zip_3x = os.path.join(folder, zips[0])
+    portable_copy(zip_3x, os.path.join(sandbox, "backup_3x.zip"), sandbox)
 
     return {
         "case": case_name,
@@ -205,6 +227,22 @@ def export_archive(core_logic, sandbox, cases_path, case_name, rust_zip):
         "restore_3x_zip": restore(core_logic, name, sources, zip_3x, saves, sandbox),
         "restore_rust_zip": restore(core_logic, name, sources, rust_zip, saves, sandbox),
     }
+
+
+def portable_copy(source, target, sandbox):
+    """The 3.x zip, entry by entry, with `<SANDBOX>` in place of the sandbox
+    folder in the manifest paths: the repository is public, and the zip
+    must not depend on where it is. The manifest entry also gets the fixed
+    time (3.x writes it with the time of the system clock)."""
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(target, "w") as zout:
+        for info in zin.infolist():
+            data = zin.read(info)
+            if info.filename == MANIFEST:
+                manifest = json.loads(data.decode("utf-8"))
+                manifest["paths"] = [p.replace(sandbox, "<SANDBOX>", 1) for p in manifest["paths"]]
+                data = json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8")
+                info.date_time = FIXED_TIME.timetuple()[:6]
+            zout.writestr(info, data)
 
 
 def describe_zip(core_logic, path, sandbox):

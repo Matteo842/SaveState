@@ -80,6 +80,57 @@ pub fn zip_contents(path: &Path) -> BTreeMap<String, Vec<u8>> {
     contents
 }
 
+/// A zip with exactly these entries (a name ending in `/` is a folder),
+/// for archives 4.0 would never write: 3.x layouts, unsafe names.
+pub fn make_zip(path: &Path, entries: &[(&str, &[u8])]) {
+    use std::io::Write;
+    fs::create_dir_all(path.parent().expect("parent")).expect("create dir");
+    let mut zip = zip::ZipWriter::new(File::create(path).expect("create zip"));
+    let options = zip::write::SimpleFileOptions::default();
+    for (name, data) in entries {
+        if name.ends_with('/') {
+            zip.add_directory(*name, options).expect("folder entry");
+        } else {
+            zip.start_file(*name, options).expect("entry");
+            zip.write_all(data).expect("write entry");
+        }
+    }
+    zip.finish().expect("finish zip");
+}
+
+/// Every file below `dir` with its text, by path with `/`. Folders are
+/// listed with a trailing `/` when they are empty.
+pub fn tree(dir: &Path) -> BTreeMap<String, String> {
+    let mut found = BTreeMap::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(folder) = pending.pop() {
+        let mut empty = true;
+        for entry in fs::read_dir(&folder).expect("read dir") {
+            empty = false;
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                let text = String::from_utf8_lossy(&fs::read(&path).expect("read")).into_owned();
+                found.insert(relative(dir, &path), text);
+            }
+        }
+        if empty && folder != dir {
+            found.insert(format!("{}/", relative(dir, &folder)), String::new());
+        }
+    }
+    found
+}
+
+fn relative(base: &Path, path: &Path) -> String {
+    path.strip_prefix(base)
+        .expect("below base")
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// File names in a folder, sorted.
 pub fn names_in(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(dir)
