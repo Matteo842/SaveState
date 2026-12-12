@@ -1,0 +1,160 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": null,
+    "settings": null,
+    "archive_case": "fixtures/archive/cases.json: two-folders"
+  },
+  "case": "two-folders",
+  "backup_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 1,
+      "profile_name": "Star Courier",
+      "paths": [
+        "<SANDBOX>/saves/Star Courier/Saves",
+        "<SANDBOX>/saves/Star Courier/Config"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Config/keys/bindings.cfg",
+        "size": 11,
+        "crc32": 1147407934,
+        "method": 8
+      },
+      {
+        "name": "Config/options.ini",
+        "size": 19,
+        "crc32": 3275635025,
+        "method": 8
+      },
+      {
+        "name": "Saves/slot1.sav",
+        "size": 16,
+        "crc32": 83091683,
+        "method": 8
+      },
+      {
+        "name": "Saves/slot2.sav",
+        "size": 16,
+        "crc32": 1867902068,
+        "method": 8
+      }
+    ]
+  },
+  "rust_zip_seen_by_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 2,
+      "profile_name": "Star Courier",
+      "paths": [
+        "<SANDBOX>/saves/Star Courier/Saves",
+        "<SANDBOX>/saves/Star Courier/Config"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Config/keys/bindings.cfg",
+        "size": 11,
+        "crc32": 1147407934,
+        "method": 8
+      },
+      {
+        "name": "Config/options.ini",
+        "size": 19,
+        "crc32": 3275635025,
+        "method": 8
+      },
+      {
+        "name": "Saves/slot1.sav",
+        "size": 16,
+        "crc32": 83091683,
+        "method": 8
+      },
+      {
+        "name": "Saves/slot2.sav",
+        "size": 16,
+        "crc32": 1867902068,
+        "method": 8
+      }
+    ]
+  },
+  "restore_3x_zip": {
+    "strategy": "folders",
+    "success": true,
+    "message": "Restore completed successfully for profile 'Star Courier'.",
+    "tree": {
+      "files": {
+        "Star Courier/Config/options.ini": {
+          "size": 19,
+          "sha256": "cfb8912be541a1ac67f6dde82fcc7cabd22df79ff957ed6bc46c81eeb55290d1"
+        },
+        "Star Courier/Config/keys/bindings.cfg": {
+          "size": 11,
+          "sha256": "6e2f63ac92987868c73982d3310163387ed2c865757c8572892b3308693a70be"
+        },
+        "Star Courier/Saves/slot1.sav": {
+          "size": 16,
+          "sha256": "af25755152eabfd183637afb900289a21bb543a92ae436d99a742a758f1c0a0e"
+        },
+        "Star Courier/Saves/slot2.sav": {
+          "size": 16,
+          "sha256": "3772aa7447055e9a514c6ac614039645bcc0dedb72127d8b32f9713e6690e0af"
+        }
+      },
+      "folders": [
+        "Star Courier",
+        "Star Courier/Config",
+        "Star Courier/Config/keys",
+        "Star Courier/Saves"
+      ]
+    }
+  },
+  "restore_rust_zip": {
+    "strategy": "folders",
+    "success": true,
+    "message": "Restore completed successfully for profile 'Star Courier'.",
+    "tree": {
+      "files": {
+        "Star Courier/Config/options.ini": {
+          "size": 19,
+          "sha256": "cfb8912be541a1ac67f6dde82fcc7cabd22df79ff957ed6bc46c81eeb55290d1"
+        },
+        "Star Courier/Config/keys/bindings.cfg": {
+          "size": 11,
+          "sha256": "6e2f63ac92987868c73982d3310163387ed2c865757c8572892b3308693a70be"
+        },
+        "Star Courier/Saves/slot1.sav": {
+          "size": 16,
+          "sha256": "af25755152eabfd183637afb900289a21bb543a92ae436d99a742a758f1c0a0e"
+        },
+        "Star Courier/Saves/slot2.sav": {
+          "size": 16,
+          "sha256": "3772aa7447055e9a514c6ac614039645bcc0dedb72127d8b32f9713e6690e0af"
+        }
+      },
+      "folders": [
+        "Star Courier",
+        "Star Courier/Config",
+        "Star Courier/Config/keys",
+        "Star Courier/Saves"
+      ]
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

@@ -1,5 +1,33 @@
-//! Reading and writing the SaveState configuration: `AppData` or portable folder,
-//! the `.savestate` mirror, atomic writes, favorites/notes/locks in one store.
+//! Finding, reading and writing the SaveState configuration.
 //!
-//! Phase 0: empty crate. Filled in phase 1, see
-//! `docs/rust-rewrite/02-architettura-rust.md` §3.2 and §3.3.
+//! - [`ConfigLocation::resolve`] decides the folder: `--config-dir`, portable
+//!   (pointer next to the program), or `AppData`.
+//! - [`ConfigStore`] reads `settings.json` and `game_save_profiles.json` and
+//!   saves them: lock between processes, copy of the 3.x files into
+//!   `backup-v3/` before the first change, atomic write, then the
+//!   `.savestate` mirror in the backup folder.
+//!
+//! Parsing and the data types are in `ss-model`; this crate only deals with
+//! files and folders. Every intended difference from 3.x is named in a test.
+
+mod atomic;
+mod backup_v3;
+mod env;
+mod location;
+mod mirror;
+mod stamp;
+mod store;
+
+pub use atomic::{Retry, write_atomic};
+pub use backup_v3::{BACKUP_V3_DIR_NAME, FILES_3X};
+pub use env::{
+    APP_DIR_NAME, DEFAULT_BACKUP_DIR_NAME, Env, default_backup_dir, windows_default_backup_dir,
+};
+pub use location::{
+    BACKUP_CONFIG_DIR_NAME, ConfigLocation, LocationError, LocationKind, LocationNote,
+    PORTABLE_POINTER_FILE_NAME,
+};
+pub use stamp::{file_stamp, iso_stamp};
+pub use store::{
+    APP_NAME, ConfigStore, FileStatus, LOCK_FILE_NAME, MirrorOutcome, SaveReport, StoreError,
+};

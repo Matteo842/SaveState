@@ -1,0 +1,56 @@
+{
+  "about": "Invented save trees for the archive parity cases (see README.md). Paths are relative to a 'saves' folder and always use '/'. A file is a text, or {\"repeat\": text, \"times\": n} for a large file.",
+  "cases": {
+    "one-folder": {
+      "profile_name": "Lantern Keep",
+      "sources": ["Lantern Keep"],
+      "files": {
+        "Lantern Keep/slot1.sav": "slot one: chapter 3, 1200 gold",
+        "Lantern Keep/città ☃.sav": "a name with accents and a snowman",
+        "Lantern Keep/sub/deep/auto.sav": "autosave in a deep folder",
+        "Lantern Keep/empty.sav": "",
+        "Lantern Keep/big.sav": { "repeat": "level 7, 1200 gold, lantern lit; ", "times": 4000 }
+      },
+      "empty_folders": ["Lantern Keep/screenshots"]
+    },
+    "two-folders": {
+      "profile_name": "Star Courier",
+      "sources": ["Star Courier/Saves", "Star Courier/Config"],
+      "files": {
+        "Star Courier/Saves/slot1.sav": "courier slot one",
+        "Star Courier/Saves/slot2.sav": "courier slot two",
+        "Star Courier/Config/options.ini": "[video]\nwidth=1920\n",
+        "Star Courier/Config/keys/bindings.cfg": "jump=space\n"
+      },
+      "empty_folders": []
+    },
+    "one-file": {
+      "profile_name": "Moss Garden",
+      "sources": ["Moss Garden/profile.dat"],
+      "files": {
+        "Moss Garden/profile.dat": "garden profile",
+        "Moss Garden/other.log": "not part of the profile, never touched"
+      },
+      "empty_folders": []
+    },
+    "two-files": {
+      "profile_name": "Tide Archive",
+      "sources": ["Tide Archive/save.dat", "Tide Archive Settings/options.ini"],
+      "files": {
+        "Tide Archive/save.dat": "tide save",
+        "Tide Archive Settings/options.ini": "[audio]\nvolume=80\n"
+      },
+      "empty_folders": []
+    },
+    "folder-and-file": {
+      "profile_name": "Ember Road",
+      "sources": ["Ember Road/saves", "Ember Road/settings.ini"],
+      "files": {
+        "Ember Road/saves/slot1.sav": "ember slot one",
+        "Ember Road/saves/auto/auto.sav": "ember autosave",
+        "Ember Road/settings.ini": "[game]\ndifficulty=hard\n"
+      },
+      "empty_folders": []
+    }
+  }
+}

@@ -1,6 +1,7 @@
-//! `parity-export`: runs the Python 3.x on the `config-v3` fixtures and saves
-//! what it computes in `rust/tests/parity/`. The Rust differential tests read
-//! those files; they never run Python themselves, so CI does not need it.
+//! `parity-export`: runs the Python 3.x on the `config-v3` fixtures and on
+//! the archive cases, and saves what it computes in `rust/tests/parity/`.
+//! The Rust differential tests read those files; they never run Python
+//! themselves, so CI does not need it.
 //!
 //! Every Python run gets its own sandbox folder in `rust/target/parity-sandbox/`
 //! and its user folders (`LOCALAPPDATA`, `APPDATA`, `TEMP`, `HOME`, XDG) point
@@ -12,6 +13,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde_json::{Map, Value};
+
+use crate::archive;
 
 /// Replaces the sandbox folder in every exported path, so the files do not
 /// depend on where the repository is.
@@ -71,6 +74,7 @@ impl Options {
 struct Layout {
     repo: PathBuf,
     fixtures: PathBuf,
+    archive_cases: PathBuf,
     output: PathBuf,
     sandboxes: PathBuf,
     script: PathBuf,
@@ -84,6 +88,11 @@ impl Layout {
         Ok(Self {
             repo: repo.to_path_buf(),
             fixtures: workspace.join("tests").join("fixtures").join("config-v3"),
+            archive_cases: workspace
+                .join("tests")
+                .join("fixtures")
+                .join("archive")
+                .join("cases.json"),
             output: workspace.join("tests").join("parity"),
             sandboxes: workspace.join("target").join("parity-sandbox"),
             script: xtask.join("python").join("parity_export.py"),
@@ -98,6 +107,8 @@ struct Case {
     part: &'static str,
     profiles: Option<&'static str>,
     settings: Option<&'static str>,
+    /// Name of the case in `fixtures/archive/cases.json`.
+    archive: Option<String>,
 }
 
 fn cases() -> Vec<Case> {
@@ -106,6 +117,7 @@ fn cases() -> Vec<Case> {
         part: "config",
         profiles: None,
         settings: None,
+        archive: None,
     }];
     for settings in SETTINGS_FIXTURES {
         cases.push(Case {
@@ -113,6 +125,7 @@ fn cases() -> Vec<Case> {
             part: "config",
             profiles: None,
             settings: Some(settings),
+            archive: None,
         });
     }
     for profiles in PROFILE_FIXTURES {
@@ -121,6 +134,7 @@ fn cases() -> Vec<Case> {
             part: "config",
             profiles: Some(profiles),
             settings: Some(SETTINGS_FOR_PROFILES),
+            archive: None,
         });
     }
     cases.push(Case {
@@ -128,14 +142,30 @@ fn cases() -> Vec<Case> {
         part: "sanitize",
         profiles: None,
         settings: None,
+        archive: None,
     });
     cases
+}
+
+fn archive_cases(layout: &Layout) -> Result<Vec<Case>, String> {
+    Ok(archive::case_names(&layout.archive_cases)?
+        .into_iter()
+        .map(|name| Case {
+            name: format!("archive/{name}"),
+            part: "archive",
+            profiles: None,
+            settings: None,
+            archive: Some(name),
+        })
+        .collect())
 }
 
 pub fn run(options: &Options) -> Result<(), String> {
     let layout = Layout::new()?;
     let user_site = python_user_site(&options.python)?;
-    for case in cases() {
+    let mut all = cases();
+    all.extend(archive_cases(&layout)?);
+    for case in all {
         let sandbox = layout.sandboxes.join(case.name.replace('/', "-"));
         let result = run_case(&layout, options, &user_site, &case, &sandbox)?;
         let path = layout.output.join(format!("{}.json", case.name));
@@ -192,6 +222,7 @@ fn run_case(
         "home",
         "xdg-data",
         "xdg-config",
+        "saves",
     ];
     for folder in folders {
         fs::create_dir_all(sandbox.join(folder)).map_err(|e| e.to_string())?;
@@ -212,7 +243,8 @@ fn run_case(
     }
 
     let out_path = sandbox.join("result.json");
-    let output = Command::new(&options.python)
+    let mut command = Command::new(&options.python);
+    command
         .arg("-B")
         .arg(&layout.script)
         .arg(case.part)
@@ -231,7 +263,12 @@ fn run_case(
         .env("HOME", sandbox.join("home"))
         .env("USERPROFILE", sandbox.join("home"))
         .env("XDG_DATA_HOME", sandbox.join("xdg-data"))
-        .env("XDG_CONFIG_HOME", sandbox.join("xdg-config"))
+        .env("XDG_CONFIG_HOME", sandbox.join("xdg-config"));
+    if let Some(name) = &case.archive {
+        let rust_zip = archive::prepare(&layout.archive_cases, name, sandbox)?;
+        command.arg(&layout.archive_cases).arg(name).arg(rust_zip);
+    }
+    let output = command
         .output()
         .map_err(|e| format!("cannot start {}: {e}", options.python))?;
     if !output.status.success() {
@@ -249,6 +286,12 @@ fn run_case(
     let mut inputs = Map::new();
     inputs.insert("profiles".into(), case.profiles.into());
     inputs.insert("settings".into(), case.settings.into());
+    if let Some(name) = &case.archive {
+        inputs.insert(
+            "archive_case".into(),
+            format!("fixtures/archive/cases.json: {name}").into(),
+        );
+    }
     if case.settings.is_some() {
         inputs.insert(
             "backup_base_dir_replaced_with".into(),

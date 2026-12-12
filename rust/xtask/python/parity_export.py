@@ -5,9 +5,13 @@ per case, so every case starts from a fresh import of the 3.x modules.
 
 Usage:
     python -B parity_export.py <part> <repo_root> <sandbox> <user_site> <out.json>
+    python -B parity_export.py archive <repo_root> <sandbox> <user_site> <out.json> \
+        <cases.json> <case> <rust.zip>
 
-<part> is "config" (settings + profiles of <sandbox>/config) or "sanitize"
-(sanitize_foldername on a fixed sample of names).
+<part> is "config" (settings + profiles of <sandbox>/config), "sanitize"
+(sanitize_foldername on a fixed sample of names) or "archive" (one case of
+rust/tests/fixtures/archive/cases.json: the caller has already built its save
+tree in <sandbox>/saves and backed it up with the Rust code into <rust.zip>).
 
 Safety: the caller points LOCALAPPDATA, APPDATA, TEMP, HOME and the XDG
 folders into <sandbox>. This script also sets config.BACKUP_BASE_DIR and
@@ -17,6 +21,7 @@ settings_manager._RUNTIME_CONFIG_DIR_OVERRIDE BEFORE importing core_logic
 or writing anything.
 """
 
+import hashlib
 import json
 import os
 import random
@@ -24,6 +29,7 @@ import site
 import sys
 import tempfile
 import types
+import zipfile
 
 
 def inside(path, root):
@@ -75,6 +81,9 @@ def main():
         result = export_config(core_logic, settings_manager, sandbox)
     elif part == "sanitize":
         result = export_sanitize(core_logic)
+    elif part == "archive":
+        cases_path, case_name, rust_zip = sys.argv[6:9]
+        result = export_archive(core_logic, sandbox, cases_path, case_name, rust_zip)
     else:
         sys.exit(f"parity_export: unknown part {part!r}")
 
@@ -161,6 +170,126 @@ def export_sanitize(core_logic):
             for name in sanitize_sample()
         ],
     }
+
+
+MANIFEST = "savestate/manifest.json"
+
+
+def export_archive(core_logic, sandbox, cases_path, case_name, rust_zip):
+    """Backs up the case's save tree with 3.x, then restores the 3.x zip and
+    the Rust zip with 3.x, each time after damaging the tree."""
+    with open(cases_path, encoding="utf-8") as f:
+        case = json.load(f)["cases"][case_name]
+    saves = os.path.join(sandbox, "saves")
+    backups = os.path.join(sandbox, "backups")
+    sources = [os.path.join(saves, *relative.split("/")) for relative in case["sources"]]
+    for path in sources:
+        require_inside("source path", path, saves)
+    require_inside("Rust zip", rust_zip, sandbox)
+
+    name = case["profile_name"]
+    # A list, as the 3.x GUI passes it; no source size limit; keep 3 backups.
+    ok, message = core_logic.perform_backup(name, sources, backups, 3, -1, "standard")
+    if not ok:
+        sys.exit(f"parity_export: the 3.x backup failed: {message}")
+    folder = os.path.join(backups, core_logic.get_backup_folder_name(name))
+    zips = [n for n in os.listdir(folder) if n.startswith("Backup_") and n.endswith(".zip")]
+    if len(zips) != 1:
+        sys.exit(f"parity_export: expected one 3.x zip in {folder}, found {zips}")
+    zip_3x = os.path.join(folder, zips[0])
+
+    return {
+        "case": case_name,
+        "backup_3x": describe_zip(core_logic, zip_3x, sandbox),
+        "rust_zip_seen_by_3x": describe_zip(core_logic, rust_zip, sandbox),
+        "restore_3x_zip": restore(core_logic, name, sources, zip_3x, saves, sandbox),
+        "restore_rust_zip": restore(core_logic, name, sources, rust_zip, saves, sandbox),
+    }
+
+
+def describe_zip(core_logic, path, sandbox):
+    """What 3.x sees in a zip. The manifest entry is left out of the list:
+    its size and checksum change at every backup (it holds the time)."""
+    valid, manifest, error = core_logic.validate_backup_zip(path)
+    with zipfile.ZipFile(path) as zipf:
+        infos = zipf.infolist()
+        first_bad_entry = zipf.testzip()
+    entries = sorted(
+        ({"name": info.filename, "size": info.file_size, "crc32": info.CRC,
+          "method": info.compress_type}
+         for info in infos if info.filename != MANIFEST),
+        key=lambda entry: entry["name"],
+    )
+    keys = ("schema", "profile_name", "paths", "multiple_paths", "platform")
+    return {
+        "valid": valid,
+        "error": hide(error, sandbox),
+        "first_bad_entry": first_bad_entry,
+        "has_manifest": any(info.filename == MANIFEST for info in infos),
+        "manifest": {key: manifest.get(key) for key in keys} if manifest else None,
+        "entries": entries,
+    }
+
+
+def damage(sources):
+    """Before each restore: change one save of every source and put a file
+    that is not in the backup in every source folder. Doing it twice gives
+    the same tree, so both restores start from the same state."""
+    for path in sources:
+        if os.path.isdir(path):
+            files = sorted(
+                os.path.join(folder, name)
+                for folder, _, names in os.walk(path)
+                for name in names
+                if name != "stray.tmp"
+            )
+            with open(files[0], "w", encoding="utf-8") as f:
+                f.write("damaged")
+            with open(os.path.join(path, "stray.tmp"), "w", encoding="utf-8") as f:
+                f.write("not in the backup")
+        else:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("damaged")
+
+
+def restore(core_logic, name, sources, archive, saves, sandbox):
+    damage(sources)
+    with zipfile.ZipFile(archive) as zipf:
+        plan, _ = core_logic._preflight_generic_restore(
+            zipf, archive, [os.path.normpath(p) for p in sources], True)
+    ok, message = core_logic.perform_restore(name, sources, archive)
+    return {
+        "strategy": plan["strategy"] if plan else None,
+        "success": ok,
+        "message": hide(message, sandbox),
+        "tree": list_tree(saves),
+    }
+
+
+def list_tree(root):
+    """Every file (size and SHA-256) and folder below root, with '/'."""
+    files, folders = {}, []
+    for folder, subfolders, names in os.walk(root):
+        subfolders.sort()
+        relative = os.path.relpath(folder, root).replace(os.sep, "/")
+        if relative != ".":
+            folders.append(relative)
+        for file_name in sorted(names):
+            path = os.path.join(folder, file_name)
+            with open(path, "rb") as f:
+                data = f.read()
+            key = os.path.relpath(path, root).replace(os.sep, "/")
+            files[key] = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    return {"files": files, "folders": folders}
+
+
+def hide(text, sandbox):
+    """Replaces the sandbox path inside a message (the Rust side only
+    replaces it at the start of a string) and '\\' with '/', so the result
+    is the same on every system."""
+    if not text:
+        return text
+    return text.replace(sandbox, "<SANDBOX>").replace("\\", "/")
 
 
 if __name__ == "__main__":

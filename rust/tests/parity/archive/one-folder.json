@@ -1,0 +1,176 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": null,
+    "settings": null,
+    "archive_case": "fixtures/archive/cases.json: one-folder"
+  },
+  "case": "one-folder",
+  "backup_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 1,
+      "profile_name": "Lantern Keep",
+      "paths": [
+        "<SANDBOX>/saves/Lantern Keep"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Lantern Keep/big.sav",
+        "size": 132000,
+        "crc32": 1449033292,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/città ☃.sav",
+        "size": 33,
+        "crc32": 3154291363,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/empty.sav",
+        "size": 0,
+        "crc32": 0,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/slot1.sav",
+        "size": 30,
+        "crc32": 2674476338,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/sub/deep/auto.sav",
+        "size": 25,
+        "crc32": 4085432891,
+        "method": 8
+      }
+    ]
+  },
+  "rust_zip_seen_by_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 2,
+      "profile_name": "Lantern Keep",
+      "paths": [
+        "<SANDBOX>/saves/Lantern Keep"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Lantern Keep/big.sav",
+        "size": 132000,
+        "crc32": 1449033292,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/città ☃.sav",
+        "size": 33,
+        "crc32": 3154291363,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/empty.sav",
+        "size": 0,
+        "crc32": 0,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/slot1.sav",
+        "size": 30,
+        "crc32": 2674476338,
+        "method": 8
+      },
+      {
+        "name": "Lantern Keep/sub/deep/auto.sav",
+        "size": 25,
+        "crc32": 4085432891,
+        "method": 8
+      }
+    ]
+  },
+  "restore_3x_zip": {
+    "strategy": "folders",
+    "success": true,
+    "message": "Restore completed successfully for profile 'Lantern Keep'.",
+    "tree": {
+      "files": {
+        "Lantern Keep/big.sav": {
+          "size": 132000,
+          "sha256": "fe2afd20a2b67820a8598f95ad9d504a974127020e02f5e9fdeda38c4b734b19"
+        },
+        "Lantern Keep/città ☃.sav": {
+          "size": 33,
+          "sha256": "7ff0becb53c9be4fa8eacbf4ba0e3e90541fc409d7060ae86f725ae258c9f199"
+        },
+        "Lantern Keep/empty.sav": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "Lantern Keep/slot1.sav": {
+          "size": 30,
+          "sha256": "97b09b85cd630af8bdc8df0900a7a59701afc8e9f188884bf552b5347ef1ba9e"
+        },
+        "Lantern Keep/sub/deep/auto.sav": {
+          "size": 25,
+          "sha256": "ac6f0d59ab5928109584f3581533fcf6e77ed5baf8856e7f0af10f3dc63b0229"
+        }
+      },
+      "folders": [
+        "Lantern Keep",
+        "Lantern Keep/sub",
+        "Lantern Keep/sub/deep"
+      ]
+    }
+  },
+  "restore_rust_zip": {
+    "strategy": "folders",
+    "success": true,
+    "message": "Restore completed successfully for profile 'Lantern Keep'.",
+    "tree": {
+      "files": {
+        "Lantern Keep/big.sav": {
+          "size": 132000,
+          "sha256": "fe2afd20a2b67820a8598f95ad9d504a974127020e02f5e9fdeda38c4b734b19"
+        },
+        "Lantern Keep/città ☃.sav": {
+          "size": 33,
+          "sha256": "7ff0becb53c9be4fa8eacbf4ba0e3e90541fc409d7060ae86f725ae258c9f199"
+        },
+        "Lantern Keep/empty.sav": {
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "Lantern Keep/slot1.sav": {
+          "size": 30,
+          "sha256": "97b09b85cd630af8bdc8df0900a7a59701afc8e9f188884bf552b5347ef1ba9e"
+        },
+        "Lantern Keep/sub/deep/auto.sav": {
+          "size": 25,
+          "sha256": "ac6f0d59ab5928109584f3581533fcf6e77ed5baf8856e7f0af10f3dc63b0229"
+        }
+      },
+      "folders": [
+        "Lantern Keep",
+        "Lantern Keep/sub",
+        "Lantern Keep/sub/deep"
+      ]
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

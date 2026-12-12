@@ -17,11 +17,18 @@ publish = false
 # Third-party crates shared by several SaveState crates: one version for all.
 # A crate opts in with `name.workspace = true` in its own Cargo.toml.
 [workspace.dependencies]
+# Local date and time (backup and copy names use the local time, as in 3.x).
+jiff = "1"
 serde = "1"
 # preserve_order keeps JSON keys in file order, like Python dicts do.
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
+# Zip archives: only the deflate method (what 3.x writes), with the pure Rust zlib-rs backend.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Tests only: temporary folders that are deleted at the end.
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

@@ -9,7 +9,10 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+jiff.workspace = true
 serde_json.workspace = true
+ss-archive = { path = "../crates/ss-archive" }
+ss-model = { path = "../crates/ss-model" }
 
 [lints]
 workspace = true

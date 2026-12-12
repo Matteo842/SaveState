@@ -9,8 +9,8 @@ resta l'app vera finché la 4.0 non fa tutto.
 | Cartella | Cosa contiene | Stato |
 |---|---|---|
 | `crates/ss-model` | tipi dei dati: profili, gruppi, impostazioni, manifest | fase 1: profili e impostazioni fatti |
-| `crates/ss-store` | lettura e scrittura della configurazione | vuoto, fase 1 |
-| `crates/ss-archive` | formato dei backup (zip + manifest) | vuoto, fase 1 |
+| `crates/ss-store` | lettura e scrittura della configurazione | fase 1: dove sta, salvataggio sicuro, specchio fatti |
+| `crates/ss-archive` | formato dei backup (zip + manifest) | fase 1: scrittura, manifest, elenco, rotazione fatti; ripristino da fare |
 | `crates/ss-engine` | backup e ripristino, un solo percorso per tutto | vuoto, fase 1 |
 | `apps/savestate-cli` | programma a riga di comando | solo `--version` e `--help` |
 | `xtask` | attività di sviluppo (`cargo xtask ...`), non finisce nell'app | `parity-export` |

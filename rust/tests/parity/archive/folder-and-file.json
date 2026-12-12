@@ -1,0 +1,146 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": null,
+    "settings": null,
+    "archive_case": "fixtures/archive/cases.json: folder-and-file"
+  },
+  "case": "folder-and-file",
+  "backup_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 1,
+      "profile_name": "Ember Road",
+      "paths": [
+        "<SANDBOX>/saves/Ember Road/saves",
+        "<SANDBOX>/saves/Ember Road/settings.ini"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Ember Road/settings.ini",
+        "size": 23,
+        "crc32": 3798858232,
+        "method": 8
+      },
+      {
+        "name": "saves/auto/auto.sav",
+        "size": 14,
+        "crc32": 1482631272,
+        "method": 8
+      },
+      {
+        "name": "saves/slot1.sav",
+        "size": 14,
+        "crc32": 3147532023,
+        "method": 8
+      }
+    ]
+  },
+  "rust_zip_seen_by_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 2,
+      "profile_name": "Ember Road",
+      "paths": [
+        "<SANDBOX>/saves/Ember Road/saves",
+        "<SANDBOX>/saves/Ember Road/settings.ini"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Ember Road/settings.ini",
+        "size": 23,
+        "crc32": 3798858232,
+        "method": 8
+      },
+      {
+        "name": "saves/auto/auto.sav",
+        "size": 14,
+        "crc32": 1482631272,
+        "method": 8
+      },
+      {
+        "name": "saves/slot1.sav",
+        "size": 14,
+        "crc32": 3147532023,
+        "method": 8
+      }
+    ]
+  },
+  "restore_3x_zip": {
+    "strategy": null,
+    "success": false,
+    "message": "ERROR: Restore archive does not contain files for every destination.",
+    "tree": {
+      "files": {
+        "Ember Road/settings.ini": {
+          "size": 7,
+          "sha256": "41f0c27c00e8018f7715b5f50f67b5b54c229c1b843a014152785d9005f58fde"
+        },
+        "Ember Road/saves/slot1.sav": {
+          "size": 14,
+          "sha256": "48dc73724591cc0698650c5df2b600b8aeef479cb778b1634ce319e13ff2edb4"
+        },
+        "Ember Road/saves/stray.tmp": {
+          "size": 17,
+          "sha256": "de7afe7ce7d395775cecb14df50f066a36fa1f5eadda704eeafc4b435be63135"
+        },
+        "Ember Road/saves/auto/auto.sav": {
+          "size": 7,
+          "sha256": "41f0c27c00e8018f7715b5f50f67b5b54c229c1b843a014152785d9005f58fde"
+        }
+      },
+      "folders": [
+        "Ember Road",
+        "Ember Road/saves",
+        "Ember Road/saves/auto"
+      ]
+    }
+  },
+  "restore_rust_zip": {
+    "strategy": null,
+    "success": false,
+    "message": "ERROR: Restore archive does not contain files for every destination.",
+    "tree": {
+      "files": {
+        "Ember Road/settings.ini": {
+          "size": 7,
+          "sha256": "41f0c27c00e8018f7715b5f50f67b5b54c229c1b843a014152785d9005f58fde"
+        },
+        "Ember Road/saves/slot1.sav": {
+          "size": 14,
+          "sha256": "48dc73724591cc0698650c5df2b600b8aeef479cb778b1634ce319e13ff2edb4"
+        },
+        "Ember Road/saves/stray.tmp": {
+          "size": 17,
+          "sha256": "de7afe7ce7d395775cecb14df50f066a36fa1f5eadda704eeafc4b435be63135"
+        },
+        "Ember Road/saves/auto/auto.sav": {
+          "size": 7,
+          "sha256": "41f0c27c00e8018f7715b5f50f67b5b54c229c1b843a014152785d9005f58fde"
+        }
+      },
+      "folders": [
+        "Ember Road",
+        "Ember Road/saves",
+        "Ember Road/saves/auto"
+      ]
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

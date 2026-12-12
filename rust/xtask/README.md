@@ -7,9 +7,11 @@ con `cargo xtask <attività>` (l'alias è in `rust/.cargo/config.toml`).
 ## `cargo xtask parity-export`
 
 Fa girare il **Python 3.x vero** sulle fixture di
-`rust/tests/fixtures/config-v3/` e salva quello che calcola in
-`rust/tests/parity/`. I test Rust (`crates/ss-model/tests/parity_3x.rs`)
-leggono quei file e controllano che Rust dia gli stessi risultati. I test non
+`rust/tests/fixtures/config-v3/` e sui casi di
+`rust/tests/fixtures/archive/cases.json`, e salva quello che calcola in
+`rust/tests/parity/`. I test Rust (`crates/ss-model/tests/parity_3x.rs`,
+`crates/ss-archive/tests/parity_3x.rs`) leggono quei file e controllano che
+Rust dia gli stessi risultati. I test non
 lanciano Python: per questo funzionano anche in CI.
 
 Cosa salva oggi:
@@ -19,9 +21,13 @@ Cosa salva oggi:
   lista, membri del gruppo e impostazioni effettive, calcolati dalle funzioni
   della 3.x;
 - `sanitize.json`: `sanitize_foldername` su 323 nomi (23 scelti a mano, 300
-  casuali con seme fisso).
-
-Nei pezzi successivi si aggiungeranno gli zip creati dalla 3.x.
+  casuali con seme fisso);
+- `archive/<caso>.json`: per ogni albero di salvataggi inventato, prima Rust
+  (`ss-archive`) fa il backup nella sandbox; poi la 3.x fa il suo backup con
+  `perform_backup`, legge i due zip (`validate_backup_zip`, `testzip`) e li
+  ripristina tutti e due con `perform_restore`, ogni volta dopo aver cambiato
+  un file e aggiunto un file estraneo. Salva i file di ogni zip e l'albero
+  dopo ogni ripristino.
 
 ### Sicurezza (sandbox)
 
@@ -29,6 +35,9 @@ Nei pezzi successivi si aggiungeranno gli zip creati dalla 3.x.
   cancellata alla fine (`--keep-sandbox` per guardarla).
 - `LOCALAPPDATA`, `APPDATA`, `TEMP`, `HOME`, `USERPROFILE` e le cartelle XDG
   puntano dentro la sandbox.
+- I salvataggi dei casi d'archivio sono inventati e stanno in
+  `<sandbox>/saves`; lo script controlla che ogni percorso da salvare o
+  ripristinare sia lì dentro.
 - Lo script Python (`python/parity_export.py`) imposta
   `config.BACKUP_BASE_DIR` e `settings_manager._RUNTIME_CONFIG_DIR_OVERRIDE`
   **prima** di importare `core_logic`, poi controlla che file dei profili,

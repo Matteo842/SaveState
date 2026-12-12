@@ -2,6 +2,7 @@
 //!
 //! Run from `rust/` with `cargo xtask <task>` (alias in `.cargo/config.toml`).
 
+mod archive;
 mod parity;
 
 use std::process::ExitCode;
@@ -10,9 +11,10 @@ const USAGE: &str = "\
 Usage: cargo xtask <task> [options]
 
 Tasks:
-  parity-export   Run the Python 3.x on the config-v3 fixtures inside a sandbox
-                  and save its results in rust/tests/parity/ (needs Python 3.x
-                  with the SaveState requirements installed).
+  parity-export   Run the Python 3.x on the config-v3 fixtures and on the
+                  archive cases inside a sandbox and save its results in
+                  rust/tests/parity/ (needs Python 3.x with the SaveState
+                  requirements installed).
 
 Options of parity-export:
   --python <exe>    Python to use (default: python)

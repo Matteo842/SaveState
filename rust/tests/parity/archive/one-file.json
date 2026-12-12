@@ -1,0 +1,100 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": null,
+    "settings": null,
+    "archive_case": "fixtures/archive/cases.json: one-file"
+  },
+  "case": "one-file",
+  "backup_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 1,
+      "profile_name": "Moss Garden",
+      "paths": [
+        "<SANDBOX>/saves/Moss Garden/profile.dat"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Moss Garden/profile.dat",
+        "size": 14,
+        "crc32": 2240816897,
+        "method": 8
+      }
+    ]
+  },
+  "rust_zip_seen_by_3x": {
+    "valid": true,
+    "error": "",
+    "first_bad_entry": null,
+    "has_manifest": true,
+    "manifest": {
+      "schema": 2,
+      "profile_name": "Moss Garden",
+      "paths": [
+        "<SANDBOX>/saves/Moss Garden/profile.dat"
+      ],
+      "multiple_paths": true,
+      "platform": "Windows"
+    },
+    "entries": [
+      {
+        "name": "Moss Garden/profile.dat",
+        "size": 14,
+        "crc32": 2240816897,
+        "method": 8
+      }
+    ]
+  },
+  "restore_3x_zip": {
+    "strategy": "filenames",
+    "success": true,
+    "message": "Restore completed successfully for profile 'Moss Garden'.",
+    "tree": {
+      "files": {
+        "Moss Garden/other.log": {
+          "size": 38,
+          "sha256": "6a61c0e05734b3f0ef3b40d32b001dd1a6f3ef27e534e3d11fa3b2ec99610cb2"
+        },
+        "Moss Garden/profile.dat": {
+          "size": 14,
+          "sha256": "b9dd37723a9102fe9ca5b888b47d366b0f190cdcbc3da25933402a4761246fe7"
+        }
+      },
+      "folders": [
+        "Moss Garden"
+      ]
+    }
+  },
+  "restore_rust_zip": {
+    "strategy": "filenames",
+    "success": true,
+    "message": "Restore completed successfully for profile 'Moss Garden'.",
+    "tree": {
+      "files": {
+        "Moss Garden/other.log": {
+          "size": 38,
+          "sha256": "6a61c0e05734b3f0ef3b40d32b001dd1a6f3ef27e534e3d11fa3b2ec99610cb2"
+        },
+        "Moss Garden/profile.dat": {
+          "size": 14,
+          "sha256": "b9dd37723a9102fe9ca5b888b47d366b0f190cdcbc3da25933402a4761246fe7"
+        }
+      },
+      "folders": [
+        "Moss Garden"
+      ]
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}
