@@ -12,7 +12,7 @@ resta l'app vera finché la 4.0 non fa tutto.
 | `crates/ss-store` | lettura e scrittura della configurazione | fase 1: dove sta, salvataggio sicuro, specchio fatti |
 | `crates/ss-archive` | formato dei backup (zip + manifest) | fase 1 fatta: scrittura, manifest, elenco, rotazione, ripristino |
 | `crates/ss-engine` | backup e ripristino, un solo percorso per tutto | fase 1 fatta: piano e controlli, backup, rotazione, ripristino (gestore Generic) |
-| `apps/savestate-cli` | programma a riga di comando | solo `--version` e `--help` |
+| `apps/savestate-cli` | programma a riga di comando | fase 1 fatta: `list`, `backup`, `restore`, `export-json`, `doctor` |
 | `xtask` | attività di sviluppo (`cargo xtask ...`), non finisce nell'app | `parity-export` |
 | `tests/fixtures/` | file di prova condivisi dai crate (configurazioni 3.x inventate) | fase 1 |
 | `tests/parity/` | risultati del Python 3.x sulle fixture, per i test differenziali | fase 1 |

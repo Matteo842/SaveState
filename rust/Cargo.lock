@@ -375,6 +375,15 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 [[package]]
 name = "savestate-cli"
 version = "4.0.0-alpha.0"
+dependencies = [
+ "jiff",
+ "serde_json",
+ "ss-archive",
+ "ss-engine",
+ "ss-model",
+ "ss-store",
+ "tempfile",
+]
 
 [[package]]
 name = "serde"
