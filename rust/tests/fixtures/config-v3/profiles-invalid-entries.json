@@ -1,0 +1,48 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-25T08:00:00"
+    },
+    "profiles": {
+        "Good Game": {
+            "path": "C:\\Games\\Good",
+            "backup_folder_name": "Good Game"
+        },
+        "No Path At All": {
+            "backup_folder_name": "No Path At All",
+            "game_executable": "C:\\Games\\NoPath\\NoPath.exe"
+        },
+        "Empty Paths List": {
+            "paths": [],
+            "backup_folder_name": "Empty Paths List"
+        },
+        "Paths Not Strings": {
+            "paths": [
+                42,
+                null,
+                ""
+            ]
+        },
+        "Root Only Path": {
+            "path": "C:\\"
+        },
+        "A Number": 12345,
+        "A List": [
+            "C:\\Games\\List"
+        ],
+        "Empty Paths But Path": {
+            "paths": [],
+            "path": "C:\\Games\\Fallback",
+            "backup_folder_name": "Empty Paths But Path"
+        },
+        "Mixed Paths": {
+            "paths": [
+                "C:\\Games\\Mixed\\a",
+                7,
+                "",
+                "C:\\Games\\Mixed\\b"
+            ],
+            "backup_folder_name": "Mixed Paths"
+        }
+    }
+}

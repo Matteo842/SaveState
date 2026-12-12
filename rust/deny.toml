@@ -1,0 +1,60 @@
+# cargo-deny: licences, security advisories, banned crates and sources.
+# Run locally with `cargo deny check` from the rust/ folder.
+
+[graph]
+# Only the platforms SaveState ships on.
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+all-features = true
+
+[advisories]
+# Defaults: known vulnerabilities fail the check, unmaintained crates are reported.
+ignore = []
+
+[licenses]
+# SaveState is GPL-3.0. Only licences that can be combined with GPL-3.0 are allowed.
+# Before adding one, check https://www.gnu.org/licenses/license-list.html.
+# Not allowed on purpose: GPL-2.0-only, EPL, CDDL, BSD-4-Clause, SSPL, proprietary.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "CC0-1.0",
+    "Unlicense",
+    "BSL-1.0",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "GPL-2.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+]
+confidence-threshold = 0.8
+# The list is written up front: no warning for licences no dependency uses yet.
+unused-allowed-license = "allow"
+exceptions = []
+
+[licenses.private]
+# Our own crates are not published (publish = false): their GPL-3.0 licence is not re-checked.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+# Version "*" is not allowed for crates.io dependencies; path dependencies inside the workspace are fine.
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Only crates.io. A git dependency needs an explicit entry here.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

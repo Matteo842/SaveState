@@ -1,0 +1,12 @@
+{
+    "backup_base_dir": "E:\\Backups\\SaveState",
+    "max_backups": 0,
+    "max_source_size_mb": 0,
+    "theme": "purple",
+    "compression_mode": "ultra",
+    "check_free_space_enabled": "yes",
+    "enable_global_drag_effect": 1,
+    "ini_whitelist": "config.ini",
+    "ini_blacklist": null,
+    "portable_config_only": false
+}

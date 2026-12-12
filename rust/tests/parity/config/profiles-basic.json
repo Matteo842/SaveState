@@ -1,0 +1,154 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-basic.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {
+    "Lantern Keep": {
+      "data": {
+        "path": "C:\\Users\\Player\\Documents\\My Games\\Lantern Keep\\Saves",
+        "backup_folder_name": "Lantern Keep"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Lantern Keep",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Star Courier": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\AppData\\Roaming\\StarCourier\\profile1",
+          "C:\\Users\\Player\\AppData\\Roaming\\StarCourier\\settings.cfg"
+        ],
+        "backup_folder_name": "Star Courier"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Star Courier",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Moss Rally": {
+      "data": {
+        "path": "/home/player/.local/share/MossRally/save.dat",
+        "backup_folder_name": "Moss Rally"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Moss Rally",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Tidewatch Renamed": {
+      "data": {
+        "path": "C:\\Users\\Player\\Saved Games\\Tidewatch",
+        "backup_folder_name": "Tidewatch"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Tidewatch",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Edited Twice": {
+      "data": {
+        "path": "D:\\Games\\EditedTwice\\saves-new",
+        "paths": [
+          "D:\\Games\\EditedTwice\\saves-new",
+          "D:\\Games\\EditedTwice\\extra"
+        ],
+        "backup_folder_name": "Edited Twice"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Edited Twice",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "  ..Dots and  Spaces..  ": {
+      "data": {
+        "path": "C:\\Saves\\Dots",
+        "backup_folder_name": "Dots and Spaces"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Dots and Spaces",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Odd<Chars>|Name?": {
+      "data": {
+        "path": "C:\\Saves\\Odd",
+        "backup_folder_name": "OddCharsName"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "OddCharsName",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Ninja Garden ゲーム": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\AppData\\LocalLow\\Studio Ünicode\\Ninja Garden"
+        ],
+        "backup_folder_name": "Ninja Garden ゲーム"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Ninja Garden ゲーム",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

@@ -1,0 +1,58 @@
+# SaveState 4.0 — codice Rust
+
+Qui vive la riscrittura in Rust di SaveState. Il piano completo è in
+[`docs/rust-rewrite/`](../docs/rust-rewrite/README.md). La 3.x in Python
+resta l'app vera finché la 4.0 non fa tutto.
+
+## Struttura
+
+| Cartella | Cosa contiene | Stato |
+|---|---|---|
+| `crates/ss-model` | tipi dei dati: profili, gruppi, impostazioni, manifest | fase 1: profili e impostazioni fatti |
+| `crates/ss-store` | lettura e scrittura della configurazione | vuoto, fase 1 |
+| `crates/ss-archive` | formato dei backup (zip + manifest) | vuoto, fase 1 |
+| `crates/ss-engine` | backup e ripristino, un solo percorso per tutto | vuoto, fase 1 |
+| `apps/savestate-cli` | programma a riga di comando | solo `--version` e `--help` |
+| `xtask` | attività di sviluppo (`cargo xtask ...`), non finisce nell'app | `parity-export` |
+| `tests/fixtures/` | file di prova condivisi dai crate (configurazioni 3.x inventate) | fase 1 |
+| `tests/parity/` | risultati del Python 3.x sulle fixture, per i test differenziali | fase 1 |
+| `spikes/` | prototipi da buttare (non fanno parte del workspace) | fase 0 |
+
+Gli altri crate del piano (`ss-handlers`, `ss-formats`, `ss-detect`, ...)
+nascono nella fase in cui servono. Ogni crate ha il suo `README.md` in italiano.
+
+## Comandi
+
+Da eseguire nella cartella `rust/`:
+
+| Comando | Cosa fa |
+|---|---|
+| `cargo build --workspace` | compila tutto |
+| `cargo test --workspace` | esegue tutti i test |
+| `cargo clippy --workspace --all-targets -- -D warnings` | controllo di qualità severo (ogni avviso è un errore) |
+| `cargo fmt --all` | formatta il codice |
+| `cargo deny check` | controlla licenze (compatibili con GPLv3), vulnerabilità note e provenienza dei crate |
+| `cargo run -p savestate-cli -- --version` | avvia la CLI |
+| `cargo xtask parity-export` | rigenera `tests/parity/` lanciando il Python 3.x in una sandbox (serve Python con i pacchetti della 3.x) |
+
+La CI esegue gli stessi controlli a ogni push che tocca `rust/`, su Windows e
+Ubuntu 22.04 (`.github/workflows/rust-check.yml`). Il workflow di release della
+3.x non è toccato.
+
+## Regole
+
+- Commenti e nomi nel codice in inglese, `README.md` dei crate in italiano.
+- Niente `unsafe` (vietato in tutto il workspace; quando servirà per le API di
+  Windows si aprirà un'eccezione solo nel crate `ss-platform`).
+- Niente `unwrap()` fuori dai test.
+- Le regole complete sono in `docs/rust-rewrite/02-architettura-rust.md` §1.
+
+## File di configurazione
+
+| File | A cosa serve |
+|---|---|
+| `Cargo.toml` | elenco dei crate, versione comune, regole di clippy, profilo release piccolo |
+| `Cargo.lock` | versioni esatte delle dipendenze (va nel repository) |
+| `rustfmt.toml` | stile del codice |
+| `clippy.toml` | eccezioni per i test, nomi di prodotto ammessi nei commenti |
+| `deny.toml` | licenze ammesse, sorgenti ammesse |

@@ -1,0 +1,24 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-old-format.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {},
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

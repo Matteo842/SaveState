@@ -1,0 +1,55 @@
+# xtask
+
+**Cosa fa:** attività di sviluppo del workspace Rust. Non finisce mai
+nell'app: serve solo a chi lavora alla 4.0. Si lancia dalla cartella `rust/`
+con `cargo xtask <attività>` (l'alias è in `rust/.cargo/config.toml`).
+
+## `cargo xtask parity-export`
+
+Fa girare il **Python 3.x vero** sulle fixture di
+`rust/tests/fixtures/config-v3/` e salva quello che calcola in
+`rust/tests/parity/`. I test Rust (`crates/ss-model/tests/parity_3x.rs`)
+leggono quei file e controllano che Rust dia gli stessi risultati. I test non
+lanciano Python: per questo funzionano anche in CI.
+
+Cosa salva oggi:
+
+- `config/<caso>.json`: impostazioni lette da `load_settings`, profili letti da
+  `load_profiles`, e per ogni profilo cartella di backup, visibilità nella
+  lista, membri del gruppo e impostazioni effettive, calcolati dalle funzioni
+  della 3.x;
+- `sanitize.json`: `sanitize_foldername` su 323 nomi (23 scelti a mano, 300
+  casuali con seme fisso).
+
+Nei pezzi successivi si aggiungeranno gli zip creati dalla 3.x.
+
+### Sicurezza (sandbox)
+
+- Ogni caso gira in una cartella sua: `rust/target/parity-sandbox/<caso>/`,
+  cancellata alla fine (`--keep-sandbox` per guardarla).
+- `LOCALAPPDATA`, `APPDATA`, `TEMP`, `HOME`, `USERPROFILE` e le cartelle XDG
+  puntano dentro la sandbox.
+- Lo script Python (`python/parity_export.py`) imposta
+  `config.BACKUP_BASE_DIR` e `settings_manager._RUNTIME_CONFIG_DIR_OVERRIDE`
+  **prima** di importare `core_logic`, poi controlla che file dei profili,
+  cartella di configurazione, AppData, cartella temporanea, home e cartella dei
+  backup stiano tutti nella sandbox. Se uno è fuori si ferma prima di leggere
+  o scrivere qualunque cosa.
+- `backup_base_dir` delle impostazioni viene spostato nella sandbox (la 3.x
+  crea quella cartella quando legge le impostazioni).
+- La pulizia delle icone orfane di `load_profiles` è sostituita da una
+  funzione vuota: non può cancellare niente.
+- I pacchetti Python (PySide6, thefuzz, ...) si leggono dalla cartella utente
+  vera (`site-packages` in `%APPDATA%`), solo in lettura.
+
+### Requisiti
+
+Python 3.x con i pacchetti di `requirements.txt` della 3.x (lo stesso Python
+con cui si avvia SaveState dal codice). Opzione `--python <eseguibile>` per
+sceglierne un altro.
+
+### Quando rilanciarlo
+
+Quando cambiano le fixture o il codice Python della 3.x. I file in
+`rust/tests/parity/` vanno nel repository: un cambio di comportamento della
+3.x si vede nel diff.

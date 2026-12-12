@@ -1,0 +1,56 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-22T10:00:00"
+    },
+    "profiles": {
+        "Group A": {
+            "type": "group",
+            "profiles": [
+                "Shared Game",
+                "Ghost Member",
+                "Group B"
+            ]
+        },
+        "Group B": {
+            "type": "group",
+            "profiles": [
+                "Shared Game",
+                "Loyal Game"
+            ]
+        },
+        "Empty Group": {
+            "type": "group",
+            "profiles": []
+        },
+        "Broken Group": {
+            "type": "group",
+            "settings": {
+                "enabled": true,
+                "max_backups": 9
+            }
+        },
+        "Shared Game": {
+            "path": "C:\\Games\\Shared",
+            "backup_folder_name": "Shared Game",
+            "member_of_group": "Group B"
+        },
+        "Loyal Game": {
+            "path": "C:\\Games\\Loyal",
+            "backup_folder_name": "Loyal Game"
+        },
+        "Stale Member": {
+            "path": "C:\\Games\\Stale",
+            "backup_folder_name": "Stale Member",
+            "member_of_group": "Group A"
+        },
+        "Same Folder One": {
+            "path": "C:\\Games\\SameOne",
+            "backup_folder_name": "Same Folder"
+        },
+        "Same Folder Two": {
+            "path": "C:\\Games\\SameTwo",
+            "backup_folder_name": "same folder"
+        }
+    }
+}

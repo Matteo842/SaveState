@@ -1,0 +1,12 @@
+[package]
+name = "ss-engine"
+description = "Backup and restore orchestration: one entry point for every trigger"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

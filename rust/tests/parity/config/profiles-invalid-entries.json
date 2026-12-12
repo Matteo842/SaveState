@@ -1,0 +1,76 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-invalid-entries.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {
+    "Good Game": {
+      "data": {
+        "path": "C:\\Games\\Good",
+        "backup_folder_name": "Good Game"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Good Game",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Empty Paths But Path": {
+      "data": {
+        "paths": [],
+        "path": "C:\\Games\\Fallback",
+        "backup_folder_name": "Empty Paths But Path"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Empty Paths But Path",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Mixed Paths": {
+      "data": {
+        "paths": [
+          "C:\\Games\\Mixed\\a",
+          7,
+          "",
+          "C:\\Games\\Mixed\\b"
+        ],
+        "backup_folder_name": "Mixed Paths"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Mixed Paths",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

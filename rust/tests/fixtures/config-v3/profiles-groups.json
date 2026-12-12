@@ -1,0 +1,68 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-21T09:15:00.000001"
+    },
+    "profiles": {
+        "Rally Pack": {
+            "type": "group",
+            "profiles": [
+                "Moss Rally",
+                "Dust Rally"
+            ],
+            "icon": "C:\\Users\\Player\\AppData\\Local\\SaveState\\custom_icons\\rally.png",
+            "settings": {
+                "enabled": true,
+                "max_backups": 10,
+                "compression_mode": "maximum",
+                "max_source_size_mb": null
+            }
+        },
+        "Moss Rally": {
+            "paths": [
+                "C:\\Users\\Player\\Documents\\MossRally"
+            ],
+            "backup_folder_name": "Moss Rally",
+            "member_of_group": "Rally Pack",
+            "use_profile_overrides": true,
+            "overrides": {
+                "max_backups": 2,
+                "compression_mode": "stored",
+                "max_source_size_mb": 50,
+                "check_free_space_enabled": false
+            }
+        },
+        "Dust Rally": {
+            "paths": [
+                "C:\\Users\\Player\\Documents\\DustRally"
+            ],
+            "backup_folder_name": "Dust Rally",
+            "member_of_group": "Rally Pack"
+        },
+        "Quiet Group": {
+            "type": "group",
+            "profiles": [
+                "Hidden Valley"
+            ],
+            "settings": {
+                "enabled": false,
+                "max_backups": 7,
+                "compression_mode": "stored",
+                "max_source_size_mb": 999
+            }
+        },
+        "Hidden Valley": {
+            "path": "C:\\Users\\Player\\Saved Games\\Hidden Valley",
+            "backup_folder_name": "Hidden Valley",
+            "member_of_group": "Quiet Group",
+            "use_profile_overrides": true,
+            "overrides": {
+                "max_backups": 4
+            }
+        },
+        "Solo Game": {
+            "path": "C:\\Users\\Player\\Documents\\Solo Game",
+            "backup_folder_name": "Solo Game"
+        }
+    }
+}

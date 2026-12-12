@@ -1,0 +1,235 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-overrides-autobackup.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {
+    "Overrides On": {
+      "data": {
+        "path": "C:\\Games\\OverridesOn",
+        "backup_folder_name": "Overrides On",
+        "use_profile_overrides": true,
+        "overrides": {
+          "max_backups": 8,
+          "compression_mode": "maximum",
+          "max_source_size_mb": -1,
+          "check_free_space_enabled": false
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Overrides On",
+      "effective": {
+        "max_backups": 8,
+        "max_source_size_mb": -1,
+        "compression_mode": "maximum"
+      }
+    },
+    "Overrides Off": {
+      "data": {
+        "path": "C:\\Games\\OverridesOff",
+        "backup_folder_name": "Overrides Off",
+        "use_profile_overrides": false,
+        "overrides": {
+          "max_backups": 1,
+          "compression_mode": "stored",
+          "max_source_size_mb": 10,
+          "check_free_space_enabled": false
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Overrides Off",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Overrides Partial": {
+      "data": {
+        "path": "C:\\Games\\OverridesPartial",
+        "backup_folder_name": "Overrides Partial",
+        "use_profile_overrides": true,
+        "overrides": {
+          "max_backups": null,
+          "compression_mode": "best"
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Overrides Partial",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "best"
+      }
+    },
+    "Overrides Flag Only": {
+      "data": {
+        "path": "C:\\Games\\FlagOnly",
+        "backup_folder_name": "Overrides Flag Only",
+        "use_profile_overrides": true
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Overrides Flag Only",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Overrides Without Flag": {
+      "data": {
+        "path": "C:\\Games\\NoFlag",
+        "backup_folder_name": "Overrides Without Flag",
+        "overrides": {
+          "max_backups": 6
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Overrides Without Flag",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Auto Changed": {
+      "data": {
+        "path": "C:\\Games\\AutoChanged",
+        "backup_folder_name": "Auto Changed",
+        "auto_backup": {
+          "enabled": true,
+          "mode": "interval_changed",
+          "interval_minutes": 60,
+          "process_names": [],
+          "sync_online": false
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Auto Changed",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Auto Fixed": {
+      "data": {
+        "path": "C:\\Games\\AutoFixed",
+        "backup_folder_name": "Auto Fixed",
+        "auto_backup": {
+          "enabled": true,
+          "mode": "interval_fixed",
+          "interval_minutes": 1440,
+          "process_names": [],
+          "sync_online": true
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Auto Fixed",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Auto Close": {
+      "data": {
+        "path": "C:\\Games\\AutoClose",
+        "backup_folder_name": "Auto Close",
+        "auto_backup": {
+          "enabled": true,
+          "mode": "process_close",
+          "interval_minutes": 60,
+          "process_names": [
+            "AutoClose.exe",
+            "AutoCloseLauncher.exe"
+          ],
+          "sync_online": false
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Auto Close",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Auto Disabled": {
+      "data": {
+        "path": "C:\\Games\\AutoDisabled",
+        "backup_folder_name": "Auto Disabled",
+        "auto_backup": {
+          "enabled": false
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Auto Disabled",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Auto Odd Values": {
+      "data": {
+        "path": "C:\\Games\\AutoOdd",
+        "backup_folder_name": "Auto Odd Values",
+        "auto_backup": {
+          "enabled": true,
+          "mode": "sometimes",
+          "interval_minutes": 0,
+          "process_names": [
+            "",
+            "  ",
+            "Odd.exe"
+          ]
+        }
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Auto Odd Values",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

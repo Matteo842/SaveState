@@ -1,0 +1,1310 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": null,
+    "settings": null
+  },
+  "sanitize": [
+    {
+      "input": "Hollow Knight",
+      "output": "Hollow Knight"
+    },
+    {
+      "input": "  ..Dots and  Spaces..  ",
+      "output": "Dots and Spaces"
+    },
+    {
+      "input": "Odd<Chars>|Name?",
+      "output": "OddCharsName"
+    },
+    {
+      "input": "Star Courier: Remastered",
+      "output": "Star Courier Remastered"
+    },
+    {
+      "input": "Line\nBreak\tTab",
+      "output": "Line Break Tab"
+    },
+    {
+      "input": "..name..",
+      "output": "name"
+    },
+    {
+      "input": ". name .",
+      "output": "name"
+    },
+    {
+      "input": "v1.2 Beta.",
+      "output": "v1.2 Beta"
+    },
+    {
+      "input": "Ninja Garden ゲーム",
+      "output": "Ninja Garden ゲーム"
+    },
+    {
+      "input": "***",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": " . . ",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "A　 B",
+      "output": "A B"
+    },
+    {
+      "input": "CON",
+      "output": "CON"
+    },
+    {
+      "input": "NameDel",
+      "output": "Name Del"
+    },
+    {
+      "input": "\u0000\u0001\u001f",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "trailing dot.",
+      "output": "trailing dot"
+    },
+    {
+      "input": ".hidden",
+      "output": "hidden"
+    },
+    {
+      "input": "a/b\\c",
+      "output": "abc"
+    },
+    {
+      "input": "Ünïcödé — dash",
+      "output": "Ünïcödé — dash"
+    },
+    {
+      "input": "emoji 🎮 game",
+      "output": "emoji 🎮 game"
+    },
+    {
+      "input": "zero​width",
+      "output": "zero​width"
+    },
+    {
+      "input": "em space",
+      "output": "em space"
+    },
+    {
+      "input": "...",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "?|0_",
+      "output": "0_"
+    },
+    {
+      "input": "ÜaZ \u0000​>Ü\u001f|0",
+      "output": "ÜaZ ​Ü 0"
+    },
+    {
+      "input": "　Ü　\\\t?0Z",
+      "output": "Ü 0Z"
+    },
+    {
+      "input": "-Y\t\u001f .\"a0a0/",
+      "output": "-Y .a0a0"
+    },
+    {
+      "input": "_",
+      "output": "_"
+    },
+    {
+      "input": "　/ゲ🎮c\n",
+      "output": "ゲ🎮c"
+    },
+    {
+      "input": "\n\"",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "  :",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\nZZ",
+      "output": "ZZ"
+    },
+    {
+      "input": "/\\\\Ü\\",
+      "output": "Ü"
+    },
+    {
+      "input": "\u0000> - *Z",
+      "output": "- Z"
+    },
+    {
+      "input": "🎮ゲ\t<*Ü\t\u001f",
+      "output": "🎮ゲ Ü"
+    },
+    {
+      "input": "\"Xゲ?< ",
+      "output": "Xゲ"
+    },
+    {
+      "input": "\">Ü\\\"\\?*b| ",
+      "output": "Üb"
+    },
+    {
+      "input": "\"\u0000Ü/a",
+      "output": "Üa"
+    },
+    {
+      "input": "\"\"c>",
+      "output": "c"
+    },
+    {
+      "input": "b\u0000",
+      "output": "b"
+    },
+    {
+      "input": "🎮<*>",
+      "output": "🎮"
+    },
+    {
+      "input": "Z/\u001f\u0000_<",
+      "output": "Z _"
+    },
+    {
+      "input": "/<|<é",
+      "output": "é"
+    },
+    {
+      "input": "ゲ:​|é*",
+      "output": "ゲ​é"
+    },
+    {
+      "input": "🎮\u001fc　​.-",
+      "output": "🎮 c ​.-"
+    },
+    {
+      "input": "\">9Z　*0\t\u0000",
+      "output": "9Z 0"
+    },
+    {
+      "input": "​_XéY0​🎮?\u0000Xb",
+      "output": "​_XéY0​🎮 Xb"
+    },
+    {
+      "input": "?c\n.b/\\\"🎮",
+      "output": "c .b🎮"
+    },
+    {
+      "input": "Ü　>a",
+      "output": "Ü a"
+    },
+    {
+      "input": ".\"Xb",
+      "output": "Xb"
+    },
+    {
+      "input": "\u001f\u0000X\\_-​\\🎮?\"",
+      "output": "X_-​ 🎮"
+    },
+    {
+      "input": "\\:a ​9X.*: ",
+      "output": "a ​9X"
+    },
+    {
+      "input": "X*Y/🎮0b|é",
+      "output": "XY 🎮0b é"
+    },
+    {
+      "input": "*Y​\u001f\t-",
+      "output": "Y​ -"
+    },
+    {
+      "input": "XéX🎮 9Zé\t?🎮*",
+      "output": "XéX🎮 9Zé 🎮"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\u001f\\Ü\\Ü9ab\\/\\Ü",
+      "output": "ÜÜ9abÜ"
+    },
+    {
+      "input": ":\\a0>*",
+      "output": "a0"
+    },
+    {
+      "input": "c>:  >b\u001f​0\u0000ゲ",
+      "output": "c b ​0 ゲ"
+    },
+    {
+      "input": "\u0000　|-X\u001fYX\u001f \n",
+      "output": "-X YX"
+    },
+    {
+      "input": "　\\",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "-Ü| c \taY",
+      "output": "-Ü c aY"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "-c_\\9　\\🎮>",
+      "output": "-c_9 🎮"
+    },
+    {
+      "input": "ゲa-c\\0*-:X",
+      "output": "ゲa-c0-X"
+    },
+    {
+      "input": " X>.é b|b ",
+      "output": "X.é bb"
+    },
+    {
+      "input": "cc🎮/\u0000?",
+      "output": "cc🎮"
+    },
+    {
+      "input": "\u001f\u001f_> -\\",
+      "output": "_ -"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "-.0X ​>",
+      "output": "-.0X ​"
+    },
+    {
+      "input": "/Z0aX?\\.c ",
+      "output": "Z0aX.c"
+    },
+    {
+      "input": "/:c \u001f \u001f\"🎮_",
+      "output": "c 🎮_"
+    },
+    {
+      "input": "\nbc \u001fé<ゲ",
+      "output": "bc éゲ"
+    },
+    {
+      "input": "\t|9*\n \ta\u0000-Y0",
+      "output": "9 a -Y0"
+    },
+    {
+      "input": ":0|.c|\" ゲ*​ ",
+      "output": "0.c ゲ​"
+    },
+    {
+      "input": "aÜb",
+      "output": "aÜb"
+    },
+    {
+      "input": "\n　\u001f.🎮Ü|9.|Ü",
+      "output": "🎮Ü9.Ü"
+    },
+    {
+      "input": "​<9cゲ\\\n",
+      "output": "​9cゲ"
+    },
+    {
+      "input": "Y\u0000XX a ",
+      "output": "Y XX a"
+    },
+    {
+      "input": "a\"\n:",
+      "output": "a"
+    },
+    {
+      "input": "　",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "ゲb\"99Ü/",
+      "output": "ゲb99Ü"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": " \n",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "->/\"\u001fb\u001f-<c",
+      "output": "- b - c"
+    },
+    {
+      "input": " ​>-",
+      "output": "​-"
+    },
+    {
+      "input": "\u0000b\u0000 bÜ?\u001f",
+      "output": "b bÜ"
+    },
+    {
+      "input": "\\bZ🎮éZ",
+      "output": "bZ🎮éZ"
+    },
+    {
+      "input": "0</🎮\n",
+      "output": "0🎮"
+    },
+    {
+      "input": "​//\u001f\u001f-",
+      "output": "​ -"
+    },
+    {
+      "input": "\n-\\\\9\nb /",
+      "output": "-9 b"
+    },
+    {
+      "input": "?>",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "|​Ü\\ca",
+      "output": "​Üca"
+    },
+    {
+      "input": "\n​-\tXゲ<?",
+      "output": "​- Xゲ"
+    },
+    {
+      "input": "|\"-​🎮9​a",
+      "output": "-​🎮9​a"
+    },
+    {
+      "input": "_\u001f-​a9🎮Z ?Z",
+      "output": "_ -​a9🎮Z Z"
+    },
+    {
+      "input": "ab_ 0é\nb",
+      "output": "ab_ 0é b"
+    },
+    {
+      "input": "9|　Ü\\Y?:\u001f<",
+      "output": "9 ÜY"
+    },
+    {
+      "input": "　c X|b\u001f\u0000Ü",
+      "output": "c Xb Ü"
+    },
+    {
+      "input": "c\té|>:Y\\Ü",
+      "output": "c éYÜ"
+    },
+    {
+      "input": "<./<b-Y",
+      "output": "b-Y"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\"0/|>\\>ゲé",
+      "output": "0ゲé"
+    },
+    {
+      "input": "Z​*0é/\u001f?\ta\u0000a",
+      "output": "Z​0é a a"
+    },
+    {
+      "input": "　",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "9 : .",
+      "output": "9"
+    },
+    {
+      "input": "\ta\t\\*",
+      "output": "a"
+    },
+    {
+      "input": "🎮\u001f*🎮><　Y-*",
+      "output": "🎮 🎮 Y-"
+    },
+    {
+      "input": " éY-\\",
+      "output": "éY-"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "Ü0Ü:c ",
+      "output": "Ü0Üc"
+    },
+    {
+      "input": "b_\u0000",
+      "output": "b_"
+    },
+    {
+      "input": ">　? *-: \u0000>",
+      "output": "-"
+    },
+    {
+      "input": " 　*a",
+      "output": "a"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "　Xbé 0écc>",
+      "output": "Xbé 0écc"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "Z0 |\\\\?b",
+      "output": "Z0 b"
+    },
+    {
+      "input": " \t0éY　",
+      "output": "0éY"
+    },
+    {
+      "input": "-.​Z?​b\u001f",
+      "output": "-.​Z​b"
+    },
+    {
+      "input": "\"|\\/-.\\",
+      "output": "-"
+    },
+    {
+      "input": "?9 9c<a\u001f\u001f 　",
+      "output": "9 9ca"
+    },
+    {
+      "input": "écZ\u001fゲ　:-Z",
+      "output": "écZ ゲ -Z"
+    },
+    {
+      "input": "b|*Y",
+      "output": "b Y"
+    },
+    {
+      "input": ":?X",
+      "output": "X"
+    },
+    {
+      "input": "\\XéÜ \t\tb　",
+      "output": "XéÜ b"
+    },
+    {
+      "input": "🎮\"Z?0X",
+      "output": "🎮Z0X"
+    },
+    {
+      "input": "🎮\"-|?0a",
+      "output": "🎮 -0a"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "Z:Ü*\"\u001f",
+      "output": "ZÜ"
+    },
+    {
+      "input": " ?　<\\​　",
+      "output": "​"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\n .c​<9/.\\*",
+      "output": "c​ 9"
+    },
+    {
+      "input": "a cé",
+      "output": "a cé"
+    },
+    {
+      "input": "\u001f",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "Y. \n|",
+      "output": "Y"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "Ü\n\\\\ゲ* é",
+      "output": "Ü ゲ é"
+    },
+    {
+      "input": "?　\t cY",
+      "output": "cY"
+    },
+    {
+      "input": "​Y\u0000\\c|_b>*",
+      "output": "​Y c_b"
+    },
+    {
+      "input": "​-",
+      "output": "​-"
+    },
+    {
+      "input": "| ゲ\t_*.",
+      "output": "ゲ _"
+    },
+    {
+      "input": ":\\\t?.9Xb\n",
+      "output": "9Xb"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "b?>?ゲba ?.​c",
+      "output": "bゲba .​c"
+    },
+    {
+      "input": "\t?> -",
+      "output": "-"
+    },
+    {
+      "input": "\"Y\u001f ",
+      "output": "Y"
+    },
+    {
+      "input": "\t9b🎮.\"\u0000　 ._\u001f",
+      "output": "9b🎮. ._"
+    },
+    {
+      "input": "　/\"éa_*-",
+      "output": "éa_-"
+    },
+    {
+      "input": "bbY",
+      "output": "bbY"
+    },
+    {
+      "input": "c/Z \u0000",
+      "output": "cZ"
+    },
+    {
+      "input": "\u001f/-Ü-",
+      "output": "-Ü-"
+    },
+    {
+      "input": " Ü*-",
+      "output": "Ü-"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": " ?é",
+      "output": "é"
+    },
+    {
+      "input": "　0ゲé>Z-0",
+      "output": "0ゲéZ-0"
+    },
+    {
+      "input": "0|X",
+      "output": "0X"
+    },
+    {
+      "input": "\u001f9|Z>a",
+      "output": "9Za"
+    },
+    {
+      "input": "9|.>/　\t",
+      "output": "9"
+    },
+    {
+      "input": " \t​\u001fゲ",
+      "output": "​ ゲ"
+    },
+    {
+      "input": "\tX?\t　éZ-",
+      "output": "X é Z-"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "é<9",
+      "output": "é9"
+    },
+    {
+      "input": "-",
+      "output": "-"
+    },
+    {
+      "input": "éaa?9_\".",
+      "output": "éaa9_"
+    },
+    {
+      "input": "*",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "  |XY:>\t 9.",
+      "output": "XY 9"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": ">_Y​\\> 9Üc",
+      "output": "_Y​ 9Üc"
+    },
+    {
+      "input": "-Y　🎮 \nÜY",
+      "output": "-Y 🎮 ÜY"
+    },
+    {
+      "input": "🎮\n\u001fc|b",
+      "output": "🎮 c b"
+    },
+    {
+      "input": "9*\u001f*\téX:\u0000Xb/",
+      "output": "9 éX Xb"
+    },
+    {
+      "input": "9aé/é​\u0000\"0|",
+      "output": "9aéé​ 0"
+    },
+    {
+      "input": "\t",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "?Y<_",
+      "output": "Y_"
+    },
+    {
+      "input": "<ゲ​b/<éc",
+      "output": "ゲ​béc"
+    },
+    {
+      "input": "\"",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "ゲ:aa\"\\Ü",
+      "output": "ゲaaÜ"
+    },
+    {
+      "input": "9<\u001f ゲゲ",
+      "output": "9 ゲゲ"
+    },
+    {
+      "input": "🎮<",
+      "output": "🎮"
+    },
+    {
+      "input": "\tZ\t0\\🎮0a\\?",
+      "output": "Z 0🎮0a"
+    },
+    {
+      "input": ".\n>c",
+      "output": "c"
+    },
+    {
+      "input": "c0 ",
+      "output": "c0"
+    },
+    {
+      "input": "9|Ü\n?|-",
+      "output": "9Ü -"
+    },
+    {
+      "input": "ゲé*\u001f|Y_.",
+      "output": "ゲé Y_"
+    },
+    {
+      "input": "|*\"Z9\u001fé:\\",
+      "output": "Z9 é"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "0-Z|- -/",
+      "output": "0-Z- -"
+    },
+    {
+      "input": "​\u0000b>->",
+      "output": "​ b-"
+    },
+    {
+      "input": "?bゲé Y🎮",
+      "output": "bゲé Y🎮"
+    },
+    {
+      "input": "b​​0Z",
+      "output": "b​​0Z"
+    },
+    {
+      "input": "<",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "0c\u001fYÜÜ/_ Z",
+      "output": "0c YÜÜ_ Z"
+    },
+    {
+      "input": " ゲ>  b",
+      "output": "ゲ b"
+    },
+    {
+      "input": "éXゲ b? *b",
+      "output": "éXゲ b b"
+    },
+    {
+      "input": "--",
+      "output": "--"
+    },
+    {
+      "input": "\t",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "/c",
+      "output": "c"
+    },
+    {
+      "input": "_\"\\ Xb\n\t 0",
+      "output": "_ Xb 0"
+    },
+    {
+      "input": "b🎮a🎮 9a?Ü",
+      "output": "b🎮a🎮 9aÜ"
+    },
+    {
+      "input": "*c",
+      "output": "c"
+    },
+    {
+      "input": "-:\nY\u0000<b/",
+      "output": "- Y b"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": " X\tZ_ab9c",
+      "output": "X Z_ab9c"
+    },
+    {
+      "input": "🎮Z*Xé.\"\t\n\n-\\",
+      "output": "🎮ZXé. -"
+    },
+    {
+      "input": "​>\\​<* é",
+      "output": "​​ é"
+    },
+    {
+      "input": "\t:",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "-<Y-*",
+      "output": "-Y-"
+    },
+    {
+      "input": "-",
+      "output": "-"
+    },
+    {
+      "input": "🎮|0>*",
+      "output": "🎮0"
+    },
+    {
+      "input": "9<bY9\\\u001f ゲ-é",
+      "output": "9bY9 ゲ-é"
+    },
+    {
+      "input": "ÜYゲ",
+      "output": "ÜYゲ"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": " 9?\u0000ゲ/",
+      "output": "9 ゲ"
+    },
+    {
+      "input": "|  <é/ é",
+      "output": "é é"
+    },
+    {
+      "input": "cゲ>",
+      "output": "cゲ"
+    },
+    {
+      "input": "X/",
+      "output": "X"
+    },
+    {
+      "input": ">cé🎮*​　\nÜÜ",
+      "output": "cé🎮​ ÜÜ"
+    },
+    {
+      "input": " \u0000\u0000a*Y　ゲ?Y",
+      "output": "aY ゲY"
+    },
+    {
+      "input": "9ゲ\"　\n> 　",
+      "output": "9ゲ"
+    },
+    {
+      "input": "Xc.. ",
+      "output": "Xc"
+    },
+    {
+      "input": "\t\u0000\n​a9.",
+      "output": "​a9"
+    },
+    {
+      "input": " _b-\\",
+      "output": "_b-"
+    },
+    {
+      "input": "_bY*",
+      "output": "_bY"
+    },
+    {
+      "input": "?:XZ\t ",
+      "output": "XZ"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "​ c",
+      "output": "​ c"
+    },
+    {
+      "input": "Z",
+      "output": "Z"
+    },
+    {
+      "input": "Üa\t",
+      "output": "Üa"
+    },
+    {
+      "input": "　ゲ　<\\ ",
+      "output": "ゲ"
+    },
+    {
+      "input": "\t _*\u0000.b0",
+      "output": "_ .b0"
+    },
+    {
+      "input": "bc:_\"  b? \u001f​",
+      "output": "bc_ b ​"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "​  Z>?\\éXYé",
+      "output": "​ ZéXYé"
+    },
+    {
+      "input": " \u0000\"YbÜ<9\"🎮",
+      "output": "YbÜ9🎮"
+    },
+    {
+      "input": "​\\\"|X\u001f b",
+      "output": "​X b"
+    },
+    {
+      "input": "é\"> b\tc",
+      "output": "é b c"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\u001f>0Yゲ?X",
+      "output": "0YゲX"
+    },
+    {
+      "input": "\"\t\t　aa*　",
+      "output": "aa"
+    },
+    {
+      "input": "\u001f\u0000_ゲ\\\u001f​\"",
+      "output": "_ ゲ ​"
+    },
+    {
+      "input": "9​ - 　?Z",
+      "output": "9​ - Z"
+    },
+    {
+      "input": "<a\t*Y>:/.",
+      "output": "a Y"
+    },
+    {
+      "input": "🎮.\u0000/ゲ/9?X",
+      "output": "🎮. ゲ9X"
+    },
+    {
+      "input": "|/ \\🎮 _ 0 ",
+      "output": "🎮 _ 0"
+    },
+    {
+      "input": "<?",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "./\u001f\"",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "|​<9\n\"\né<< \u001f",
+      "output": "​9 é"
+    },
+    {
+      "input": "\n>9",
+      "output": "9"
+    },
+    {
+      "input": "\\.?XÜbゲ ",
+      "output": "XÜbゲ"
+    },
+    {
+      "input": "\u0000\u001f",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "bゲ",
+      "output": "bゲ"
+    },
+    {
+      "input": "ゲ🎮b",
+      "output": "ゲ🎮b"
+    },
+    {
+      "input": "Z \u0000",
+      "output": "Z"
+    },
+    {
+      "input": "🎮.",
+      "output": "🎮"
+    },
+    {
+      "input": ":>: ",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\".->\"",
+      "output": "-"
+    },
+    {
+      "input": "b_|\t\nゲ",
+      "output": "b_ ゲ"
+    },
+    {
+      "input": "|9",
+      "output": "9"
+    },
+    {
+      "input": "/>\u001f",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "​\"b * |\\_ゲ\u0000",
+      "output": "​b _ゲ"
+    },
+    {
+      "input": "Yé\na_",
+      "output": "Yé a_"
+    },
+    {
+      "input": " é9Z",
+      "output": "é9Z"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "- *Y<\\_:>",
+      "output": "- Y _"
+    },
+    {
+      "input": "\"\u001f:b:",
+      "output": "b"
+    },
+    {
+      "input": "é*é\\>/9:🎮　",
+      "output": "éé 9🎮"
+    },
+    {
+      "input": "9",
+      "output": "9"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "é|9Zゲ",
+      "output": "é9 Zゲ"
+    },
+    {
+      "input": "　 \n9 🎮?:a/🎮",
+      "output": "9 🎮a🎮"
+    },
+    {
+      "input": "_ゲ<_\n ",
+      "output": "_ゲ_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": ">\u001f.Y",
+      "output": "Y"
+    },
+    {
+      "input": "Z",
+      "output": "Z"
+    },
+    {
+      "input": "​Z.\\\u0000​-　\u0000",
+      "output": "​Z. ​-"
+    },
+    {
+      "input": "b",
+      "output": "b"
+    },
+    {
+      "input": "-Ü:b ゲ ?\"|\n<",
+      "output": "-Üb ゲ"
+    },
+    {
+      "input": " \"/ZX:99*",
+      "output": "ZX99"
+    },
+    {
+      "input": "_ |\n",
+      "output": "_"
+    },
+    {
+      "input": "c|:: 　\u0000<",
+      "output": "c"
+    },
+    {
+      "input": "??Ü",
+      "output": "Ü"
+    },
+    {
+      "input": "<\u0000ZYÜbé  0",
+      "output": "ZYÜbé 0"
+    },
+    {
+      "input": "​cé>\"​",
+      "output": "​cé​"
+    },
+    {
+      "input": "\t>\u001f\u0000ゲ<é_\"🎮|",
+      "output": "ゲé_🎮"
+    },
+    {
+      "input": ".X/",
+      "output": "X"
+    },
+    {
+      "input": ">",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "ゲ\u001f",
+      "output": "ゲ"
+    },
+    {
+      "input": "0🎮/\u001f​\"",
+      "output": "0🎮 ​"
+    },
+    {
+      "input": "/0",
+      "output": "0"
+    },
+    {
+      "input": "Z:c9_\t\\​",
+      "output": "Zc9_ ​"
+    },
+    {
+      "input": "é/>\u001fc🎮 ",
+      "output": "é c🎮"
+    },
+    {
+      "input": "<_.\\\u0000Ü",
+      "output": "_. Ü"
+    },
+    {
+      "input": "YZ​<_\n<  |\u001f\t",
+      "output": "YZ​_"
+    },
+    {
+      "input": "- >Y",
+      "output": "- Y"
+    },
+    {
+      "input": "\"<>Ü \u0000\t",
+      "output": "Ü"
+    },
+    {
+      "input": "<-​<X",
+      "output": "-​X"
+    },
+    {
+      "input": " b​",
+      "output": "b​"
+    },
+    {
+      "input": " ",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "Z",
+      "output": "Z"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "é\u0000>b Ü",
+      "output": "é b Ü"
+    },
+    {
+      "input": "　\u0000a\\/?",
+      "output": "a"
+    },
+    {
+      "input": ":X🎮_b|",
+      "output": "X🎮_b"
+    },
+    {
+      "input": "",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\u001f::.​.0_",
+      "output": "​.0_"
+    },
+    {
+      "input": "ゲé\"",
+      "output": "ゲé"
+    },
+    {
+      "input": ".",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "|>.",
+      "output": "_invalid_profile_name_"
+    },
+    {
+      "input": "\u001f>Z",
+      "output": "Z"
+    },
+    {
+      "input": "9a9　🎮b\u0000🎮?:",
+      "output": "9a9 🎮b 🎮"
+    },
+    {
+      "input": "aZ​\u001f-\u0000\t",
+      "output": "aZ​ -"
+    },
+    {
+      "input": "b*\u001fÜ0\"\u001f9\u001f>",
+      "output": "b Ü0 9"
+    },
+    {
+      "input": "b\"\n\nX.b",
+      "output": "b X.b"
+    },
+    {
+      "input": "<Y.>\taaゲ/　",
+      "output": "Y. aaゲ"
+    }
+  ],
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

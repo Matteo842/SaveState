@@ -1,0 +1,45 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-20T18:42:07.123456"
+    },
+    "profiles": {
+        "Lantern Keep": {
+            "path": "C:\\Users\\Player\\Documents\\My Games\\Lantern Keep\\Saves",
+            "backup_folder_name": "Lantern Keep"
+        },
+        "Star Courier": {
+            "paths": [
+                "C:\\Users\\Player\\AppData\\Roaming\\StarCourier\\profile1",
+                "C:\\Users\\Player\\AppData\\Roaming\\StarCourier\\settings.cfg"
+            ],
+            "backup_folder_name": "Star Courier"
+        },
+        "Moss Rally": {
+            "path": "/home/player/.local/share/MossRally/save.dat"
+        },
+        "Tidewatch Renamed": {
+            "path": "C:\\Users\\Player\\Saved Games\\Tidewatch",
+            "backup_folder_name": "Tidewatch"
+        },
+        "Edited Twice": {
+            "path": "D:\\Games\\EditedTwice\\saves-new",
+            "paths": [
+                "D:\\Games\\EditedTwice\\saves-new",
+                "D:\\Games\\EditedTwice\\extra"
+            ],
+            "backup_folder_name": "Edited Twice"
+        },
+        "  ..Dots and  Spaces..  ": {
+            "path": "C:\\Saves\\Dots"
+        },
+        "Odd<Chars>|Name?": {
+            "path": "C:\\Saves\\Odd"
+        },
+        "Ninja Garden ゲーム": {
+            "paths": [
+                "C:\\Users\\Player\\AppData\\LocalLow\\Studio Ünicode\\Ninja Garden"
+            ]
+        }
+    }
+}

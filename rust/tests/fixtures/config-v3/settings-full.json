@@ -1,0 +1,48 @@
+{
+    "backup_base_dir": "D:\\GameSaveBackups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "theme": "dark",
+    "language": "it",
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "enable_global_drag_effect": false,
+    "shorten_paths_enabled": true,
+    "show_profile_icons": true,
+    "check_updates_on_startup": true,
+    "skip_update_tag": "",
+    "portable_config_only": false,
+    "ini_whitelist": [
+        "steam_emu.ini",
+        "user_steam_emu.ini",
+        "config.ini",
+        "settings.ini",
+        "user.ini",
+        "codex.ini",
+        "cream_api.ini",
+        "goglog.ini",
+        "CPY.ini",
+        "ds.ini"
+    ],
+    "ini_blacklist": [
+        "reshade.ini",
+        "reshade_presets.ini",
+        "dxvk.conf",
+        "d3d9.ini",
+        "d3d11.ini",
+        "opengl32.ini",
+        "graphicsconfig.ini",
+        "unins.ini",
+        "unins000.ini",
+        "browscap.ini"
+    ],
+    "mirror_rotation_keep": 10,
+    "minimize_to_tray_on_close": true,
+    "controller_support_enabled": true,
+    "controller_button_mappings": {
+        "backup": "A",
+        "restore": "X"
+    },
+    "controller_shortcut_profiles": {},
+    "developer_mode_enabled": false
+}

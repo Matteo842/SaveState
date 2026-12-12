@@ -1,0 +1,11 @@
+{
+    "backup_base_dir": "F:\\PortableSaves",
+    "max_backups": 3,
+    "max_source_size_mb": 200,
+    "theme": "dark",
+    "language": "auto",
+    "compression_mode": "standard",
+    "check_free_space_enabled": false,
+    "portable_config_only": true,
+    "mirror_rotation_keep": 0
+}

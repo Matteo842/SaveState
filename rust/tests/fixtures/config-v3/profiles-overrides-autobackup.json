@@ -1,0 +1,108 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-23T20:30:45.5"
+    },
+    "profiles": {
+        "Overrides On": {
+            "path": "C:\\Games\\OverridesOn",
+            "backup_folder_name": "Overrides On",
+            "use_profile_overrides": true,
+            "overrides": {
+                "max_backups": 8,
+                "compression_mode": "maximum",
+                "max_source_size_mb": -1,
+                "check_free_space_enabled": false
+            }
+        },
+        "Overrides Off": {
+            "path": "C:\\Games\\OverridesOff",
+            "backup_folder_name": "Overrides Off",
+            "use_profile_overrides": false,
+            "overrides": {
+                "max_backups": 1,
+                "compression_mode": "stored",
+                "max_source_size_mb": 10,
+                "check_free_space_enabled": false
+            }
+        },
+        "Overrides Partial": {
+            "path": "C:\\Games\\OverridesPartial",
+            "backup_folder_name": "Overrides Partial",
+            "use_profile_overrides": true,
+            "overrides": {
+                "max_backups": null,
+                "compression_mode": "best"
+            }
+        },
+        "Overrides Flag Only": {
+            "path": "C:\\Games\\FlagOnly",
+            "backup_folder_name": "Overrides Flag Only",
+            "use_profile_overrides": true
+        },
+        "Overrides Without Flag": {
+            "path": "C:\\Games\\NoFlag",
+            "backup_folder_name": "Overrides Without Flag",
+            "overrides": {
+                "max_backups": 6
+            }
+        },
+        "Auto Changed": {
+            "path": "C:\\Games\\AutoChanged",
+            "backup_folder_name": "Auto Changed",
+            "auto_backup": {
+                "enabled": true,
+                "mode": "interval_changed",
+                "interval_minutes": 60,
+                "process_names": [],
+                "sync_online": false
+            }
+        },
+        "Auto Fixed": {
+            "path": "C:\\Games\\AutoFixed",
+            "backup_folder_name": "Auto Fixed",
+            "auto_backup": {
+                "enabled": true,
+                "mode": "interval_fixed",
+                "interval_minutes": 1440,
+                "process_names": [],
+                "sync_online": true
+            }
+        },
+        "Auto Close": {
+            "path": "C:\\Games\\AutoClose",
+            "backup_folder_name": "Auto Close",
+            "auto_backup": {
+                "enabled": true,
+                "mode": "process_close",
+                "interval_minutes": 60,
+                "process_names": [
+                    "AutoClose.exe",
+                    "AutoCloseLauncher.exe"
+                ],
+                "sync_online": false
+            }
+        },
+        "Auto Disabled": {
+            "path": "C:\\Games\\AutoDisabled",
+            "backup_folder_name": "Auto Disabled",
+            "auto_backup": {
+                "enabled": false
+            }
+        },
+        "Auto Odd Values": {
+            "path": "C:\\Games\\AutoOdd",
+            "backup_folder_name": "Auto Odd Values",
+            "auto_backup": {
+                "enabled": true,
+                "mode": "sometimes",
+                "interval_minutes": 0,
+                "process_names": [
+                    "",
+                    "  ",
+                    "Odd.exe"
+                ]
+            }
+        }
+    }
+}

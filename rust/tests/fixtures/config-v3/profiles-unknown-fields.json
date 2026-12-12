@@ -1,0 +1,35 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-26T22:10:00",
+        "written_by": "a future 3.x build"
+    },
+    "profiles": {
+        "Icon Game": {
+            "path": "C:\\Games\\IconGame\\saves",
+            "backup_folder_name": "Icon Game",
+            "custom_icon_path": "C:\\Users\\Player\\AppData\\Local\\SaveState\\custom_icons\\icon_game.png",
+            "icon": "C:\\Users\\Player\\AppData\\Local\\SaveState\\custom_icons\\icon_game.png",
+            "game_executable": "C:\\Games\\IconGame\\IconGame.exe",
+            "game_install_dir": "C:\\Games\\IconGame",
+            "controller_shortcut": {
+                "buttons": [
+                    "LB",
+                    "RB",
+                    "A"
+                ],
+                "action": "backup"
+            },
+            "future_number": 3.25,
+            "future_flag": true,
+            "future_null": null
+        }
+    },
+    "future_top_level": {
+        "kept": [
+            1,
+            2,
+            3
+        ]
+    }
+}

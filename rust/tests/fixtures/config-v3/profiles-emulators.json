@@ -1,0 +1,98 @@
+{
+    "__metadata__": {
+        "version": 1,
+        "saved_at": "2026-11-24T12:00:00"
+    },
+    "profiles": {
+        "PCSX2 - Racing Spirits": {
+            "name": "PCSX2 - Racing Spirits",
+            "paths": [
+                "C:\\Users\\Player\\Documents\\PCSX2\\memcards\\Mcd001.ps2"
+            ],
+            "emulator": "PCSX2",
+            "id": "BASLUS-99901",
+            "save_dir": "BASLUS-99901",
+            "backup_folder_name": "PCSX2 - Racing Spirits"
+        },
+        "PCSX2 Whole Card": {
+            "paths": [
+                "C:\\Users\\Player\\Documents\\PCSX2\\memcards\\Mcd002.ps2"
+            ],
+            "emulator": "PCSX2",
+            "backup_folder_name": "PCSX2 Whole Card"
+        },
+        "Ymir - Sky Rally": {
+            "name": "Ymir - Sky Rally",
+            "paths": [
+                "C:\\Users\\Player\\AppData\\Roaming\\Ymir\\backup\\bup-int.bin"
+            ],
+            "emulator": "ymir",
+            "saturn_save_id": "SKYRALLY_01",
+            "backup_folder_name": "Ymir - Sky Rally"
+        },
+        "Ymir External Cart": {
+            "paths": [
+                "C:\\Users\\Player\\AppData\\Roaming\\Ymir\\backup\\bup-ext-32M.bin"
+            ],
+            "emulator": "Ymir",
+            "saturn_save_id": "CARTGAME_02",
+            "backup_folder_name": "Ymir External Cart"
+        },
+        "Ymir No Save Id": {
+            "paths": [
+                "C:\\Users\\Player\\AppData\\Roaming\\Ymir\\backup"
+            ],
+            "emulator": "ymir",
+            "backup_folder_name": "Ymir No Save Id"
+        },
+        "xemu - Halo Ring": {
+            "name": "xemu - Halo Ring",
+            "paths": [
+                "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2"
+            ],
+            "emulator": "xemu",
+            "title_id": "4D53004E",
+            "hdd_path": "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2",
+            "backup_folder_name": "xemu - Halo Ring"
+        },
+        "xemu - Old Id Key": {
+            "paths": [
+                "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2"
+            ],
+            "emulator": " XEMU ",
+            "id": "aBcD1234",
+            "backup_folder_name": "xemu - Old Id Key"
+        },
+        "xemu - Bad Title": {
+            "paths": [
+                "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2"
+            ],
+            "emulator": "xemu",
+            "title_id": "123",
+            "backup_folder_name": "xemu - Bad Title"
+        },
+        "DuckStation - Shared Card": {
+            "id": "duckstation_shared_card",
+            "name": "DuckStation - Shared Card",
+            "paths": [
+                "C:\\Users\\Player\\Documents\\DuckStation\\memcards\\Shared Card.mcd"
+            ],
+            "emulator": "DuckStation",
+            "backup_folder_name": "DuckStation - Shared Card"
+        },
+        "DuckStation - Old Folder Style": {
+            "path": "C:\\Users\\Player\\Documents\\DuckStation\\memcards",
+            "backup_folder_name": "DuckStation - Old Folder Style"
+        },
+        "RetroArch - Pocket Quest": {
+            "id": "Pocket Quest (USA)",
+            "name": "RetroArch - Pocket Quest",
+            "paths": [
+                "/home/player/.config/retroarch/saves/Pocket Quest (USA).srm"
+            ],
+            "emulator": "RetroArch",
+            "emulator_executable": "/usr/bin/retroarch",
+            "backup_folder_name": "RetroArch - Pocket Quest"
+        }
+    }
+}

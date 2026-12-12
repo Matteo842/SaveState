@@ -1,0 +1,6 @@
+# unwrap() and dbg!() are fine inside #[test] code, warned everywhere else.
+allow-unwrap-in-tests = true
+allow-dbg-in-tests = true
+
+# Product names written in docs without backticks. ".." keeps clippy's default list.
+doc-valid-idents = ["SaveState", "WebView2", ".."]

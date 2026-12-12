@@ -1,0 +1,4 @@
+{
+    "backup_base_dir": "D:\\GameSaveBackups",
+    "max_backups": 5,
+    "theme": "dark",

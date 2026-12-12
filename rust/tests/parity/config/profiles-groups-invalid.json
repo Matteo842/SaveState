@@ -1,0 +1,146 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-groups-invalid.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {
+    "Group A": {
+      "data": {
+        "type": "group",
+        "profiles": [
+          "Shared Game",
+          "Ghost Member",
+          "Group B"
+        ]
+      },
+      "is_group": true,
+      "visible": true,
+      "is_xemu": false,
+      "group_members": [
+        "Shared Game",
+        "Ghost Member",
+        "Group B"
+      ]
+    },
+    "Group B": {
+      "data": {
+        "type": "group",
+        "profiles": [
+          "Shared Game",
+          "Loyal Game"
+        ]
+      },
+      "is_group": true,
+      "visible": true,
+      "is_xemu": false,
+      "group_members": [
+        "Shared Game",
+        "Loyal Game"
+      ]
+    },
+    "Empty Group": {
+      "data": {
+        "type": "group",
+        "profiles": []
+      },
+      "is_group": true,
+      "visible": true,
+      "is_xemu": false,
+      "group_members": []
+    },
+    "Shared Game": {
+      "data": {
+        "path": "C:\\Games\\Shared",
+        "backup_folder_name": "Shared Game",
+        "member_of_group": "Group B"
+      },
+      "is_group": false,
+      "visible": false,
+      "is_xemu": false,
+      "backup_folder_name": "Shared Game",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Loyal Game": {
+      "data": {
+        "path": "C:\\Games\\Loyal",
+        "backup_folder_name": "Loyal Game"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Loyal Game",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Stale Member": {
+      "data": {
+        "path": "C:\\Games\\Stale",
+        "backup_folder_name": "Stale Member",
+        "member_of_group": "Group A"
+      },
+      "is_group": false,
+      "visible": false,
+      "is_xemu": false,
+      "backup_folder_name": "Stale Member",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Same Folder One": {
+      "data": {
+        "path": "C:\\Games\\SameOne",
+        "backup_folder_name": "Same Folder"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Same Folder",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Same Folder Two": {
+      "data": {
+        "path": "C:\\Games\\SameTwo",
+        "backup_folder_name": "same folder"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "same folder",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

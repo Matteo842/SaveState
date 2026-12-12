@@ -1,0 +1,146 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-groups.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {
+    "Rally Pack": {
+      "data": {
+        "type": "group",
+        "profiles": [
+          "Moss Rally",
+          "Dust Rally"
+        ],
+        "icon": "C:\\Users\\Player\\AppData\\Local\\SaveState\\custom_icons\\rally.png",
+        "settings": {
+          "enabled": true,
+          "max_backups": 10,
+          "compression_mode": "maximum",
+          "max_source_size_mb": null
+        }
+      },
+      "is_group": true,
+      "visible": true,
+      "is_xemu": false,
+      "group_members": [
+        "Moss Rally",
+        "Dust Rally"
+      ]
+    },
+    "Moss Rally": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\Documents\\MossRally"
+        ],
+        "backup_folder_name": "Moss Rally",
+        "member_of_group": "Rally Pack",
+        "use_profile_overrides": true,
+        "overrides": {
+          "max_backups": 2,
+          "compression_mode": "stored",
+          "max_source_size_mb": 50,
+          "check_free_space_enabled": false
+        }
+      },
+      "is_group": false,
+      "visible": false,
+      "is_xemu": false,
+      "backup_folder_name": "Moss Rally",
+      "effective": {
+        "max_backups": 10,
+        "max_source_size_mb": 50,
+        "compression_mode": "maximum"
+      }
+    },
+    "Dust Rally": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\Documents\\DustRally"
+        ],
+        "backup_folder_name": "Dust Rally",
+        "member_of_group": "Rally Pack"
+      },
+      "is_group": false,
+      "visible": false,
+      "is_xemu": false,
+      "backup_folder_name": "Dust Rally",
+      "effective": {
+        "max_backups": 10,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Quiet Group": {
+      "data": {
+        "type": "group",
+        "profiles": [
+          "Hidden Valley"
+        ],
+        "settings": {
+          "enabled": false,
+          "max_backups": 7,
+          "compression_mode": "stored",
+          "max_source_size_mb": 999
+        }
+      },
+      "is_group": true,
+      "visible": true,
+      "is_xemu": false,
+      "group_members": [
+        "Hidden Valley"
+      ]
+    },
+    "Hidden Valley": {
+      "data": {
+        "path": "C:\\Users\\Player\\Saved Games\\Hidden Valley",
+        "backup_folder_name": "Hidden Valley",
+        "member_of_group": "Quiet Group",
+        "use_profile_overrides": true,
+        "overrides": {
+          "max_backups": 4
+        }
+      },
+      "is_group": false,
+      "visible": false,
+      "is_xemu": false,
+      "backup_folder_name": "Hidden Valley",
+      "effective": {
+        "max_backups": 4,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Solo Game": {
+      "data": {
+        "path": "C:\\Users\\Player\\Documents\\Solo Game",
+        "backup_folder_name": "Solo Game"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Solo Game",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}

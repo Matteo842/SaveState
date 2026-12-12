@@ -1,0 +1,236 @@
+{
+  "about": "Written by `cargo xtask parity-export` from the Python 3.x. Do not edit.",
+  "inputs": {
+    "profiles": "profiles-emulators.json",
+    "settings": "settings-full.json",
+    "backup_base_dir_replaced_with": "<SANDBOX>/backups"
+  },
+  "settings": {
+    "first_launch": false,
+    "backup_base_dir": "<SANDBOX>/backups",
+    "max_backups": 5,
+    "max_source_size_mb": 500,
+    "compression_mode": "maximum",
+    "check_free_space_enabled": true,
+    "portable_config_only": false,
+    "mirror_rotation_keep": 10
+  },
+  "profiles": {
+    "PCSX2 - Racing Spirits": {
+      "data": {
+        "name": "PCSX2 - Racing Spirits",
+        "paths": [
+          "C:\\Users\\Player\\Documents\\PCSX2\\memcards\\Mcd001.ps2"
+        ],
+        "emulator": "PCSX2",
+        "id": "BASLUS-99901",
+        "save_dir": "BASLUS-99901",
+        "backup_folder_name": "PCSX2 - Racing Spirits"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "PCSX2 - Racing Spirits",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "PCSX2 Whole Card": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\Documents\\PCSX2\\memcards\\Mcd002.ps2"
+        ],
+        "emulator": "PCSX2",
+        "backup_folder_name": "PCSX2 Whole Card"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "PCSX2 Whole Card",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Ymir - Sky Rally": {
+      "data": {
+        "name": "Ymir - Sky Rally",
+        "paths": [
+          "C:\\Users\\Player\\AppData\\Roaming\\Ymir\\backup\\bup-int.bin"
+        ],
+        "emulator": "ymir",
+        "saturn_save_id": "SKYRALLY_01",
+        "backup_folder_name": "Ymir - Sky Rally"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Ymir - Sky Rally",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Ymir External Cart": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\AppData\\Roaming\\Ymir\\backup\\bup-ext-32M.bin"
+        ],
+        "emulator": "Ymir",
+        "saturn_save_id": "CARTGAME_02",
+        "backup_folder_name": "Ymir External Cart"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Ymir External Cart",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "Ymir No Save Id": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\AppData\\Roaming\\Ymir\\backup"
+        ],
+        "emulator": "ymir",
+        "backup_folder_name": "Ymir No Save Id"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "Ymir No Save Id",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "xemu - Halo Ring": {
+      "data": {
+        "name": "xemu - Halo Ring",
+        "paths": [
+          "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2"
+        ],
+        "emulator": "xemu",
+        "title_id": "4D53004E",
+        "hdd_path": "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2",
+        "backup_folder_name": "xemu - Halo Ring"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": true,
+      "backup_folder_name": "xemu - Halo Ring",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "xemu - Old Id Key": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2"
+        ],
+        "emulator": " XEMU ",
+        "id": "aBcD1234",
+        "backup_folder_name": "xemu - Old Id Key"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": true,
+      "backup_folder_name": "xemu - Old Id Key",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "xemu - Bad Title": {
+      "data": {
+        "paths": [
+          "C:\\Users\\Player\\xemu\\xbox_hdd.qcow2"
+        ],
+        "emulator": "xemu",
+        "title_id": "123",
+        "backup_folder_name": "xemu - Bad Title"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": true,
+      "backup_folder_name": "xemu - Bad Title",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "DuckStation - Shared Card": {
+      "data": {
+        "id": "duckstation_shared_card",
+        "name": "DuckStation - Shared Card",
+        "paths": [
+          "C:\\Users\\Player\\Documents\\DuckStation\\memcards\\Shared Card.mcd"
+        ],
+        "emulator": "DuckStation",
+        "backup_folder_name": "DuckStation - Shared Card"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "DuckStation - Shared Card",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "DuckStation - Old Folder Style": {
+      "data": {
+        "path": "C:\\Users\\Player\\Documents\\DuckStation\\memcards",
+        "backup_folder_name": "DuckStation - Old Folder Style"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "DuckStation - Old Folder Style",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    },
+    "RetroArch - Pocket Quest": {
+      "data": {
+        "id": "Pocket Quest (USA)",
+        "name": "RetroArch - Pocket Quest",
+        "paths": [
+          "/home/player/.config/retroarch/saves/Pocket Quest (USA).srm"
+        ],
+        "emulator": "RetroArch",
+        "emulator_executable": "/usr/bin/retroarch",
+        "backup_folder_name": "RetroArch - Pocket Quest"
+      },
+      "is_group": false,
+      "visible": true,
+      "is_xemu": false,
+      "backup_folder_name": "RetroArch - Pocket Quest",
+      "effective": {
+        "max_backups": 5,
+        "max_source_size_mb": 500,
+        "compression_mode": "maximum"
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32",
+    "app_version": "3.4"
+  }
+}
