@@ -116,7 +116,7 @@ non da una libreria segreta.
 |---|---|---|
 | Download Windows | 95,5 MB (`SaveState_v3.4_Win.zip`) | meno di 20 MB |
 | Download Linux | 111,5 MB (`SaveState_v3.4.AppImage`) | meno di 90 MB (WebKitGTK incluso nell'AppImage) |
-| Avvio fino alla finestra pronta, a caldo | da misurare in fase 0 | meno di 300 ms |
+| Avvio fino alla finestra pronta, a caldo | 4,3 s (mediana, misurata in fase 0; prototipo Tauri 0,59 s, vedi `03-piano-migrazione.md` §7.1) | meno di 300 ms |
 | Avvio a freddo dopo il riavvio del PC | da misurare in fase 0 | meno di 1 s |
 | Ricerca nella lista profili | da misurare | meno di 16 ms per tasto con 1000 profili |
 | `--backup` da scorciatoia | tempo dello zip + avvio Python | tempo dello zip + meno di 100 ms |

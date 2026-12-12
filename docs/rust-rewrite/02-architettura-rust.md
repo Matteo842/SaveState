@@ -303,7 +303,10 @@ pub trait StorageProvider: Send + Sync {
 
 ### 7.1 Requisiti che decidono la scelta
 1. Drop dal sistema di: file `.lnk`, `.url`, `.desktop`, eseguibili, cartelle,
-   più file insieme, **e testo/URL `steam://`** dal client Steam.
+   più file insieme, **e testo/URL `steam://`** (link trascinati come testo,
+   come gestisce oggi la 3.x). Dalla libreria del client Steam non si può
+   trascinare un gioco fuori dalla finestra: caso tolto dopo il prototipo
+   della fase 0 (`03-piano-migrazione.md` §7.1).
 2. Icona nel tray, avvio nascosto, notifiche (anche dal processo `--backup`).
 3. Istanza singola che porta in primo piano la finestra.
 4. Temi chiaro/scuro, animazioni (overlay, notifiche), aspetto curato.

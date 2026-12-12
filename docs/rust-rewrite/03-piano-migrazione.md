@@ -205,3 +205,79 @@ Aggiornare a fine sessione: data, cosa è stato fatto, cosa resta, decisioni.
 |---|---|---|---|
 | 2026-12-12 | — | Analisi del codice 3.4 e stesura di questi documenti | Nessun codice Rust ancora |
 | 2026-12-12 | — | Decisioni di Matteo: Tauri 2 + React, zip portatile, commenti in inglese + README italiani, bug 3.x corretti solo nella 4.0, ps2mc scritto da zero, revisione UI/UX in parallelo alla fase 1, tagli in §4, nuovo accesso Google, Flatpak dopo la 4.0 | Prove manuali solo su Windows 10; Linux in VM |
+| 2026-12-12 | 0 | Workspace `rust/` (crate vuoti `ss-model`, `ss-store`, `ss-archive`, `ss-engine`, `savestate-cli` con `--version`/`--help` e 3 test), `rustfmt`, `clippy` pedantic con `-D warnings`, `cargo-deny` (licenze compatibili con GPLv3), job CI `rust-check.yml` (Windows + Ubuntu 22.04, separato dal workflow 3.x). Prototipo `rust/spikes/dnd-tauri` (Tauri 2.13 + React 19): tutti i casi di drop su Windows 10 passati, tray, istanza singola, notifica personalizzata. Misure di avvio e peso contro la 3.4. Risultati in §7.1 | Codice non ancora committato (revisione di Matteo). Restano della fase 0: prove Linux in VM (X11/Wayland, `.desktop`, AppImage, Heroic), controller, firma di prova SignPath, avvio a freddo |
+
+### 7.1 Risultati del prototipo di fase 0 (Windows 10, 2026-12-12)
+
+Prototipo: `rust/spikes/dnd-tauri` (codice da buttare, istruzioni nel suo
+`README.md`). Due finestre: **A** con il gestore di drop nativo di Tauri,
+**B** con il gestore nativo spento (`dragDropEnabled: false`): la pagina legge
+il drop HTML5 e chiede a WebView2 i percorsi veri dei file con
+`postMessageWithAdditionalObjects`. Prove fatte da Matteo sul suo PC; dati
+grezzi in `rust/spikes/dnd-tauri/drop-results.jsonl` (non nel repository).
+
+| Caso | A · nativo Tauri | B · HTML5 | B · percorsi da WebView2 |
+|---|---|---|---|
+| `.lnk` di un gioco (`ACShadows.exe.lnk`) | percorso del `.lnk` | solo nome e dimensione del file | percorso del `.lnk` |
+| `.lnk` a una cartella (`GitHub.lnk` → `D:\GitHub`) | percorso del `.lnk` | solo nome e dimensione | percorso del `.lnk` |
+| `.url` di Steam (`Among Us.url`) | percorso del `.url` | `text/uri-list` = `steam://rungameid/945360` + il file | percorso del `.url` |
+| `.url` di Epic (`Rocket League®.url`) | percorso del `.url` (con `®` corretto) | `text/uri-list` = `com.epicgames.launcher://apps/…?action=launch&silent=true` + il file | percorso del `.url` (con `®` corretto) |
+| Gioco trascinato dalla libreria Steam | non provabile | non provabile | non provabile |
+| Cartella (`Desktop\games`) | percorso della cartella | voce cartella (`isDirectory: true`), senza percorso | percorso della cartella |
+| 20 file insieme | 20 percorsi | 20 file | 20 percorsi, stessi di A |
+
+Cosa ne esce:
+
+- **Tauri passa tutti i casi su Windows.** Il gestore nativo (A) basta per
+  ogni caso con file: `.lnk` e `.url` arrivano come percorso del collegamento
+  (non risolto: la risoluzione la fa `ss-sources`, come oggi). L'URL
+  `steam://` o Epic si legge dal contenuto del file `.url`, come fa già la
+  3.x (`gui_components/drop_event_logic.py`).
+- **Il gestore ibrido (B) dà tutto quello che dà A più il testo**: i percorsi
+  da WebView2 sono identici a quelli di A (anche cartelle, 20 file e
+  caratteri come `®`), e in più arrivano i link trascinati come testo (per
+  esempio un link `steam://` da un browser), che A non può ricevere. Per i
+  `.url` WebView2 espone anche l'URL contenuto come `text/uri-list`.
+- **Trascinare un gioco dalla libreria Steam non è possibile**: il client Steam
+  non lascia uscire il gioco dalla sua finestra, e la 3.x non ha questa
+  funzione (Matteo). Il caso va tolto dai requisiti (`02-architettura-rust.md`
+  §7.1 punto 1 parla di "testo `steam://` dal client Steam").
+- Con 20 file l'ordine cambia tra A e B (Esplora file mette per primo
+  l'elemento afferrato): la 4.0 non deve dipendere dall'ordine del drop.
+- **Trovato un blocco**: un comando Tauri *sincrono* che crea una finestra
+  (la notifica) blocca su Windows tutti i comandi successivi della pagina. Le
+  finestre si creano solo da comandi `async` o da un task in background. Regola
+  da tenere nella fase 5.
+- Altro provato e funzionante: icona nel tray (clic sinistro mostra, clic
+  destro apre il menu), la X nasconde nel tray, seconda istanza con
+  `--backup "Hollow Knight"` che esce subito e passa gli argomenti alla prima
+  (finestre in primo piano + notifica), notifica personalizzata senza bordi e
+  trasparente nell'angolo, più notifiche impilate. Non verificato: che la
+  notifica non rubi il focus a un gioco a schermo intero.
+- Scelta tra A e B: decidere dopo la prova Linux in VM (lì B dipende da
+  WebKitGTK). Su Windows B funziona completamente.
+
+Misure (stesso PC, avvio a caldo; script `measure-startup.ps1` del prototipo,
+tempo dal lancio alla prima finestra visibile):
+
+| Misura | 3.4 (release GitHub) | Prototipo Tauri | Obiettivo 4.0 |
+|---|---|---|---|
+| Eseguibile | 326 MB (`SaveState.exe`) | 9,25 MB | — |
+| Download Windows (zip) | 95,5 MB | 2,9 MB | meno di 20 MB |
+| Avvio a caldo fino alla finestra | mediana 4,3 s (3,8–5,4 s, 7 avvii) | mediana 0,59 s (0,56–0,70 s, 6 avvii) | meno di 300 ms |
+| Avvio a freddo dopo il riavvio | non misurato | non misurato | meno di 1 s |
+
+- La 3.4 è stata avviata in una cartella di prova (`LOCALAPPDATA` e `TEMP`
+  deviati in `rust/target/measure-3.4/`, configurazione vuota): la
+  configurazione vera di Matteo non è stata toccata. Con molti profili la 3.4
+  sarebbe più lenta.
+- Dove va il tempo del prototipo (misura interna dalla creazione del
+  processo): `setup` di Tauri a 40–100 ms, **creazione della prima WebView2
+  380–420 ms**, caricamento della pagina 40 ms, prima finestra pronta a
+  540–600 ms, seconda a 600–700 ms. Il costo è quasi tutto WebView2, non il
+  nostro codice. L'obiettivo di 300 ms non è ancora raggiunto: da studiare
+  nella fase 5 (una sola finestra, mostrare la finestra con il colore di
+  sfondo prima che la pagina sia pronta, opzioni dell'ambiente WebView2).
+- Attenzione per chi misura: il plugin di istanza singola crea una finestra
+  di servizio (titolo che finisce con `-siw`) che Windows considera
+  "visibile"; lo script cerca quindi la finestra per titolo.
