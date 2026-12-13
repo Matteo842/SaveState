@@ -13,9 +13,22 @@
 - Ogni pezzo Rust nasce con il suo comando in `savestate-cli` e con un test
   differenziale contro il Python (vedi `06-strategia-test.md`): stessi input,
   si confrontano le uscite in JSON.
-- Si porta prima il comportamento così com'è (anche le stranezze del
-  punteggio), poi si migliora, con un commit separato e una nota del perché.
-  Così ogni differenza tra 3.x e 4.0 è voluta e documentata.
+- **Si riscrive meglio, non uguale** (decisione di Matteo, 2026-12-13). Il
+  confronto con il Python serve a misurare, non è l'obiettivo:
+  - i formati esterni (VDF/ACF di Steam, `.lnk`, `.url`, `.desktop`, BSON di
+    Playnite, JSON di Heroic) si leggono come li scrivono davvero Steam,
+    Windows e i launcher, senza copiare le stranezze delle librerie Python;
+  - ogni differenza trovata dal confronto si guarda: se la 3.x sbaglia o fa
+    male, la 4.0 fa meglio e il test `differs_from_3x_*` dice perché; se la
+    3.x fa bene, la 4.0 fa uguale;
+  - restano uguali le scelte volute di Matteo (cosa vede l'utente, l'ordine,
+    le regole aggiunte per giochi, launcher o emulatori precisi) e i formati
+    dei dati che devono restare compatibili (zip, manifest, memory card,
+    qcow2, JSON di configurazione);
+  - se non è chiaro se una cosa è una scelta voluta o un caso, si chiede a
+    Matteo citando il codice 3.x;
+  - i risultati non peggiorano mai: stessi giochi trovati e salvataggi uguali
+    o migliori su fixture, fake games e `Desktop\games`.
 - Lavoro su `main`, un pezzo alla volta, ogni pezzo rivisto da Matteo prima del
   commit. Ogni modifica Rust arriva con: cosa fa in italiano, risultato dei
   test, eventuali differenze dal Python.
@@ -98,14 +111,17 @@ criteri di uscita, non le date.
 ### Fase 3 — Sorgenti, emulatori, rilevamento (5–8 settimane, la più lunga)
 - `ss-sources`: `.lnk`, `.url`, `.desktop`, AppImage, cartelle, `steam://`,
   Steam (librerie, giochi, userdata, Steam Cloud), Heroic, Playnite, Minecraft.
-- `ss-emulators`: i 33 adattatori (ordine e regole di riconoscimento identici).
-- `ss-detect`: scansione INI e i **due** motori di punteggio portati uguali.
-- Harness di parità: per ogni scorciatoia della cartella `Desktop\games`, per
-  ogni gioco della suite "fake games" e per ogni fixture emulatore, Python e
-  Rust devono dare la stessa lista di percorsi, nello stesso ordine.
-- Solo dopo la parità: unificazione dei due motori in uno, un cambiamento alla
-  volta con il report delle differenze; opzione manifest Ludusavi.
-- **Uscita**: report di parità al 100% (o ogni differenza spiegata e approvata).
+- `ss-emulators`: una sessione per emulatore. Restano le scelte volute
+  (ordine di riconoscimento, parole chiave); il codice si riprogetta dove la
+  3.x è debole (melonDS da zero).
+- `ss-detect`: un solo motore di rilevamento, progettato meglio, al posto dei
+  due motori della 3.x (Windows e Linux); scansione INI compresa.
+- Confronto con la 3.x: per ogni scorciatoia della cartella `Desktop\games`,
+  per ogni gioco della suite "fake games" e per ogni fixture emulatore si
+  confrontano i risultati. Il salvataggio giusto deve esserci e non stare più
+  in basso; ogni differenza si guarda e si approva. Opzione manifest Ludusavi.
+- **Uscita**: nessun gioco che la 3.x trova e la 4.0 no; ogni differenza
+  spiegata e approvata.
 
 ### Fase 4 — Automatismi, cloud, integrazione OS (4–6 settimane)
 - `ss-scheduler`: auto-backup nei tre modi, controllo quiete, osservatore file,

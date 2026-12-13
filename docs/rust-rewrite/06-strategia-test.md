@@ -1,15 +1,17 @@
 # 06 — Strategia di test
 
-Principio: **la 4.0 è pronta quando i test dimostrano che fa le stesse cose
-della 3.x, non quando "sembra funzionare"**. Ogni differenza voluta è scritta
-nel test con il motivo.
+Principio: **la 4.0 è pronta quando i test dimostrano che fa tutto quello che
+fa la 3.x, uguale o meglio e mai peggio, non quando "sembra funzionare"**. Il
+Python è un metro di confronto, non un modello da copiare (regola in
+`03-piano-migrazione.md` §1). Ogni differenza è scritta nel test con il
+motivo.
 
 ## 1. Livelli
 
 | Livello | Cosa prova | Strumenti | Dove gira |
 |---|---|---|---|
 | Unità | una funzione o un tipo | `cargo nextest`, `proptest`, `insta` | CI, ogni push |
-| Differenziale (Python oracolo) | Rust dà la stessa uscita della 3.x sugli stessi dati | `xtask parity-*`, Python 3.x installato | CI (fixture) e locale (dati reali) |
+| Differenziale (Python oracolo) | dove Rust e 3.x danno risultati diversi sugli stessi dati, e se la 4.0 è uguale o migliore | `xtask parity-*`, Python 3.x installato | CI (fixture) e locale (dati reali) |
 | Compatibilità formati | zip e JSON passano tra 3.x, 4.0 e Android | fixture + Python | CI |
 | Integrazione | crate insieme su un filesystem finto | `tempfile`, `assert_fs`, `assert_cmd` | CI |
 | Provider cloud | ogni provider rispetta lo stesso contratto | server locali, `wiremock` | CI Linux |
@@ -159,7 +161,8 @@ Regole:
   `test_windows_steam_userdata_regression`) diventano casi Rust.
 - Scansione INI: chiavi standard, `[DEFAULT]`, percorsi relativi alla cartella
   del gioco, commenti tipo `### Game data is stored at`, file in cp1252.
-- Fuzzy: tabelle generate da `thefuzz`, tolleranza zero.
+- Somiglianza dei nomi: si giudica dai risultati (gioco e salvataggio giusti
+  trovati), non dall'uguaglianza con i punteggi di `thefuzz`.
 - Annullamento: la ricerca si ferma entro un tempo massimo.
 - Prestazioni: tempo per gioco su un albero grande (soglia in CI per accorgersi
   dei peggioramenti).

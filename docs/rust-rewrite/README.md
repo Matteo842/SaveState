@@ -36,8 +36,10 @@ lavorare e come provare che la versione Rust fa le stesse cose (o meglio).
    (`savestate-cli`). La GUI arriva solo quando il nucleo fa già tutto.
 3. **Python resta il riferimento.** La 3.x continua a funzionare e a essere
    rilasciata finché la 4.0 non la eguaglia. Ogni modulo Rust viene confrontato
-   con l'uscita del Python sugli stessi dati ("test differenziali"). Se i
-   risultati differiscono, si capisce perché prima di andare avanti.
+   con l'uscita del Python sugli stessi dati ("test differenziali"). Il
+   confronto misura, non detta: la 4.0 si riscrive meglio, non uguale. Le
+   stranezze e i bug della 3.x non si copiano; restano solo le scelte volute
+   di Matteo e i formati che devono restare compatibili.
 4. **Un solo percorso per ogni operazione.** Backup da pulsante, Backup All,
    gruppo, scorciatoia sul desktop, controller e auto-backup passano tutti dalla
    stessa funzione. Oggi non è così: il backup selettivo PCSX2 esiste solo nel
