@@ -4,7 +4,8 @@ Principio: **la 4.0 è pronta quando i test dimostrano che fa tutto quello che
 fa la 3.x, uguale o meglio e mai peggio, non quando "sembra funzionare"**. Il
 Python è un metro di confronto, non un modello da copiare (regola in
 `03-piano-migrazione.md` §1). Ogni differenza è scritta nel test con il
-motivo.
+motivo. Unica eccezione: `save_path_finder.py`, portato 1 a 1 e confrontato
+con la 3.x a tolleranza zero.
 
 ## 1. Livelli
 
@@ -161,8 +162,9 @@ Regole:
   `test_windows_steam_userdata_regression`) diventano casi Rust.
 - Scansione INI: chiavi standard, `[DEFAULT]`, percorsi relativi alla cartella
   del gioco, commenti tipo `### Game data is stored at`, file in cp1252.
-- Somiglianza dei nomi: si giudica dai risultati (gioco e salvataggio giusti
-  trovati), non dall'uguaglianza con i punteggi di `thefuzz`.
+- Somiglianza dei nomi usata da `save_path_finder.py`: punteggi identici a
+  `thefuzz` (`ratio`, `partial_ratio`, `token_sort_ratio`, `token_set_ratio`),
+  tabelle generate dal Python, tolleranza zero.
 - Annullamento: la ricerca si ferma entro un tempo massimo.
 - Prestazioni: tempo per gioco su un albero grande (soglia in CI per accorgersi
   dei peggioramenti).

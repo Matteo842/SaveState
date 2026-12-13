@@ -39,7 +39,8 @@ lavorare e come provare che la versione Rust fa le stesse cose (o meglio).
    con l'uscita del Python sugli stessi dati ("test differenziali"). Il
    confronto misura, non detta: la 4.0 si riscrive meglio, non uguale. Le
    stranezze e i bug della 3.x non si copiano; restano solo le scelte volute
-   di Matteo e i formati che devono restare compatibili.
+   di Matteo e i formati che devono restare compatibili. Unica eccezione:
+   `save_path_finder.py` si porta 1 a 1, identico in ogni dettaglio.
 4. **Un solo percorso per ogni operazione.** Backup da pulsante, Backup All,
    gruppo, scorciatoia sul desktop, controller e auto-backup passano tutti dalla
    stessa funzione. Oggi non è così: il backup selettivo PCSX2 esiste solo nel

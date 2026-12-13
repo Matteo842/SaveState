@@ -19,7 +19,7 @@ vanno bene crate MIT, Apache-2.0, BSD, Zlib, MPL-2.0, LGPL, GPL.
 | Linux desktop | `freedesktop-desktop-entry`, `zbus` | parser a mano, `dbus-send` | `.desktop`, FileManager1, attivazione |
 | Percorsi | `directories`, `dunce`, `path-clean` | `os.path` | `dunce` toglie il prefisso `\\?\` |
 | Scansione cartelle | `walkdir`, `rayon` | `os.walk` | parallelismo con limite |
-| Somiglianza nomi | `rapidfuzz` + funzioni nostre per `partial_ratio`/`token_*` | `thefuzz` | non serve imitare `thefuzz`: il motore nuovo si misura sui risultati (giochi e salvataggi trovati), non sui punteggi |
+| Somiglianza nomi | `rapidfuzz` + funzioni nostre per `partial_ratio`/`token_*` | `thefuzz` | **punteggi identici a thefuzz**: li usa `save_path_finder.py`, che si porta 1 a 1; vettori di test generati dal Python |
 | Regex | `regex` | `re` | |
 | Zip | `zip` (backend deflate `flate2`/`zlib-rs`) | `zipfile` | livelli 6/9/stored come oggi, orari DOS in ora locale |
 | Hash | `sha2`, `md-5`, `crc32fast` | `hashlib` | MD5 per confronto con Google Drive |

@@ -29,6 +29,11 @@
     Matteo citando il codice 3.x;
   - i risultati non peggiorano mai: stessi giochi trovati e salvataggi uguali
     o migliori su fixture, fake games e `Desktop\games`.
+- **Unica eccezione: `save_path_finder.py` si porta 1 a 1** (Matteo,
+  2026-12-13). Ogni regola, lista, soglia, punteggio e ordine resta identico,
+  senza nessuna sbavatura: è il frutto di anni di regolazioni. Il confronto
+  con la 3.x qui è a tolleranza zero (stessi percorsi, stessi punteggi, stesso
+  ordine) e una differenza è sempre un errore del port, mai un miglioramento.
 - Lavoro su `main`, un pezzo alla volta, ogni pezzo rivisto da Matteo prima del
   commit. Ogni modifica Rust arriva con: cosa fa in italiano, risultato dei
   test, eventuali differenze dal Python.
@@ -114,14 +119,16 @@ criteri di uscita, non le date.
 - `ss-emulators`: una sessione per emulatore. Restano le scelte volute
   (ordine di riconoscimento, parole chiave); il codice si riprogetta dove la
   3.x è debole (melonDS da zero).
-- `ss-detect`: un solo motore di rilevamento, progettato meglio, al posto dei
-  due motori della 3.x (Windows e Linux); scansione INI compresa.
+- `ss-detect`: `save_path_finder.py` portato **1 a 1**, identico in tutto
+  (vedi §1). `save_path_finder_linux.py` e la scansione INI di
+  `DetectionWorkerThread`: da decidere con Matteo se anche loro 1 a 1.
 - Confronto con la 3.x: per ogni scorciatoia della cartella `Desktop\games`,
-  per ogni gioco della suite "fake games" e per ogni fixture emulatore si
-  confrontano i risultati. Il salvataggio giusto deve esserci e non stare più
-  in basso; ogni differenza si guarda e si approva. Opzione manifest Ludusavi.
-- **Uscita**: nessun gioco che la 3.x trova e la 4.0 no; ogni differenza
-  spiegata e approvata.
+  per ogni gioco della suite "fake games" e per ogni fixture emulatore.
+  Per `save_path_finder.py` stessa lista di percorsi, stessi punteggi, stesso
+  ordine. Per il resto il salvataggio giusto deve esserci e non stare più in
+  basso; ogni differenza si guarda e si approva. Opzione manifest Ludusavi.
+- **Uscita**: parità al 100% di `save_path_finder.py`; nessun gioco che la 3.x
+  trova e la 4.0 no; ogni altra differenza spiegata e approvata.
 
 ### Fase 4 — Automatismi, cloud, integrazione OS (4–6 settimane)
 - `ss-scheduler`: auto-backup nei tre modi, controllo quiete, osservatore file,
