@@ -4,8 +4,10 @@ Principio: **la 4.0 è pronta quando i test dimostrano che fa tutto quello che
 fa la 3.x, uguale o meglio e mai peggio, non quando "sembra funzionare"**. Il
 Python è un metro di confronto, non un modello da copiare (regola in
 `03-piano-migrazione.md` §1). Ogni differenza è scritta nel test con il
-motivo. Unica eccezione: `save_path_finder.py`, portato 1 a 1 e confrontato
-con la 3.x a tolleranza zero.
+motivo. Unica eccezione: il rilevamento (`save_path_finder.py`,
+`save_path_finder_linux.py`, scansione INI), portato 1 a 1 e confrontato con
+la 3.x a tolleranza zero; il finder Linux in CI su Ubuntu con la suite fake
+games.
 
 ## 1. Livelli
 
@@ -162,7 +164,7 @@ Regole:
   `test_windows_steam_userdata_regression`) diventano casi Rust.
 - Scansione INI: chiavi standard, `[DEFAULT]`, percorsi relativi alla cartella
   del gioco, commenti tipo `### Game data is stored at`, file in cp1252.
-- Somiglianza dei nomi usata da `save_path_finder.py`: punteggi identici a
+- Somiglianza dei nomi usata dai due finder: punteggi identici a
   `thefuzz` (`ratio`, `partial_ratio`, `token_sort_ratio`, `token_set_ratio`),
   tabelle generate dal Python, tolleranza zero.
 - Annullamento: la ricerca si ferma entro un tempo massimo.

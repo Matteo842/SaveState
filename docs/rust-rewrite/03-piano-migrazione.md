@@ -29,11 +29,20 @@
     Matteo citando il codice 3.x;
   - i risultati non peggiorano mai: stessi giochi trovati e salvataggi uguali
     o migliori su fixture, fake games e `Desktop\games`.
-- **Unica eccezione: `save_path_finder.py` si porta 1 a 1** (Matteo,
-  2026-12-13). Ogni regola, lista, soglia, punteggio e ordine resta identico,
-  senza nessuna sbavatura: è il frutto di anni di regolazioni. Il confronto
-  con la 3.x qui è a tolleranza zero (stessi percorsi, stessi punteggi, stesso
-  ordine) e una differenza è sempre un errore del port, mai un miglioramento.
+- **Unica eccezione: il rilevamento dei salvataggi si porta 1 a 1** (Matteo,
+  2026-12-13): `save_path_finder.py`, `save_path_finder_linux.py` e la
+  scansione INI di `DetectionWorkerThread`. Ogni regola, lista, soglia,
+  punteggio e ordine resta identico, senza nessuna sbavatura: è il frutto di
+  anni di regolazioni e anche una modifica minuscola rompe molti giochi. Il
+  confronto con la 3.x qui è a tolleranza zero (stessi percorsi, stessi
+  punteggi, stesso ordine) e una differenza è sempre un errore del port, mai
+  un miglioramento.
+  - **Niente cache** nel rilevamento: è la "miglioria" proposta più spesso ed
+    è quella che rompe di più.
+  - Il finder Linux è debole, ma provarlo a mano costa a Matteo giorni (VM,
+    ultima release, ogni gioco finto). Per ora si porta 1 a 1; si migliorerà
+    solo dopo la 4.0 e solo con il controllo automatico in CI su Ubuntu (suite
+    fake games, 3.x contro 4.0), così Matteo non deve rifare le prove nella VM.
 - Lavoro su `main`, un pezzo alla volta, ogni pezzo rivisto da Matteo prima del
   commit. Ogni modifica Rust arriva con: cosa fa in italiano, risultato dei
   test, eventuali differenze dal Python.
@@ -119,16 +128,17 @@ criteri di uscita, non le date.
 - `ss-emulators`: una sessione per emulatore. Restano le scelte volute
   (ordine di riconoscimento, parole chiave); il codice si riprogetta dove la
   3.x è debole (melonDS da zero).
-- `ss-detect`: `save_path_finder.py` portato **1 a 1**, identico in tutto
-  (vedi §1). `save_path_finder_linux.py` e la scansione INI di
-  `DetectionWorkerThread`: da decidere con Matteo se anche loro 1 a 1.
+- `ss-detect`: `save_path_finder.py`, `save_path_finder_linux.py` e la
+  scansione INI portati **1 a 1**, identici in tutto, senza cache (vedi §1).
+  I due motori restano due, come nella 3.x.
 - Confronto con la 3.x: per ogni scorciatoia della cartella `Desktop\games`,
   per ogni gioco della suite "fake games" e per ogni fixture emulatore.
-  Per `save_path_finder.py` stessa lista di percorsi, stessi punteggi, stesso
-  ordine. Per il resto il salvataggio giusto deve esserci e non stare più in
-  basso; ogni differenza si guarda e si approva. Opzione manifest Ludusavi.
-- **Uscita**: parità al 100% di `save_path_finder.py`; nessun gioco che la 3.x
-  trova e la 4.0 no; ogni altra differenza spiegata e approvata.
+  Per il rilevamento stessa lista di percorsi, stessi punteggi, stesso ordine;
+  il finder Linux si confronta in CI su Ubuntu. Per gli emulatori il
+  salvataggio giusto deve esserci e non stare più in basso; ogni differenza si
+  guarda e si approva. Opzione manifest Ludusavi.
+- **Uscita**: parità al 100% del rilevamento (Windows e Linux); nessun gioco
+  che la 3.x trova e la 4.0 no; ogni altra differenza spiegata e approvata.
 
 ### Fase 4 — Automatismi, cloud, integrazione OS (4–6 settimane)
 - `ss-scheduler`: auto-backup nei tre modi, controllo quiete, osservatore file,
