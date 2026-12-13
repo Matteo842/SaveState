@@ -54,6 +54,14 @@ Ordine di riconoscimento e parola chiave identici a
 percorso deve **iniziare** con la parola chiave). Difficoltà del port:
 S piccola, M media, L grande, XL molto grande.
 
+Decisioni di Matteo (2026-12-13):
+- Gli emulatori si portano **una sessione per emulatore**, dopo la memory card
+  PS2 e xemu.
+- **melonDS non si porta: si riprogetta da zero.** È il codice peggiore della
+  3.x e blocca il PC per diversi secondi durante la ricerca. La 4.0 non deve
+  riprodurre il suo comportamento; prima di scriverlo si decide con Matteo
+  come deve funzionare.
+
 | Chiave | Nome | Cosa legge l'adattatore | Gestore speciale | Diff. |
 |---|---|---|---|---|
 | `rpcs3` | RPCS3 | `dev_hdd0/home/<utente>/savedata`, titoli da `PARAM.SFO` | — | S |
@@ -67,7 +75,7 @@ S piccola, M media, L grande, XL molto grande.
 | `mgba` | mGBA | cartella salvataggi da config o accanto alle ROM | — | S |
 | `snes9x` | Snes9x | cartelle Saves, `.srm` | — | S |
 | `desmume` | DeSmuME | cartella Battery | — | S |
-| `melonds` | melonDS | config, cartelle ROM probabili, `.sav` accanto alla ROM, ricerca asincrona | — (chiede cartella ROM) | M |
+| `melonds` | melonDS | config, cartelle ROM probabili, `.sav` accanto alla ROM, ricerca asincrona; **da riprogettare, non da portare** (blocca il PC per secondi) | — (chiede cartella ROM) | M |
 | `cemu` | Cemu | `mlc01/usr/save/...`, nomi da `meta.xml`/`title.txt` | — | S |
 | `flycast` | Flycast | cartella dati, dump VMU con titoli (port di vmu-tools) | — | M |
 | `shadps4` | shadPS4 | `savedata/<utente>/<CUSA>`, mappa titoli PS4 | — | S |
