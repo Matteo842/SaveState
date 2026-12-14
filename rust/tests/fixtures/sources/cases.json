@@ -1,0 +1,429 @@
+{
+  "_comment": "Parity fixtures of ss-sources. Each world is built on disk by ss_sources::fixture (cargo xtask parity-sources for Python, the parity test for Rust). <SANDBOX> is the world's root folder, <SANDBOX_ESC> the same with doubled backslashes (VDF). Files under 'lock' are held open without sharing during the checks, like a running Playnite does. Results: rust/tests/parity/sources/<world>.json.",
+  "worlds": [
+    {
+      "name": "tables",
+      "dirs": ["Steam", "Steam Other"],
+      "files": [
+        {"path": "url/steam.url", "text": "[InternetShortcut]\r\nURL=steam://rungameid/70\r\nIconIndex=0\r\n"},
+        {"path": "url/lower-key.url", "text": "[InternetShortcut]\nurl = steam://rungameid/80\n"},
+        {"path": "url/no-section.url", "text": "URL=steam://rungameid/70\n"},
+        {"path": "url/other-section.url", "text": "[{000214A0-0000-0000-C000-000000000046}]\nProp3=19,0\n[InternetShortcut]\nURL=goggalaxy://openGameView/1207658924\n"},
+        {"path": "url/epic.url", "text": "[InternetShortcut]\nURL=com.epicgames.launcher://apps/fn%3A4fe75bbc%3AFortnite?action=launch&silent=true\n"},
+        {"path": "url/duplicate-key.url", "text": "[InternetShortcut]\nURL=steam://rungameid/1\nURL=steam://rungameid/2\n"},
+        {"path": "url/duplicate-section.url", "text": "[InternetShortcut]\nURL=steam://rungameid/1\n[InternetShortcut]\nIconIndex=0\n"},
+        {"path": "url/default-section.url", "text": "[DEFAULT]\nURL=steam://rungameid/90\n[InternetShortcut]\nIconIndex=0\n"},
+        {"path": "url/continued.url", "text": "[InternetShortcut]\nURL=steam://rungameid/70\n  /extra\n"},
+        {"path": "url/comment.url", "text": "; comment\n# other\n[InternetShortcut]\n URL : steam://rungameid/71 \n"},
+        {"path": "url/case-section.url", "text": "[internetshortcut]\nURL=steam://rungameid/70\n"},
+        {"path": "url/empty.url", "text": ""},
+        {"path": "url/garbage.url", "text": "[InternetShortcut]\nthis line has no separator\n"},
+        {"path": "url/bom.url", "hex": "efbbbf5b496e7465726e657453686f72746375745d0a55524c3d737465616d3a2f2f72756e67616d6569642f37300a"},
+        {"path": "url/cp1252.url", "hex": "5b496e7465726e657453686f72746375745d0a55524c3d68747470733a2f2f73746f72652e737465616d706f77657265642e636f6d2f6170702f37302f436166e90a"},
+        {"path": "url/latin1-name.url", "hex": "5b496e7465726e657453686f72746375745d0a55524c3d737465616d3a2f2f72756e67616d6569642f37300a4e616d653d436166e90a"},
+        {"path": "url/utf8.url", "hex": "5b496e7465726e657453686f72746375745d0a55524c3d68747470733a2f2f73746f72652e737465616d706f77657265642e636f6d2f6170702f37302f436166c3a90a"}
+      ],
+      "tables": {
+        "urls": [
+          "steam://rungameid/70",
+          "steam://rungameid/70/",
+          "steam://rungameid/70/extra",
+          "steam://rungameid/70x",
+          "steam://rungameid/",
+          "steam://run/70",
+          "steam://open/games",
+          "STEAM://rungameid/70",
+          " steam://rungameid/70 ",
+          "steam://rungameid/70 extra",
+          "steam://user@rungameid/70",
+          "steam://rungameid:80/70",
+          "steam:///rungameid/70",
+          "steam:rungameid/70",
+          "https://store.steampowered.com/app/70/HalfLife/",
+          "http://store.steampowered.com/app/70",
+          "https://store.steampowered.com/app/",
+          "https://store.steampowered.com:443/app/70",
+          "https://STORE.steampowered.com/app/70",
+          "https://store.steampowered.com.evil.com/app/70",
+          "https://steamcommunity.com/app/70",
+          "com.epicgames.launcher://apps/fn%3Afortnite?action=launch",
+          "uplay://launch/635/0",
+          "goggalaxy://openGameView/1207658924",
+          "battlenet://Pro",
+          "origin://launchgame/OFB-EAST:109552677",
+          "origin2://game/launch?offerIds=1",
+          "file:///C:/Games/x.url",
+          "C:\\Games\\x.exe",
+          "",
+          "   ",
+          "steam://[::1]/70",
+          "steam://[v1.x]/70",
+          "steam://rungameid\\70",
+          "steam://rungame\u0001id/70",
+          "steam://rungameid/٧٠"
+        ],
+        "names": [
+          "Hollow Knight",
+          "Play Hollow Knight",
+          "Hollow Knight Launcher.exe",
+          "Game Launcher.exe",
+          "Gameplay",
+          "Startup Company",
+          "START",
+          "Launch_Pad",
+          "Doom: Eternal",
+          "Celeste™ Game",
+          "  spaced   out  ",
+          "a<b>c:d\"e/f\\g|h?i*j",
+          "CON",
+          "nul.txt",
+          "trailing dot.",
+          "ſtart X",
+          "ÉLAN play",
+          "ゲーム launcher",
+          "",
+          "...",
+          "game.exe.exe"
+        ],
+        "url_files": [
+          "url/steam.url", "url/lower-key.url", "url/no-section.url", "url/other-section.url",
+          "url/epic.url", "url/duplicate-key.url", "url/duplicate-section.url",
+          "url/default-section.url", "url/continued.url", "url/comment.url",
+          "url/case-section.url", "url/empty.url", "url/garbage.url", "url/bom.url",
+          "url/cp1252.url", "url/latin1-name.url", "url/utf8.url", "url/missing.url"
+        ],
+        "vdf_texts": [
+          "\"AppState\"\n{\n\t\"appid\"\t\t\"70\"\n\t\"name\"\t\t\"Half-Life\"\n}\n",
+          "root {\n a \"1\" \"ignored\"\n b bare value  \n c { }\n d \"x\"\n d { \n e 1\n }\n}\nroot\n{\n f 2\n}\n",
+          "\"k\" \"line one\nline two\"\n",
+          "\"k\" \"never closed\n",
+          "\"p\" \"C:\\\\Games\\\\Steam\\x\"\n",
+          "}\n",
+          "a\nb\n",
+          "a {\n",
+          "=junk\n",
+          "",
+          "\ufeff/ comment\n\"a\" \"1\"\n",
+          "\"a\"\t\"1\" // trailing comment\n",
+          "key/with/slash value\n",
+          "k a//b\n",
+          "#base \"file.vdf\"\n",
+          "\"x\" {\n\"y\" \"1\"\n}\n\"x\" \"2\"\n",
+          "\"x\" \"2\"\n\"x\" {\n\"y\" \"1\"\n}\n",
+          "\"esc\" \"tab\\there \\\"q\\\" back\\\\slash \\q\"\n",
+          "K\u212Aey value\n",
+          "\"a\" \"b\"\n\t\t\n\"c\" \"d\"\n"
+        ],
+        "registry": [
+          {"hkcu": {"SteamPath": ["text", "<SANDBOX>/Steam"]}},
+          {"hkcu": {"SteamPath": ["text", "<SANDBOX>/Nope"], "InstallPath": ["text", "<SANDBOX>\\Steam Other"]}},
+          {"hkcu": {"SteamPath": ["number", 1], "InstallPath": ["text", "<SANDBOX>/Steam"]}, "hklm": {"InstallPath": ["text", "<SANDBOX>\\Steam Other"]}},
+          {"hkcu": {"SteamPath": ["number", 0], "InstallPath": ["text", "<SANDBOX>/Steam"]}},
+          {"hkcu": {"SteamPath": ["text", ""]}, "hklm": {"InstallPath": ["text", "<SANDBOX>\\Steam Other"]}},
+          {"hklm": {"SteamPath": ["text", "<SANDBOX>//Steam//"]}},
+          {},
+          {"hkcu": {"SteamPath": ["text", "<SANDBOX>/Nope"]}}
+        ],
+        "ntpaths": [
+          "C:\\Games\\x.exe", "C:/Games/x.exe", "C:\\Games\\", "C:\\", "C:", "C:x", "\\\\server\\share\\dir\\f.txt",
+          "\\\\server\\share", "\\\\?\\C:\\long\\path", "D:/Games//Hollow Knight/./hk.exe", "D:\\a\\..\\..\\b",
+          "relative\\path", ".lnk", "x.tar.gz", "dir.d\\file", "..\\up", "", "/", "//x", "C:\\a\\b\\..",
+          "\\\\.\\device\\x", "C:..\\x"
+        ],
+        "ntjoins": [
+          ["C:\\Games", "Steam"], ["C:\\Games\\", "Steam"], ["C:", "Steam"], ["C:\\Games", "D:\\Other"],
+          ["C:\\Games", "\\root"], ["C:\\Games", "c:rel"], ["", "x"], ["D:/x", "y/z"], ["\\\\srv\\sh", "f"]
+        ],
+        "posixpaths": [
+          "/opt/game/run.sh", "//opt//game/", "///x", "a/b/../c", "/../x", "relative/./p", "", ".", "/",
+          "~/x", "~", "~user/x", "$HOME/x", "${HOME}/x", "$NOPE/x", "${UNCLOSED/x", "$1x", "a$"
+        ]
+      }
+    },
+    {
+      "name": "windows-drops",
+      "dirs": [
+        "Games/Hollow Knight", "Games/Celeste", "Games/ABC Folder Long", "Games/ゲーム Ünïcode",
+        "Games/The Witcher 3", "Games/Scan/sub", "Games/EmptyScan", "Games/Single", "Games/AnkerGame/Bin",
+        "Games/AnkerLib/a/b", "Anker", "Emus/FakeEmu", "Emus/OldEmu", "Playnite/library", "Heroic",
+        "Steam/steamapps/common/Half-Life", "Steam/steamapps/common/Portal", "Steam/steamapps/common/Redist",
+        "Steam/steamapps/common/Flagged Two", "Steam/steamapps/common/Marks",
+        "SteamLibrary/steamapps/common/Lib Game", "BadLib/steamapps/common/Second", "OldLib/steamapps/common/Old",
+        "Steam/userdata/0", "Steam/userdata/abc", "Steam/userdata/12345/config", "Steam/userdata/67890/config",
+        "appdata", "localappdata", "Desktop",
+        "HeroicGames/Sideload Game", "HeroicGames/Epic Game", "HeroicGames/GOG Game", "HeroicGames/Amazon Game",
+        "PlayniteGames/Hades", "PlayniteGames/Discord", "PlayniteGames/Steam Deck Tools"
+      ],
+      "files": [
+        {"path": "Games/Hollow Knight/hollow_knight.exe", "text": "MZ"},
+        {"path": "Games/Celeste/Celeste.exe", "text": "MZ"},
+        {"path": "Games/ABC Folder Long/abc.exe", "text": "MZ"},
+        {"path": "Games/ゲーム Ünïcode/game.exe", "text": "MZ"},
+        {"path": "Games/The Witcher 3/witcher3.exe", "text": "MZ"},
+        {"path": "Games/AnkerGame/Bin/agame.exe", "text": "MZ"},
+        {"path": "Games/AnkerLib/a/b/libgame.exe", "text": "MZ"},
+        {"path": "Anker/anker-launcher.exe", "text": "MZ"},
+        {"path": "Emus/FakeEmu/fakeemu.exe", "text": "MZ"},
+        {"path": "Emus/OldEmu/oldemu.exe", "text": "MZ"},
+        {"path": "Playnite/Playnite.DesktopApp.exe", "text": "MZ"},
+        {"path": "Heroic/heroic.exe", "text": "MZ"},
+        {"path": "Games/Scan/game.exe", "text": "MZ"},
+        {"path": "Games/Scan/setup.msi", "text": ""},
+        {"path": "Games/Scan/notes.txt", "text": "hello"},
+        {"path": "Games/Scan/fakeemu.exe", "text": "MZ"},
+        {"path": "Games/Scan/steam70.url", "text": "[InternetShortcut]\nURL=steam://rungameid/70\n"},
+        {"path": "Games/Scan/steam999.url", "text": "[InternetShortcut]\nURL=steam://rungameid/999\n"},
+        {"path": "Games/Scan/epic.url", "text": "[InternetShortcut]\nURL=com.epicgames.launcher://apps/fn%3Aabc?action=launch\n"},
+        {"path": "Games/Scan/gog.url", "text": "[InternetShortcut]\nURL=goggalaxy://openGameView/1207658924\n"},
+        {"path": "Games/Scan/web.url", "text": "[InternetShortcut]\nURL=https://example.com/\n"},
+        {"path": "Games/Scan/broken.url", "text": "no section here\n"},
+        {"path": "Games/Scan/broken.lnk", "text": "not a shortcut"},
+        {"path": "Games/EmptyScan/readme.txt", "text": "nothing to run"},
+        {"path": "Games/Single/only.exe", "text": "MZ"},
+        {"path": "Desktop/Steam Game.url", "text": "[InternetShortcut]\nURL=steam://rungameid/70\nIconIndex=0\n"},
+        {"path": "Desktop/Not Installed.url", "text": "[InternetShortcut]\nURL=steam://rungameid/999\n"},
+        {"path": "Desktop/Store Page.url", "text": "[InternetShortcut]\nURL=https://store.steampowered.com/app/400/Portal/\n"},
+        {"path": "Desktop/Epic Game.url", "text": "[InternetShortcut]\nURL=com.epicgames.launcher://apps/fn%3Aabc?action=launch\n"},
+        {"path": "Desktop/Website.url", "text": "[InternetShortcut]\nURL=https://example.com/\n"},
+        {"path": "Desktop/Odd.URL", "text": "[InternetShortcut]\nURL=steam://rungameid/70\n"},
+        {"path": "Desktop/readme.txt", "text": "text"},
+        {"path": "Desktop/Broken.lnk", "text": "this is not a shortcut"},
+        {"path": "Desktop/Empty.lnk", "text": ""},
+        {"path": "Steam/steamapps/appmanifest_70.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"70\"\n\t\"name\"\t\t\"Half-Life\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Half-Life\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_400.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"400\"\n\t\"name\"\t\t\"Portal\"\n\t\"StateFlags\"\t\t\"2\"\n\t\"installdir\"\t\t\"Portal\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_228980.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"228980\"\n\t\"name\"\t\t\"Steamworks Common Redistributables\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Redist\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_500.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"500\"\n\t\"name\"\t\t\"Not Here\"\n\t\"StateFlags\"\t\t\"2\"\n\t\"installdir\"\t\t\"Missing Folder\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_600.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"600\"\n\t\"name\"\t\t\"Flag Only\"\n\t\"StateFlags\"\t\t\"1026\"\n\t\"installdir\"\t\t\"Also Missing\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_610.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"610\"\n\t\"name\"\t\t\"Flagged Two\"\n\t\"StateFlags\"\t\t\" 6 \"\n\t\"installdir\"\t\t\"Flagged Two\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_700.acf", "text": "\ufeff// comment line\n\"AppState\"\n{\n\t\"appid\"\t\t\"700\"\n\t\"name\"\t\t\"  Marks™ Edition® \"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Marks\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_710.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"710\"\n\t\"name\"\t\t\"Updating\"\n\t\"StateFlags\"\t\t\"1030\"\n\t\"installdir\"\t\t\"Half-Life\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_720.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"720\"\n\t\"name\"\t\t\"No Flags\"\n\t\"installdir\"\t\t\"Half-Life\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_730.ACF", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"730\"\n\t\"name\"\t\t\"Upper Ext\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Half-Life\"\n}\n"},
+        {"path": "Steam/steamapps/appmanifest_740.acf", "text": "\"Other\"\n{\n\t\"appid\"\t\t\"740\"\n}\n"},
+        {"path": "Steam/steamapps/libraryfolders.vdf", "text": "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"<SANDBOX_ESC>\\\\Steam\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"<SANDBOX_ESC>\\\\SteamLibrary\"\n\t\t\"apps\"\n\t\t{\n\t\t\t\"800\"\t\t\"123\"\n\t\t}\n\t}\n\t\"2\"\n\t{\n\t\t\"PATH\"\t\t\"<SANDBOX_ESC>\\\\BadLib\"\n\t}\n\t\"3\"\n\t{\n\t\t\"path\"\t\t\"<SANDBOX_ESC>\\\\NoSuchLibrary\"\n\t}\n\t\"contentstatsid\"\t\t\"-123\"\n}\n"},
+        {"path": "Steam/config/libraryfolders.vdf", "text": "\"LibraryFolders\"\n{\n\t\"TimeNextStatsReport\"\t\t\"1\"\n\t\"1\"\t\t\"<SANDBOX_ESC>\\\\OldLib\"\n\t\"2\"\t\t\"<SANDBOX_ESC>\\\\SteamLibrary\"\n}\n"},
+        {"path": "SteamLibrary/steamapps/appmanifest_800.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"800\"\n\t\"name\"\t\t\"Lib Game\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Lib Game\"\n}\n"},
+        {"path": "SteamLibrary/steamapps/appmanifest_70.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"70\"\n\t\"name\"\t\t\"Half-Life Copy\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Lib Game\"\n}\n"},
+        {"path": "BadLib/steamapps/appmanifest_1.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"1\"\n\t\"name\"\t\t\"Bad Flags\"\n\t\"StateFlags\"\t\t\"four\"\n\t\"installdir\"\t\t\"Second\"\n}\n"},
+        {"path": "BadLib/steamapps/appmanifest_2.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"2\"\n\t\"name\"\t\t\"Second\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Second\"\n}\n"},
+        {"path": "OldLib/steamapps/appmanifest_900.acf", "text": "\"AppState\"\n{\n\t\"appid\"\t\t\"900\"\n\t\"name\"\t\t\"Old\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"Old\"\n}\n"},
+        {"path": "Steam/config/loginusers.vdf", "text": "\"users\"\n{\n\t\"76561197960278073\"\n\t{\n\t\t\"AccountName\"\t\t\"alice_acc\"\n\t\t\"PersonaName\"\t\t\"Alice\"\n\t}\n\t\"76561197960333618\"\n\t{\n\t\t\"AccountName\"\t\t\"bob\"\n\t}\n}\n"},
+        {"path": "Steam/userdata/12345/config/localconfig.vdf", "text": "\"UserLocalConfigStore\"\n{\n}\n"},
+        {"path": "Steam/userdata/67890/config/localconfig.vdf", "text": "\"UserLocalConfigStore\"\n{\n}\n"},
+        {"path": "Steam/userdata/file.txt", "text": "x"},
+        {"path": "PlayniteGames/Hades/Hades.exe", "text": "MZ"}
+      ],
+      "mtimes": [
+        {"path": "Steam/userdata/12345/config/localconfig.vdf", "seconds": 4102444800},
+        {"path": "Steam/userdata/67890/config/localconfig.vdf", "seconds": 4102531200}
+      ],
+      "json": [
+        {"path": "appdata/net.ankergames.launcher/library.json", "value": {"games": {
+          "77": {"root": "\\\\?\\<SANDBOX>\\Games\\AnkerLib", "executable": "Game\\libgame.exe", "launch_options": []},
+          "88": {"root": "<SANDBOX>\\Games\\NoSuchRoot", "executable": "x.exe"}
+        }}},
+        {"path": "appdata/heroic/sideload_apps/library.json", "value": {"games": [
+          {"runner": "sideload", "app_name": "side1", "title": "Sideload Game", "is_installed": true, "folder_name": "<SANDBOX>\\HeroicGames\\Sideload Game", "install": {"executable": "<SANDBOX>\\HeroicGames\\Sideload Game\\s.exe"}},
+          {"app_name": "side2", "title": "From Exe", "is_installed": true, "install": {"executable": "<SANDBOX>\\HeroicGames\\Epic Game\\e.exe"}},
+          {"app_name": "side3", "title": "Not Installed", "is_installed": false, "folder_name": "<SANDBOX>\\HeroicGames\\GOG Game"},
+          {"app_name": "side4", "title": "Null Install", "is_installed": true, "install": null},
+          "not a dict"
+        ]}},
+        {"path": "appdata/heroic/legendaryConfig/legendary/installed.json", "value": {
+          "epic1": {"app_name": "epic1", "title": "Epic Game", "install_path": "<SANDBOX>\\HeroicGames\\Epic Game", "executable": "e.exe", "is_dlc": false},
+          "epic2": {"title": "Epic DLC", "install_path": "<SANDBOX>\\HeroicGames\\Epic Game", "is_dlc": true},
+          "epic3": {"title": "sideload game", "install_path": "<SANDBOX>\\HeroicGames\\Epic Game", "executable": ""},
+          "epic4": {"title": "Number Exe", "install_path": "<SANDBOX>\\HeroicGames\\Epic Game", "executable": 5},
+          "meta": "text value"
+        }},
+        {"path": "appdata/heroic/gog_store/installed.json", "value": {"installed": [
+          {"appName": "1207658924", "title": "GOG Game", "install_path": "<SANDBOX>\\HeroicGames\\GOG Game", "platform": "windows"},
+          {"app_name": "1207658924", "title": "GOG Duplicate", "installPath": "<SANDBOX>\\HeroicGames\\GOG Game"},
+          {"appName": "", "title": "No Id", "install_path": "<SANDBOX>\\HeroicGames\\Missing"},
+          {"appName": "dlc", "title": "GOG DLC", "install_path": "<SANDBOX>\\HeroicGames\\GOG Game", "is_dlc": true}
+        ]}},
+        {"path": "appdata/heroic/nile_config/nile/installed.json", "value": {
+          "amzn1": {"title": "Amazon Game", "installPath": "<SANDBOX>\\HeroicGames\\Amazon Game"},
+          "amzn2": {"title": "No Path"}
+        }}
+      ],
+      "links": [
+        {"path": "Desktop/Hollow Knight.lnk", "target": "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe", "working_dir": "<SANDBOX>\\Games\\Hollow Knight", "arguments": "--windowed", "icon": "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe"},
+        {"path": "Desktop/Celeste.lnk", "target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"},
+        {"path": "Desktop/Play Celeste® Launcher.lnk", "target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe", "working_dir": "<SANDBOX>\\Games\\NoSuchFolder"},
+        {"path": "Desktop/ABC.lnk", "target": "<SANDBOX>\\Games\\ABC Folder Long\\abc.exe"},
+        {"path": "Desktop/Folder.lnk", "target": "<SANDBOX>\\Games\\Celeste", "target_is_dir": true},
+        {"path": "Desktop/Missing.lnk", "target": "<SANDBOX>\\Games\\Nowhere\\gone.exe"},
+        {"path": "Desktop/LinkInfoOnly.lnk", "link_info": "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe"},
+        {"path": "Desktop/Long Names.lnk", "target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe", "long_names": true},
+        {"path": "Desktop/Unicode ゲーム.lnk", "target": "<SANDBOX>\\Games\\ゲーム Ünïcode\\game.exe"},
+        {"path": "Desktop/Upper.LNK", "target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"},
+        {"path": "Desktop/Celeste.exe.lnk", "target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"},
+        {"path": "Desktop/Anker Game.lnk", "target": "<SANDBOX>\\Anker\\anker-launcher.exe", "arguments": "--launch-game=3642", "icon": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe", "icon_index": 0},
+        {"path": "Desktop/Anker Lib.lnk", "target": "<SANDBOX>\\Anker\\anker-launcher.exe", "arguments": "--launch-game=77", "working_dir": "<SANDBOX>\\Anker"},
+        {"path": "Desktop/Anker Unknown.lnk", "target": "<SANDBOX>\\Anker\\anker-launcher.exe", "arguments": "--launch-game=88", "working_dir": "<SANDBOX>\\Anker"},
+        {"path": "Desktop/FakeEmu.lnk", "target": "<SANDBOX>\\Emus\\FakeEmu\\fakeemu.exe"},
+        {"path": "Desktop/OldEmu.lnk", "target": "<SANDBOX>\\Emus\\OldEmu\\oldemu.exe"},
+        {"path": "Desktop/The Witcher 3.lnk", "target": "<SANDBOX>\\Games\\The Witcher 3\\witcher3.exe"},
+        {"path": "Desktop/Playnite.lnk", "target": "<SANDBOX>\\Playnite\\Playnite.DesktopApp.exe"},
+        {"path": "Desktop/Heroic.lnk", "target": "<SANDBOX>\\Heroic\\heroic.exe"},
+        {"path": "Games/Scan/link-to-dir.lnk", "target": "<SANDBOX>\\Games\\Celeste", "target_is_dir": true},
+        {"path": "Games/Scan/link-to-exe.lnk", "target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"},
+        {"path": "Games/Scan/link-missing.lnk", "target": "<SANDBOX>\\Games\\Nowhere\\gone.exe"},
+        {"path": "Games/Scan/link-missing-dat.lnk", "target": "<SANDBOX>\\Games\\Nowhere\\data.dat"},
+        {"path": "Games/Scan/link-txt.lnk", "target": "<SANDBOX>\\Games\\Scan\\notes.txt"}
+      ],
+      "playnite": [
+        {"path": "Playnite/library/games.db", "gap": 1100, "documents": [
+          [["binary", "_id", "00112233445566778899aabbccddeeff"], ["str", "Name", "Hades"], ["str", "InstallDirectory", "<SANDBOX>\\PlayniteGames\\Hades"], ["str", "GameId", "1145360"], ["bool", "IsInstalled", "true"]],
+          [["binary", "_id", "ffeeddccbbaa99887766554433221100"], ["str", "Name", "Discord"], ["str", "InstallDirectory", "<SANDBOX>\\PlayniteGames\\Discord"], ["str", "GameId", ""]],
+          [["str", "Name", "Steam Deck Tools"], ["str", "InstallDirectory", "<SANDBOX>\\PlayniteGames\\Steam Deck Tools"], ["int", "GameId", "42"]],
+          [["str", "Name", "Not Installed"], ["str", "InstallDirectory", ""], ["str", "GameId", "7"]],
+          [["str", "Name", "Hades"], ["str", "InstallDirectory", "<SANDBOX>\\PlayniteGames\\Other"]],
+          [["str", "Name", "Null Dir"], ["null", "InstallDirectory", ""], ["str", "Description", "padding padding padding padding padding"]]
+        ]}
+      ],
+      "env": {"APPDATA": "<SANDBOX>\\appdata", "LOCALAPPDATA": "<SANDBOX>\\localappdata"},
+      "steam_root": "<SANDBOX>\\Steam",
+      "checks": {
+        "steam": true,
+        "heroic": true,
+        "playnite": ["<SANDBOX>\\Playnite", "<SANDBOX>\\Playnite\\Playnite.DesktopApp.exe", "<SANDBOX>\\Nowhere"],
+        "scans": ["Games/Scan", "Games/EmptyScan", "Games/Missing"],
+        "anker": [
+          {"target": "<SANDBOX>\\Anker\\anker-launcher.exe", "icon": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe,0", "arguments": ""},
+          {"target": "<SANDBOX>\\Anker\\ANKER-LAUNCHER.EXE", "icon": "\\\\?\\<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe", "arguments": ""},
+          {"target": "<SANDBOX>\\Anker\\anker-launcher.exe", "icon": "<SANDBOX>\\Anker\\anker-launcher.exe", "arguments": "--launch-game 77"},
+          {"target": "<SANDBOX>\\Anker\\anker-launcher.exe", "icon": "", "arguments": "--launch-game=88"},
+          {"target": "<SANDBOX>\\Anker\\anker-launcher.exe", "icon": "", "arguments": "--launch-game=12345"},
+          {"target": "<SANDBOX>\\Anker\\anker-launcher.exe", "icon": "", "arguments": "--other"},
+          {"target": "<SANDBOX>\\Games\\Celeste\\Celeste.exe", "icon": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe", "arguments": "--launch-game=77"},
+          {"target": "", "icon": "", "arguments": ""}
+        ]
+      },
+      "drops": [
+        {"name": "lnk-hollow-knight", "items": [["local", "<SANDBOX>\\Desktop\\Hollow Knight.lnk"]]},
+        {"name": "lnk-celeste", "items": [["local", "<SANDBOX>\\Desktop\\Celeste.lnk"]]},
+        {"name": "lnk-name-cleaned", "items": [["local", "<SANDBOX>\\Desktop\\Play Celeste® Launcher.lnk"]]},
+        {"name": "lnk-exe-in-name", "items": [["local", "<SANDBOX>\\Desktop\\Celeste.exe.lnk"]]},
+        {"name": "lnk-folder", "items": [["local", "<SANDBOX>\\Desktop\\Folder.lnk"]]},
+        {"name": "lnk-missing-target", "items": [["local", "<SANDBOX>\\Desktop\\Missing.lnk"]]},
+        {"name": "lnk-broken", "items": [["local", "<SANDBOX>\\Desktop\\Broken.lnk"]]},
+        {"name": "lnk-empty", "items": [["local", "<SANDBOX>\\Desktop\\Empty.lnk"]]},
+        {"name": "lnk-link-info-only", "items": [["local", "<SANDBOX>\\Desktop\\LinkInfoOnly.lnk"]]},
+        {"name": "lnk-long-names", "items": [["local", "<SANDBOX>\\Desktop\\Long Names.lnk"]]},
+        {"name": "lnk-unicode", "items": [["local", "<SANDBOX>\\Desktop\\Unicode ゲーム.lnk"]]},
+        {"name": "lnk-upper-extension", "items": [["local", "<SANDBOX>\\Desktop\\Upper.LNK"]]},
+        {"name": "lnk-anker-icon", "items": [["local", "<SANDBOX>\\Desktop\\Anker Game.lnk"]]},
+        {"name": "lnk-anker-library", "items": [["local", "<SANDBOX>\\Desktop\\Anker Lib.lnk"]]},
+        {"name": "lnk-anker-unknown", "items": [["local", "<SANDBOX>\\Desktop\\Anker Unknown.lnk"]]},
+        {"name": "lnk-emulator", "items": [["local", "<SANDBOX>\\Desktop\\FakeEmu.lnk"]]},
+        {"name": "lnk-unsupported-emulator", "items": [["local", "<SANDBOX>\\Desktop\\OldEmu.lnk"]]},
+        {"name": "lnk-witcher-named-launcher", "items": [["local", "<SANDBOX>\\Desktop\\The Witcher 3.lnk"]]},
+        {"name": "lnk-playnite", "items": [["local", "<SANDBOX>\\Desktop\\Playnite.lnk"]], "analyze": true},
+        {"name": "lnk-heroic", "items": [["local", "<SANDBOX>\\Desktop\\Heroic.lnk"]], "analyze": true},
+        {"name": "url-steam-installed", "items": [["local", "<SANDBOX>\\Desktop\\Steam Game.url"]]},
+        {"name": "url-steam-not-installed", "items": [["local", "<SANDBOX>\\Desktop\\Not Installed.url"]]},
+        {"name": "url-steam-store-page", "items": [["local", "<SANDBOX>\\Desktop\\Store Page.url"]]},
+        {"name": "url-epic", "items": [["local", "<SANDBOX>\\Desktop\\Epic Game.url"]]},
+        {"name": "url-website", "items": [["local", "<SANDBOX>\\Desktop\\Website.url"]]},
+        {"name": "url-upper-extension", "items": [["local", "<SANDBOX>\\Desktop\\Odd.URL"]]},
+        {"name": "file-not-supported", "items": [["local", "<SANDBOX>\\Desktop\\readme.txt"]]},
+        {"name": "file-exe-direct", "items": [["local", "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe"]]},
+        {"name": "file-missing", "items": [["local", "<SANDBOX>\\Desktop\\gone.lnk"]]},
+        {"name": "file-missing-exe", "items": [["local", "<SANDBOX>\\Desktop\\gone.exe"]]},
+        {"name": "folder-scan", "items": [["local", "<SANDBOX>\\Games\\Scan"]], "analyze": true},
+        {"name": "folder-no-executable", "items": [["local", "<SANDBOX>\\Games\\EmptyScan"]]},
+        {"name": "folder-single-exe", "items": [["local", "<SANDBOX>\\Games\\Single"]]},
+        {"name": "text-steam-link", "text": "steam://rungameid/70", "items": []},
+        {"name": "text-steam-link-not-installed", "text": "steam://rungameid/999", "items": []},
+        {"name": "url-item-steam", "items": [["url", "steam://rungameid/400"]]},
+        {"name": "url-item-store", "items": [["url", "https://store.steampowered.com/app/70/HalfLife/"]]},
+        {"name": "url-item-no-app-id", "items": [["url", "steam://open/games"]]},
+        {"name": "url-item-website", "items": [["url", "https://example.com/"]]},
+        {"name": "steam-link-with-file", "items": [["url", "steam://rungameid/70"], ["local", "<SANDBOX>\\Desktop\\Celeste.lnk"]]},
+        {"name": "multi-emulators-only", "items": [["local", "<SANDBOX>\\Desktop\\FakeEmu.lnk"], ["local", "<SANDBOX>\\Desktop\\OldEmu.lnk"]]},
+        {"name": "multi-folders-only", "items": [["local", "<SANDBOX>\\Games\\Scan"], ["local", "<SANDBOX>\\Games\\Celeste"]]},
+        {"name": "multi-mixed", "analyze": true, "items": [
+          ["local", "<SANDBOX>\\Desktop\\Hollow Knight.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\ABC.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Unicode ゲーム.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Steam Game.url"],
+          ["local", "<SANDBOX>\\Desktop\\Not Installed.url"],
+          ["local", "<SANDBOX>\\Desktop\\FakeEmu.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Folder.lnk"],
+          ["local", "<SANDBOX>\\Games"],
+          ["local", "<SANDBOX>\\Desktop\\Epic Game.url"],
+          ["local", "<SANDBOX>\\Desktop\\Anker Game.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Celeste.exe.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Missing.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Broken.lnk"],
+          ["local", "<SANDBOX>\\Desktop\\Store Page.url"],
+          ["url", "https://example.com/"]
+        ]},
+        {"name": "multi-two-files-one-left", "items": [["local", "<SANDBOX>\\Desktop\\Celeste.lnk"], ["local", "<SANDBOX>\\Games\\Celeste"]]}
+      ]
+    },
+    {
+      "name": "steam-empty",
+      "dirs": ["Steam/steamapps", "Games/Hollow Knight"],
+      "files": [{"path": "Desktop/Steam Game.url", "text": "[InternetShortcut]\nURL=steam://rungameid/70\n"}],
+      "links": [{"path": "Desktop/Hollow Knight.lnk", "target": "<SANDBOX>\\Games\\Hollow Knight"}],
+      "steam_root": "<SANDBOX>\\Steam",
+      "checks": {"steam": true},
+      "drops": [
+        {"name": "url-steam-no-library", "items": [["local", "<SANDBOX>\\Desktop\\Steam Game.url"]]},
+        {"name": "multi-steam-no-library", "analyze": true, "items": [["local", "<SANDBOX>\\Desktop\\Steam Game.url"], ["local", "<SANDBOX>\\Desktop\\Hollow Knight.lnk"]]}
+      ]
+    },
+    {
+      "name": "no-steam",
+      "dirs": ["Games"],
+      "files": [{"path": "Desktop/Steam Game.url", "text": "[InternetShortcut]\nURL=steam://rungameid/70\n"}],
+      "checks": {"steam": true, "heroic": true},
+      "env": {"APPDATA": "<SANDBOX>\\appdata"},
+      "drops": [
+        {"name": "url-steam-without-steam", "items": [["local", "<SANDBOX>\\Desktop\\Steam Game.url"]]},
+        {"name": "multi-steam-without-steam", "analyze": true, "items": [["local", "<SANDBOX>\\Desktop\\Steam Game.url"], ["local", "<SANDBOX>\\Desktop\\Steam Game.url"]]}
+      ]
+    },
+    {
+      "name": "playnite-locked",
+      "dirs": ["Desktop", "PlayniteGames/Hades"],
+      "files": [{"path": "Playnite/Playnite.DesktopApp.exe", "text": "MZ"}],
+      "playnite": [
+        {"path": "Playnite/library/games.db", "gap": 1100, "documents": [
+          [["str", "Name", "Hades"], ["str", "InstallDirectory", "<SANDBOX>\\PlayniteGames\\Hades"], ["str", "GameId", "1145360"]]
+        ]}
+      ],
+      "links": [{"path": "Desktop/Playnite.lnk", "target": "<SANDBOX>\\Playnite\\Playnite.DesktopApp.exe"}],
+      "lock": ["Playnite/library/games.db"],
+      "checks": {"playnite": ["<SANDBOX>\\Playnite\\Playnite.DesktopApp.exe"]},
+      "drops": [
+        {"name": "lnk-playnite-running", "items": [["local", "<SANDBOX>\\Desktop\\Playnite.lnk"]]}
+      ]
+    },
+    {
+      "name": "heroic-malformed",
+      "dirs": ["HeroicGames/Game"],
+      "json": [
+        {"path": "appdata/heroic/sideload_apps/library.json", "value": ["a list", "not an object"]}
+      ],
+      "env": {"APPDATA": "<SANDBOX>\\appdata"},
+      "checks": {"heroic": true}
+    },
+    {
+      "name": "heroic-bad-path-type",
+      "dirs": ["HeroicGames/Game"],
+      "json": [
+        {"path": "appdata/heroic/nile_config/nile/installed.json", "value": {
+          "a": {"title": "Good", "install_path": "<SANDBOX>\\HeroicGames\\Game"},
+          "b": {"title": "Number Path", "install_path": 7},
+          "c": {"title": "List Path", "install_path": ["x"]}
+        }}
+      ],
+      "env": {"APPDATA": "<SANDBOX>\\appdata"},
+      "checks": {"heroic": true}
+    }
+  ]
+}

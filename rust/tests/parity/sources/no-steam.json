@@ -1,0 +1,39 @@
+{
+ "world": "no-steam",
+ "links": [],
+ "steam": {
+  "libraries": [],
+  "games": [],
+  "userdata": {
+   "userdata_path": null,
+   "likely_id": null,
+   "users": []
+  }
+ },
+ "heroic": {
+  "games": []
+ },
+ "drops": [
+  {
+   "name": "url-steam-without-steam",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Steam Game Not Found",
+     "args": [
+      "70"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "multi-steam-without-steam",
+   "outcome": [
+    {
+     "kind": "status",
+     "text": "No valid game files found (emulators were filtered out)."
+    }
+   ]
+  }
+ ]
+}

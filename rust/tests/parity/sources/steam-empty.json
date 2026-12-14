@@ -1,0 +1,55 @@
+{
+ "world": "steam-empty",
+ "links": [
+  {
+   "file": "Desktop/Hollow Knight.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Hollow Knight",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  }
+ ],
+ "steam": {
+  "libraries": [
+   "<SANDBOX>\\Steam"
+  ],
+  "games": [],
+  "userdata": {
+   "userdata_path": null,
+   "likely_id": null,
+   "users": []
+  }
+ },
+ "drops": [
+  {
+   "name": "url-steam-no-library",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Steam Game Not Found",
+     "args": [
+      "70"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "multi-steam-no-library",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Steam",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Steam Game.url"
+    }
+   ]
+  }
+ ]
+}

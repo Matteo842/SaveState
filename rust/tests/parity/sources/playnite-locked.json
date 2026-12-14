@@ -1,0 +1,37 @@
+{
+ "world": "playnite-locked",
+ "links": [
+  {
+   "file": "Desktop/Playnite.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Playnite\\Playnite.DesktopApp.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  }
+ ],
+ "playnite": [
+  {
+   "locked": true
+  }
+ ],
+ "drops": [
+  {
+   "name": "lnk-playnite-running",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Playnite Library",
+     "args": [
+      "Playnite",
+      "<SANDBOX>\\Playnite\\library\\games.db"
+     ]
+    }
+   ]
+  }
+ ]
+}

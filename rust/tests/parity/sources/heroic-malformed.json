@@ -1,0 +1,8 @@
+{
+ "world": "heroic-malformed",
+ "links": [],
+ "heroic": {
+  "error": "AttributeError"
+ },
+ "drops": []
+}

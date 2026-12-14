@@ -1,0 +1,1275 @@
+{
+ "world": "windows-drops",
+ "links": [
+  {
+   "file": "Desktop/ABC.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\ABC Folder Long\\abc.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Anker Game.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Anker\\anker-launcher.exe",
+    "working_directory": "",
+    "arguments": "--launch-game=3642",
+    "icon_location": [
+     "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Anker Lib.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Anker\\anker-launcher.exe",
+    "working_directory": "<SANDBOX>\\Anker",
+    "arguments": "--launch-game=77",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Anker Unknown.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Anker\\anker-launcher.exe",
+    "working_directory": "<SANDBOX>\\Anker",
+    "arguments": "--launch-game=88",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Broken.lnk",
+   "winshell": {
+    "error": true
+   }
+  },
+  {
+   "file": "Desktop/Celeste.exe.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste\\Celeste.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Celeste.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste\\Celeste.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Empty.lnk",
+   "winshell": {
+    "path": "",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/FakeEmu.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Emus\\FakeEmu\\fakeemu.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Folder.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Heroic.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Heroic\\heroic.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Hollow Knight.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe",
+    "working_directory": "<SANDBOX>\\Games\\Hollow Knight",
+    "arguments": "--windowed",
+    "icon_location": [
+     "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/LinkInfoOnly.lnk",
+   "winshell": {
+    "path": "",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Long Names.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste\\Celeste.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Missing.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Nowhere\\gone.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/OldEmu.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Emus\\OldEmu\\oldemu.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Play Celeste® Launcher.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste\\Celeste.exe",
+    "working_directory": "<SANDBOX>\\Games\\NoSuchFolder",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Playnite.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Playnite\\Playnite.DesktopApp.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/The Witcher 3.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\The Witcher 3\\witcher3.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Unicode ゲーム.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\ゲーム Ünïcode\\game.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Desktop/Upper.LNK",
+   "winshell": {
+    "path": "<SANDBOX>\\Desktop\\Upper.LNK",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Games/Scan/broken.lnk",
+   "winshell": {
+    "error": true
+   }
+  },
+  {
+   "file": "Games/Scan/link-missing-dat.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Nowhere\\data.dat",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Games/Scan/link-missing.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Nowhere\\gone.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Games/Scan/link-to-dir.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Games/Scan/link-to-exe.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Celeste\\Celeste.exe",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  },
+  {
+   "file": "Games/Scan/link-txt.lnk",
+   "winshell": {
+    "path": "<SANDBOX>\\Games\\Scan\\notes.txt",
+    "working_directory": "",
+    "arguments": "",
+    "icon_location": [
+     "",
+     0
+    ]
+   }
+  }
+ ],
+ "steam": {
+  "libraries": [
+   "<SANDBOX>\\Steam",
+   "<SANDBOX>\\SteamLibrary",
+   "<SANDBOX>\\BadLib",
+   "<SANDBOX>\\OldLib"
+  ],
+  "games": [
+   [
+    "400",
+    "Portal",
+    "<SANDBOX>\\Steam\\steamapps\\common\\Portal"
+   ],
+   [
+    "610",
+    "Flagged Two",
+    "<SANDBOX>\\Steam\\steamapps\\common\\Flagged Two"
+   ],
+   [
+    "70",
+    "Half-Life",
+    "<SANDBOX>\\Steam\\steamapps\\common\\Half-Life"
+   ],
+   [
+    "700",
+    "Marks Edition",
+    "<SANDBOX>\\Steam\\steamapps\\common\\Marks"
+   ],
+   [
+    "800",
+    "Lib Game",
+    "<SANDBOX>\\SteamLibrary\\steamapps\\common\\Lib Game"
+   ],
+   [
+    "900",
+    "Old",
+    "<SANDBOX>\\OldLib\\steamapps\\common\\Old"
+   ]
+  ],
+  "userdata": {
+   "userdata_path": "<SANDBOX>\\Steam\\userdata",
+   "likely_id": "67890",
+   "users": [
+    [
+     "12345",
+     "Alice",
+     4102444800.0
+    ],
+    [
+     "67890",
+     "ID: 67890",
+     4102531200.0
+    ]
+   ]
+  }
+ },
+ "heroic": {
+  "games": [
+   {
+    "id": "side1",
+    "name": "Sideload Game",
+    "path": "<SANDBOX>\\HeroicGames\\Sideload Game",
+    "runner": "sideload"
+   },
+   {
+    "id": "side2",
+    "name": "From Exe",
+    "path": "<SANDBOX>\\HeroicGames\\Epic Game",
+    "runner": "sideload"
+   },
+   {
+    "id": "epic1",
+    "name": "Epic Game",
+    "path": "<SANDBOX>\\HeroicGames\\Epic Game",
+    "runner": "legendary"
+   },
+   {
+    "id": "1207658924",
+    "name": "GOG Game",
+    "path": "<SANDBOX>\\HeroicGames\\GOG Game",
+    "runner": "gog"
+   },
+   {
+    "id": "amzn1",
+    "name": "Amazon Game",
+    "path": "<SANDBOX>\\HeroicGames\\Amazon Game",
+    "runner": "nile"
+   }
+  ]
+ },
+ "playnite": [
+  {
+   "games": [
+    {
+     "id": "1145360",
+     "name": "Hades",
+     "path": "<SANDBOX>\\PlayniteGames\\Hades",
+     "runner": null
+    }
+   ]
+  },
+  {
+   "games": [
+    {
+     "id": "1145360",
+     "name": "Hades",
+     "path": "<SANDBOX>\\PlayniteGames\\Hades",
+     "runner": null
+    }
+   ]
+  },
+  {
+   "games": []
+  }
+ ],
+ "scans": [
+  [
+   "<SANDBOX>\\Games\\Scan\\game.exe",
+   "<SANDBOX>\\Games\\Scan\\gog.url",
+   "<SANDBOX>\\Games\\Scan\\link-missing.lnk",
+   "<SANDBOX>\\Games\\Scan\\link-to-exe.lnk",
+   "<SANDBOX>\\Games\\Scan\\link-txt.lnk",
+   "<SANDBOX>\\Games\\Scan\\setup.msi",
+   "<SANDBOX>\\Games\\Scan\\steam70.url"
+  ],
+  [],
+  []
+ ],
+ "anker": [
+  {
+   "value": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe"
+  },
+  {
+   "value": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe"
+  },
+  {
+   "value": "<SANDBOX>\\Games\\AnkerLib\\a\\b\\libgame.exe"
+  },
+  {
+   "value": null
+  },
+  {
+   "value": null
+  },
+  {
+   "value": null
+  },
+  {
+   "value": null
+  },
+  {
+   "value": null
+  }
+ ],
+ "drops": [
+  {
+   "name": "lnk-hollow-knight",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Hollow Knight",
+     "profile_name": "Hollow Knight",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-celeste",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Celeste",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-name-cleaned",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Celeste",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-exe-in-name",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Celeste",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-folder",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Folder Shortcut Not Supported",
+     "args": []
+    }
+   ]
+  },
+  {
+   "name": "lnk-missing-target",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Shortcut Error",
+     "args": [
+      "<SANDBOX>\\Games\\Nowhere\\gone.exe"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lnk-broken",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Shortcut Error",
+     "args": [
+      "(-2147467259, 'Errore non specificato.', None, None)"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lnk-empty",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Shortcut Error",
+     "args": [
+      "N/A"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lnk-link-info-only",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Shortcut Error",
+     "args": [
+      "N/A"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lnk-long-names",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Long Names",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-unicode",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\ゲーム Ünïcode",
+     "profile_name": "Unicode ゲーム",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\ゲーム Ünïcode\\game.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-upper-extension",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Upper",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Desktop\\Upper.LNK"
+    }
+   ]
+  },
+  {
+   "name": "lnk-anker-icon",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\AnkerGame\\Bin",
+     "profile_name": "Anker",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-anker-library",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\AnkerLib\\a\\b",
+     "profile_name": "Anker Lib",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\AnkerLib\\a\\b\\libgame.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-anker-unknown",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Anker",
+     "profile_name": "Anker Unknown",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Anker\\anker-launcher.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-emulator",
+   "outcome": [
+    {
+     "kind": "emulator",
+     "key": "fakeemu",
+     "target": "<SANDBOX>\\Emus\\FakeEmu\\fakeemu.exe"
+    }
+   ]
+  },
+  {
+   "name": "lnk-unsupported-emulator",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Emulator Recognized",
+     "args": [
+      "OldEmu"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lnk-witcher-named-launcher",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Launcher Recognized",
+     "args": [
+      "itch"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lnk-playnite",
+   "outcome": [
+    {
+     "kind": "dialog",
+     "launcher": true,
+     "items": [
+      [
+       "Hades",
+       "<SANDBOX>\\PlayniteGames\\Hades"
+      ]
+     ],
+     "title": "Playnite Library"
+    }
+   ],
+   "analysis": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\PlayniteGames\\Hades",
+     "profile_name": "Hades",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\PlayniteGames\\Hades"
+    }
+   ]
+  },
+  {
+   "name": "lnk-heroic",
+   "outcome": [
+    {
+     "kind": "dialog",
+     "launcher": true,
+     "items": [
+      [
+       "Sideload Game",
+       "<SANDBOX>\\HeroicGames\\Sideload Game"
+      ],
+      [
+       "From Exe",
+       "<SANDBOX>\\HeroicGames\\Epic Game"
+      ],
+      [
+       "Epic Game",
+       "<SANDBOX>\\HeroicGames\\Epic Game"
+      ],
+      [
+       "GOG Game",
+       "<SANDBOX>\\HeroicGames\\GOG Game"
+      ],
+      [
+       "Amazon Game",
+       "<SANDBOX>\\HeroicGames\\Amazon Game"
+      ]
+     ],
+     "title": "Heroic Games Launcher Library"
+    }
+   ],
+   "analysis": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\HeroicGames\\Sideload Game",
+     "profile_name": "Sideload Game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\HeroicGames\\Sideload Game"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\HeroicGames\\Epic Game",
+     "profile_name": "From Exe",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\HeroicGames\\Epic Game"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\HeroicGames\\Epic Game",
+     "profile_name": "Epic Game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\HeroicGames\\Epic Game"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\HeroicGames\\GOG Game",
+     "profile_name": "GOG Game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\HeroicGames\\GOG Game"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\HeroicGames\\Amazon Game",
+     "profile_name": "Amazon Game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\HeroicGames\\Amazon Game"
+    }
+   ]
+  },
+  {
+   "name": "url-steam-installed",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Half-Life",
+     "profile_name": "Half-Life",
+     "with_steam_games": true,
+     "steam_app_id": "70",
+     "game_executable": null
+    }
+   ]
+  },
+  {
+   "name": "url-steam-not-installed",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Steam Game Not Found",
+     "args": [
+      "999"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "url-steam-store-page",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Portal",
+     "profile_name": "Portal",
+     "with_steam_games": true,
+     "steam_app_id": "400",
+     "game_executable": null
+    }
+   ]
+  },
+  {
+   "name": "url-epic",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Epic",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Epic Game.url"
+    }
+   ]
+  },
+  {
+   "name": "url-website",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Website",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Website.url"
+    }
+   ]
+  },
+  {
+   "name": "url-upper-extension",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Odd",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Odd.URL"
+    }
+   ]
+  },
+  {
+   "name": "file-not-supported",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "File Type Not Supported",
+     "args": [
+      "readme.txt"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "file-exe-direct",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "File Type Not Supported",
+     "args": [
+      "hollow_knight.exe"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "file-missing",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Shortcut Error",
+     "args": [
+      "N/A"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "file-missing-exe",
+   "outcome": [
+    {
+     "kind": "exception",
+     "type": "UnboundLocalError"
+    }
+   ]
+  },
+  {
+   "name": "folder-scan",
+   "outcome": [
+    {
+     "kind": "dialog",
+     "launcher": false,
+     "items": [
+      [
+       "game",
+       "<SANDBOX>/Games/Scan\\game.exe"
+      ],
+      [
+       "gog",
+       "<SANDBOX>/Games/Scan\\gog.url"
+      ],
+      [
+       "link-missing",
+       "<SANDBOX>/Games/Scan\\link-missing.lnk"
+      ],
+      [
+       "link-to-exe",
+       "<SANDBOX>/Games/Scan\\link-to-exe.lnk"
+      ],
+      [
+       "link-txt",
+       "<SANDBOX>/Games/Scan\\link-txt.lnk"
+      ],
+      [
+       "setup",
+       "<SANDBOX>/Games/Scan\\setup.msi"
+      ],
+      [
+       "steam70",
+       "<SANDBOX>/Games/Scan\\steam70.url"
+      ]
+     ]
+    }
+   ],
+   "analysis": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Scan",
+     "profile_name": "game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Games/Scan\\game.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Scan",
+     "profile_name": "gog",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Games/Scan\\gog.url"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Scan",
+     "profile_name": "link-missing",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Nowhere\\gone.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "link-to-exe",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Scan",
+     "profile_name": "link-txt",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Scan\\notes.txt"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Scan",
+     "profile_name": "setup",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Games/Scan\\setup.msi"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Half-Life",
+     "profile_name": "Half-Life",
+     "with_steam_games": true,
+     "steam_app_id": "70",
+     "game_executable": "<SANDBOX>/Games/Scan\\steam70.url"
+    }
+   ]
+  },
+  {
+   "name": "folder-no-executable",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "No Executable Found",
+     "args": [
+      "<SANDBOX>/Games/EmptyScan"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "folder-single-exe",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "File Type Not Supported",
+     "args": [
+      "only.exe"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "text-steam-link",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Half-Life",
+     "profile_name": "Half-Life",
+     "with_steam_games": true,
+     "steam_app_id": "70",
+     "game_executable": null
+    }
+   ]
+  },
+  {
+   "name": "text-steam-link-not-installed",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Steam Game Not Found",
+     "args": [
+      "999"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "url-item-steam",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Portal",
+     "profile_name": "Portal",
+     "with_steam_games": true,
+     "steam_app_id": "400",
+     "game_executable": null
+    }
+   ]
+  },
+  {
+   "name": "url-item-store",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Half-Life",
+     "profile_name": "Half-Life",
+     "with_steam_games": true,
+     "steam_app_id": "70",
+     "game_executable": null
+    }
+   ]
+  },
+  {
+   "name": "url-item-no-app-id",
+   "outcome": [
+    {
+     "kind": "message",
+     "title": "Invalid Steam URL",
+     "args": []
+    }
+   ]
+  },
+  {
+   "name": "url-item-website",
+   "outcome": []
+  },
+  {
+   "name": "steam-link-with-file",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Celeste",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    }
+   ]
+  },
+  {
+   "name": "multi-emulators-only",
+   "outcome": [
+    {
+     "kind": "status",
+     "text": "No valid game files found (emulators were filtered out)."
+    }
+   ]
+  },
+  {
+   "name": "multi-folders-only",
+   "outcome": []
+  },
+  {
+   "name": "multi-mixed",
+   "outcome": [
+    {
+     "kind": "dialog",
+     "launcher": false,
+     "items": [
+      [
+       "Hollow Knight",
+       "<SANDBOX>/Desktop/Hollow Knight.lnk"
+      ],
+      [
+       "ABC",
+       "<SANDBOX>/Desktop/ABC.lnk"
+      ],
+      [
+       "Unicode ゲーム",
+       "<SANDBOX>/Desktop/Unicode ゲーム.lnk"
+      ],
+      [
+       "Steam Game",
+       "<SANDBOX>/Desktop/Steam Game.url"
+      ],
+      [
+       "Epic Game",
+       "<SANDBOX>/Desktop/Epic Game.url"
+      ],
+      [
+       "Anker Game",
+       "<SANDBOX>/Desktop/Anker Game.lnk"
+      ],
+      [
+       "Celeste",
+       "<SANDBOX>/Desktop/Celeste.exe.lnk"
+      ],
+      [
+       "Missing",
+       "<SANDBOX>/Desktop/Missing.lnk"
+      ],
+      [
+       "Broken",
+       "<SANDBOX>/Desktop/Broken.lnk"
+      ],
+      [
+       "Store Page",
+       "<SANDBOX>/Desktop/Store Page.url"
+      ]
+     ]
+    }
+   ],
+   "analysis": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Hollow Knight",
+     "profile_name": "Hollow Knight",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Hollow Knight\\hollow_knight.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\ABC Folder Long",
+     "profile_name": "ABC Folder Long",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\ABC Folder Long\\abc.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Unicode ゲーム",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Unicode ゲーム.lnk"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Half-Life",
+     "profile_name": "Half-Life",
+     "with_steam_games": true,
+     "steam_app_id": "70",
+     "game_executable": "<SANDBOX>/Desktop/Steam Game.url"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Epic Game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Epic Game.url"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\AnkerGame\\Bin",
+     "profile_name": "Anker Game",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\AnkerGame\\Bin\\agame.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Celeste",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Missing",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Nowhere\\gone.exe"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Desktop",
+     "profile_name": "Broken",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>/Desktop/Broken.lnk"
+    },
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Steam\\steamapps\\common\\Portal",
+     "profile_name": "Portal",
+     "with_steam_games": true,
+     "steam_app_id": "400",
+     "game_executable": "<SANDBOX>/Desktop/Store Page.url"
+    }
+   ]
+  },
+  {
+   "name": "multi-two-files-one-left",
+   "outcome": [
+    {
+     "kind": "detect",
+     "game_install_dir": "<SANDBOX>\\Games\\Celeste",
+     "profile_name": "Celeste",
+     "with_steam_games": false,
+     "steam_app_id": null,
+     "game_executable": "<SANDBOX>\\Games\\Celeste\\Celeste.exe"
+    }
+   ]
+  }
+ ]
+}

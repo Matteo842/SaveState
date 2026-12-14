@@ -13,6 +13,7 @@ jiff.workspace = true
 serde_json.workspace = true
 ss-archive = { path = "../crates/ss-archive" }
 ss-model = { path = "../crates/ss-model" }
+ss-sources = { path = "../crates/ss-sources" }
 
 [lints]
 workspace = true
