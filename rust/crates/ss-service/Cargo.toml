@@ -14,6 +14,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 ss-archive = { path = "../ss-archive" }
 ss-detect = { path = "../ss-detect" }
+ss-emulators = { path = "../ss-emulators" }
 ss-engine = { path = "../ss-engine" }
 ss-model = { path = "../ss-model" }
 ss-sources = { path = "../ss-sources" }

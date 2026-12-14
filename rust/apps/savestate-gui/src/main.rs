@@ -184,6 +184,7 @@ fn main() {
             commands::detect_save_paths,
             commands::check_new_profile_name,
             commands::create_profile,
+            commands::create_emulator_profiles,
             commands::profile_for_edit,
             commands::update_profile,
             commands::settings_for_edit,

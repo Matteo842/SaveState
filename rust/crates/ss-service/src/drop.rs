@@ -15,16 +15,16 @@ use std::path::{Component, Path, PathBuf};
 use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use ss_emulators::Emulators;
 use ss_model::{
     FolderName, INVALID_NAME_FALLBACK, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
 };
-use ss_sources::drop::{
-    DetectionRequest, DropContext, DropOutcome, DropPayload, NoEmulators, handle_drop,
-};
+use ss_sources::drop::{DetectionRequest, DropContext, DropOutcome, DropPayload, handle_drop};
 use ss_sources::names::sanitize_profile_name;
 use ss_sources::py::{Environ, Os};
 use ss_sources::steam::installed_games_for;
 
+use crate::emulators::{EmulatorGameGroup, emulator_view};
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::service::AppService;
@@ -78,6 +78,14 @@ pub enum DropView {
         request: GameRequest,
         existing: Option<&'static str>,
     },
+    /// A supported emulator with games: the game selection dialog, then
+    /// `create_emulator_profiles`. `key` is the emulator (`yuzu`, ...),
+    /// `executable` the dropped program when it exists.
+    Emulator {
+        key: String,
+        executable: Option<String>,
+        games: Vec<EmulatorGameGroup>,
+    },
 }
 
 /// A profile to create (the page sends it after the user chose the folder).
@@ -105,15 +113,28 @@ impl AppService {
     /// each drop, so a game installed after start-up is found (3.x read it
     /// once at start-up).
     pub fn identify_drop(&self, payload: &DropPayload, steam_path: Option<&str>) -> DropView {
+        self.identify_drop_with(payload, steam_path, &Emulators::from_process())
+    }
+
+    /// [`Self::identify_drop`] with the emulator rules given (tests use
+    /// their own environment, so they never look at the real emulator
+    /// folders).
+    pub fn identify_drop_with(
+        &self,
+        payload: &DropPayload,
+        steam_path: Option<&str>,
+        emulators: &Emulators,
+    ) -> DropView {
         let steam_games = installed_games_for(steam_path);
         let environ = Environ::from_process();
         let ctx = DropContext {
             steam_games: &steam_games,
-            emulators: &NoEmulators,
+            emulators,
             environ: &environ,
             os: Os::HOST,
         };
         match handle_drop(payload, &ctx) {
+            DropOutcome::Emulator { key, target, .. } => emulator_view(emulators, key, &target),
             DropOutcome::Detect(request) => {
                 let existing = self
                     .context()
@@ -279,7 +300,7 @@ fn outcome_view(outcome: DropOutcome) -> DropView {
         DropOutcome::PathNotFound { path } => message("pathNotFound", vec![path]),
         DropOutcome::ProfileNameEmpty => message("profileNameEmpty", vec![]),
         // These need the save-folder search for each game (the "Manage
-        // Profiles" list) or the emulator rules: later steps.
+        // Profiles" list): a later step. Emulators are handled before.
         DropOutcome::LauncherLibrary(library) => {
             message("notPorted", vec![library.launcher.to_string()])
         }

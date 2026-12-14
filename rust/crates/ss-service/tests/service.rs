@@ -7,12 +7,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::json;
+use ss_emulators::{EmuContext, Emulators};
 use ss_service::{
-    AppService, BackupChoices, Detection, DropView, EventSink, GameRequest, JobKind, NewProfile,
-    NoEvents, OutcomeStatus, RestoreRequest, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError,
-    ServiceEvent,
+    AppService, BackupChoices, Detection, DropView, EmulatorProfiles, EventSink, GameRequest,
+    JobKind, NewProfile, NoEvents, OutcomeStatus, RestoreRequest, SANDBOX_MARKER_FILE_NAME,
+    ServiceConfig, ServiceError, ServiceEvent,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
+use ss_sources::py::{Environ, Os};
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -758,4 +760,174 @@ fn settings_refuse_empty_and_outside_sandbox_folders() {
             .code,
         "invalidValue"
     );
+}
+
+// ---- Emulators --------------------------------------------------------------
+
+/// A yuzu save in `<appdata>/<folder>/nand/...` for one Switch user.
+fn switch_save(appdata: &Path, folder: &str, title_id: &str, file: Option<&str>) -> PathBuf {
+    let save = appdata
+        .join(folder)
+        .join("nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE")
+        .join(title_id);
+    fs::create_dir_all(&save).expect("mkdir");
+    if let Some(text) = file {
+        fs::write(save.join("slot.bin"), text).expect("save");
+    }
+    save
+}
+
+#[test]
+fn a_dropped_yuzu_lists_its_games_and_makes_working_profiles() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    // Everything the emulator search reads is inside the fixture.
+    let appdata = fixture.root.join("appdata");
+    let exe = fixture.root.join("emus/yuzu/yuzu.exe");
+    fs::create_dir_all(exe.parent().expect("parent")).expect("mkdir");
+    fs::write(&exe, b"").expect("exe");
+    let odyssey_yuzu = switch_save(&appdata, "yuzu", "0100000000010000", Some("odyssey"));
+    let odyssey_citron = switch_save(&appdata, "citron", "0100000000010000", None);
+    let other = switch_save(&appdata, "yuzu", "01000000000ABCDE", Some("other"));
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            ("APPDATA", appdata.to_str().expect("utf-8")),
+            (
+                "USERPROFILE",
+                fixture.root.join("home").to_str().expect("utf-8"),
+            ),
+            ("HOME", fixture.root.join("home").to_str().expect("utf-8")),
+        ]),
+    });
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+
+    let DropView::Emulator {
+        key,
+        executable,
+        games,
+    } = service.identify_drop_with(&payload, None, &emulators)
+    else {
+        panic!("expected the emulator game list");
+    };
+    assert_eq!(key, "yuzu");
+    assert_eq!(executable, Some(exe.display().to_string()));
+    // One row per game, sorted by name; Odyssey has two folders, the one
+    // with files first (3.x "Latest").
+    assert_eq!(games.len(), 2);
+    let odyssey = games
+        .iter()
+        .find(|game| game.name == "Super Mario Odyssey™")
+        .expect("odyssey");
+    let folders: Vec<PathBuf> = odyssey
+        .options
+        .iter()
+        .map(|option| PathBuf::from(&option.save_path))
+        .collect();
+    assert_eq!(folders, [odyssey_yuzu.clone(), odyssey_citron]);
+    assert!(odyssey.options[0].last_saved.is_some());
+    assert_eq!(odyssey.options[1].last_saved, None);
+    assert_eq!(odyssey.options[0].label, "Yuzu Folder");
+    assert_eq!(odyssey.options[0].user, "97A1DAE861CD445AB9645267B3AB99BE");
+    let names: Vec<String> = games.iter().map(|game| game.name.to_lowercase()).collect();
+    let mut sorted = names.clone();
+    sorted.sort();
+    assert_eq!(names, sorted);
+
+    let other_game = games
+        .iter()
+        .find(|game| Path::new(&game.options[0].save_path) == other)
+        .expect("other game");
+    let request = EmulatorProfiles {
+        key: key.clone(),
+        executable,
+        games: vec![odyssey.options[0].clone(), other_game.options[0].clone()],
+    };
+    let added = service.create_emulator_profiles(&request).expect("added");
+    assert_eq!(added.added.len(), 2);
+    assert_eq!(added.skipped, 0);
+    let profile_name = "yuzu - Super Mario Odyssey™ (Yuzu Folder)";
+    let file = profiles_json(&fixture);
+    let saved = &file["profiles"][profile_name];
+    assert_eq!(saved["emulator"], "yuzu");
+    assert_eq!(saved["title_id"], "0100000000010000");
+    assert_eq!(saved["label"], "Yuzu Folder");
+    assert_eq!(saved["id"], "0100000000010000_Yuzu_Folder");
+    assert_eq!(saved["emulator_executable"], exe.display().to_string());
+    // The same games again: skipped, not doubled (3.x).
+    let again = service.create_emulator_profiles(&request).expect("again");
+    assert_eq!((again.added.len(), again.skipped), (0, 2));
+
+    // Backup and restore through the normal engine (plain folders).
+    let odyssey_id = id(&service, profile_name);
+    assert_eq!(service.save_folder(&odyssey_id), Some(odyssey_yuzu.clone()));
+    let report = service
+        .backup(
+            std::slice::from_ref(&odyssey_id),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    assert_eq!(report.results[0].status, OutcomeStatus::Done);
+    let slot = odyssey_yuzu.join("slot.bin");
+    fs::write(&slot, "broken").expect("damage");
+    let report = service
+        .restore(
+            &RestoreRequest::Latest {
+                profiles: vec![odyssey_id],
+            },
+            &NoEvents,
+        )
+        .expect("restore");
+    assert_eq!(report.count(OutcomeStatus::Done), 1);
+    assert_eq!(fs::read_to_string(&slot).expect("read"), "odyssey");
+}
+
+#[test]
+fn an_emulator_without_games_or_not_ported_is_a_message() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([(
+            "APPDATA",
+            fixture.root.join("appdata").to_str().expect("utf-8"),
+        )]),
+    });
+    let drop = |relative: &str| {
+        let exe = fixture.root.join(relative);
+        fs::create_dir_all(exe.parent().expect("parent")).expect("mkdir");
+        fs::write(&exe, b"").expect("exe");
+        let payload = DropPayload {
+            text: None,
+            items: vec![DroppedItem::Local(exe.display().to_string())],
+        };
+        service.identify_drop_with(&payload, None, &emulators)
+    };
+    assert_eq!(
+        drop("emus/eden/eden.exe"),
+        DropView::Message {
+            code: "emulatorNoGames",
+            values: vec!["eden".into()]
+        }
+    );
+    assert_eq!(
+        drop("emus/rpcs3/rpcs3.exe"),
+        DropView::Message {
+            code: "emulatorNotPorted",
+            values: vec!["RPCS3".into()]
+        }
+    );
+    let refused = service
+        .create_emulator_profiles(&EmulatorProfiles {
+            key: "rpcs3".into(),
+            executable: None,
+            games: vec![],
+        })
+        .expect_err("not ported");
+    assert_eq!(refused.view().code, "invalidValue");
 }

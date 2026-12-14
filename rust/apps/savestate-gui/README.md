@@ -28,9 +28,17 @@ corrispondente.
   per un gioco la ricerca dei salvataggi (`ss-detect`): un percorso da
   confermare, più percorsi da scegliere, o il percorso a mano; poi il
   nuovo profilo. I punteggi non si vedono (nella 3.x solo in modalità
-  sviluppatore, che la 4.0 non ha ancora). Più file insieme, librerie di
-  Playnite/Heroic ed emulatori: "Non implementato" (serve la ricerca dei
-  salvataggi per ogni gioco).
+  sviluppatore, che la 4.0 non ha ancora). Più file insieme e librerie di
+  Playnite/Heroic: "Non implementato" (serve la ricerca dei salvataggi per
+  ogni gioco).
+- Emulatori (passo 7): trascinare yuzu, Citron, Eden, Eglantine o Lichii
+  (il programma o il suo collegamento) apre "Seleziona gioco ..." come la
+  3.4: elenco dei giochi, "Seleziona tutti", e per un gioco salvato in più
+  cartelle la seconda pagina con la cartella da usare (la più recente è
+  scelta, "Più recente"). Ogni gioco scelto diventa il profilo
+  `<emulatore> - <gioco>`; un nome già usato viene saltato. Nessun gioco:
+  il messaggio della 3.x "Nessun profilo di gioco trovato". Gli altri
+  emulatori: "Emulatore riconosciuto" + "Non implementato".
 - Nuovo profilo (passo 4): nome, poi percorso dei salvataggi, come la
   3.x (`NewProfileDialog`). Il pulsante "Seleziona da mondo Minecraft" si
   vede ma è disattivato: Minecraft non è ancora portato.
@@ -145,6 +153,7 @@ cambiano tema e lingua.
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
 | `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop: messaggi, percorso dei salvataggi, nuovo profilo |
+| `ui/src/dialogs/EmulatorSelectionDialog.tsx` | "Seleziona gioco ...": i giochi di un emulatore trascinato e la cartella di ognuno (3.x `emulator_selection_dialog.py`) |
 | `ui/src/gui_components/SavePathSelectionDialog.tsx` | "Conferma percorso salvataggi": scelta tra i percorsi trovati |
 | `ui/src/gui_components/ProfileContextMenu.tsx` | il menu del clic destro sulla tabella |
 | `ui/src/gui_components/ProfileEditor.tsx` | "Modifica profilo" al posto della lista (3.x `show_profile_editor`, `handle_profile_edit_save`) |
@@ -192,3 +201,11 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   4.0. Da decidere.
 - Le frecce delle caselle numeriche (numero di backup) si vedono solo
   passando sopra col mouse.
+- "Seleziona gioco ...": "←  Indietro" è un testo con la freccia dentro
+  la traduzione, come nella 3.x; da decidere se diventa un pulsante con
+  la freccia SVG nostra. Il titolo usa il nome interno dell'emulatore in
+  minuscolo ("Seleziona gioco yuzu", "Seleziona gioco eden") come la 3.x.
+- Nomi dei profili degli emulatori: oggi tengono l'etichetta tradotta come
+  la 3.x ("yuzu - Zelda (Cartella Yuzu)"), così chi aggiorna non trova
+  profili doppi. Possibile miglioria: un nome più pulito, ma solo con una
+  migrazione che riconosce i profili 3.x.

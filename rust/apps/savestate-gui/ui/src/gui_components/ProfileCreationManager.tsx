@@ -10,10 +10,11 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import type { DropArgs, DropView, ErrorView, GameRequest } from "../api/types";
+import type { DropArgs, DropView, EmulatorGameGroup, EmulatorGameView, ErrorView, GameRequest } from "../api/types";
 import { asErrorView } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions, yesNo } from "../dialogs/Dialog";
+import { EmulatorGameSelectionDialog, translatedName } from "../dialogs/EmulatorSelectionDialog";
 import { type PathChoice, SavePathSelectionDialog } from "./SavePathSelectionDialog";
 import minecraftIcon from "@icons/minecraft.png";
 import { Icon } from "./svg_icons";
@@ -349,8 +350,30 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
         icon: "warning",
       });
       return;
+    case "emulatorNoGames": {
+      // 3.x: "{0}" is the emulator key with a capital letter.
+      const name = capitalize(a);
+      await ask({
+        title: tr("{0} Profiles", name),
+        text: tr(
+          "No game profiles were found for {0}.\n\n" +
+            "This could be because:\n" +
+            "- You haven't played any games yet\n" +
+            "- The emulator is installed in a non-standard location\n" +
+            "- The save files are stored in a custom location",
+          name,
+        ),
+        icon: "warning",
+      });
+      return;
+    }
+    case "emulatorNotPorted":
+      // Recognized, its games are not read by 4.0 yet.
+      setStatus(tr("Not Implemented"));
+      await ask({ title: tr("Emulator Recognized"), text: `${a}\n\n${tr("Not Implemented")}`, icon: "information" });
+      return;
     default:
-      // Launcher libraries, emulators and several files need the
+      // Launcher libraries and several files need the
       // save-folder search for each game: a later step.
       setStatus(tr("Not Implemented"));
       await ask({ title: "SaveState", text: tr("Not Implemented"), icon: "information" });
@@ -492,6 +515,38 @@ async function addDroppedGame(
   }
 }
 
+/** A dropped emulator: its game list, then one profile per picked game (3.x `_add_emulator_profiles`). */
+async function addEmulatorGames(key: string, executable: string | null, games: EmulatorGameGroup[], deps: DropDeps) {
+  const { service, setStatus } = deps;
+  const picked = await deps.showDialog<EmulatorGameView[] | null>((done) => (
+    <EmulatorGameSelectionDialog emulator={key} games={games} onDone={done} />
+  ));
+  if (picked === null) return;
+  let result;
+  try {
+    // The profile name has the folder label as the user sees it (3.x).
+    result = await service.createEmulatorProfiles({
+      key,
+      executable,
+      games: picked.map((game) => ({ ...game, name: translatedName(game) })),
+    });
+  } catch (error) {
+    deps.addLog(`emulator profiles: ${asErrorView(error).message}`);
+    await deps.ask({ title: tr("Save Error"), text: tr("Failed to save the profiles. Check the log for details."), icon: "critical" });
+    return;
+  }
+  const { added, skipped } = result;
+  if (added.length === 0) {
+    if (skipped > 0) setStatus(tr("No profiles added; skipped {0} existing profile(s).", skipped));
+    return;
+  }
+  await deps.created(added[added.length - 1]);
+  let status = tr("Added {0} emulator profile(s).", added.length);
+  if (skipped > 0) status += tr(" Skipped {0} existing profile(s).", skipped);
+  setStatus(status);
+  deps.addLog(status);
+}
+
 /** One drop, from what was dropped to the message or the new profile. */
 export async function handleDrop(drop: DropArgs, overlay: (text: string | null) => void, deps: DropDeps) {
   let view: DropView;
@@ -508,6 +563,11 @@ export async function handleDrop(drop: DropArgs, overlay: (text: string | null) 
   if (view.kind === "message") {
     overlay(null);
     await showDropMessage(view.code, view.values, deps);
+    return;
+  }
+  if (view.kind === "emulator") {
+    overlay(null);
+    await addEmulatorGames(view.key, view.executable, view.games, deps);
     return;
   }
   await addDroppedGame(view.request, view.existing, overlay, deps);

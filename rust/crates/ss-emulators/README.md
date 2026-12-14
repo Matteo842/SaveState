@@ -17,7 +17,7 @@ con la cartella dei salvataggi di ognuno.
   dalla 3.x) o dal file `control.nacp`.
 
 **Stato:** fase 3. Confrontato con la 3.x su 15 situazioni inventate (vedi
-"Test"). Non ancora usato dalla GUI.
+"Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
 il lettore dei `.lnk`), `ss-model` (`EmulatorSave`), `serde_json` (solo per
@@ -82,7 +82,7 @@ Per ogni emulatore della famiglia, in ordine (ogni posto che esiste):
 Ogni cartella NAND si guarda una volta sola. I salvataggi sono in
 `nand/user/save/0000000000000000/<utente>/<title id>`.
 
-## Cosa deve chiamare la GUI (non ancora collegato)
+## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
 `&NoEmulators`:

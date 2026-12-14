@@ -11,9 +11,10 @@ use std::time::Duration;
 
 use serde::Deserialize;
 use ss_service::{
-    AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView, ErrorView,
-    EventSink, GameRequest, JobReport, NewProfile, ProfileEdit, ProfileEditView, ProfileRow,
-    RestorePreview, RestoreRequest, ServiceEvent, SettingsEdit, SettingsView,
+    AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView,
+    EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest, JobReport,
+    NewProfile, ProfileEdit, ProfileEditView, ProfileRow, RestorePreview, RestoreRequest,
+    ServiceEvent, SettingsEdit, SettingsView,
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -352,6 +353,21 @@ pub async fn create_profile(profile: NewProfile, state: State<'_, AppState>) -> 
     blocking(move || {
         service
             .create_profile(&profile)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// Saves the profiles of the emulator games picked in the game list.
+#[tauri::command]
+pub async fn create_emulator_profiles(
+    request: EmulatorProfiles,
+    state: State<'_, AppState>,
+) -> Answer<EmulatorProfilesAdded> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .create_emulator_profiles(&request)
             .map_err(|error| error.view())
     })
     .await

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import type { EmulatorGameView } from "../api/types";
+import { folderChoiceTexts, translatedName } from "./EmulatorSelectionDialog";
+
+const save = (label: string, user: string, lastSaved: number | null): EmulatorGameView => ({
+  id: `0100000000010000_${label.replace(/ /g, "_")}`,
+  name: `Super Mario Odyssey (${label})`,
+  titleId: "0100000000010000",
+  label,
+  savePath: `C:\\appdata\\x\\${user}\\0100000000010000`,
+  user,
+  lastSaved,
+});
+
+describe("emulator game list texts (3.x _folder_choices)", () => {
+  it("marks the newest folder Latest and an empty one 'no save files'", () => {
+    const newest = new Date(2026, 11, 14, 9, 5).getTime() / 1000;
+    const older = new Date(2026, 10, 2, 18, 30).getTime() / 1000;
+    expect(
+      folderChoiceTexts([
+        save("Yuzu Folder", "AAAAAAAAAAAA", newest),
+        save("Citron Folder", "AAAAAAAAAAAA", older),
+        save("Eden Folder", "AAAAAAAAAAAA", null),
+      ]),
+    ).toEqual([
+      "Yuzu Folder — Latest — last saved 2026-12-14 09:05",
+      "Citron Folder — last saved 2026-11-02 18:30",
+      "Eden Folder — no save files",
+    ]);
+  });
+
+  it("adds the Switch user when the same folder appears twice", () => {
+    expect(folderChoiceTexts([save("Yuzu Folder", "97A1DAE861CD", null), save("Yuzu Folder", "11112222FFFF", null)])).toEqual([
+      "Yuzu Folder · user 97A1DAE8 — no save files",
+      "Yuzu Folder · user 11112222 — no save files",
+    ]);
+  });
+
+  it("keeps the name when the label is not in it", () => {
+    expect(translatedName(save("Yuzu Folder", "A", null))).toBe("Super Mario Odyssey (Yuzu Folder)");
+    expect(translatedName({ ...save("Eden Folder", "A", null), name: "Super Mario Odyssey" })).toBe("Super Mario Odyssey");
+  });
+});

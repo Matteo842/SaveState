@@ -144,7 +144,44 @@ export interface GameRequest {
 export type DropView =
   | { kind: "ignored" }
   | { kind: "message"; code: string; values: string[] }
-  | { kind: "game"; request: GameRequest; existing: "profile" | "group" | null };
+  | { kind: "game"; request: GameRequest; existing: "profile" | "group" | null }
+  | { kind: "emulator"; key: string; executable: string | null; games: EmulatorGameGroup[] };
+
+/** One save of one emulator game (ss-service `EmulatorGameView`). */
+export interface EmulatorGameView {
+  id: string;
+  /** 3.x `name`: the game name, with "(Yuzu Folder)" when the emulator adds it. */
+  name: string;
+  titleId: string;
+  /** Data folder of the save (`Yuzu Folder`, ...), in English. */
+  label: string;
+  savePath: string;
+  /** The folder above the save (Switch user). */
+  user: string;
+  /** Newest file change, seconds since 1970; null = no files. */
+  lastSaved: number | null;
+}
+
+/** One row of the emulator game list: its folders, most recently saved first. */
+export interface EmulatorGameGroup {
+  name: string;
+  options: EmulatorGameView[];
+}
+
+/** The picked games (ss-service `EmulatorProfiles`). */
+export interface EmulatorProfiles {
+  key: string;
+  executable: string | null;
+  games: EmulatorGameView[];
+}
+
+/** ss-service `EmulatorProfilesAdded`. */
+export interface EmulatorProfilesAdded {
+  /** Ids of the new profiles. */
+  added: string[];
+  /** Games skipped: a profile with that name exists. */
+  skipped: number;
+}
 
 /** One folder found by the save-folder search (ss-service `FoundPath`). */
 export interface FoundPath {

@@ -555,3 +555,61 @@
   width: 112px;
   min-height: 34px;
 }
+
+/* ---- Emulator game list (3.x EmulatorGameSelectionDialog) ---- */
+.emulator-dialog .dialog-body {
+  min-height: 330px;
+}
+
+.emu-select-row,
+.emu-back-row {
+  display: flex;
+}
+
+.emu-select-row {
+  justify-content: flex-end;
+}
+
+.emu-list {
+  min-height: 220px;
+  outline: none;
+}
+
+.emu-item {
+  cursor: default;
+  user-select: none;
+}
+
+/* "{0}   ({1} folders)": keep the 3.x spaces. */
+.emu-item .item-text {
+  white-space: pre;
+}
+
+/* 3.x apply_profile_selection_style: the red bar under the selected row. */
+.list-item.emu-item.selected::before {
+  content: none;
+}
+
+.list-item.emu-item.selected::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--row-selected-bar);
+}
+
+/* "←  Back": a text link, as in 3.x. */
+.dialog-body button.link-button {
+  min-width: 0;
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.dialog-body button.link-button:hover:enabled {
+  background: transparent;
+  text-decoration: underline;
+}

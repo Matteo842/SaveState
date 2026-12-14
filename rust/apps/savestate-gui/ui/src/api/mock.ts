@@ -7,6 +7,8 @@ import type { Service } from "./service";
 import type {
   AppInfo,
   BackupRow,
+  EmulatorGameGroup,
+  EmulatorGameView,
   JobReport,
   ProfileOutcome,
   ProfileRow,
@@ -256,6 +258,9 @@ export function mockService(): Service {
       const file = drop.paths[0] ?? drop.uris[0];
       if (!file) return { kind: "ignored" };
       const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
+      // A dropped yuzu-family program: its games (as the ss-service test).
+      const emulator = /(yuzu|citron|eden|eglantine|lichii)/i.exec(name)?.[1].toLowerCase();
+      if (emulator) return { kind: "emulator", key: emulator, executable: file, games: mockEmulatorGames() };
       const existing = PROFILES.some((profile) => profile.name === name) ? "profile" : null;
       return {
         kind: "game",
@@ -281,6 +286,21 @@ export function mockService(): Service {
       if (!name) throw { code: "invalidProfileName", message: "invalid name", details: [typed.trim()] };
       if (PROFILES.some((row) => row.name === name)) throw { code: "profileExists", message: "exists", details: [name] };
       return name;
+    },
+    createEmulatorProfiles: async (request) => {
+      const added: string[] = [];
+      let skipped = 0;
+      for (const game of request.games) {
+        const name = `${request.key} - ${game.name}`;
+        if (PROFILES.some((row) => row.name === name)) {
+          skipped += 1;
+          continue;
+        }
+        PROFILES.push({ name, favorite: false, backups: [] });
+        backups.set(name, []);
+        added.push(name);
+      }
+      return { added, skipped };
     },
     createProfile: async (profile) => {
       if (!profile.path.trim()) throw { code: "pathEmpty", message: "the save path is empty", details: [] };
@@ -362,4 +382,30 @@ export function mockService(): Service {
     startDragging: async () => {},
     startResizing: async () => {},
   };
+}
+
+/** Switch games of a dropped yuzu: one in two folders, one never saved. */
+function mockEmulatorGames(): EmulatorGameGroup[] {
+  const user = "97A1DAE861CD445AB9645267B3AB99BE";
+  const save = (folder: string, id: string) => `C:\\Users\\Player\\AppData\\Roaming\\${folder}\\nand\\user\\save\\0000000000000000\\${user}\\${id}`;
+  const game = (name: string, titleId: string, label: string, folder: string, lastSaved: number | null): EmulatorGameView => ({
+    id: `${titleId}_${label.replace(/ /g, "_")}`,
+    name: `${name} (${label})`,
+    titleId,
+    label,
+    savePath: save(folder, titleId),
+    user,
+    lastSaved,
+  });
+  return [
+    { name: "Crystal Shores", options: [game("Crystal Shores", "0100000000A10000", "Yuzu Folder", "yuzu", 1765700000)] },
+    {
+      name: "Thunder Kart 2",
+      options: [
+        game("Thunder Kart 2", "0100000000B20000", "Citron Folder", "citron", 1765790000),
+        game("Thunder Kart 2", "0100000000B20000", "Yuzu Folder", "yuzu", 1765000000),
+      ],
+    },
+    { name: "Velvet Knights", options: [game("Velvet Knights", "0100000000C30000", "Yuzu Folder", "yuzu", null)] },
+  ];
 }

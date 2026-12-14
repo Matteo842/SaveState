@@ -18,12 +18,14 @@ backup, tema, annullamento, cartella dei backup e dei salvataggi.
 Drop: cosa è stato trascinato (con `ss-sources`), ricerca dei salvataggi
 (con `ss-detect`, percorsi accorciati come la 3.x e controllo "con
 salvataggi") e nuovo profilo con il controllo del percorso.
+Emulatori (con `ss-emulators`): elenco dei giochi di un emulatore
+trascinato, raggruppati come la 3.x, e i profili dei giochi scelti.
 Modifica profilo (nome, percorso, impostazioni proprie) e impostazioni
 (cartella dei backup, limiti, compressione, controllo dello spazio,
 percorsi accorciati, lingua).
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
-`ss-sources`, `ss-detect`, più
+`ss-sources`, `ss-detect`, `ss-emulators`, più
 `jiff` (date locali), `serde`, `serde_json`, `thiserror`. Nei test:
 `tempfile`.
 
@@ -53,6 +55,7 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
+| `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`) |
 | `src/edit.rs` | modifica profilo e impostazioni: i valori da mostrare e il salvataggio |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
@@ -96,6 +99,12 @@ motore per ora sono in inglese.
 - **Dimensione massima fuori elenco** (per esempio 200 MB, il valore
   iniziale): la GUI la mostra com'è. La 3.x mostrava 500 MB e al
   salvataggio scriveva 500.
+- **Emulatori**: il nome del profilo è `<chiave> - <gioco>` (`yuzu -
+  Super Mario Odyssey™ (Cartella Yuzu)`), con l'etichetta della cartella
+  tradotta come la mostrava la 3.x; i campi `emulator`, `id`, `title_id`,
+  `label` ed `emulator_executable` sono quelli della 3.x. Un nome già
+  usato si salta (come la 3.x). Per ora solo la famiglia yuzu; gli altri
+  emulatori rispondono `emulatorNotPorted`.
 - **Ripristino da uno zip sfuso** (senza un profilo): il motore non lo fa
   ancora, quindi nemmeno il servizio.
 

@@ -11,6 +11,8 @@ import type {
   Detection,
   DropArgs,
   DropView,
+  EmulatorProfiles,
+  EmulatorProfilesAdded,
   GameRequest,
   JobReport,
   NewProfile,
@@ -53,6 +55,8 @@ export interface Service {
   checkNewProfileName(name: string): Promise<string>;
   /** Returns the id of the new (or overwritten) profile. */
   createProfile(profile: NewProfile): Promise<string>;
+  /** The profiles of the emulator games picked in the game list. */
+  createEmulatorProfiles(request: EmulatorProfiles): Promise<EmulatorProfilesAdded>;
   profileForEdit(profile: string): Promise<ProfileEditView>;
   /** Returns the saved name (ids of a 3.x file change at the first save). */
   updateProfile(edit: ProfileEdit): Promise<string>;
@@ -151,6 +155,7 @@ async function tauriService(): Promise<Service> {
     detectSavePaths: (request) => call("detect_save_paths", { request }),
     checkNewProfileName: (name) => call("check_new_profile_name", { name }),
     createProfile: (profile) => call("create_profile", { profile }),
+    createEmulatorProfiles: (request) => call("create_emulator_profiles", { request }),
     profileForEdit: (profile) => call("profile_for_edit", { profile }),
     updateProfile: (edit) => call("update_profile", { edit }),
     settingsForEdit: () => call("settings_for_edit"),
