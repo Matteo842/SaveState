@@ -31,9 +31,11 @@ corrispondente.
   sviluppatore, che la 4.0 non ha ancora). Più file insieme, librerie di
   Playnite/Heroic ed emulatori: "Non implementato" (serve la ricerca dei
   salvataggi per ogni gioco).
+- Nuovo profilo (passo 4): nome, poi percorso dei salvataggi, come la
+  3.x (`NewProfileDialog`). Il pulsante "Seleziona da mondo Minecraft" si
+  vede ma è disattivato: Minecraft non è ancora portato.
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
-  implementato": Nuovo profilo, Gestisci Steam, Cloud Sync, controller,
-  impostazioni.
+  implementato": Gestisci Steam, Cloud Sync, controller, impostazioni.
 
 **Riferimenti:** `docs/rust-rewrite/08-ui-ux.md` (Home e decisioni §20),
 `docs/rust-rewrite/07-tauri-e-velocita.md`,

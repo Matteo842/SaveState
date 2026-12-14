@@ -1489,5 +1489,7 @@
   "No local backups found for the selected profiles.": "選択したプロファイルのローカルバックアップが見つかりません。",
   "Not A Launcher Link": "ランチャーのリンクではありません",
   "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "ファイル '{0}' はウェブサイトへのリンクで、ゲームランチャーへのリンクではありません。\n\nゲームのショートカット、またはランチャーが作成した .url ファイル (Steam、Epic、GOG...) をドラッグ＆ドロップしてください。",
-  "Manual Save Path for '{0}'": "'{0}' のセーブパスを手動で指定"
+  "Manual Save Path for '{0}'": "'{0}' のセーブパスを手動で指定",
+  "Save Path for '{0}'": "'{0}' のセーブパス",
+  "Now enter the FULL path for the profile's saves:\n'{0}'": "次に、プロファイルのセーブデータの完全なパスを入力してください:\n'{0}'"
 }

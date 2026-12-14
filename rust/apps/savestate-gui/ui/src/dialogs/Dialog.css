@@ -411,6 +411,44 @@
   min-width: 104px;
 }
 
+/* ---- New Profile (3.x NewProfileDialog) ---- */
+.new-profile-dialog .dialog-body {
+  gap: 12px;
+}
+
+.or-separator {
+  display: flex;
+  align-items: center;
+}
+
+.or-line {
+  flex: 1;
+  height: 1px;
+  background: #555;
+}
+
+.or-text {
+  color: #888;
+  font-style: italic;
+  white-space: pre;
+}
+
+.minecraft-slot {
+  display: flex;
+}
+
+.dialog-body .minecraft-button {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 8px 16px;
+  white-space: pre;
+}
+
+.new-profile-buttons {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
 /* ---- Confirm Save Path (save_path_selection_dialog.py) ---- */
 .path-combo-box {
   position: relative;

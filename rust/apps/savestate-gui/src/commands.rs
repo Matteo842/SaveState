@@ -333,6 +333,18 @@ pub async fn detect_save_paths(
     .await
 }
 
+/// "New Profile": the cleaned name, or why it cannot be used.
+#[tauri::command]
+pub async fn check_new_profile_name(name: String, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .check_new_profile_name(&name)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
 /// Saves a new profile (or overwrites one); returns its id.
 #[tauri::command]
 pub async fn create_profile(profile: NewProfile, state: State<'_, AppState>) -> Answer<String> {

@@ -1489,5 +1489,7 @@
   "No local backups found for the selected profiles.": "Aucune sauvegarde locale trouvée pour les profils sélectionnés.",
   "Not A Launcher Link": "Pas un lien de launcher",
   "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "Le fichier '{0}' pointe vers un site web, pas vers un launcher de jeux.\n\nFaites glisser le raccourci du jeu, ou un fichier .url créé par un launcher (Steam, Epic, GOG...).",
-  "Manual Save Path for '{0}'": "Chemin de sauvegarde manuel pour '{0}'"
+  "Manual Save Path for '{0}'": "Chemin de sauvegarde manuel pour '{0}'",
+  "Save Path for '{0}'": "Chemin de sauvegarde pour '{0}'",
+  "Now enter the FULL path for the profile's saves:\n'{0}'": "Saisissez maintenant le chemin COMPLET des données du profil :\n'{0}'"
 }

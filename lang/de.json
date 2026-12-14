@@ -1489,5 +1489,7 @@
   "No local backups found for the selected profiles.": "Keine lokalen Backups für die ausgewählten Profile gefunden.",
   "Not A Launcher Link": "Kein Launcher-Link",
   "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "Die Datei '{0}' verweist auf eine Website, nicht auf einen Spiele-Launcher.\n\nBitte ziehe die Verknüpfung des Spiels hierher oder eine .url-Datei, die von einem Launcher erstellt wurde (Steam, Epic, GOG...).",
-  "Manual Save Path for '{0}'": "Manueller Speicherpfad für '{0}'"
+  "Manual Save Path for '{0}'": "Manueller Speicherpfad für '{0}'",
+  "Save Path for '{0}'": "Speicherpfad für '{0}'",
+  "Now enter the FULL path for the profile's saves:\n'{0}'": "Geben Sie jetzt den VOLLSTÄNDIGEN Pfad für die Spielstände des Profils ein:\n'{0}'"
 }

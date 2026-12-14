@@ -1,7 +1,8 @@
 // ProfileCreationManager.tsx — what happens after a drop (3.x
 // gui_components/profile_creation_manager.py and the messages of
 // drop_event_logic.py / drag_drop_handler.py): the message for what was
-// dropped, or the new profile for a dropped game.
+// dropped, or the new profile for a dropped game; and the "New Profile..."
+// button (3.x `NewProfileDialog` and `handle_new_profile`).
 //
 // The save-folder search is `service.detectSavePaths` (ss-detect). Then, as
 // 3.x `on_detection_finished`: one folder is confirmed, several are chosen
@@ -14,6 +15,7 @@ import { asErrorView } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions, yesNo } from "../dialogs/Dialog";
 import { type PathChoice, SavePathSelectionDialog } from "./SavePathSelectionDialog";
+import minecraftIcon from "@icons/minecraft.png";
 import { Icon } from "./svg_icons";
 
 /** Our own rich texts get user values (paths, names): escape them. */
@@ -55,7 +57,11 @@ export function SavePathDialog({
           value={path}
           onChange={(event) => setPath(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") onDone(path);
+            // preventDefault: else the same key also presses OK on the message that follows.
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onDone(path);
+            }
           }}
         />
         <button type="button" className="browse-button" onClick={() => void browse()}>
@@ -106,6 +112,86 @@ export function AutomaticPathConfirmationDialog({
         </button>
         <button type="button" ref={yes} className="save-button" onClick={() => onDone("yes")}>
           {tr("Yes")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * "New Profile": a name, or a Minecraft world (3.x NewProfileDialog). The
+ * name is checked before the dialog closes, as 3.x `_on_accept`; on a
+ * refusal the dialog stays open with the text selected.
+ */
+export function NewProfileDialog({
+  service,
+  ask,
+  onDone,
+}: {
+  service: Service;
+  ask: DropDeps["ask"];
+  onDone: (name: string | null) => void;
+}) {
+  const [name, setName] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), []);
+  const accept = async () => {
+    try {
+      onDone(await service.checkNewProfileName(name));
+    } catch (error) {
+      const problem = asErrorView(error);
+      const typed = problem.details[0] ?? name;
+      const warn = (title: string, text: string) => ask({ title, text, icon: "warning" });
+      if (problem.code === "profileNameEmpty") {
+        await warn(tr("Name Required"), tr("Please enter a profile name."));
+      } else if (problem.code === "invalidProfileName") {
+        await warn(
+          tr("Invalid Name"),
+          tr("The profile name '{0}' contains only invalid characters.\nPlease use letters, numbers, spaces, dashes, or underscores.", typed),
+        );
+      } else if (problem.code === "profileExists") {
+        await warn(tr("Profile Exists"), tr("A profile named '{0}' already exists.", typed));
+      } else {
+        await ask({ title: tr("Error"), text: problem.message, icon: "critical" });
+      }
+      input.current?.focus();
+      if (problem.code !== "profileNameEmpty") input.current?.select();
+    }
+  };
+  return (
+    <Dialog title={tr("New Profile")} onClose={() => onDone(null)} minWidth={400} className="new-profile-dialog">
+      <div>{tr("Enter a name for the new profile:")}</div>
+      <input
+        ref={input}
+        className="text-input"
+        value={name}
+        placeholder={tr("Profile name...")}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void accept();
+          }
+        }}
+      />
+      <div className="or-separator">
+        <span className="or-line" />
+        <span className="or-text">{tr("  or  ")}</span>
+        <span className="or-line" />
+      </div>
+      {/* No Rust port of 3.x minecraft_utils yet: visible, not usable. */}
+      <span className="minecraft-slot" title={`${tr("Browse your Minecraft worlds and auto-fill the profile name and save path")}\n${tr("Not Implemented")}`}>
+        <button type="button" className="minecraft-button" disabled>
+          <img src={minecraftIcon} alt="" width={16} height={16} />
+          {tr("  Select from Minecraft World...")}
+        </button>
+      </span>
+      <div className="dialog-buttons new-profile-buttons">
+        <button type="button" className="save-button" onClick={() => void accept()}>
+          OK
+        </button>
+        <button type="button" onClick={() => onDone(null)}>
+          {tr("Cancel")}
         </button>
       </div>
     </Dialog>
@@ -425,4 +511,30 @@ export async function handleDrop(drop: DropArgs, overlay: (text: string | null) 
     return;
   }
   await addDroppedGame(view.request, view.existing, overlay, deps);
+}
+
+/** "New Profile..." (3.x `handle_new_profile`): name, then save folder, then the profile. */
+export async function handleNewProfile(deps: DropDeps) {
+  const { service, ask, setStatus } = deps;
+  const name = await deps.showDialog<string | null>((done) => (
+    <NewProfileDialog service={service} ask={ask} onDone={done} />
+  ));
+  if (name === null) return;
+  const path = await deps.showDialog<string | null>((done) => (
+    <SavePathDialog
+      service={service}
+      title={tr("Save Path for '{0}'", name)}
+      prompt={tr("Now enter the FULL path for the profile's saves:\n'{0}'", name)}
+      onDone={done}
+    />
+  ));
+  if (path === null) return;
+  try {
+    const id = await service.createProfile({ name, path, executable: null, installDir: null, overwrite: false });
+    await deps.created(id);
+    await ask({ title: tr("Success"), text: tr("Profile '{0}' created and saved.", name), icon: "information" });
+    setStatus(tr("Profile '{0}' created.", name));
+  } catch (error) {
+    await showCreateError(asErrorView(error), name, deps);
+  }
 }

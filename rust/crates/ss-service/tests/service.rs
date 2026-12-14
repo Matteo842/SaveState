@@ -491,3 +491,28 @@ fn detection_finds_the_folder_named_in_the_game_ini() {
     assert_eq!(first.has_saves, Some(true));
     assert!(first.rest.ends_with("zeta"));
 }
+
+#[test]
+fn new_profile_names_are_cleaned_and_checked_as_3x() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    assert_eq!(
+        service
+            .check_new_profile_name("  Delta: Quest ")
+            .expect("ok"),
+        "Delta Quest"
+    );
+    let code = |typed: &str| {
+        service
+            .check_new_profile_name(typed)
+            .expect_err("refused")
+            .view()
+    };
+    assert_eq!(code("   ").code, "profileNameEmpty");
+    assert_eq!(code("???").code, "invalidProfileName");
+    let taken = code("Alpha");
+    assert_eq!(
+        (taken.code, taken.details),
+        ("profileExists", vec!["Alpha".to_string()])
+    );
+}

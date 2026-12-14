@@ -37,6 +37,9 @@ pub enum ServiceError {
     ProfileExists(String),
     #[error("the profile name is empty")]
     ProfileNameEmpty,
+    /// New Profile: nothing usable is left of the typed name.
+    #[error("the profile name {0:?} has only characters that cannot be used")]
+    InvalidProfileName(String),
     /// New profile: "The path cannot be empty."
     #[error("the save path is empty")]
     PathEmpty,
@@ -80,6 +83,7 @@ impl ServiceError {
             Self::Store(_) => "store",
             Self::ProfileExists(_) => "profileExists",
             Self::ProfileNameEmpty => "profileNameEmpty",
+            Self::InvalidProfileName(_) => "invalidProfileName",
             Self::PathEmpty => "pathEmpty",
             Self::PathIsRoot(_) => "pathIsRoot",
             Self::PathNotFound(_) => "pathNotFound",
@@ -91,7 +95,7 @@ impl ServiceError {
         let details = match self {
             Self::Profile(problem) => profile_details(problem),
             // The page puts these into the 3.x sentence.
-            Self::ProfileExists(name) => vec![name.clone()],
+            Self::ProfileExists(name) | Self::InvalidProfileName(name) => vec![name.clone()],
             Self::PathIsRoot(path) | Self::PathNotFound(path) => vec![path.display().to_string()],
             _ => Vec::new(),
         };

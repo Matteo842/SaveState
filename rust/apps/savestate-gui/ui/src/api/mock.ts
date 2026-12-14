@@ -249,6 +249,13 @@ export function mockService(): Service {
         ],
       };
     },
+    checkNewProfileName: async (typed) => {
+      const name = typed.trim().replace(/[\\/:*?"<>|]/g, "").trim();
+      if (!typed.trim()) throw { code: "profileNameEmpty", message: "the profile name is empty", details: [] };
+      if (!name) throw { code: "invalidProfileName", message: "invalid name", details: [typed.trim()] };
+      if (PROFILES.some((row) => row.name === name)) throw { code: "profileExists", message: "exists", details: [name] };
+      return name;
+    },
     createProfile: async (profile) => {
       if (!profile.path.trim()) throw { code: "pathEmpty", message: "the save path is empty", details: [] };
       if (!PROFILES.some((row) => row.name === profile.name)) {

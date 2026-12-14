@@ -182,6 +182,7 @@ fn main() {
             commands::pick_folder,
             commands::identify_drop,
             commands::detect_save_paths,
+            commands::check_new_profile_name,
             commands::create_profile,
             commands::show_toast,
         ])

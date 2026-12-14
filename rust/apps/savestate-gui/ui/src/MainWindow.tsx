@@ -16,7 +16,7 @@ import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
-import { handleDrop } from "./gui_components/ProfileCreationManager";
+import { type DropDeps, handleDrop, handleNewProfile } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
 import {
@@ -432,28 +432,28 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     }
   };
 
-  // ---- Drop (new profile from a shortcut, link or folder) -----------------
-  const onDropped = (drop: DropArgs, overlay: (text: string | null) => void) =>
-    handleDrop(drop, overlay, {
-      service,
-      ask,
-      setStatus,
-      addLog,
-      showDialog: <T,>(make: (done: (value: T) => void) => ReactNode) =>
-        new Promise<T>((resolve) =>
-          setModal({
-            kind: "element",
-            element: make((value) => {
-              setModal(null);
-              resolve(value);
-            }),
+  // ---- New profile: from a drop (shortcut, link, folder) or "New Profile..."
+  const creationDeps = (): DropDeps => ({
+    service,
+    ask,
+    setStatus,
+    addLog,
+    showDialog: <T,>(make: (done: (value: T) => void) => ReactNode) =>
+      new Promise<T>((resolve) =>
+        setModal({
+          kind: "element",
+          element: make((value) => {
+            setModal(null);
+            resolve(value);
           }),
-        ),
-      created: async (id) => {
-        await reload();
-        setSelection({ ids: [id], anchor: id });
-      },
-    });
+        }),
+      ),
+    created: async (id) => {
+      await reload();
+      setSelection({ ids: [id], anchor: id });
+    },
+  });
+  const onDropped = (drop: DropArgs, overlay: (text: string | null) => void) => handleDrop(drop, overlay, creationDeps());
 
   // ---- Layout ------------------------------------------------------------
   const backupText = busy
@@ -568,8 +568,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
                 className="general-button"
                 icon={<Icon name="newProfile" size={20} />}
                 text={tr("New Profile...")}
-                disabled
-                tooltip={notPorted}
+                disabled={busy}
+                onClick={() => void handleNewProfile(creationDeps())}
               />
               <CenteredIconButton
                 className="general-button"

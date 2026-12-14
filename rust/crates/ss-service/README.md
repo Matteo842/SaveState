@@ -49,7 +49,7 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/service.rs` | `AppService`: i comandi che la GUI chiama, un lavoro alla volta |
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
-| `src/drop.rs` | il drop: cosa è stato trascinato, nuovo profilo |
+| `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |

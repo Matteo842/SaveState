@@ -19,17 +19,24 @@ interface DialogProps {
 
 export function Dialog({ title, onClose, minWidth, width, height, children, className }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
+  // The latest onClose, so the effect below runs only once: running it at
+  // each render (onClose is often a new arrow) moved the focus off the text
+  // field while typing.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose();
+        close.current();
       }
     };
     window.addEventListener("keydown", onKey, true);
     box.current?.focus();
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  }, []);
   return (
     <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()}>
       <div

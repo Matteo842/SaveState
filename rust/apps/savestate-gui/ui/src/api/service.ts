@@ -45,6 +45,8 @@ export interface Service {
   droppedPaths(files: File[]): Promise<string[]>;
   identifyDrop(drop: DropArgs): Promise<DropView>;
   detectSavePaths(request: GameRequest): Promise<Detection>;
+  /** "New Profile": the cleaned name, or an ErrorView saying why not. */
+  checkNewProfileName(name: string): Promise<string>;
   /** Returns the id of the new (or overwritten) profile. */
   createProfile(profile: NewProfile): Promise<string>;
   showToast(content: ToastContent): Promise<void>;
@@ -136,6 +138,7 @@ async function tauriService(): Promise<Service> {
     droppedPaths: (files) => webview2Paths(files),
     identifyDrop: (drop) => call("identify_drop", { drop }),
     detectSavePaths: (request) => call("detect_save_paths", { request }),
+    checkNewProfileName: (name) => call("check_new_profile_name", { name }),
     createProfile: (profile) => call("create_profile", { profile }),
     showToast: (content) => call("show_toast", { content }),
     onEvent: (listener) => listen<ServiceEvent>("service-event", (event) => listener(event.payload)),

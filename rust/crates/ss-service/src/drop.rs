@@ -15,10 +15,13 @@ use std::path::{Component, Path, PathBuf};
 use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use ss_model::{FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource};
+use ss_model::{
+    FolderName, INVALID_NAME_FALLBACK, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
+};
 use ss_sources::drop::{
     DetectionRequest, DropContext, DropOutcome, DropPayload, NoEmulators, handle_drop,
 };
+use ss_sources::names::sanitize_profile_name;
 use ss_sources::py::{Environ, Os};
 use ss_sources::steam::installed_games_for;
 
@@ -127,6 +130,26 @@ impl AppService {
             }
             other => outcome_view(other),
         }
+    }
+
+    /// "New Profile..." (3.x `NewProfileDialog._on_accept`): the typed name
+    /// cleaned as 3.x does (`sanitize_profile_name`), or why it is refused.
+    ///
+    /// # Errors
+    /// Empty name, nothing usable left after cleaning, or the name is taken.
+    pub fn check_new_profile_name(&self, typed: &str) -> Result<String, ServiceError> {
+        let typed = typed.trim();
+        if typed.is_empty() {
+            return Err(ServiceError::ProfileNameEmpty);
+        }
+        let name = sanitize_profile_name(typed);
+        if name.is_empty() || name == INVALID_NAME_FALLBACK {
+            return Err(ServiceError::InvalidProfileName(typed.to_string()));
+        }
+        if self.context().profiles.find_by_name(&name).is_some() {
+            return Err(ServiceError::ProfileExists(name));
+        }
+        Ok(name)
     }
 
     /// Step 3: checks the folder (3.x `validate_save_path`) and saves the
