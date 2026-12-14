@@ -21,7 +21,7 @@ use std::process::Command;
 use serde_json::Value;
 
 /// Families with fixtures (`rust/tests/fixtures/emulators/<family>/`).
-const FAMILIES: [&str; 1] = ["yuzu"];
+const FAMILIES: [&str; 3] = ["yuzu", "shadps4", "kyty"];
 
 pub struct Options {
     python: String,
@@ -67,6 +67,7 @@ pub fn run(options: &Options) -> Result<(), String> {
         "home",
         "xdg-data",
         "xdg-config",
+        "programdata",
     ] {
         fs::create_dir_all(sandbox.join(folder)).map_err(|e| e.to_string())?;
     }
@@ -122,6 +123,7 @@ pub fn run(options: &Options) -> Result<(), String> {
             .env("USERPROFILE", sandbox.join("home"))
             .env("XDG_DATA_HOME", sandbox.join("xdg-data"))
             .env("XDG_CONFIG_HOME", sandbox.join("xdg-config"))
+            .env("PROGRAMDATA", sandbox.join("programdata"))
             .output()
             .map_err(|e| format!("cannot start {}: {e}", options.python))?;
         print!("{}", String::from_utf8_lossy(&output.stdout));

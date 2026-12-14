@@ -1,0 +1,53 @@
+{
+ "scans": [],
+ "recognize": [
+  {
+   "path": "emus/k5/kyty_emulator.exe",
+   "known": [
+    "supported",
+    "kyty"
+   ],
+   "detect": "kyty"
+  },
+  {
+   "path": "emus/k5/launcher.exe",
+   "known": [
+    "supported",
+    "kyty"
+   ],
+   "detect": "kyty"
+  },
+  {
+   "path": "emus/k6/launcher.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/k7/launcher",
+   "known": [
+    "supported",
+    "kyty"
+   ],
+   "detect": "kyty"
+  },
+  {
+   "path": "games/game/launcher.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "Desktop/Kyty.lnk",
+   "known": [
+    "supported",
+    "kyty"
+   ],
+   "detect": "kyty"
+  }
+ ]
+}

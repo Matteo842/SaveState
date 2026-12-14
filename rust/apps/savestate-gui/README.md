@@ -209,3 +209,8 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   la 3.x ("yuzu - Zelda (Cartella Yuzu)"), così chi aggiorna non trova
   profili doppi. Possibile miglioria: un nome più pulito, ma solo con una
   migrazione che riconosce i profili 3.x.
+- shadPS4 con due utenti PS4 che hanno salvato lo stesso gioco: la 4.0
+  mostra due righe con lo stesso nome (la 3.x ne mostrava una e perdeva
+  l'altra), e la seconda non diventa profilo perché il nome è già usato.
+  Possibile miglioria: raggrupparle come le cartelle di yuzu ("utente 1",
+  "utente 2").

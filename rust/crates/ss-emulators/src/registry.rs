@@ -65,7 +65,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
     entry("melonds", "melonDS"),
     entry("cemu", "Cemu"),
     entry("flycast", "Flycast"),
-    entry("shadps4", "ShadPS4"),
+    EmulatorInfo {
+        key: "shadps4",
+        display_name: "ShadPS4",
+        adapter: Some(&crate::shadps4::SHADPS4),
+    },
     entry("sameboy", "SameBoy"),
     entry("xenia", "Xenia"),
     entry("pcsx2", "PCSX2"),
@@ -78,7 +82,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
     entry("retroarch", "RetroArch"),
     entry("xemu", "xemu"),
     entry("xbased", "xbased"),
-    entry("kyty", "KytyPS5"),
+    EmulatorInfo {
+        key: "kyty",
+        display_name: "KytyPS5",
+        adapter: Some(&crate::kyty::KYTY),
+    },
 ];
 
 /// 3.x `KNOWN_EMULATORS`: the order of [`known_status`] (Azahar after

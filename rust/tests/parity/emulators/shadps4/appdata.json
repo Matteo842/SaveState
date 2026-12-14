@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/shadps4/shadPS4.exe",
+   "key": "shadps4",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

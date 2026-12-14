@@ -8,11 +8,14 @@
 //!   the drop flow, and [`Emulators::find_profiles`] for the game list;
 //! - [`toolbox`]: what every emulator needs, written once (data folders,
 //!   config files, save folders, title names, Switch `control.nacp`);
-//! - one file per emulator family ([`yuzu`]: yuzu and all its forks), which
-//!   says only what is special about that family.
+//! - one file per emulator family ([`yuzu`]: yuzu and all its forks;
+//!   [`shadps4`]: PS4; [`kyty`]: PS5), which says only what is special
+//!   about that family.
 
+pub mod kyty;
 pub mod probe;
 pub mod registry;
+pub mod shadps4;
 pub mod toolbox;
 pub mod yuzu;
 

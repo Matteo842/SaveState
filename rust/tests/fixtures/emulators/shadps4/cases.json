@@ -1,0 +1,76 @@
+{
+ "about": "Synthetic shadPS4 folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Layouts: up to v0.20 `user/savedata/<user>/<title id>` (moved by config.toml [GUI] saveDataPath), from v0.21 `user/home/<user>/savedata/<title id>` (moved by config.json General.home_dir); `user` next to the exe, else %APPDATA%/shadPS4 or $XDG_DATA_HOME/shadPS4. Titles: CUSA00001 THE PLAYROOM, CUSA00004 inFAMOUS Second Son, CUSA00002 KILLZONE SHADOW FALL, CUSA99999 not in the database, LAPY20001 homebrew id.",
+ "worlds": [
+  {
+   "name": "portable-old-layout",
+   "tree": [
+    { "file": "emus/shadps4/user/savedata/1/CUSA00001/SPRJ0005/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/user/savedata/1/CUSA00004/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/user/savedata/1/CUSA99999/SAVE0/sdata.bin", "text": "x" },
+    { "dir": "emus/shadps4/user/savedata/1/notes" },
+    { "file": "emus/shadps4/user/savedata/1/CUSA00002", "text": "not a folder" },
+    { "file": "emus/shadps4/shadPS4.exe" }
+   ],
+   "scans": ["emus/shadps4/shadPS4.exe"]
+  },
+  {
+   "name": "portable-new-layout",
+   "tree": [
+    { "file": "emus/shadps4/user/home/1/savedata/CUSA00001/SPRJ0005/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/user/savedata/1/CUSA00004/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/shadPS4.exe" }
+   ],
+   "scans": ["emus/shadps4/shadPS4.exe"]
+  },
+  {
+   "name": "appdata",
+   "tree": [
+    { "file": "appdata/shadPS4/home/1/savedata/CUSA00002/SAVE0/sdata.bin", "text": "x" },
+    { "file": "appdata/shadPS4/savedata/1/CUSA00001/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/shadPS4.exe" }
+   ],
+   "scans": ["emus/shadps4/shadPS4.exe"]
+  },
+  {
+   "name": "linux-xdg",
+   "os": "linux",
+   "tree": [
+    { "file": "home/.local/share/shadPS4/home/1/savedata/CUSA00004/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/apps/Shadps4-qt.AppImage" }
+   ],
+   "scans": ["emus/apps/Shadps4-qt.AppImage"]
+  },
+  {
+   "name": "moved-in-settings",
+   "tree": [
+    { "file": "appdata/shadPS4/config.toml", "text": "[General]\nlogType = \"sync\"\n\n[GUI]\ninstallDirs = []\nsaveDataPath = \"{ROOT_FWD}/D/PS4 saves\"\n" },
+    { "file": "appdata/shadPS4/config.json", "text": "{\n    \"General\": {\n        \"addon_install_dir\": \"\",\n        \"home_dir\": \"{ROOT_FWD}/E/Mattèo/home\"\n    }\n}\n" },
+    { "file": "D/PS4 saves/1/CUSA00001/SAVE0/sdata.bin", "text": "x" },
+    { "file": "E/Mattèo/home/1/savedata/CUSA00002/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/shadPS4.exe" }
+   ],
+   "scans": ["emus/shadps4/shadPS4.exe"]
+  },
+  {
+   "name": "two-users-and-homebrew",
+   "tree": [
+    { "file": "emus/shadps4/user/savedata/1/CUSA00001/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/user/savedata/2/CUSA00001/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/user/savedata/1/LAPY20001/SAVE0/sdata.bin", "text": "x" },
+    { "file": "emus/shadps4/shadPS4.exe" }
+   ],
+   "scans": ["emus/shadps4/shadPS4.exe"]
+  },
+  {
+   "name": "recognition",
+   "tree": [
+    { "file": "emus/shadps4/shadPS4.exe" },
+    { "file": "emus/a/shadPS4QtLauncher.exe" },
+    { "file": "emus/b/shadps4-qt.exe" },
+    { "file": "emus/shadps4/tools/launcher.exe" },
+    { "file": "Desktop/shadPS4.lnk", "lnk": "emus/shadps4/shadPS4.exe" }
+   ],
+   "recognize": ["emus/shadps4/shadPS4.exe", "emus/a/shadPS4QtLauncher.exe", "emus/b/shadps4-qt.exe", "emus/shadps4/tools/launcher.exe", "Desktop/shadPS4.lnk"]
+  }
+ ]
+}

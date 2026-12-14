@@ -30,6 +30,15 @@ pub fn is_hex_id(name: &str, len: usize) -> bool {
     name.len() == len && name.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+/// True when `name` is a `PlayStation` title id: four upper-case letters and
+/// five digits (`CUSA00001` PS4, `PPSA01234` PS5, `NPUB30001` PS3).
+pub fn is_sony_title_id(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    bytes.len() == 9
+        && bytes[..4].iter().all(u8::is_ascii_uppercase)
+        && bytes[4..].iter().all(u8::is_ascii_digit)
+}
+
 /// The first file called `file_name` under `root` (depth first, folders
 /// in name order), like 3.x's `os.walk` search but in a fixed order.
 pub fn find_file(root: &Path, file_name: &str) -> Option<PathBuf> {
@@ -52,6 +61,16 @@ mod tests {
         assert!(is_hex_id("0100abcdef010000", 16));
         assert!(!is_hex_id("0100000000010000A", 16));
         assert!(!is_hex_id("010000000001000G", 16));
+    }
+
+    #[test]
+    fn sony_title_ids() {
+        assert!(is_sony_title_id("CUSA00001"));
+        assert!(is_sony_title_id("PPSA01234"));
+        assert!(!is_sony_title_id("cusa00001"));
+        assert!(!is_sony_title_id("CUSA0001"));
+        assert!(!is_sony_title_id("UNKNOWN"));
+        assert!(!is_sony_title_id("CUSA00001A"));
     }
 
     #[test]

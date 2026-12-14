@@ -14,7 +14,7 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the yuzu family finder; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5; the finders of the other
   emulators are replaced by a recorder that returns nothing);
 - recognize: `is_known_emulator` and the key `detect_and_find_profiles`
   picks, with every finder replaced by the recorder.
@@ -36,7 +36,9 @@ import site
 import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
-USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME")
+# Emulators whose real 3.x finder runs in the scans.
+PORTED = YUZU_FAMILY + ("shadps4", "kyty")
+USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA")
 
 
 def inside(path, root):
@@ -72,7 +74,7 @@ def set_world_env(world, root):
 
 def main():
     repo, sandbox, user_site, cases_path, worlds_dir, out_dir = sys.argv[1:7]
-    for name in ("LOCALAPPDATA", "APPDATA", "TEMP", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+    for name in ("LOCALAPPDATA", "APPDATA", "TEMP", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA"):
         value = os.environ.get(name)
         if not value or not inside(value, sandbox):
             sys.exit(f"{name} must point inside the sandbox, not {value!r}")
@@ -87,17 +89,27 @@ def main():
 
     recorded = []
     real_finders = {key: cfg["profile_finder"] for key, cfg in em.EMULATORS.items()}
+    # The KytyPS5 launcher branch calls the module function directly.
+    real_kyty = em.find_kytyps5_profiles
 
     def recorder(key, call_real):
         def finder(path):
             recorded.append(key)
-            return real_finders[key](path) if call_real else []
+            if not call_real:
+                return []
+            return real_kyty(path) if key == "kyty-launcher" else real_finders[key](path)
         return finder
 
     def use_finders(real_yuzu):
         for key in em.EMULATORS:
-            em.EMULATORS[key]["profile_finder"] = recorder(key, real_yuzu and key in YUZU_FAMILY)
-        em.find_kytyps5_profiles = recorder("kyty", False)
+            em.EMULATORS[key]["profile_finder"] = recorder(key, real_yuzu and key in PORTED)
+        launcher = recorder("kyty-launcher", real_yuzu)
+
+        def kyty_launcher(path):
+            result = launcher(path)
+            recorded[-1] = "kyty"
+            return result
+        em.find_kytyps5_profiles = kyty_launcher
 
     with open(cases_path, encoding="utf-8") as f:
         cases = json.load(f)

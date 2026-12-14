@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/kyty/launcher/launcher.exe",
+   "key": "kyty",
+   "games": [
+    {
+     "id": "PPSA00001",
+     "name": "ASTRO",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/kyty/_SaveData/PPSA00001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

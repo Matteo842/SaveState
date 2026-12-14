@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/k5/kyty_emulator",
+   "key": "kyty",
+   "games": [
+    {
+     "id": "PPSA00001",
+     "name": "Astro Fixture",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

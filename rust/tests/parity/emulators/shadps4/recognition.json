@@ -1,0 +1,45 @@
+{
+ "scans": [],
+ "recognize": [
+  {
+   "path": "emus/shadps4/shadPS4.exe",
+   "known": [
+    "supported",
+    "shadps4"
+   ],
+   "detect": "shadps4"
+  },
+  {
+   "path": "emus/a/shadPS4QtLauncher.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "shadps4"
+  },
+  {
+   "path": "emus/b/shadps4-qt.exe",
+   "known": [
+    "supported",
+    "shadps4"
+   ],
+   "detect": "shadps4"
+  },
+  {
+   "path": "emus/shadps4/tools/launcher.exe",
+   "known": [
+    "supported",
+    "shadps4"
+   ],
+   "detect": "shadps4"
+  },
+  {
+   "path": "Desktop/shadPS4.lnk",
+   "known": [
+    "supported",
+    "shadps4"
+   ],
+   "detect": "shadps4"
+  }
+ ]
+}

@@ -931,3 +931,117 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         .expect_err("not ported");
     assert_eq!(refused.view().code, "invalidValue");
 }
+
+/// Drops `exe`, picks the game called `game`, makes its profile and backs
+/// it up and restores it; `file` is a file of the save to damage.
+fn emulator_round(
+    fixture: &Fixture,
+    emulators: &Emulators,
+    exe: &Path,
+    key: &str,
+    game: &str,
+    file: &Path,
+) {
+    let service = fixture.open();
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator {
+        key: found_key,
+        executable,
+        games,
+    } = service.identify_drop_with(&payload, None, emulators)
+    else {
+        panic!("expected the {key} game list");
+    };
+    assert_eq!(found_key, key);
+    let row = games
+        .iter()
+        .find(|row| row.name == game)
+        .unwrap_or_else(|| panic!("{game} not listed"));
+    assert_eq!(row.options.len(), 1);
+    assert_eq!(row.options[0].label, "");
+    let request = EmulatorProfiles {
+        key: key.to_owned(),
+        executable,
+        games: vec![row.options[0].clone()],
+    };
+    let added = service.create_emulator_profiles(&request).expect("added");
+    assert_eq!((added.added.len(), added.skipped), (1, 0));
+    let profile_name = format!("{key} - {game}");
+    let saved = &profiles_json(fixture)["profiles"][&profile_name];
+    assert_eq!(saved["emulator"], key);
+    assert_eq!(saved["id"], saved["title_id"]);
+    let profile = id(&service, &profile_name);
+    let report = service
+        .backup(
+            std::slice::from_ref(&profile),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    assert_eq!(report.results[0].status, OutcomeStatus::Done);
+    let original = fs::read(file).expect("read");
+    fs::write(file, "broken").expect("damage");
+    let report = service
+        .restore(
+            &RestoreRequest::Latest {
+                profiles: vec![profile],
+            },
+            &NoEvents,
+        )
+        .expect("restore");
+    assert_eq!(report.count(OutcomeStatus::Done), 1);
+    assert_eq!(fs::read(file).expect("read"), original);
+}
+
+#[test]
+fn dropped_shadps4_and_kyty_make_working_profiles() {
+    let fixture = Fixture::new();
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            (
+                "APPDATA",
+                fixture.root.join("appdata").to_str().expect("utf-8"),
+            ),
+            ("HOME", fixture.root.join("home").to_str().expect("utf-8")),
+        ]),
+    });
+    let write = |relative: &str, bytes: &[u8]| {
+        let path = fixture.root.join(relative);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(&path, bytes).expect("write");
+        path
+    };
+
+    // shadPS4 (portable, v0.21 layout): name from the PS4 title database.
+    let exe = write("emus/shadps4/shadPS4.exe", b"");
+    let sdata = write(
+        "emus/shadps4/user/home/1/savedata/CUSA00004/SAVEDATA00/sdata.bin",
+        b"second son",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "shadps4",
+        "inFAMOUS Second Son",
+        &sdata,
+    );
+
+    // KytyPS5 dropped through its launcher: name from the save title.
+    write("emus/k5/kyty_emulator.exe", b"");
+    let launcher = write("emus/k5/launcher.exe", b"");
+    write(
+        "emus/k5/_SaveData/PPSA00002/sce_sdmemory/1/param.bin",
+        &ss_emulators::kyty::param_bin("Returnal_Save_Data_1"),
+    );
+    let memory = write(
+        "emus/k5/_SaveData/PPSA00002/sce_sdmemory/1/memory.dat",
+        b"loop 7",
+    );
+    emulator_round(&fixture, &emulators, &launcher, "kyty", "Returnal", &memory);
+}

@@ -1,0 +1,75 @@
+{
+ "about": "Synthetic KytyPS5 folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Saves: `_SaveData/<title id>` next to kyty_emulator(.exe) (or one folder up); names from the installed game's sce_sys/param.json (game folders in Kyty.ini [Launcher] game_dirs), else the param.bin save title, else the title id.",
+ "worlds": [
+  {
+   "name": "portable-with-launcher",
+   "tree": [
+    { "file": "emus/k5/kyty_emulator.exe" },
+    { "file": "emus/k5/launcher.exe" },
+    { "file": "emus/k5/Kyty.ini", "text": "[Launcher]\ngame_dirs={ROOT_FWD}/games/missing, {ROOT_FWD}/games/PS5\n" },
+    { "file": "games/PS5/Astro/PPSA00001-app/eboot.bin" },
+    { "file": "games/PS5/Astro/PPSA00001-app/sce_sys/param.json", "text": "﻿{\"titleId\":\"PPSA00001\",\"localizedParameters\":{\"defaultLanguage\":\"en-US\",\"en-US\":{\"titleName\":\"Astro Fixture\"},\"it-IT\":{\"titleName\":\"Astro Prova\"}}}" },
+    { "file": "emus/k5/_SaveData/PPSA00001/SAVE0/sce_sys/param.bin", "param_bin": "ASTRO_Save_Data_1" },
+    { "file": "emus/k5/_SaveData/PPSA00002/sce_sdmemory/1/param.bin", "param_bin": "Returnal_Save_Data_999" },
+    { "file": "emus/k5/_SaveData/PPSA00002/sce_sdmemory/1/memory.dat", "text": "x" },
+    { "file": "emus/k5/_SaveData/PPSA00003/SAVE0/sce_sys/param.bin", "param_bin": "Slot 2" },
+    { "dir": "emus/k5/_SaveData/UNKNOWN/SAVE0" },
+    { "dir": "emus/k5/_SaveData/notes" }
+   ],
+   "scans": ["emus/k5/kyty_emulator.exe", "emus/k5/launcher.exe"]
+  },
+  {
+   "name": "programdata-ini-qt-escapes",
+   "env": { "PROGRAMDATA": "programdata" },
+   "tree": [
+    { "file": "emus/k5/kyty_emulator.exe" },
+    { "file": "programdata/Kyty/Kyty.ini", "text": "[General]\nx=1\n\n[Launcher]\ngame_dirs=\"{ROOT_FWD}/My, Games\", {ROOT_FWD}/Matt\\xe8o\n" },
+    { "file": "My, Games/Demon/eboot.bin" },
+    { "file": "My, Games/Demon/sce_sys/param.json", "text": "{\"titleId\":\"PPSA00004\",\"localizedParameters\":{\"defaultLanguage\":\"ja-JP\",\"en-US\":{\"titleName\":\"Demon Fixture\"}}}" },
+    { "file": "Mattèo/a/b/c/Ratchet/EBOOT.BIN" },
+    { "file": "Mattèo/a/b/c/Ratchet/sce_sys/param.json", "text": "{\"titleId\":\"PPSA00005\",\"localizedParameters\":{\"defaultLanguage\":\"fr-FR\",\"fr-FR\":{\"titleName\":\"Ratchet Fixture\"}}}" },
+    { "dir": "emus/k5/_SaveData/PPSA00004/SAVE0" },
+    { "dir": "emus/k5/_SaveData/PPSA00005/SAVE0" }
+   ],
+   "scans": ["emus/k5/kyty_emulator.exe"]
+  },
+  {
+   "name": "linux-old-game-dir",
+   "os": "linux",
+   "env": { "XDG_CONFIG_HOME": "xdg-config" },
+   "tree": [
+    { "file": "emus/k5/kyty_emulator" },
+    { "file": "xdg-config/Kyty/Kyty.ini", "text": "[Launcher]\ngame_dir={ROOT_FWD}/games\n" },
+    { "file": "games/Astro/eboot.bin" },
+    { "file": "games/Astro/sce_sys/param.json", "text": "{\"titleId\":\"PPSA00001\",\"localizedParameters\":{\"defaultLanguage\":\"en-US\",\"en-US\":{\"titleName\":\"Astro Fixture\"}}}" },
+    { "dir": "emus/k5/_SaveData/PPSA00001/SAVE0" }
+   ],
+   "scans": ["emus/k5/kyty_emulator"]
+  },
+  {
+   "name": "launcher-in-subfolder",
+   "tree": [
+    { "file": "emus/kyty/kyty_emulator.exe" },
+    { "file": "emus/kyty/launcher/launcher.exe" },
+    { "file": "emus/kyty/launcher/Kyty.ini", "text": "[Launcher]\ngame_dirs={ROOT_FWD}/games\n" },
+    { "file": "games/Astro/eboot.bin" },
+    { "file": "games/Astro/sce_sys/param.json", "text": "{\"titleId\":\"PPSA00001\",\"localizedParameters\":{\"defaultLanguage\":\"en-US\",\"en-US\":{\"titleName\":\"Astro Fixture\"}}}" },
+    { "file": "emus/kyty/_SaveData/PPSA00001/SAVE0/sce_sys/param.bin", "param_bin": "ASTRO_Save_Data_1" }
+   ],
+   "scans": ["emus/kyty/launcher/launcher.exe"]
+  },
+  {
+   "name": "recognition",
+   "tree": [
+    { "file": "emus/k5/kyty_emulator.exe" },
+    { "file": "emus/k5/launcher.exe" },
+    { "file": "emus/k6/launcher.exe" },
+    { "file": "emus/k7/kyty_emulator" },
+    { "file": "emus/k7/launcher" },
+    { "file": "games/game/launcher.exe" },
+    { "file": "Desktop/Kyty.lnk", "lnk": "emus/k5/launcher.exe" }
+   ],
+   "recognize": ["emus/k5/kyty_emulator.exe", "emus/k5/launcher.exe", "emus/k6/launcher.exe", "emus/k7/launcher", "games/game/launcher.exe", "Desktop/Kyty.lnk"]
+  }
+ ]
+}

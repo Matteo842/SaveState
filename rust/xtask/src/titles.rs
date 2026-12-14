@@ -18,11 +18,14 @@ use ss_emulators::toolbox::titles::{TitleDb, escape};
 
 /// `(3.x map, 4.0 file, what it is)`. Add the other maps here when their
 /// emulators are ported.
-const MAPS: [(&str, &str, &str); 1] = [(
-    "switch_game_map.pkl",
-    "switch.tsv",
-    "Switch titles (yuzu family, Ryujinx)",
-)];
+const MAPS: [(&str, &str, &str); 2] = [
+    (
+        "switch_game_map.pkl",
+        "switch.tsv",
+        "Switch titles (yuzu family, Ryujinx)",
+    ),
+    ("ps4_game_map.pkl", "ps4.tsv", "PS4 titles (shadPS4)"),
+];
 
 pub struct Options {
     python: String,

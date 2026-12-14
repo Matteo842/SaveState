@@ -81,6 +81,30 @@ impl QtIni {
         Some(item)
     }
 
+    /// The value of `key` in `section` as a string list (`QStringList`):
+    /// every item, unquoted and unescaped. Empty when missing or
+    /// `@Invalid()` (Qt's empty list). A single item is a one-item list,
+    /// as Qt reads it back.
+    pub fn get_list(&self, section: &str, key: &str) -> Vec<String> {
+        let Some(raw) = self
+            .values
+            .get(&(section.to_lowercase(), key.to_lowercase()))
+        else {
+            return Vec::new();
+        };
+        let items = unescape_value(raw);
+        if items.len() == 1 && items[0] == "@Invalid()" {
+            return Vec::new();
+        }
+        items
+            .into_iter()
+            .map(|item| match item.strip_prefix("@@") {
+                Some(rest) => format!("@{rest}"),
+                None => item,
+            })
+            .collect()
+    }
+
     /// A boolean the way Qt reads one (`true`/`false`, any case; `1`/`0`).
     pub fn get_bool(&self, section: &str, key: &str) -> Option<bool> {
         let value = self.get(section, key)?;
@@ -282,6 +306,21 @@ mod tests {
         assert_eq!(ini.get("S", "b").as_deref(), Some("@home"));
         assert_eq!(ini.get("S", "c").as_deref(), Some("x"));
         assert_eq!(ini.get("S", "d"), None);
+    }
+
+    #[test]
+    fn string_lists() {
+        let ini = QtIni::parse(
+            "[Launcher]\ngame_dirs=C:/Games/PS5, \"D:/My, Games\", E:/Matt\\xe8o\none=C:/Games\nnone=@Invalid()\nat=@@x, y\n",
+        );
+        assert_eq!(
+            ini.get_list("Launcher", "game_dirs"),
+            ["C:/Games/PS5", "D:/My, Games", "E:/Mattèo"]
+        );
+        assert_eq!(ini.get_list("Launcher", "one"), ["C:/Games"]);
+        assert_eq!(ini.get_list("Launcher", "none"), Vec::<String>::new());
+        assert_eq!(ini.get_list("Launcher", "missing"), Vec::<String>::new());
+        assert_eq!(ini.get_list("Launcher", "at"), ["@x", "y"]);
     }
 
     #[test]

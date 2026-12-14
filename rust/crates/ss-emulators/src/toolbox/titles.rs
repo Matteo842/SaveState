@@ -100,6 +100,12 @@ pub fn switch() -> &'static TitleDb {
     DB.get_or_init(|| TitleDb::parse(include_str!("../../data/titles/switch.tsv")))
 }
 
+/// PS4 titles (3.x `ps4_game_map.pkl`): shadPS4.
+pub fn ps4() -> &'static TitleDb {
+    static DB: OnceLock<TitleDb> = OnceLock::new();
+    DB.get_or_init(|| TitleDb::parse(include_str!("../../data/titles/ps4.tsv")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,6 +127,17 @@ mod tests {
             let line: &'static str = Box::leak(format!("01\t{}", escape(name)).into_boxed_str());
             assert_eq!(TitleDb::parse(line).get("01"), Some(name));
         }
+    }
+
+    #[test]
+    fn ps4_database_is_built_in() {
+        let db = ps4();
+        assert_eq!(db.len(), 2_915);
+        assert_eq!(db.get("CUSA00001"), Some("THE PLAYROOM"));
+        assert!(
+            db.iter()
+                .all(|(id, _)| crate::toolbox::saves::is_sony_title_id(id))
+        );
     }
 
     #[test]

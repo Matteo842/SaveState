@@ -10,13 +10,16 @@ con la cartella dei salvataggi di ognuno.
   scelte di Matteo e restano identiche: Lichii ed Eglantine prima di Eden,
   Azahar controllato per primo, `launcher.exe` di KytyPS5 solo con
   `kyty_emulator.exe` accanto.
-- **Giochi e salvataggi: per ora solo la famiglia yuzu**: yuzu, Citron,
-  Eden, Eglantine, Lichii. Per gli altri emulatori la risposta è
-  `EmulatorScan::NotPorted` (arrivano una sessione per emulatore).
+- **Giochi e salvataggi: per ora la famiglia yuzu** (yuzu, Citron, Eden,
+  Eglantine, Lichii), **shadPS4** (PS4) e **KytyPS5** (PS5). Per gli altri
+  emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
+  per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
-  dalla 3.x) o dal file `control.nacp`.
+  dalla 3.x) o dal file `control.nacp`; PS4 dal database PS4 (2.915
+  titoli); PS5 dal `param.json` del gioco installato o dal `param.bin` del
+  salvataggio.
 
-**Stato:** fase 3. Confrontato con la 3.x su 15 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 27 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -39,6 +42,8 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/registry.rs` | i 32 emulatori della 3.x in ordine, i 56 non supportati, le due regole di riconoscimento della 3.x |
 | `src/probe.rs` | `Emulators`: implementa `EmulatorProbe` di `ss-sources` e `find_profiles` |
 | `src/yuzu.rs` | yuzu e tutti i fork: la tabella `MEMBERS` (cartelle di ognuno) e la ricerca |
+| `src/shadps4.rs` | shadPS4 (PS4): cartella `user`, i due schemi delle cartelle, impostazioni `config.toml`/`config.json` |
+| `src/kyty.rs` | KytyPS5 (PS5): `_SaveData`, `Kyty.ini`, `param.json`, `param.bin` |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati) |
@@ -47,6 +52,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/names.rs` | pulizia dei nomi |
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
 | `data/titles/switch.tsv` | titoli Switch: `ID<TAB>nome`, ordinati (generato, non toccare a mano) |
+| `data/titles/ps4.tsv` | titoli PS4, stesso formato (generato) |
 | `tests/parity.rs` | confronto con la 3.x |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
@@ -81,6 +87,31 @@ Per ogni emulatore della famiglia, in ordine (ogni posto che esiste):
 
 Ogni cartella NAND si guarda una volta sola. I salvataggi sono in
 `nand/user/save/0000000000000000/<utente>/<title id>`.
+
+### Dove cerca shadPS4
+
+Come shadPS4 stesso (`path_util.cpp`): la cartella `user` accanto
+all'eseguibile, poi `%APPDATA%\shadPS4` (Linux `$XDG_DATA_HOME/shadPS4`,
+anche Flatpak; macOS `~/Library/Application Support/shadPS4`). Dentro,
+tutti e due gli schemi:
+
+- fino alla v0.20: `savedata/<utente>/<CUSA…>` (spostabile con
+  `config.toml`, `[GUI] saveDataPath`);
+- dalla v0.21: `home/<utente>/savedata/<CUSA…>` (spostabile con
+  `config.json`, `General.home_dir`).
+
+Un gioco per ogni cartella `<CUSA…>` di ogni utente; nome dal database
+PS4, altrimenti il codice (come la 3.x). Nessuna etichetta.
+
+### Dove cerca KytyPS5
+
+Solo portatile: `_SaveData` accanto all'eseguibile trascinato o una
+cartella sopra (come la 3.x). Un gioco per ogni `_SaveData/<PPSA…>` (tutti
+i salvataggi del gioco insieme). Nome, in ordine: gioco installato
+(`sce_sys/param.json` nelle cartelle giochi di `Kyty.ini`, `[Launcher]
+game_dirs`), titolo del salvataggio in `param.bin` senza "Save Data 1",
+il codice. `Kyty.ini` accanto al launcher, accanto all'emulatore, poi
+`%PROGRAMDATA%\Kyty` (Linux `~/.config/Kyty`).
 
 ## Cosa chiama la GUI
 
@@ -139,16 +170,27 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   metteva l'etichetta; ora è sempre "Yuzu Folder" / "Citron Folder".
 - **Ordine dell'elenco:** cartelle ordinate per nome (la 3.x usava l'ordine
   del disco). Chi lo vede è la finestra di scelta, che riordina comunque.
+- **shadPS4:** cerca anche in `%APPDATA%\shadPS4` e su Linux in
+  `~/.local/share/shadPS4` (la 3.x solo accanto all'eseguibile), lo schema
+  nuovo `home/<utente>/savedata` della v0.21 e le cartelle spostate nelle
+  impostazioni. Lo stesso gioco salvato da due utenti PS4 dà due righe (la
+  3.x ne teneva una sola e l'altra spariva); oltre a `CUSA…` legge ogni
+  codice PlayStation (homebrew come `LAPY20001`).
+- **KytyPS5:** `Kyty.ini` si cerca anche nella cartella trascinata (il
+  launcher in una sottocartella dell'emulatore): la 3.x non lo trovava e
+  mostrava il titolo del salvataggio al posto del nome del gioco.
+- **PS4 e PS5:** ogni gioco ha anche il `title_id` (uguale all'`id`); la
+  3.x non lo scriveva nel profilo.
 
 ## Database dei titoli
 
 `cargo xtask convert-title-maps` legge `emulator_utils/switch_game_map.pkl`
-della 3.x (decodificato con lo stesso codice Python della 3.x) e scrive
-`data/titles/switch.tsv`, poi lo rilegge e controlla che ogni titolo della
-3.x dia lo stesso nome. Va rilanciato solo se il `.pkl` cambia. Il file
-(1,1 MB) è dentro il programma così com'è; i documenti prevedevano anche
-una compressione zstd, rinviata a quando ci saranno le altre mappe (Citra,
-PS4, Xenia).
+e `ps4_game_map.pkl` della 3.x (decodificati con lo stesso codice Python
+della 3.x) e scrive `data/titles/switch.tsv` e `ps4.tsv`, poi lo rilegge e controlla che ogni titolo della
+3.x dia lo stesso nome. Va rilanciato solo se il `.pkl` cambia. I file
+(1,1 MB + 120 KB) sono dentro il programma così come sono; i documenti
+prevedevano anche una compressione zstd, rinviata a quando ci saranno le
+altre mappe (Citra, Xenia).
 
 ## Test
 
@@ -164,10 +206,14 @@ cd rust
 cargo xtask parity-emulators
 ```
 
-Costruisce i 15 "mondi" di `rust/tests/fixtures/emulators/yuzu/cases.json`
-(yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
+(15 yuzu, 7 shadPS4, 5 KytyPS5; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i
-risultati in `rust/tests/parity/emulators/yuzu/`. Mai sulle cartelle vere
+risultati in `rust/tests/parity/emulators/<famiglia>/`. shadPS4: schema
+vecchio e nuovo, AppData, Linux, cartelle spostate nelle impostazioni, due
+utenti, riconoscimento. KytyPS5: con launcher, `Kyty.ini` in
+`%PROGRAMDATA%` con le stringhe di Qt (virgole, `\xe8`), Linux con il
+vecchio `game_dir`, launcher in una sottocartella, riconoscimento. Mai sulle cartelle vere
 di Matteo.

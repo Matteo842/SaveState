@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/apps/Shadps4-qt.AppImage",
+   "key": "shadps4",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

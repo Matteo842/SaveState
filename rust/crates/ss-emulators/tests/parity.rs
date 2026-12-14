@@ -1,8 +1,9 @@
-//! Comparison with 3.x on the synthetic yuzu-family folders.
+//! Comparison with 3.x on the synthetic emulator folders (yuzu family,
+//! shadPS4, `KytyPS5`).
 //!
 //! `cargo xtask parity-emulators` ran the real 3.x code on the worlds of
-//! `rust/tests/fixtures/emulators/yuzu/cases.json` and saved what it found
-//! in `rust/tests/parity/emulators/yuzu/`. These tests build the same
+//! `rust/tests/fixtures/emulators/<family>/cases.json` and saved what it
+//! found in `rust/tests/parity/emulators/<family>/`. These tests build the same
 //! worlds and run 4.0 on them.
 //!
 //! The rule for emulators (03-piano-migrazione.md, phase 3):
@@ -26,16 +27,16 @@ fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
 }
 
-fn worlds() -> Vec<Value> {
-    let path = workspace().join("tests/fixtures/emulators/yuzu/cases.json");
+fn worlds(family: &str) -> Vec<Value> {
+    let path = workspace().join(format!("tests/fixtures/emulators/{family}/cases.json"));
     let spec: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("cases.json")).expect("json");
     spec["worlds"].as_array().expect("worlds").clone()
 }
 
 /// 3.x and 4.0 results of one world.
-fn run(name: &str) -> (Value, Value) {
-    let list = worlds();
+fn run(family: &str, name: &str) -> (Value, Value) {
+    let list = worlds(family);
     let (index, world) = list
         .iter()
         .enumerate()
@@ -46,7 +47,7 @@ fn run(name: &str) -> (Value, Value) {
     let root = tmp.path().join(format!("w{:02}", index + 1));
     fixture::build_world(world, &root).expect("build world");
     let new = fixture::run_world(world, &root);
-    let old_path = workspace().join(format!("tests/parity/emulators/yuzu/{name}.json"));
+    let old_path = workspace().join(format!("tests/parity/emulators/{family}/{name}.json"));
     let old: Value = serde_json::from_str(
         &std::fs::read_to_string(&old_path)
             .unwrap_or_else(|e| panic!("{}: {e}", old_path.display())),
@@ -81,7 +82,12 @@ fn by_path(games: &Value) -> BTreeMap<String, Value> {
 /// Checks a world: recognition identical, and for each scan (in order)
 /// 4.0 = 3.x plus exactly the expected differences.
 fn check(name: &str, expected: &[Expected]) {
-    let (old, new) = run(name);
+    check_in("yuzu", name, expected);
+}
+
+/// [`check`] for the worlds of `family`.
+fn check_in(family: &str, name: &str, expected: &[Expected]) {
+    let (old, new) = run(family, name);
     // The fixture `.lnk` files hold Windows drive paths: only checked on
     // Windows (3.x reads shortcuts only there too).
     let keep = |r: &&Value| {
@@ -121,6 +127,14 @@ fn check(name: &str, expected: &[Expected]) {
                 .remove(path)
                 .unwrap_or_else(|| panic!("{name} {target}: 4.0 misses the 3.x save {path}"));
             let mut want = old_game.clone();
+            if old_game["title_id"].is_null() && old_game["label"].is_null() {
+                // shadPS4 and KytyPS5 in 3.x: no `title_id`, no `label`
+                // (see `differs_from_3x_sony_games_have_a_title_id`).
+                assert_eq!(new_game["title_id"], new_game["id"], "{name}: {path}");
+                assert_eq!(new_game["label"], "", "{name}: {path}");
+                want["title_id"] = new_game["title_id"].clone();
+                want["label"] = new_game["label"].clone();
+            }
             if let Some((_, renamed)) = exp.renamed.iter().find(|(p, _)| p == path) {
                 want["name"] = Value::from(*renamed);
             }
@@ -173,7 +187,7 @@ fn every_world_is_checked() {
         "linux-flatpak",
         "linux-eden-xdg-custom-nand",
     ];
-    for world in worlds() {
+    for world in worlds("yuzu") {
         let name = world["name"].as_str().expect("name");
         assert!(
             SAME_AS_3X.contains(&name) || differs.contains(&name),
@@ -302,6 +316,190 @@ fn differs_from_3x_linux_xdg_data_home_and_settings() {
                 save("xdg-data/eden/nand", "0100000000010000"),
                 save("switch/nand", "01007EF00011E000"),
             ],
+            ..Expected::default()
+        }],
+    );
+}
+
+// ---- shadPS4 (PS4) ----
+
+/// A shadPS4 save folder of the fixtures (`<root>/<user>/<title id>`).
+fn ps4(root: &str, user: &str, title: &str) -> String {
+    format!("<ROOT>/{root}/{user}/{title}")
+}
+
+const SHADPS4_SAME_AS_3X: [&str; 2] = ["portable-old-layout", "recognition"];
+
+#[test]
+fn shadps4_same_as_3x() {
+    for name in SHADPS4_SAME_AS_3X {
+        check_in("shadps4", name, &[]);
+    }
+}
+
+#[test]
+fn shadps4_every_world_is_checked() {
+    let differs = [
+        "portable-new-layout",
+        "appdata",
+        "linux-xdg",
+        "moved-in-settings",
+        "two-users-and-homebrew",
+    ];
+    for world in worlds("shadps4") {
+        let name = world["name"].as_str().expect("name");
+        assert!(
+            SHADPS4_SAME_AS_3X.contains(&name) || differs.contains(&name),
+            "shadps4 world {name} is not checked"
+        );
+    }
+}
+
+/// 3.x gave shadPS4 and `KytyPS5` games no `title_id` and no `label`; 4.0
+/// fills `title_id` with the game's id (the same value as `id`) so every
+/// emulator's games look the same to the GUI, and the label stays empty
+/// (no folder label, as in 3.x). Checked on every game of every world by
+/// `check_in`; this test only makes sure such worlds exist.
+#[test]
+fn differs_from_3x_sony_games_have_a_title_id() {
+    let (old, new) = run("shadps4", "portable-old-layout");
+    assert!(old["scans"][0]["games"][0]["title_id"].is_null());
+    assert_eq!(new["scans"][0]["games"][0]["title_id"], "CUSA00001");
+    let (old, new) = run("kyty", "portable-with-launcher");
+    assert!(old["scans"][0]["games"][0]["title_id"].is_null());
+    assert_eq!(new["scans"][0]["games"][0]["title_id"], "PPSA00001");
+}
+
+/// shadPS4 from v0.21 saves in `user/home/<user>/savedata/<title id>`;
+/// 3.x knew only the older `user/savedata/<user>/<title id>`. Both are
+/// searched (an update does not move the old saves).
+#[test]
+fn differs_from_3x_shadps4_new_home_layout() {
+    check_in(
+        "shadps4",
+        "portable-new-layout",
+        &[Expected {
+            extra: vec![ps4("emus/shadps4/user/home", "1/savedata", "CUSA00001")],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// Without a `user` folder next to the executable shadPS4 keeps its data
+/// in `%APPDATA%\shadPS4` (`path_util.cpp`); 3.x looked only next to the
+/// executable and found nothing.
+#[test]
+fn differs_from_3x_shadps4_appdata() {
+    check_in(
+        "shadps4",
+        "appdata",
+        &[Expected {
+            extra: vec![
+                ps4("appdata/shadPS4/home", "1/savedata", "CUSA00002"),
+                ps4("appdata/shadPS4/savedata", "1", "CUSA00001"),
+            ],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// Linux: shadPS4 keeps its data in `$XDG_DATA_HOME/shadPS4` (default
+/// `~/.local/share/shadPS4`); 3.x looked only next to the `AppImage`.
+#[test]
+fn differs_from_3x_shadps4_linux_data_folder() {
+    check_in(
+        "shadps4",
+        "linux-xdg",
+        &[Expected {
+            extra: vec![ps4(
+                "home/.local/share/shadPS4/home",
+                "1/savedata",
+                "CUSA00004",
+            )],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// Save folders moved in the settings (`config.toml` `[GUI]
+/// saveDataPath` up to v0.20, `config.json` `General.home_dir` from
+/// v0.21) are found; 3.x did not read the settings.
+#[test]
+fn differs_from_3x_shadps4_moved_in_settings() {
+    check_in(
+        "shadps4",
+        "moved-in-settings",
+        &[Expected {
+            extra: vec![
+                ps4("D/PS4 saves", "1", "CUSA00001"),
+                ps4("E/Mattèo/home", "1/savedata", "CUSA00002"),
+            ],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// 3.x kept one folder per title id: the same game saved by two PS4 users
+/// kept only the last one listed (here user 2), and only `CUSA` ids were
+/// read. 4.0 lists both users' folders and any `PlayStation` title id
+/// (homebrew such as `LAPY20001`).
+#[test]
+fn differs_from_3x_shadps4_two_users_and_homebrew() {
+    check_in(
+        "shadps4",
+        "two-users-and-homebrew",
+        &[Expected {
+            extra: vec![
+                ps4("emus/shadps4/user/savedata", "1", "CUSA00001"),
+                ps4("emus/shadps4/user/savedata", "1", "LAPY20001"),
+            ],
+            ..Expected::default()
+        }],
+    );
+}
+
+// ---- KytyPS5 (PS5) ----
+
+const KYTY_SAME_AS_3X: [&str; 4] = [
+    "portable-with-launcher",
+    "programdata-ini-qt-escapes",
+    "linux-old-game-dir",
+    "recognition",
+];
+
+#[test]
+fn kyty_same_as_3x() {
+    for name in KYTY_SAME_AS_3X {
+        check_in("kyty", name, &[]);
+    }
+}
+
+#[test]
+fn kyty_every_world_is_checked() {
+    let differs = ["launcher-in-subfolder"];
+    for world in worlds("kyty") {
+        let name = world["name"].as_str().expect("name");
+        assert!(
+            KYTY_SAME_AS_3X.contains(&name) || differs.contains(&name),
+            "kyty world {name} is not checked"
+        );
+    }
+}
+
+/// `Kyty.ini` lives next to the launcher. When the launcher sits in a
+/// folder below `kyty_emulator` (the launcher looks one folder up), 3.x
+/// looked for it only next to the emulator, missed the installed game and
+/// showed the save title (`ASTRO`). 4.0 also looks in the dropped folder.
+#[test]
+fn differs_from_3x_kyty_ini_next_to_the_launcher() {
+    check_in(
+        "kyty",
+        "launcher-in-subfolder",
+        &[Expected {
+            renamed: vec![(
+                "<ROOT>/emus/kyty/_SaveData/PPSA00001".to_owned(),
+                "Astro Fixture",
+            )],
             ..Expected::default()
         }],
     );

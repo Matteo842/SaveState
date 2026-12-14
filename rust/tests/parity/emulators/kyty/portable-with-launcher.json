@@ -1,0 +1,71 @@
+{
+ "scans": [
+  {
+   "target": "emus/k5/kyty_emulator.exe",
+   "key": "kyty",
+   "games": [
+    {
+     "id": "PPSA00001",
+     "name": "Astro Fixture",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00001"
+     ]
+    },
+    {
+     "id": "PPSA00003",
+     "name": "PPSA00003",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00003"
+     ]
+    },
+    {
+     "id": "PPSA00002",
+     "name": "Returnal",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00002"
+     ]
+    }
+   ]
+  },
+  {
+   "target": "emus/k5/launcher.exe",
+   "key": "kyty",
+   "games": [
+    {
+     "id": "PPSA00001",
+     "name": "Astro Fixture",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00001"
+     ]
+    },
+    {
+     "id": "PPSA00003",
+     "name": "PPSA00003",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00003"
+     ]
+    },
+    {
+     "id": "PPSA00002",
+     "name": "Returnal",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/k5/_SaveData/PPSA00002"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

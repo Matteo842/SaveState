@@ -12,6 +12,7 @@
 //!     { "file": "emus/yuzu/yuzu.exe" },
 //!     { "file": "appdata/yuzu/config/qt-config.ini", "text": "...{ROOT_FWD}..." },
 //!     { "file": "x/control.nacp", "nacp": ["Fixture Quest"] },
+//!     { "file": "x/sce_sys/param.bin", "param_bin": "Kyty save title" },
 //!     { "file": "Desktop/yuzu.lnk", "lnk": "emus/yuzu/yuzu.exe" },
 //!     { "dir": "appdata/citron" } ],
 //!   "scans": ["emus/yuzu/yuzu.exe"],
@@ -81,6 +82,8 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
             } else if let Some(names) = item.get("nacp").and_then(Value::as_array) {
                 let names: Vec<&str> = names.iter().filter_map(Value::as_str).collect();
                 nacp::build(&names, "SaveState fixtures")
+            } else if let Some(title) = text_of(item, "param_bin") {
+                crate::kyty::param_bin(title)
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {

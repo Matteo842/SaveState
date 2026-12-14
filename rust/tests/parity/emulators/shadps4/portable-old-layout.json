@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/shadps4/shadPS4.exe",
+   "key": "shadps4",
+   "games": [
+    {
+     "id": "CUSA00001",
+     "name": "THE PLAYROOM",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/shadps4/user/savedata/1/CUSA00001"
+     ]
+    },
+    {
+     "id": "CUSA00004",
+     "name": "inFAMOUS Second Son",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/shadps4/user/savedata/1/CUSA00004"
+     ]
+    },
+    {
+     "id": "CUSA99999",
+     "name": "CUSA99999",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/shadps4/user/savedata/1/CUSA99999"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}
