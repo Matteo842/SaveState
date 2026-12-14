@@ -12,6 +12,7 @@ publish.workspace = true
 jiff.workspace = true
 serde_json.workspace = true
 ss-archive = { path = "../crates/ss-archive" }
+ss-detect = { path = "../crates/ss-detect" }
 ss-model = { path = "../crates/ss-model" }
 ss-sources = { path = "../crates/ss-sources" }
 

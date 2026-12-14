@@ -1,0 +1,2343 @@
+{
+ "helpers": {
+  "": {
+   "tokens": [],
+   "normalised": [],
+   "versions": [],
+   "compact": "",
+   "clean": "",
+   "abbreviations": [],
+   "acronyms": [],
+   "exe_suffix": "",
+   "unity_game": null,
+   "renpy": "",
+   "numbered_dat": false
+  },
+  ".hollowknight": {
+   "tokens": [
+    "hollowknight"
+   ],
+   "normalised": [
+    "hollowknight"
+   ],
+   "versions": [],
+   "compact": "hollowknight",
+   "clean": ".hollowknight",
+   "abbreviations": [
+    ".hollowknight",
+    "hollowknight"
+   ],
+   "acronyms": [],
+   "exe_suffix": ".hollowknight",
+   "unity_game": null,
+   "renpy": ".hollowknight",
+   "numbered_dat": false
+  },
+  "A": {
+   "tokens": [
+    "A"
+   ],
+   "normalised": [
+    "a"
+   ],
+   "versions": [],
+   "compact": "a",
+   "clean": "a",
+   "abbreviations": [],
+   "acronyms": [],
+   "exe_suffix": "A",
+   "unity_game": null,
+   "renpy": "A",
+   "numbered_dat": false
+  },
+  "BG3": {
+   "tokens": [
+    "BG",
+    "3"
+   ],
+   "normalised": [
+    "bg",
+    "3"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "bg3",
+   "clean": "bg3",
+   "abbreviations": [
+    "BG III",
+    "BGIII",
+    "BG 3",
+    "BIII",
+    "BG3",
+    "B3"
+   ],
+   "acronyms": [
+    "B3",
+    "BIII"
+   ],
+   "exe_suffix": "BG3",
+   "unity_game": null,
+   "renpy": "BG3",
+   "numbered_dat": false
+  },
+  "Baldur's Gate 3": {
+   "tokens": [
+    "Baldurs",
+    "Gate",
+    "3"
+   ],
+   "normalised": [
+    "baldurs",
+    "gate",
+    "3"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "baldursgate3",
+   "clean": "baldur's gate 3",
+   "abbreviations": [
+    "Baldurs Gate III",
+    "Baldur's Gate 3",
+    "Baldurs Gate 3",
+    "BaldursGateIII",
+    "Baldur'sGate3",
+    "BaldursGate3",
+    "BGIII",
+    "BG3"
+   ],
+   "acronyms": [
+    "BG3",
+    "BGIII"
+   ],
+   "exe_suffix": "Baldur's Gate 3",
+   "unity_game": null,
+   "renpy": "Baldur's Gate 3",
+   "numbered_dat": false
+  },
+  "Baldurs Gate 3": {
+   "tokens": [
+    "Baldurs",
+    "Gate",
+    "3"
+   ],
+   "normalised": [
+    "baldurs",
+    "gate",
+    "3"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "baldursgate3",
+   "clean": "baldurs gate 3",
+   "abbreviations": [
+    "Baldurs Gate III",
+    "Baldurs Gate 3",
+    "BaldursGateIII",
+    "BaldursGate3",
+    "BGIII",
+    "BG3"
+   ],
+   "acronyms": [
+    "BG3",
+    "BGIII"
+   ],
+   "exe_suffix": "Baldurs Gate 3",
+   "unity_game": null,
+   "renpy": "Baldurs Gate 3",
+   "numbered_dat": false
+  },
+  "CG2016": {
+   "tokens": [
+    "CG",
+    "2016"
+   ],
+   "normalised": [
+    "cg",
+    "2016"
+   ],
+   "versions": [
+    "2016"
+   ],
+   "compact": "cg2016",
+   "clean": "cg2016",
+   "abbreviations": [
+    "CG 2016",
+    "CG2016",
+    "C2016"
+   ],
+   "acronyms": [
+    "C2016"
+   ],
+   "exe_suffix": "CG2016",
+   "unity_game": null,
+   "renpy": "CG2016",
+   "numbered_dat": false
+  },
+  "Café Straße": {
+   "tokens": [
+    "Café",
+    "Straße"
+   ],
+   "normalised": [
+    "café",
+    "strasse"
+   ],
+   "versions": [],
+   "compact": "caféstrasse",
+   "clean": "café strasse",
+   "abbreviations": [
+    "Café Straße",
+    "CaféStraße",
+    "CS"
+   ],
+   "acronyms": [
+    "CS"
+   ],
+   "exe_suffix": "Café Straße",
+   "unity_game": null,
+   "renpy": "Café Straße",
+   "numbered_dat": false
+  },
+  "Celeste": {
+   "tokens": [
+    "Celeste"
+   ],
+   "normalised": [
+    "celeste"
+   ],
+   "versions": [],
+   "compact": "celeste",
+   "clean": "celeste",
+   "abbreviations": [
+    "Celeste"
+   ],
+   "acronyms": [],
+   "exe_suffix": "Celeste",
+   "unity_game": null,
+   "renpy": "Celeste",
+   "numbered_dat": false
+  },
+  "Cool Game": {
+   "tokens": [
+    "Cool",
+    "Game"
+   ],
+   "normalised": [
+    "cool",
+    "game"
+   ],
+   "versions": [],
+   "compact": "coolgame",
+   "clean": "cool game",
+   "abbreviations": [
+    "Cool Game",
+    "CoolGame",
+    "CG"
+   ],
+   "acronyms": [
+    "CG"
+   ],
+   "exe_suffix": "Cool Game",
+   "unity_game": null,
+   "renpy": "Cool Game",
+   "numbered_dat": false
+  },
+  "Cool Game 2016": {
+   "tokens": [
+    "Cool",
+    "Game",
+    "2016"
+   ],
+   "normalised": [
+    "cool",
+    "game",
+    "2016"
+   ],
+   "versions": [
+    "2016"
+   ],
+   "compact": "coolgame2016",
+   "clean": "cool game 2016",
+   "abbreviations": [
+    "Cool Game 2016",
+    "CoolGame2016",
+    "CG2016",
+    "C2016"
+   ],
+   "acronyms": [
+    "CG2016"
+   ],
+   "exe_suffix": "Cool Game 2016",
+   "unity_game": null,
+   "renpy": "Cool Game 2016",
+   "numbered_dat": false
+  },
+  "DARK SOULS II: Scholar of the First Sin": {
+   "tokens": [
+    "DARK",
+    "SOULS",
+    "II",
+    "Scholar",
+    "of",
+    "the",
+    "First",
+    "Sin"
+   ],
+   "normalised": [
+    "dark",
+    "souls",
+    "2",
+    "scholar",
+    "of",
+    "the",
+    "first",
+    "sin"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "darksouls2scholarofthefirstsin",
+   "clean": "dark souls ii scholar of the first sin",
+   "abbreviations": [
+    "DARK SOULS II: Scholar of the First Sin",
+    "DARK SOULS 2 Scholar of the First Sin",
+    "DARKSOULSII:ScholaroftheFirstSin",
+    "DARKSOULSIIScholaroftheFirstSin",
+    "DARKSOULS2ScholaroftheFirstSin",
+    "DARK SOULS II",
+    "DARK SOULS 2",
+    "DARKSOULSII",
+    "DARKSOULS2",
+    "DSIISOTFS",
+    "DS2SOTFS",
+    "DSIISFS",
+    "DS2SFS",
+    "DSII",
+    "DS2"
+   ],
+   "acronyms": [
+    "DS2SOTFS",
+    "DSIISOTFS"
+   ],
+   "exe_suffix": "DARK SOULS II: Scholar of the First Sin",
+   "unity_game": null,
+   "renpy": "DARK SOULS II: Scholar of the First Sin",
+   "numbered_dat": false
+  },
+  "DOOM": {
+   "tokens": [
+    "DOOM"
+   ],
+   "normalised": [
+    "doom"
+   ],
+   "versions": [],
+   "compact": "doom",
+   "clean": "doom",
+   "abbreviations": [
+    "DOOM"
+   ],
+   "acronyms": [],
+   "exe_suffix": "DOOM",
+   "unity_game": null,
+   "renpy": "DOOM",
+   "numbered_dat": false
+  },
+  "DOOM Eternal": {
+   "tokens": [
+    "DOOM",
+    "Eternal"
+   ],
+   "normalised": [
+    "doom",
+    "eternal"
+   ],
+   "versions": [],
+   "compact": "doometernal",
+   "clean": "doom eternal",
+   "abbreviations": [
+    "DOOM Eternal",
+    "DOOMEternal",
+    "DE"
+   ],
+   "acronyms": [
+    "DE"
+   ],
+   "exe_suffix": "DOOM Eternal",
+   "unity_game": null,
+   "renpy": "DOOM Eternal",
+   "numbered_dat": false
+  },
+  "DOOMEternal": {
+   "tokens": [
+    "DOOM",
+    "Eternal"
+   ],
+   "normalised": [
+    "doom",
+    "eternal"
+   ],
+   "versions": [],
+   "compact": "doometernal",
+   "clean": "doometernal",
+   "abbreviations": [
+    "DOOMEternal",
+    "DE"
+   ],
+   "acronyms": [
+    "DE"
+   ],
+   "exe_suffix": "DOOMEternal",
+   "unity_game": null,
+   "renpy": "DOOMEternal",
+   "numbered_dat": false
+  },
+  "DS2": {
+   "tokens": [
+    "DS",
+    "2"
+   ],
+   "normalised": [
+    "ds",
+    "2"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "ds2",
+   "clean": "ds2",
+   "abbreviations": [
+    "DS II",
+    "DS 2",
+    "DSII",
+    "DII",
+    "DS2",
+    "D2"
+   ],
+   "acronyms": [
+    "D2",
+    "DII"
+   ],
+   "exe_suffix": "DS2",
+   "unity_game": null,
+   "renpy": "DS2",
+   "numbered_dat": false
+  },
+  "DSII": {
+   "tokens": [
+    "DSII"
+   ],
+   "normalised": [
+    "dsii"
+   ],
+   "versions": [],
+   "compact": "dsii",
+   "clean": "dsii",
+   "abbreviations": [
+    "DSII"
+   ],
+   "acronyms": [],
+   "exe_suffix": "DSII",
+   "unity_game": null,
+   "renpy": "DSII",
+   "numbered_dat": false
+  },
+  "DarkSoulsII": {
+   "tokens": [
+    "Dark",
+    "Souls",
+    "II"
+   ],
+   "normalised": [
+    "dark",
+    "souls",
+    "2"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "darksouls2",
+   "clean": "darksoulsii",
+   "abbreviations": [
+    "Dark Souls II",
+    "Dark Souls 2",
+    "DarkSoulsII",
+    "DarkSouls2",
+    "DSII",
+    "DS2"
+   ],
+   "acronyms": [
+    "DS2",
+    "DSII"
+   ],
+   "exe_suffix": "DarkSoulsII",
+   "unity_game": null,
+   "renpy": "DarkSoulsII",
+   "numbered_dat": false
+  },
+  "Deep Rock Galactic": {
+   "tokens": [
+    "Deep",
+    "Rock",
+    "Galactic"
+   ],
+   "normalised": [
+    "deep",
+    "rock",
+    "galactic"
+   ],
+   "versions": [],
+   "compact": "deeprockgalactic",
+   "clean": "deep rock galactic",
+   "abbreviations": [
+    "Deep Rock Galactic",
+    "DeepRockGalactic",
+    "DRG"
+   ],
+   "acronyms": [
+    "DRG"
+   ],
+   "exe_suffix": "Deep Rock Galactic",
+   "unity_game": null,
+   "renpy": "Deep Rock Galactic",
+   "numbered_dat": false
+  },
+  "DoNotStarveTogether": {
+   "tokens": [
+    "Do",
+    "Not",
+    "Starve",
+    "Together"
+   ],
+   "normalised": [
+    "do",
+    "not",
+    "starve",
+    "together"
+   ],
+   "versions": [],
+   "compact": "donotstarvetogether",
+   "clean": "donotstarvetogether",
+   "abbreviations": [
+    "DoNotStarveTogether",
+    "DNST"
+   ],
+   "acronyms": [
+    "DNST"
+   ],
+   "exe_suffix": "DoNotStarveTogether",
+   "unity_game": null,
+   "renpy": "DoNotStarveTogether",
+   "numbered_dat": false
+  },
+  "Don't Starve Together": {
+   "tokens": [
+    "Dont",
+    "Starve",
+    "Together"
+   ],
+   "normalised": [
+    "do",
+    "not",
+    "starve",
+    "together"
+   ],
+   "versions": [],
+   "compact": "donotstarvetogether",
+   "clean": "don't starve together",
+   "abbreviations": [
+    "Don't Starve Together",
+    "Don'tStarveTogether",
+    "DontStarveTogether",
+    "DST"
+   ],
+   "acronyms": [
+    "DST"
+   ],
+   "exe_suffix": "Don't Starve Together",
+   "unity_game": null,
+   "renpy": "Don't Starve Together",
+   "numbered_dat": false
+  },
+  "DontStarveTogether": {
+   "tokens": [
+    "Dont",
+    "Starve",
+    "Together"
+   ],
+   "normalised": [
+    "do",
+    "not",
+    "starve",
+    "together"
+   ],
+   "versions": [],
+   "compact": "donotstarvetogether",
+   "clean": "dontstarvetogether",
+   "abbreviations": [
+    "DontStarveTogether",
+    "DST"
+   ],
+   "acronyms": [
+    "DST"
+   ],
+   "exe_suffix": "DontStarveTogether",
+   "unity_game": null,
+   "renpy": "DontStarveTogether",
+   "numbered_dat": false
+  },
+  "Doom 2": {
+   "tokens": [
+    "Doom",
+    "2"
+   ],
+   "normalised": [
+    "doom",
+    "2"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "doom2",
+   "clean": "doom 2",
+   "abbreviations": [
+    "Doom II",
+    "Doom 2",
+    "DoomII",
+    "Doom2",
+    "DII",
+    "D2"
+   ],
+   "acronyms": [
+    "D2",
+    "DII"
+   ],
+   "exe_suffix": "Doom 2",
+   "unity_game": null,
+   "renpy": "Doom 2",
+   "numbered_dat": false
+  },
+  "Doom II": {
+   "tokens": [
+    "Doom",
+    "II"
+   ],
+   "normalised": [
+    "doom",
+    "2"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "doom2",
+   "clean": "doom ii",
+   "abbreviations": [
+    "Doom II",
+    "Doom 2",
+    "DoomII",
+    "Doom2",
+    "DII",
+    "D2"
+   ],
+   "acronyms": [
+    "D2",
+    "DII"
+   ],
+   "exe_suffix": "Doom II",
+   "unity_game": null,
+   "renpy": "Doom II",
+   "numbered_dat": false
+  },
+  "FF14": {
+   "tokens": [
+    "FF",
+    "14"
+   ],
+   "normalised": [
+    "ff",
+    "14"
+   ],
+   "versions": [
+    "14"
+   ],
+   "compact": "ff14",
+   "clean": "ff14",
+   "abbreviations": [
+    "FF XIV",
+    "FF 14",
+    "FFXIV",
+    "FF14",
+    "FXIV",
+    "F14"
+   ],
+   "acronyms": [
+    "F14",
+    "FXIV"
+   ],
+   "exe_suffix": "FF14",
+   "unity_game": null,
+   "renpy": "FF14",
+   "numbered_dat": false
+  },
+  "FFXIV": {
+   "tokens": [
+    "FFXIV"
+   ],
+   "normalised": [
+    "ffxiv"
+   ],
+   "versions": [],
+   "compact": "ffxiv",
+   "clean": "ffxiv",
+   "abbreviations": [
+    "FFXIV"
+   ],
+   "acronyms": [],
+   "exe_suffix": "FFXIV",
+   "unity_game": null,
+   "renpy": "FFXIV",
+   "numbered_dat": false
+  },
+  "FSD": {
+   "tokens": [
+    "FSD"
+   ],
+   "normalised": [
+    "fsd"
+   ],
+   "versions": [],
+   "compact": "fsd",
+   "clean": "fsd",
+   "abbreviations": [
+    "FSD"
+   ],
+   "acronyms": [],
+   "exe_suffix": "FSD",
+   "unity_game": null,
+   "renpy": "FSD",
+   "numbered_dat": false
+  },
+  "Final Fantasy XIV Online": {
+   "tokens": [
+    "Final",
+    "Fantasy",
+    "XIV",
+    "Online"
+   ],
+   "normalised": [
+    "final",
+    "fantasy",
+    "14",
+    "online"
+   ],
+   "versions": [
+    "14"
+   ],
+   "compact": "finalfantasy14online",
+   "clean": "final fantasy xiv online",
+   "abbreviations": [
+    "Final Fantasy XIV Online",
+    "Final Fantasy 14 Online",
+    "FinalFantasyXIVOnline",
+    "FinalFantasy14Online",
+    "Final Fantasy XIV",
+    "Final Fantasy 14",
+    "FinalFantasyXIV",
+    "FinalFantasy14",
+    "FFXIVO",
+    "FF14O",
+    "FFXIV",
+    "FXIVO",
+    "F14O",
+    "FF14"
+   ],
+   "acronyms": [
+    "FF14O",
+    "FFXIVO"
+   ],
+   "exe_suffix": "Final Fantasy XIV Online",
+   "unity_game": null,
+   "renpy": "Final Fantasy XIV Online",
+   "numbered_dat": false
+  },
+  "Game-Win64-Shipping": {
+   "tokens": [
+    "Game",
+    "Win",
+    "64",
+    "Shipping"
+   ],
+   "normalised": [
+    "game",
+    "win",
+    "64",
+    "shipping"
+   ],
+   "versions": [
+    "64"
+   ],
+   "compact": "gamewin64shipping",
+   "clean": "game win64 shipping",
+   "abbreviations": [
+    "Game-Win64-Shipping",
+    "GameWin64Shipping",
+    "Game Win 64",
+    "GameWin64",
+    "GW64S",
+    "GW64",
+    "W64S"
+   ],
+   "acronyms": [
+    "GW64S"
+   ],
+   "exe_suffix": "Game",
+   "unity_game": null,
+   "renpy": "Game-Win64-Shipping",
+   "numbered_dat": false
+  },
+  "GameLauncher": {
+   "tokens": [
+    "Game",
+    "Launcher"
+   ],
+   "normalised": [
+    "game",
+    "launcher"
+   ],
+   "versions": [],
+   "compact": "gamelauncher",
+   "clean": "gamelauncher",
+   "abbreviations": [
+    "GameLauncher",
+    "GL"
+   ],
+   "acronyms": [
+    "GL"
+   ],
+   "exe_suffix": "Game",
+   "unity_game": null,
+   "renpy": "GameLauncher",
+   "numbered_dat": false
+  },
+  "Hades": {
+   "tokens": [
+    "Hades"
+   ],
+   "normalised": [
+    "hades"
+   ],
+   "versions": [],
+   "compact": "hades",
+   "clean": "hades",
+   "abbreviations": [
+    "Hades"
+   ],
+   "acronyms": [],
+   "exe_suffix": "Hades",
+   "unity_game": null,
+   "renpy": "Hades",
+   "numbered_dat": false
+  },
+  "Hades II": {
+   "tokens": [
+    "Hades",
+    "II"
+   ],
+   "normalised": [
+    "hades",
+    "2"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "hades2",
+   "clean": "hades ii",
+   "abbreviations": [
+    "Hades II",
+    "Hades 2",
+    "HadesII",
+    "Hades2",
+    "HII",
+    "H2"
+   ],
+   "acronyms": [
+    "H2",
+    "HII"
+   ],
+   "exe_suffix": "Hades II",
+   "unity_game": null,
+   "renpy": "Hades II",
+   "numbered_dat": false
+  },
+  "Hades2": {
+   "tokens": [
+    "Hades",
+    "2"
+   ],
+   "normalised": [
+    "hades",
+    "2"
+   ],
+   "versions": [
+    "2"
+   ],
+   "compact": "hades2",
+   "clean": "hades2",
+   "abbreviations": [
+    "Hades II",
+    "Hades 2",
+    "HadesII",
+    "Hades2",
+    "HII",
+    "H2"
+   ],
+   "acronyms": [
+    "H2",
+    "HII"
+   ],
+   "exe_suffix": "Hades2",
+   "unity_game": null,
+   "renpy": "Hades2",
+   "numbered_dat": false
+  },
+  "HelloGames": {
+   "tokens": [
+    "Hello",
+    "Games"
+   ],
+   "normalised": [
+    "hello",
+    "games"
+   ],
+   "versions": [],
+   "compact": "hellogames",
+   "clean": "hellogames",
+   "abbreviations": [
+    "HelloGames",
+    "HG"
+   ],
+   "acronyms": [
+    "HG"
+   ],
+   "exe_suffix": "HelloGames",
+   "unity_game": null,
+   "renpy": "HelloGames",
+   "numbered_dat": false
+  },
+  "Hollow Knight": {
+   "tokens": [
+    "Hollow",
+    "Knight"
+   ],
+   "normalised": [
+    "hollow",
+    "knight"
+   ],
+   "versions": [],
+   "compact": "hollowknight",
+   "clean": "hollow knight",
+   "abbreviations": [
+    "Hollow Knight",
+    "HollowKnight",
+    "HK"
+   ],
+   "acronyms": [
+    "HK"
+   ],
+   "exe_suffix": "Hollow Knight",
+   "unity_game": null,
+   "renpy": "Hollow Knight",
+   "numbered_dat": false
+  },
+  "Hollow Knight by Team Cherry": {
+   "tokens": [
+    "Hollow",
+    "Knight",
+    "by",
+    "Team",
+    "Cherry"
+   ],
+   "normalised": [
+    "hollow",
+    "knight",
+    "by",
+    "team",
+    "cherry"
+   ],
+   "versions": [],
+   "compact": "hollowknightbyteamcherry",
+   "clean": "hollow knight by team cherry",
+   "abbreviations": [
+    "Hollow Knight by Team Cherry",
+    "HollowKnightbyTeamCherry",
+    "HKBTC"
+   ],
+   "acronyms": [
+    "HKBTC"
+   ],
+   "exe_suffix": "Hollow Knight by Team Cherry",
+   "unity_game": "Hollow Knight",
+   "renpy": "Hollow Knight by Team Cherry",
+   "numbered_dat": false
+  },
+  "HollowKnight": {
+   "tokens": [
+    "Hollow",
+    "Knight"
+   ],
+   "normalised": [
+    "hollow",
+    "knight"
+   ],
+   "versions": [],
+   "compact": "hollowknight",
+   "clean": "hollowknight",
+   "abbreviations": [
+    "HollowKnight",
+    "HK"
+   ],
+   "acronyms": [
+    "HK"
+   ],
+   "exe_suffix": "HollowKnight",
+   "unity_game": null,
+   "renpy": "HollowKnight",
+   "numbered_dat": false
+  },
+  "Isaac": {
+   "tokens": [
+    "Isaac"
+   ],
+   "normalised": [
+    "isaac"
+   ],
+   "versions": [],
+   "compact": "isaac",
+   "clean": "isaac",
+   "abbreviations": [
+    "Isaac"
+   ],
+   "acronyms": [],
+   "exe_suffix": "Isaac",
+   "unity_game": null,
+   "renpy": "Isaac",
+   "numbered_dat": false
+  },
+  "Ninja ❶": {
+   "tokens": [
+    "Ninja",
+    "❶"
+   ],
+   "normalised": [
+    "ninja",
+    "❶"
+   ],
+   "versions": {
+    "raised": "ValueError: invalid literal for int() with base 10: '❶'"
+   },
+   "compact": "ninja❶",
+   "clean": "ninja ❶",
+   "abbreviations": [
+    "Ninja ❶",
+    "Ninja❶",
+    "N❶"
+   ],
+   "acronyms": [
+    "N❶"
+   ],
+   "exe_suffix": "Ninja ❶",
+   "unity_game": null,
+   "renpy": "Ninja ❶",
+   "numbered_dat": false
+  },
+  "No Man's Sky": {
+   "tokens": [
+    "No",
+    "Mans",
+    "Sky"
+   ],
+   "normalised": [
+    "no",
+    "mans",
+    "sky"
+   ],
+   "versions": [],
+   "compact": "nomanssky",
+   "clean": "no man's sky",
+   "abbreviations": [
+    "No Man's Sky",
+    "NoMan'sSky",
+    "NoMansSky",
+    "NMS"
+   ],
+   "acronyms": [
+    "NMS"
+   ],
+   "exe_suffix": "No Man's Sky",
+   "unity_game": null,
+   "renpy": "No Man's Sky",
+   "numbered_dat": false
+  },
+  "NoMansSky": {
+   "tokens": [
+    "No",
+    "Mans",
+    "Sky"
+   ],
+   "normalised": [
+    "no",
+    "mans",
+    "sky"
+   ],
+   "versions": [],
+   "compact": "nomanssky",
+   "clean": "nomanssky",
+   "abbreviations": [
+    "NoMansSky",
+    "NMS"
+   ],
+   "acronyms": [
+    "NMS"
+   ],
+   "exe_suffix": "NoMansSky",
+   "unity_game": null,
+   "renpy": "NoMansSky",
+   "numbered_dat": false
+  },
+  "Play Celeste": {
+   "tokens": [
+    "Play",
+    "Celeste"
+   ],
+   "normalised": [
+    "play",
+    "celeste"
+   ],
+   "versions": [],
+   "compact": "playceleste",
+   "clean": "play celeste",
+   "abbreviations": [
+    "Celeste"
+   ],
+   "acronyms": [
+    "PC"
+   ],
+   "exe_suffix": "Play Celeste",
+   "unity_game": null,
+   "renpy": "Play Celeste",
+   "numbered_dat": false
+  },
+  "Profile3.dat": {
+   "tokens": [
+    "Profile",
+    "3",
+    "dat"
+   ],
+   "normalised": [
+    "profile",
+    "3",
+    "dat"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "profile3dat",
+   "clean": "profile3.dat",
+   "abbreviations": [
+    "Profile III dat",
+    "ProfileIIIdat",
+    "Profile3.dat",
+    "Profile3dat",
+    "Profile 3",
+    "Profile3",
+    "PIIID",
+    "PIII",
+    "P3D",
+    "P3"
+   ],
+   "acronyms": [
+    "P3D",
+    "PIIID"
+   ],
+   "exe_suffix": "Profile3.dat",
+   "unity_game": null,
+   "renpy": "Profile3.dat",
+   "numbered_dat": false
+  },
+  "Resident Evil": {
+   "tokens": [
+    "Resident",
+    "Evil"
+   ],
+   "normalised": [
+    "resident",
+    "evil"
+   ],
+   "versions": [],
+   "compact": "residentevil",
+   "clean": "resident evil",
+   "abbreviations": [
+    "Resident Evil",
+    "ResidentEvil",
+    "RE"
+   ],
+   "acronyms": [
+    "RE"
+   ],
+   "exe_suffix": "Resident Evil",
+   "unity_game": null,
+   "renpy": "Resident Evil",
+   "numbered_dat": false
+  },
+  "Resident Evil Village": {
+   "tokens": [
+    "Resident",
+    "Evil",
+    "Village"
+   ],
+   "normalised": [
+    "resident",
+    "evil",
+    "village"
+   ],
+   "versions": [],
+   "compact": "residentevilvillage",
+   "clean": "resident evil village",
+   "abbreviations": [
+    "Resident Evil Village",
+    "ResidentEvilVillage",
+    "REV"
+   ],
+   "acronyms": [
+    "REV"
+   ],
+   "exe_suffix": "Resident Evil Village",
+   "unity_game": null,
+   "renpy": "Resident Evil Village",
+   "numbered_dat": false
+  },
+  "Saved": {
+   "tokens": [
+    "Saved"
+   ],
+   "normalised": [
+    "saved"
+   ],
+   "versions": [],
+   "compact": "saved",
+   "clean": "saved",
+   "abbreviations": [
+    "Saved"
+   ],
+   "acronyms": [],
+   "exe_suffix": "Saved",
+   "unity_game": null,
+   "renpy": "Saved",
+   "numbered_dat": false
+  },
+  "Stardew Valley": {
+   "tokens": [
+    "Stardew",
+    "Valley"
+   ],
+   "normalised": [
+    "stardew",
+    "valley"
+   ],
+   "versions": [],
+   "compact": "stardewvalley",
+   "clean": "stardew valley",
+   "abbreviations": [
+    "Stardew Valley",
+    "StardewValley",
+    "SV"
+   ],
+   "acronyms": [
+    "SV"
+   ],
+   "exe_suffix": "Stardew Valley",
+   "unity_game": null,
+   "renpy": "Stardew Valley",
+   "numbered_dat": false
+  },
+  "StardewValley": {
+   "tokens": [
+    "Stardew",
+    "Valley"
+   ],
+   "normalised": [
+    "stardew",
+    "valley"
+   ],
+   "versions": [],
+   "compact": "stardewvalley",
+   "clean": "stardewvalley",
+   "abbreviations": [
+    "StardewValley",
+    "SV"
+   ],
+   "acronyms": [
+    "SV"
+   ],
+   "exe_suffix": "StardewValley",
+   "unity_game": null,
+   "renpy": "StardewValley",
+   "numbered_dat": false
+  },
+  "The Binding of Isaac Afterbirth": {
+   "tokens": [
+    "The",
+    "Binding",
+    "of",
+    "Isaac",
+    "Afterbirth"
+   ],
+   "normalised": [
+    "the",
+    "binding",
+    "of",
+    "isaac",
+    "afterbirth"
+   ],
+   "versions": [],
+   "compact": "thebindingofisaacafterbirth",
+   "clean": "the binding of isaac afterbirth",
+   "abbreviations": [
+    "The Binding of Isaac Afterbirth",
+    "TheBindingofIsaacAfterbirth",
+    "TBOIA",
+    "BIA"
+   ],
+   "acronyms": [
+    "TBOIA"
+   ],
+   "exe_suffix": "The Binding of Isaac Afterbirth",
+   "unity_game": null,
+   "renpy": "The Binding of Isaac Afterbirth",
+   "numbered_dat": false
+  },
+  "The Binding of Isaac: Rebirth": {
+   "tokens": [
+    "The",
+    "Binding",
+    "of",
+    "Isaac",
+    "Rebirth"
+   ],
+   "normalised": [
+    "the",
+    "binding",
+    "of",
+    "isaac",
+    "rebirth"
+   ],
+   "versions": [],
+   "compact": "thebindingofisaacrebirth",
+   "clean": "the binding of isaac rebirth",
+   "abbreviations": [
+    "The Binding of Isaac: Rebirth",
+    "TheBindingofIsaac:Rebirth",
+    "TheBindingofIsaacRebirth",
+    "The Binding of Isaac",
+    "TheBindingofIsaac",
+    "TBOIR",
+    "BIR"
+   ],
+   "acronyms": [
+    "TBOIR"
+   ],
+   "exe_suffix": "The Binding of Isaac: Rebirth",
+   "unity_game": null,
+   "renpy": "The Binding of Isaac: Rebirth",
+   "numbered_dat": false
+  },
+  "The Witcher 3": {
+   "tokens": [
+    "The",
+    "Witcher",
+    "3"
+   ],
+   "normalised": [
+    "the",
+    "witcher",
+    "3"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "thewitcher3",
+   "clean": "the witcher 3",
+   "abbreviations": [
+    "The Witcher III",
+    "The Witcher 3",
+    "TheWitcherIII",
+    "TheWitcher3",
+    "TWIII",
+    "WIII",
+    "TW3",
+    "W3"
+   ],
+   "acronyms": [
+    "TW3",
+    "TWIII"
+   ],
+   "exe_suffix": "The Witcher 3",
+   "unity_game": null,
+   "renpy": "The Witcher 3",
+   "numbered_dat": false
+  },
+  "The Witcher 3: Wild Hunt": {
+   "tokens": [
+    "The",
+    "Witcher",
+    "3",
+    "Wild",
+    "Hunt"
+   ],
+   "normalised": [
+    "the",
+    "witcher",
+    "3",
+    "wild",
+    "hunt"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "thewitcher3wildhunt",
+   "clean": "the witcher 3 wild hunt",
+   "abbreviations": [
+    "The Witcher III Wild Hunt",
+    "The Witcher 3: Wild Hunt",
+    "TheWitcherIIIWildHunt",
+    "TheWitcher3:WildHunt",
+    "TheWitcher3WildHunt",
+    "The Witcher 3",
+    "TheWitcher3",
+    "TWIIIWH",
+    "WIIIWH",
+    "TW3WH",
+    "TWIII",
+    "W3WH",
+    "TW3"
+   ],
+   "acronyms": [
+    "TW3WH",
+    "TWIIIWH"
+   ],
+   "exe_suffix": "The Witcher 3: Wild Hunt",
+   "unity_game": null,
+   "renpy": "The Witcher 3: Wild Hunt",
+   "numbered_dat": false
+  },
+  "Ultimate Edition": {
+   "tokens": [
+    "Ultimate",
+    "Edition"
+   ],
+   "normalised": [
+    "ultimate",
+    "edition"
+   ],
+   "versions": [],
+   "compact": "ultimateedition",
+   "clean": "ultimate edition",
+   "abbreviations": [
+    "Ultimate Edition",
+    "UltimateEdition",
+    "UE"
+   ],
+   "acronyms": [
+    "UE"
+   ],
+   "exe_suffix": "Ultimate Edition",
+   "unity_game": null,
+   "renpy": "Ultimate Edition",
+   "numbered_dat": false
+  },
+  "Witcher3": {
+   "tokens": [
+    "Witcher",
+    "3"
+   ],
+   "normalised": [
+    "witcher",
+    "3"
+   ],
+   "versions": [
+    "3"
+   ],
+   "compact": "witcher3",
+   "clean": "witcher3",
+   "abbreviations": [
+    "Witcher III",
+    "WitcherIII",
+    "Witcher 3",
+    "Witcher3",
+    "WIII",
+    "W3"
+   ],
+   "acronyms": [
+    "W3",
+    "WIII"
+   ],
+   "exe_suffix": "Witcher3",
+   "unity_game": null,
+   "renpy": "Witcher3",
+   "numbered_dat": false
+  },
+  "by y": {
+   "tokens": [
+    "by",
+    "y"
+   ],
+   "normalised": [
+    "by",
+    "y"
+   ],
+   "versions": [],
+   "compact": "byy",
+   "clean": "by y",
+   "abbreviations": [
+    "by y",
+    "byy",
+    "BY"
+   ],
+   "acronyms": [
+    "BY"
+   ],
+   "exe_suffix": "by y",
+   "unity_game": null,
+   "renpy": "by y",
+   "numbered_dat": false
+  },
+  "café straße": {
+   "tokens": [
+    "café",
+    "straße"
+   ],
+   "normalised": [
+    "café",
+    "strasse"
+   ],
+   "versions": [],
+   "compact": "caféstrasse",
+   "clean": "café strasse",
+   "abbreviations": [
+    "café straße",
+    "caféstraße",
+    "CS"
+   ],
+   "acronyms": [
+    "CS"
+   ],
+   "exe_suffix": "café straße",
+   "unity_game": null,
+   "renpy": "café straße",
+   "numbered_dat": false
+  },
+  "celeste-1234567": {
+   "tokens": [
+    "celeste",
+    "1234567"
+   ],
+   "normalised": [
+    "celeste",
+    "1234567"
+   ],
+   "versions": [],
+   "compact": "celeste1234567",
+   "clean": "celeste 1234567",
+   "abbreviations": [
+    "celeste 1234567",
+    "celeste-1234567",
+    "celeste1234567",
+    "C1234567"
+   ],
+   "acronyms": [
+    "C1234567"
+   ],
+   "exe_suffix": "celeste-1234567",
+   "unity_game": null,
+   "renpy": "celeste",
+   "numbered_dat": false
+  },
+  "com.example.Celeste": {
+   "tokens": [
+    "com",
+    "example",
+    "Celeste"
+   ],
+   "normalised": [
+    "com",
+    "example",
+    "celeste"
+   ],
+   "versions": [],
+   "compact": "comexampleceleste",
+   "clean": "com.example.celeste",
+   "abbreviations": [
+    "com.example.Celeste",
+    "comexampleCeleste",
+    "CEC"
+   ],
+   "acronyms": [
+    "CEC"
+   ],
+   "exe_suffix": "com.example.Celeste",
+   "unity_game": null,
+   "renpy": "com.example.Celeste",
+   "numbered_dat": false
+  },
+  "data": {
+   "tokens": [
+    "data"
+   ],
+   "normalised": [
+    "data"
+   ],
+   "versions": [],
+   "compact": "data",
+   "clean": "data",
+   "abbreviations": [],
+   "acronyms": [],
+   "exe_suffix": "data",
+   "unity_game": null,
+   "renpy": "data",
+   "numbered_dat": false
+  },
+  "game_server-": {
+   "tokens": [
+    "game",
+    "server"
+   ],
+   "normalised": [
+    "game",
+    "server"
+   ],
+   "versions": [],
+   "compact": "gameserver",
+   "clean": "game server",
+   "abbreviations": [
+    "game_server-",
+    "gameserver",
+    "GS"
+   ],
+   "acronyms": [
+    "GS"
+   ],
+   "exe_suffix": "game_server",
+   "unity_game": null,
+   "renpy": "game_server-",
+   "numbered_dat": false
+  },
+  "hollow_knight": {
+   "tokens": [
+    "hollow",
+    "knight"
+   ],
+   "normalised": [
+    "hollow",
+    "knight"
+   ],
+   "versions": [],
+   "compact": "hollowknight",
+   "clean": "hollow knight",
+   "abbreviations": [
+    "hollow_knight",
+    "hollowknight",
+    "HK"
+   ],
+   "acronyms": [
+    "HK"
+   ],
+   "exe_suffix": "hollow_knight",
+   "unity_game": null,
+   "renpy": "hollow_knight",
+   "numbered_dat": false
+  },
+  "player.bin\n": {
+   "tokens": [
+    "player",
+    "bin"
+   ],
+   "normalised": [
+    "player",
+    "bin"
+   ],
+   "versions": [],
+   "compact": "playerbin",
+   "clean": "player.bin",
+   "abbreviations": [
+    "player.bin",
+    "playerbin",
+    "PB"
+   ],
+   "acronyms": [
+    "PB"
+   ],
+   "exe_suffix": "player.bin",
+   "unity_game": null,
+   "renpy": "player.bin",
+   "numbered_dat": true
+  },
+  "save12.dat": {
+   "tokens": [
+    "save",
+    "12",
+    "dat"
+   ],
+   "normalised": [
+    "save",
+    "12",
+    "dat"
+   ],
+   "versions": [
+    "12"
+   ],
+   "compact": "save12dat",
+   "clean": "save12.dat",
+   "abbreviations": [
+    "save XII dat",
+    "save12.dat",
+    "saveXIIdat",
+    "save12dat",
+    "save 12",
+    "save12",
+    "SXIID",
+    "S12D",
+    "SXII",
+    "S12"
+   ],
+   "acronyms": [
+    "S12D",
+    "SXIID"
+   ],
+   "exe_suffix": "save12.dat",
+   "unity_game": null,
+   "renpy": "save12.dat",
+   "numbered_dat": true
+  },
+  "saves": {
+   "tokens": [
+    "saves"
+   ],
+   "normalised": [
+    "saves"
+   ],
+   "versions": [],
+   "compact": "saves",
+   "clean": "saves",
+   "abbreviations": [
+    "saves"
+   ],
+   "acronyms": [],
+   "exe_suffix": "saves",
+   "unity_game": null,
+   "renpy": "saves",
+   "numbered_dat": false
+  },
+  "x by y": {
+   "tokens": [
+    "x",
+    "by",
+    "y"
+   ],
+   "normalised": [
+    "10",
+    "by",
+    "y"
+   ],
+   "versions": [
+    "10"
+   ],
+   "compact": "10byy",
+   "clean": "x by y",
+   "abbreviations": [
+    "10 by y",
+    "x by y",
+    "10byy",
+    "10BY",
+    "xbyy",
+    "XBY"
+   ],
+   "acronyms": [
+    "10BY",
+    "XBY"
+   ],
+   "exe_suffix": "x by y",
+   "unity_game": "x",
+   "renpy": "x by y",
+   "numbered_dat": false
+  },
+  "❶": {
+   "tokens": [
+    "❶"
+   ],
+   "normalised": [
+    "❶"
+   ],
+   "versions": {
+    "raised": "ValueError: invalid literal for int() with base 10: '❶'"
+   },
+   "compact": "❶",
+   "clean": "❶",
+   "abbreviations": [],
+   "acronyms": [],
+   "exe_suffix": "❶",
+   "unity_game": null,
+   "renpy": "❶",
+   "numbered_dat": false
+  },
+  "Ｃｅｌｅｓｔｅ™": {
+   "tokens": [
+    "Celeste",
+    "TM"
+   ],
+   "normalised": [
+    "celeste",
+    "tm"
+   ],
+   "versions": [],
+   "compact": "celestetm",
+   "clean": "celestetm",
+   "abbreviations": [
+    "Ｃｅｌｅｓｔｅ"
+   ],
+   "acronyms": [
+    "CT"
+   ],
+   "exe_suffix": "Ｃｅｌｅｓｔｅ™",
+   "unity_game": null,
+   "renpy": "Ｃｅｌｅｓｔｅ™",
+   "numbered_dat": false
+  }
+ },
+ "contexts": {
+  "Hollow Knight": {
+   "cleaned": "hollow knight",
+   "abbreviations": [
+    "Hollow Knight",
+    "HollowKnight",
+    "HK",
+    "hollow knight"
+   ],
+   "abbreviations_lower": [
+    "hk",
+    "hollow knight",
+    "hollowknight"
+   ],
+   "sig_words": [
+    "Hollow",
+    "Knight"
+   ]
+  },
+  "Deep Rock Galactic": {
+   "cleaned": "deep rock galactic",
+   "abbreviations": [
+    "Deep Rock Galactic",
+    "DeepRockGalactic",
+    "DRG",
+    "deep rock galactic"
+   ],
+   "abbreviations_lower": [
+    "deep rock galactic",
+    "deeprockgalactic",
+    "drg"
+   ],
+   "sig_words": [
+    "Deep",
+    "Rock",
+    "Galactic"
+   ]
+  },
+  "DARK SOULS II: Scholar of the First Sin": {
+   "cleaned": "dark souls ii scholar of the first sin",
+   "abbreviations": [
+    "DARK SOULS II: Scholar of the First Sin",
+    "DARK SOULS 2 Scholar of the First Sin",
+    "DARKSOULSII:ScholaroftheFirstSin",
+    "DARKSOULSIIScholaroftheFirstSin",
+    "DARKSOULS2ScholaroftheFirstSin",
+    "DARK SOULS II",
+    "DARK SOULS 2",
+    "DARKSOULSII",
+    "DARKSOULS2",
+    "DSIISOTFS",
+    "DS2SOTFS",
+    "DSIISFS",
+    "DS2SFS",
+    "DSII",
+    "DS2",
+    "dark souls ii scholar of the first sin"
+   ],
+   "abbreviations_lower": [
+    "dark souls 2",
+    "dark souls 2 scholar of the first sin",
+    "dark souls ii",
+    "dark souls ii scholar of the first sin",
+    "darksouls2",
+    "darksouls2scholarofthefirstsin",
+    "darksoulsii",
+    "darksoulsiischolarofthefirstsin",
+    "ds2",
+    "ds2sfs",
+    "ds2sotfs",
+    "dsii",
+    "dsiisfs",
+    "dsiisotfs"
+   ],
+   "sig_words": [
+    "DARK",
+    "SOULS",
+    "II",
+    "Scholar",
+    "First",
+    "Sin"
+   ]
+  },
+  "The Witcher 3: Wild Hunt": {
+   "cleaned": "the witcher 3 wild hunt",
+   "abbreviations": [
+    "The Witcher III Wild Hunt",
+    "The Witcher 3: Wild Hunt",
+    "TheWitcherIIIWildHunt",
+    "TheWitcher3:WildHunt",
+    "TheWitcher3WildHunt",
+    "The Witcher 3",
+    "TheWitcher3",
+    "TWIIIWH",
+    "WIIIWH",
+    "TW3WH",
+    "TWIII",
+    "W3WH",
+    "TW3",
+    "the witcher 3 wild hunt"
+   ],
+   "abbreviations_lower": [
+    "the witcher 3",
+    "the witcher 3 wild hunt",
+    "the witcher iii wild hunt",
+    "thewitcher3",
+    "thewitcher3wildhunt",
+    "thewitcheriiiwildhunt",
+    "tw3",
+    "tw3wh",
+    "twiii",
+    "twiiiwh",
+    "w3wh",
+    "wiiiwh"
+   ],
+   "sig_words": [
+    "Witcher",
+    "3",
+    "Wild",
+    "Hunt"
+   ]
+  },
+  "Stardew Valley": {
+   "cleaned": "stardew valley",
+   "abbreviations": [
+    "Stardew Valley",
+    "StardewValley",
+    "SV",
+    "stardew valley"
+   ],
+   "abbreviations_lower": [
+    "stardew valley",
+    "stardewvalley",
+    "sv"
+   ],
+   "sig_words": [
+    "Stardew",
+    "Valley"
+   ]
+  },
+  "DOOM": {
+   "cleaned": "doom",
+   "abbreviations": [
+    "DOOM",
+    "doom"
+   ],
+   "abbreviations_lower": [
+    "doom"
+   ],
+   "sig_words": [
+    "DOOM"
+   ]
+  },
+  "DOOM Eternal": {
+   "cleaned": "doom eternal",
+   "abbreviations": [
+    "DOOM Eternal",
+    "DOOMEternal",
+    "DE",
+    "doom eternal"
+   ],
+   "abbreviations_lower": [
+    "de",
+    "doom eternal",
+    "doometernal"
+   ],
+   "sig_words": [
+    "DOOM",
+    "Eternal"
+   ]
+  },
+  "Doom II": {
+   "cleaned": "doom ii",
+   "abbreviations": [
+    "Doom II",
+    "Doom 2",
+    "DoomII",
+    "Doom2",
+    "DII",
+    "D2",
+    "doom ii"
+   ],
+   "abbreviations_lower": [
+    "d2",
+    "dii",
+    "doom 2",
+    "doom ii",
+    "doom2",
+    "doomii"
+   ],
+   "sig_words": [
+    "Doom",
+    "II"
+   ]
+  },
+  "Final Fantasy XIV Online": {
+   "cleaned": "final fantasy xiv online",
+   "abbreviations": [
+    "Final Fantasy XIV Online",
+    "Final Fantasy 14 Online",
+    "FinalFantasyXIVOnline",
+    "FinalFantasy14Online",
+    "Final Fantasy XIV",
+    "Final Fantasy 14",
+    "FinalFantasyXIV",
+    "FinalFantasy14",
+    "FFXIVO",
+    "FF14O",
+    "FFXIV",
+    "FXIVO",
+    "F14O",
+    "FF14",
+    "final fantasy xiv online"
+   ],
+   "abbreviations_lower": [
+    "f14o",
+    "ff14",
+    "ff14o",
+    "ffxiv",
+    "ffxivo",
+    "final fantasy 14",
+    "final fantasy 14 online",
+    "final fantasy xiv",
+    "final fantasy xiv online",
+    "finalfantasy14",
+    "finalfantasy14online",
+    "finalfantasyxiv",
+    "finalfantasyxivonline",
+    "fxivo"
+   ],
+   "sig_words": [
+    "Fantasy",
+    "XIV",
+    "Online"
+   ]
+  },
+  "The Binding of Isaac: Rebirth": {
+   "cleaned": "the binding of isaac rebirth",
+   "abbreviations": [
+    "The Binding of Isaac: Rebirth",
+    "TheBindingofIsaac:Rebirth",
+    "TheBindingofIsaacRebirth",
+    "The Binding of Isaac",
+    "TheBindingofIsaac",
+    "TBOIR",
+    "BIR",
+    "the binding of isaac rebirth"
+   ],
+   "abbreviations_lower": [
+    "bir",
+    "tboir",
+    "the binding of isaac",
+    "the binding of isaac rebirth",
+    "thebindingofisaac",
+    "thebindingofisaacrebirth"
+   ],
+   "sig_words": [
+    "Binding",
+    "Isaac",
+    "Rebirth"
+   ]
+  },
+  "Don't Starve Together": {
+   "cleaned": "don't starve together",
+   "abbreviations": [
+    "Don't Starve Together",
+    "Don'tStarveTogether",
+    "DontStarveTogether",
+    "DST",
+    "don't starve together"
+   ],
+   "abbreviations_lower": [
+    "don't starve together",
+    "don'tstarvetogether",
+    "dontstarvetogether",
+    "dst"
+   ],
+   "sig_words": [
+    "Don't",
+    "Starve",
+    "Together"
+   ]
+  },
+  "Play Celeste": {
+   "cleaned": "play celeste",
+   "abbreviations": [
+    "Celeste",
+    "play celeste"
+   ],
+   "abbreviations_lower": [
+    "celeste",
+    "play celeste"
+   ],
+   "sig_words": [
+    "Celeste"
+   ]
+  },
+  "Baldur's Gate 3": {
+   "cleaned": "baldur's gate 3",
+   "abbreviations": [
+    "Baldurs Gate III",
+    "Baldur's Gate 3",
+    "Baldurs Gate 3",
+    "BaldursGateIII",
+    "Baldur'sGate3",
+    "BaldursGate3",
+    "BGIII",
+    "BG3",
+    "baldur's gate 3"
+   ],
+   "abbreviations_lower": [
+    "baldur's gate 3",
+    "baldur'sgate3",
+    "baldurs gate 3",
+    "baldurs gate iii",
+    "baldursgate3",
+    "baldursgateiii",
+    "bg3",
+    "bgiii"
+   ],
+   "sig_words": [
+    "Baldur's",
+    "Gate",
+    "3"
+   ]
+  },
+  "No Man's Sky": {
+   "cleaned": "no man's sky",
+   "abbreviations": [
+    "No Man's Sky",
+    "NoMan'sSky",
+    "NoMansSky",
+    "NMS",
+    "no man's sky"
+   ],
+   "abbreviations_lower": [
+    "nms",
+    "no man's sky",
+    "noman'ssky",
+    "nomanssky"
+   ],
+   "sig_words": [
+    "No",
+    "Man's",
+    "Sky"
+   ]
+  },
+  "Resident Evil Village": {
+   "cleaned": "resident evil village",
+   "abbreviations": [
+    "Resident Evil Village",
+    "ResidentEvilVillage",
+    "REV",
+    "resident evil village"
+   ],
+   "abbreviations_lower": [
+    "resident evil village",
+    "residentevilvillage",
+    "rev"
+   ],
+   "sig_words": [
+    "Resident",
+    "Evil",
+    "Village"
+   ]
+  },
+  "Hades II": {
+   "cleaned": "hades ii",
+   "abbreviations": [
+    "Hades II",
+    "Hades 2",
+    "HadesII",
+    "Hades2",
+    "HII",
+    "H2",
+    "hades ii"
+   ],
+   "abbreviations_lower": [
+    "h2",
+    "hades 2",
+    "hades ii",
+    "hades2",
+    "hadesii",
+    "hii"
+   ],
+   "sig_words": [
+    "Hades",
+    "II"
+   ]
+  },
+  "Ｃｅｌｅｓｔｅ™": {
+   "cleaned": "celestetm",
+   "abbreviations": [
+    "Ｃｅｌｅｓｔｅ",
+    "celestetm"
+   ],
+   "abbreviations_lower": [
+    "celeste",
+    "celestetm"
+   ],
+   "sig_words": [
+    "Ｃｅｌｅｓｔｅ"
+   ]
+  },
+  "Ninja ❶": {
+   "cleaned": "ninja ❶",
+   "abbreviations": [
+    "Ninja ❶",
+    "Ninja❶",
+    "N❶",
+    "ninja ❶"
+   ],
+   "abbreviations_lower": [
+    "ninja ❶",
+    "ninja❶",
+    "n❶"
+   ],
+   "sig_words": [
+    "Ninja",
+    "❶"
+   ]
+  },
+  "Café Straße": {
+   "cleaned": "café strasse",
+   "abbreviations": [
+    "Café Straße",
+    "CaféStraße",
+    "CS",
+    "café strasse"
+   ],
+   "abbreviations_lower": [
+    "café strasse",
+    "caféstrasse",
+    "cs"
+   ],
+   "sig_words": [
+    "Café",
+    "Straße"
+   ]
+  },
+  "Ultimate Edition": {
+   "cleaned": "ultimate edition",
+   "abbreviations": [
+    "Ultimate Edition",
+    "UltimateEdition",
+    "UE",
+    "ultimate edition"
+   ],
+   "abbreviations_lower": [
+    "ue",
+    "ultimate edition",
+    "ultimateedition"
+   ],
+   "sig_words": [
+    "ultimate",
+    "edition"
+   ]
+  },
+  "Cool Game 2016": {
+   "cleaned": "cool game 2016",
+   "abbreviations": [
+    "Cool Game 2016",
+    "CoolGame2016",
+    "CG2016",
+    "C2016",
+    "cool game 2016"
+   ],
+   "abbreviations_lower": [
+    "c2016",
+    "cg2016",
+    "cool game 2016",
+    "coolgame2016"
+   ],
+   "sig_words": [
+    "Cool",
+    "2016"
+   ]
+  },
+  "A": {
+   "cleaned": "a",
+   "abbreviations": [
+    "a"
+   ],
+   "abbreviations_lower": [
+    "a"
+   ],
+   "sig_words": [
+    "a"
+   ]
+  },
+  "": {
+   "cleaned": "",
+   "abbreviations": [
+    ""
+   ],
+   "abbreviations_lower": [],
+   "sig_words": []
+  }
+ },
+ "matrix": {
+  "Hollow Knight": "7777200000000000000000000000000000rr000000000000",
+  "Deep Rock Galactic": "0000000000000000000000000000000000rr000000000000",
+  "DARK SOULS II: Scholar of the First Sin": "0000007220000000000000000000000000rr000000000000",
+  "The Witcher 3: Wild Hunt": "0000000007000000000000000000000000rr000000000000",
+  "Stardew Valley": "0000000000070000000000000000000000rr000000000000",
+  "DOOM": "0000000000007000000000000000000000rr000000000000",
+  "DOOM Eternal": "0000000000000700000000000000000000rr000000000000",
+  "Doom II": "0000000000000070000000000000000000rr000000000000",
+  "Final Fantasy XIV Online": "0000000000000002200000000000000000rr000000000000",
+  "The Binding of Isaac: Rebirth": "0000000000000000007000000000000000rr000000000000",
+  "Don't Starve Together": "0000000000000000000770000000000000rr000000000000",
+  "Play Celeste": "0000000000000000000002000000000000rr000000000000",
+  "Baldur's Gate 3": "000000000000000000000007f000000000rr000000000000",
+  "No Man's Sky": "0000000000000000000000000700000000rr000000000000",
+  "Resident Evil Village": "0000000000000000000000000000000000rr000000000000",
+  "Hades II": "0000000000000000000000000000070000rr000000000000",
+  "Ｃｅｌｅｓｔｅ™": "0000000000000000000002000000000000rr000000000000",
+  "Ninja ❶": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr7rrrrrrrrrrrr0",
+  "Café Straße": "0000000000000000000000000000000000rr700000000000",
+  "Ultimate Edition": "0000000000000000000000000000000000rr000000000000",
+  "Cool Game 2016": "0000000000000000000000000000000000rr007000000000",
+  "A": "0000000000000000000000000000000000rr000000000000",
+  "": "000000000000000000000000000000000000000000000000"
+ }
+}

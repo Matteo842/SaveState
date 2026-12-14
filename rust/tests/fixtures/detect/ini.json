@@ -1,0 +1,60 @@
+{
+  "about": "Fixtures of cargo xtask parity-detect for the INI scan of DetectionWorkerThread.run() (gui/gui_utils.py) with the Windows engine. Same world format and env defaults as windows.json. 'cancel_sweep': the case is run again with a cancellation manager that answers yes from its k-th check on, and with is_running false from its k-th read on, for every k.",
+  "whitelist": ["steam_emu.ini", "user_steam_emu.ini", "config.ini", "settings.ini", "user.ini", "codex.ini", "cream_api.ini", "goglog.ini", "CPY.ini", "ds.ini"],
+  "blacklist": ["reshade.ini", "reshade_presets.ini", "dxvk.conf", "d3d9.ini", "d3d11.ini", "opengl32.ini", "graphicsconfig.ini"],
+  "worlds": [
+    {
+      "name": "ini",
+      "tree": [
+        "Users/Player/AppData/Roaming/Goldberg SteamEmu Saves/12345/remote/",
+        "Users/Player/AppData/Roaming/EmuGame/",
+        "Users/Player/Documents/EmuGame Saves/",
+        "Users/Player/Saved Games/EmuGame/save1.sav",
+        "Users/Player/AppData/Local/",
+        "Users/Public/Documents/",
+        "ProgramData/",
+        "Games/EmuGame/EmuGame.exe:200000",
+        "Games/EmuGame/saves/",
+        "Games/EmuGame/other/",
+        "Games/EmuGame/persist/",
+        "Games/EmuGame/multi/",
+        "Games/EmuGame/Sauvegardesé/",
+        "Games/EmuGame/x\u0081y/",
+        "Games/EmuGame/fallback dir/",
+        "Games/EmuGame/codex dir/",
+        "Games/EmuGame/emu dir/",
+        "Games/EmuGame/default only/",
+        "Games/EmuGame/Engine/",
+        "Games/EmuGame/logs/",
+        {"path": "Games/EmuGame/steam_emu.ini", "text": "### Game data is stored at %APPDATA%\\Goldberg SteamEmu Saves\\12345\n[Settings]\nAppId=12345\n; SavesDir = emu dir\n"},
+        {"path": "Games/EmuGame/config.ini", "text": "[Settings]\nSavePath = \"saves\" ; inline comment\nAppDataPath=%USERPROFILE%\\Documents\\EmuGame Saves\nDir_0=\\\n[Storage]\nUserDataFolder: other\n"},
+        {"path": "Games/EmuGame/a/settings.ini", "text": "[DEFAULT]\nSavePath=persist\n[A]\nk=1\nk=2\n"},
+        {"path": "Games/EmuGame/b/user.ini", "text": "[Settings]\nName = nothing here\n"},
+        {"path": "Games/EmuGame/c/CPY.INI", "text": "[Game]\nSavePath = multi\n  continued line\n"},
+        {"path": "Games/EmuGame/d/config.ini", "hex": "5b53657474696e67735d0d0a5361766550617468203d205361757665676172646573e90d0a"},
+        {"path": "Games/EmuGame/e/config.ini", "hex": "5b53657474696e67735d0a53617665506174683d7881790a"},
+        {"path": "Games/EmuGame/f/config.ini", "hex": "efbbbf5b53657474696e67735d0a53617665506174683d6f746865720a"},
+        {"path": "Games/EmuGame/g/codex.ini", "text": "[Settings]\nnothing\n\nDir_0=codex dir\nSave Path = fallback dir\n# SavesDir = ..\\EmuGame\\default only\n"},
+        {"path": "Games/EmuGame/h/goglog.ini", "text": "[DEFAULT]\nUserDataFolder = default only\n"},
+        {"path": "Games/EmuGame/i/ds.ini", "text": "[Paths]\nDir_0=missing dir\n[Location]\n"},
+        {"path": "Games/EmuGame/reshade.ini", "text": "[Settings]\nSavePath=saves\n"},
+        {"path": "Games/EmuGame/Engine/config.ini", "text": "[Settings]\nSavePath=other\n"},
+        {"path": "Games/EmuGame/logs/config.ini", "text": "[Settings]\nSavePath=other\n"},
+        {"path": "Games/EmuGame/notlisted.ini", "text": "[Settings]\nSavePath=other\n"},
+        "Games/Plain Game/plain.exe:200000",
+        "Games/Plain Game/Saves/",
+        {"path": "Games/Plain Game/config.ini", "text": "[Settings]\nResolution=1920x1080\n"}
+      ]
+    }
+  ],
+  "cases": [
+    {"name": "emu_game", "world": "ini", "profile_name": "EmuGame", "install_dir": "Games/EmuGame", "cancel_sweep": true},
+    {"name": "emu_game_steam", "world": "ini", "profile_name": "EmuGame", "install_dir": "Games/EmuGame", "steam_app_id": "12345", "installed": [["12345", "EmuGame"], ["999", "Other Game"]], "steam_install": "Steam"},
+    {"name": "plain_game", "world": "ini", "profile_name": "Plain Game", "install_dir": "Games/Plain Game", "cancel_sweep": true},
+    {"name": "no_install_dir", "world": "ini", "profile_name": "EmuGame"},
+    {"name": "empty_whitelist", "world": "ini", "profile_name": "EmuGame", "install_dir": "Games/EmuGame", "whitelist": []},
+    {"name": "blacklisted_whitelist", "world": "ini", "profile_name": "EmuGame", "install_dir": "Games/EmuGame", "blacklist": ["config.ini"]},
+    {"name": "missing_install_dir", "world": "ini", "profile_name": "EmuGame", "install_dir": "Games/Nope"},
+    {"name": "requested_before_start", "world": "ini", "profile_name": "EmuGame", "install_dir": "Games/EmuGame", "cancellation_requested": true}
+  ]
+}

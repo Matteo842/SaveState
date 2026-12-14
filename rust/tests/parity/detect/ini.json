@@ -1,0 +1,1590 @@
+{
+ "cases": {
+  "emu_game": {
+   "outcome": {
+    "progress": [
+     "starting:EmuGame",
+     "scanning_ini",
+     "checking_fallback",
+     "additional_heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+      3600,
+      true
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+      2050,
+      false
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\saves",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\other",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\persist",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\xy",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\codex dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\default only",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\emu dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+      1000,
+      null
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 185,
+   "running_reads": 146,
+   "outcomes": [
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\emu dir",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\emu dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback",
+      "additional_heuristic"
+     ],
+     "success": true,
+     "status": "found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\emu dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback",
+      "additional_heuristic"
+     ],
+     "success": true,
+     "status": "found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+       2800,
+       true
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+       2050,
+       false
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\emu dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback",
+      "additional_heuristic"
+     ],
+     "success": true,
+     "status": "found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+       3600,
+       true
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+       2050,
+       false
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\other",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\persist",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\xy",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\codex dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\default only",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\emu dir",
+       1000,
+       null
+      ],
+      [
+       "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+       1000,
+       null
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini"
+     ],
+     "success": false,
+     "status": "error",
+     "path_data": [],
+     "message": "interrupted"
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": false,
+     "status": "error",
+     "path_data": [],
+     "message": "interrupted"
+    },
+    {
+     "progress": [
+      "starting:EmuGame",
+      "scanning_ini",
+      "checking_fallback",
+      "additional_heuristic"
+     ],
+     "success": false,
+     "status": "error",
+     "path_data": [],
+     "message": "interrupted"
+    }
+   ],
+   "manager_sweep": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    11,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    13,
+    13,
+    13,
+    13
+   ],
+   "running_sweep": [
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    16,
+    13
+   ]
+  },
+  "emu_game_steam": {
+   "outcome": {
+    "progress": [
+     "starting:EmuGame",
+     "scanning_ini",
+     "checking_fallback",
+     "additional_heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+      3600,
+      true
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+      2050,
+      false
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\saves",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\other",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\persist",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\Sauvegardesé",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\xy",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\codex dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\default only",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\emu dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+      1000,
+      null
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 186,
+   "running_reads": 146
+  },
+  "plain_game": {
+   "outcome": {
+    "progress": [
+     "starting:Plain Game",
+     "scanning_ini",
+     "checking_fallback",
+     "heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Games\\Plain Game\\Saves",
+      300,
+      false
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 42,
+   "running_reads": 17,
+   "outcomes": [
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini",
+      "checking_fallback",
+      "heuristic"
+     ],
+     "success": true,
+     "status": "not_found",
+     "path_data": [],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini",
+      "checking_fallback",
+      "heuristic"
+     ],
+     "success": true,
+     "status": "found",
+     "path_data": [
+      [
+       "<SANDBOX>\\Games\\Plain Game\\Saves",
+       300,
+       false
+      ]
+     ],
+     "message": null
+    },
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini"
+     ],
+     "success": false,
+     "status": "error",
+     "path_data": [],
+     "message": "interrupted"
+    },
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini",
+      "checking_fallback"
+     ],
+     "success": false,
+     "status": "error",
+     "path_data": [],
+     "message": "interrupted"
+    },
+    {
+     "progress": [
+      "starting:Plain Game",
+      "scanning_ini",
+      "checking_fallback",
+      "heuristic"
+     ],
+     "success": false,
+     "status": "error",
+     "path_data": [],
+     "message": "interrupted"
+    }
+   ],
+   "manager_sweep": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "running_sweep": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    6,
+    3
+   ]
+  },
+  "no_install_dir": {
+   "outcome": {
+    "progress": [
+     "starting:EmuGame",
+     "heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+      3600,
+      true
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+      2050,
+      false
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+      400,
+      false
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 37,
+   "running_reads": 2
+  },
+  "empty_whitelist": {
+   "outcome": {
+    "progress": [
+     "starting:EmuGame",
+     "scanning_ini",
+     "checking_fallback",
+     "heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+      3600,
+      true
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+      2050,
+      false
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+      400,
+      false
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\saves",
+      300,
+      false
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 96,
+   "running_reads": 57
+  },
+  "blacklisted_whitelist": {
+   "outcome": {
+    "progress": [
+     "starting:EmuGame",
+     "scanning_ini",
+     "checking_fallback",
+     "additional_heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+      3600,
+      true
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+      2050,
+      false
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\persist",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\codex dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\default only",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\Goldberg SteamEmu Saves\\12345",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\emu dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\fallback dir",
+      1000,
+      null
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+      400,
+      false
+     ],
+     [
+      "<SANDBOX>\\Games\\EmuGame\\saves",
+      300,
+      false
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 150,
+   "running_reads": 114
+  },
+  "missing_install_dir": {
+   "outcome": {
+    "progress": [
+     "starting:EmuGame",
+     "scanning_ini",
+     "checking_fallback",
+     "heuristic"
+    ],
+    "success": true,
+    "status": "found",
+    "path_data": [
+     [
+      "<SANDBOX>\\Users\\Player\\Saved Games\\EmuGame",
+      3600,
+      true
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\AppData\\Roaming\\EmuGame",
+      2050,
+      false
+     ],
+     [
+      "<SANDBOX>\\Users\\Player\\Documents\\EmuGame Saves",
+      400,
+      false
+     ]
+    ],
+    "message": null
+   },
+   "manager_calls": 37,
+   "running_reads": 3
+  },
+  "requested_before_start": {
+   "outcome": {
+    "progress": [],
+    "emitted": false
+   },
+   "manager_calls": 0,
+   "running_reads": 0
+  }
+ }
+}

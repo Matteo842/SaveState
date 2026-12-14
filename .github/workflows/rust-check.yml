@@ -70,6 +70,21 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked
 
+      # ss-detect: the real 3.x Linux finder regenerates its parity files,
+      # which must not change (the Rust tests above compare 4.0 with them).
+      - name: Python for the 3.x Linux finder (ss-detect parity)
+        if: runner.os == 'Linux'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: ss-detect parity with the 3.x Linux finder
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install thefuzz==0.22.1 rapidfuzz==3.13.0
+          cargo run --locked -p xtask -- parity-detect --mode linux-names --mode linux --python python
+          git diff --exit-code -- tests/parity/detect/linux.json tests/parity/detect/linux-names.json
+
   deny:
     name: cargo-deny (licences, advisories, sources)
     runs-on: ubuntu-22.04

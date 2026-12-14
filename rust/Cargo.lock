@@ -2761,6 +2761,7 @@ dependencies = [
  "ss-archive",
  "ss-model",
  "ss-service",
+ "ss-sources",
  "ss-store",
  "tauri",
  "tauri-build",
@@ -2768,6 +2769,9 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tempfile",
+ "webview2-com",
+ "windows",
+ "winreg",
 ]
 
 [[package]]
@@ -3079,6 +3083,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-detect"
+version = "4.0.0-alpha.0"
+dependencies = [
+ "serde_json",
+ "ss-sources",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "ss-engine"
 version = "4.0.0-alpha.0"
 dependencies = [
@@ -3129,6 +3144,7 @@ dependencies = [
  "ss-archive",
  "ss-engine",
  "ss-model",
+ "ss-sources",
  "ss-store",
  "tempfile",
  "thiserror 2.0.21",
@@ -4641,6 +4657,7 @@ dependencies = [
  "jiff",
  "serde_json",
  "ss-archive",
+ "ss-detect",
  "ss-model",
  "ss-sources",
 ]

@@ -1,0 +1,1478 @@
+{
+ "cases": {
+  "steam_unreal_proton": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/548430/pfx/drive_c/users/steamuser/AppData/Local/FSD/Saved/SaveGames",
+      4280,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/common/Deep Rock Galactic/FSD/Saved",
+      1190,
+      false
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/userdata/55555/548430/remote",
+      1100,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/common/Deep Rock Galactic/FSD/Saved/SaveGames",
+      570,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 187,
+   "outcomes": [
+    {
+     "results": []
+    },
+    {
+     "results": [
+      [
+       "<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/548430/pfx/drive_c/users/steamuser/AppData/Local/FSD/Saved/SaveGames",
+       4280,
+       true
+      ],
+      [
+       "<SANDBOX>/home/player/.local/share/Steam/steamapps/common/Deep Rock Galactic/FSD/Saved",
+       1190,
+       false
+      ],
+      [
+       "<SANDBOX>/home/player/.local/share/Steam/userdata/55555/548430/remote",
+       1100,
+       true
+      ],
+      [
+       "<SANDBOX>/home/player/.local/share/Steam/steamapps/common/Deep Rock Galactic/FSD/Saved/SaveGames",
+       570,
+       false
+      ]
+     ]
+    }
+   ],
+   "sweep_points": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188
+   ],
+   "sweep": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ]
+  },
+  "steam_no_userdata": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.steam/root/steamapps/compatdata/548430/pfx/drive_c/users/steamuser/AppData/Local/FSD/Saved/SaveGames",
+      3970,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.steam/root/userdata/55555/548430/remote",
+      1100,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 156
+  },
+  "steam_witcher_proton": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.steam/root/steamapps/compatdata/292030/pfx/drive_c/users/steamuser/Documents/The Witcher 3/gamesaves",
+      2910,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 138
+  },
+  "steam_userdata_empty_remote": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Celeste/Saves",
+      2850,
+      false
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Celeste",
+      1500,
+      false
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/common/Celeste/Saves",
+      1210,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 136
+  },
+  "heroic_witcher": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/292030/pfx/drive_c/users/steamuser/Documents/The Witcher 3/gamesaves",
+      2670,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/Games/Heroic/Prefixes/The Witcher 3 Wild Hunt/pfx/drive_c/users/steamuser/Documents/The Witcher 3/gamesaves",
+      2330,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 250,
+   "outcomes": [
+    {
+     "results": []
+    },
+    {
+     "results": [
+      [
+       "<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/292030/pfx/drive_c/users/steamuser/Documents/The Witcher 3/gamesaves",
+       2670,
+       true
+      ],
+      [
+       "<SANDBOX>/home/player/Games/Heroic/Prefixes/The Witcher 3 Wild Hunt/pfx/drive_c/users/steamuser/Documents/The Witcher 3/gamesaves",
+       2330,
+       true
+      ]
+     ]
+    }
+   ],
+   "sweep_points": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220,
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+    251
+   ],
+   "sweep": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  "nonsteam_compatdata": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/777001/pfx/drive_c/users/steamuser/AppData/Roaming/Cool NonSteam Game",
+      3290,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 218
+  },
+  "wine_quest": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.wine/drive_c/users/player/AppData/Roaming/Wine Quest",
+      3010,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.wine/drive_c/users/player/Saved Games/Wine Quest",
+      1630,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 222
+  },
+  "unity_hollow": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/unity3d/Team Cherry/Hollow Knight",
+      3200,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/unity3d/Unknown Studio/Hollow Knight",
+      3000,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/Hollow Knight",
+      1100,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 222
+  },
+  "unity_hollow_steam": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/unity3d/Team Cherry/Hollow Knight",
+      3200,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/unity3d/Unknown Studio/Hollow Knight",
+      3000,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/Hollow Knight",
+      1100,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 122
+  },
+  "xdg_override": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/unity3d/Team Cherry/Hollow Knight",
+      3200,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/xdgdata/Hollow Knight",
+      3000,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/unity3d/Unknown Studio/Hollow Knight",
+      2600,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/Hollow Knight",
+      1100,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 225
+  },
+  "xdg_config_override": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/StardewValley/Saves/Farm_123456789",
+      2350,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/StardewValley",
+      1500,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 227
+  },
+  "stardew": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/StardewValley/Saves/Farm_123456789",
+      2350,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/StardewValley",
+      1500,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 227
+  },
+  "celeste_play": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Celeste/Saves",
+      2850,
+      false
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Celeste",
+      1500,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 224
+  },
+  "godot_brotato": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/godot/app_userdata/Brotato",
+      3000,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 218
+  },
+  "publisher_nms": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/HelloGames/NMS/st_76561198000000000",
+      2400,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 221
+  },
+  "flatpak_puzzle": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.var/app/com.example.CoolPuzzle/data/CoolPuzzle/saves",
+      3930,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 224
+  },
+  "renpy_doki": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.renpy/DokiDoki-1507152340",
+      1850,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 218
+  },
+  "snap_supertux": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/snap/supertux/common/.local/share/supertux2/profile1",
+      1810,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 229
+  },
+  "long_paths": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/LongGame",
+      3000,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 227
+  },
+  "doom_two": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Doom II",
+      3000,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 218
+  },
+  "doom_eternal": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/DOOM Eternal/saves",
+      4350,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 221
+  },
+  "data_folder": {
+   "outcome": {
+    "results": []
+   },
+   "manager_calls": 217
+  },
+  "other_installed_filter": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/unity3d/Team Cherry/Other Game",
+      3200,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 219
+  },
+  "unsafe_install_root": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/unity3d/Team Cherry/Hollow Knight",
+      3200,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/unity3d/Unknown Studio/Hollow Knight",
+      3000,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/Hollow Knight",
+      1100,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 222
+  },
+  "missing_install_dir": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.config/unity3d/Team Cherry/Hollow Knight",
+      3200,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/unity3d/Unknown Studio/Hollow Knight",
+      3000,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/Hollow Knight",
+      1100,
+      false
+     ]
+    ]
+   },
+   "manager_calls": 222
+  },
+  "no_home": {
+   "outcome": {
+    "results": []
+   },
+   "manager_calls": 27
+  },
+  "blank_name": {
+   "outcome": {
+    "results": []
+   },
+   "manager_calls": 0
+  },
+  "ninja_raises": {
+   "outcome": {
+    "raised": "ValueError: invalid literal for int() with base 10: '❶'"
+   },
+   "manager_calls": 7
+  },
+  "ninja_plain": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Ninja",
+      3000,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 40
+  },
+  "ninja_steam": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/123/pfx/drive_c/users/steamuser/Documents/Ninja",
+      3610,
+      true
+     ],
+     [
+      "<SANDBOX>/home/player/.local/share/Ninja",
+      3000,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 56
+  },
+  "cafe_unicode": {
+   "outcome": {
+    "results": [
+     [
+      "<SANDBOX>/home/player/.local/share/Café Straße",
+      2650,
+      true
+     ]
+    ]
+   },
+   "manager_calls": 40
+  },
+  "folder_raises": {
+   "outcome": {
+    "raised": "ValueError: invalid literal for int() with base 10: '❶'"
+   },
+   "manager_calls": 9
+  },
+  "bare_home": {
+   "outcome": {
+    "results": []
+   },
+   "manager_calls": 27,
+   "outcomes": [
+    {
+     "results": []
+    }
+   ],
+   "sweep_points": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sweep": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

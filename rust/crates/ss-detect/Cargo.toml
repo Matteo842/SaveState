@@ -1,0 +1,22 @@
+[package]
+name = "ss-detect"
+description = "Where are the saves of a game: 1:1 port of the 3.x save path finders and INI scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+ss-sources = { path = "../ss-sources" }
+thiserror.workspace = true
+# NFKC of the Linux finder (`unicodedata.normalize` in 3.x), see py::nfkc.
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

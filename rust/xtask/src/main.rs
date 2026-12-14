@@ -3,6 +3,7 @@
 //! Run from `rust/` with `cargo xtask <task>` (alias in `.cargo/config.toml`).
 
 mod archive;
+mod detect;
 mod parity;
 mod ps2mc;
 mod sources;
@@ -27,6 +28,16 @@ Tasks:
                   options as parity-export. --real-folder <folder>: compare
                   3.x and 4.0 on a real folder, read only, local report in
                   rust/target/sources-real/.
+  parity-detect   Run the 3.x save path finders on fixture trees inside a
+                  sandbox (rust/target/detect-sandbox/) and save what they
+                  find in rust/tests/parity/detect/; same options as
+                  parity-export, plus --mode <windows|ini|linux-names|linux>
+                  (default: the modes of this system).
+                  --fake-games <sandbox> and/or --real-folder <folder>
+                  (Windows): compare 3.x and 4.0 on the fake games suite
+                  installed in <sandbox> (under rust/target/detect/) and on
+                  a real folder of shortcuts, read only; local reports in
+                  rust/target/detect/real/.
 
 Options of parity-export:
   --python <exe>    Python to use (default: python)
@@ -41,6 +52,7 @@ fn main() -> ExitCode {
         Some("parity-sources") => {
             sources::Options::parse(&args[1..]).and_then(|o| sources::run(&o))
         }
+        Some("parity-detect") => detect::Options::parse(&args[1..]).and_then(|o| detect::run(&o)),
         None | Some("--help" | "-h") => {
             println!("{USAGE}");
             return ExitCode::SUCCESS;
