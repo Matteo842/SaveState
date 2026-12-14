@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/eden/eden.exe",
+   "key": "eden",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

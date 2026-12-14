@@ -4,9 +4,11 @@
 
 mod archive;
 mod detect;
+mod emulators;
 mod parity;
 mod ps2mc;
 mod sources;
+mod titles;
 mod xemu;
 
 use std::process::ExitCode;
@@ -38,6 +40,15 @@ Tasks:
                   installed in <sandbox> (under rust/target/detect/) and on
                   a real folder of shortcuts, read only; local reports in
                   rust/target/detect/real/.
+  parity-emulators
+                  Run the 3.x emulator recognition and finders (yuzu
+                  family) on synthetic emulator folders inside a sandbox
+                  and save the results in rust/tests/parity/emulators/;
+                  same options as parity-export.
+  convert-title-maps
+                  Decode the 3.x title maps (emulator_utils/*.pkl) into the
+                  text files of crates/ss-emulators/data/titles/
+                  (--python <exe>).
 
 Options of parity-export:
   --python <exe>    Python to use (default: python)
@@ -53,6 +64,12 @@ fn main() -> ExitCode {
             sources::Options::parse(&args[1..]).and_then(|o| sources::run(&o))
         }
         Some("parity-detect") => detect::Options::parse(&args[1..]).and_then(|o| detect::run(&o)),
+        Some("parity-emulators") => {
+            emulators::Options::parse(&args[1..]).and_then(|o| emulators::run(&o))
+        }
+        Some("convert-title-maps") => {
+            titles::Options::parse(&args[1..]).and_then(|o| titles::run(&o))
+        }
         None | Some("--help" | "-h") => {
             println!("{USAGE}");
             return ExitCode::SUCCESS;

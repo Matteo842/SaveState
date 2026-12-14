@@ -1,0 +1,35 @@
+{
+ "scans": [
+  {
+   "target": "emus/yuzu/yuzu.exe",
+   "key": "yuzu",
+   "games": [
+    {
+     "id": "01007EF00011E000_Citron_Folder",
+     "name": "The Legend of Zelda™: Breath of the Wild (Citron Folder)",
+     "title_id": "01007EF00011E000",
+     "label": "Citron Folder",
+     "paths": [
+      "<ROOT>/appdata/citron/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/01007EF00011E000"
+     ]
+    }
+   ]
+  },
+  {
+   "target": "emus/citron/citron.exe",
+   "key": "citron",
+   "games": [
+    {
+     "id": "01007EF00011E000_Citron_Folder",
+     "name": "The Legend of Zelda™: Breath of the Wild (Citron Folder)",
+     "title_id": "01007EF00011E000",
+     "label": "Citron Folder",
+     "paths": [
+      "<ROOT>/appdata/citron/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/01007EF00011E000"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

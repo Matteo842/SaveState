@@ -1,0 +1,173 @@
+{
+ "scans": [],
+ "recognize": [
+  {
+   "path": "emus/yuzu/yuzu.exe",
+   "known": [
+    "supported",
+    "yuzu"
+   ],
+   "detect": "yuzu"
+  },
+  {
+   "path": "emus/eden-windows-msvc/Lichii/lichii.exe",
+   "known": [
+    "supported",
+    "lichii"
+   ],
+   "detect": "lichii"
+  },
+  {
+   "path": "emus/eden-windows-msvc/Eglantine/eglantine.exe",
+   "known": [
+    "supported",
+    "eglantine"
+   ],
+   "detect": "eglantine"
+  },
+  {
+   "path": "emus/eden-windows-msvc/eden.exe",
+   "known": [
+    "supported",
+    "eden"
+   ],
+   "detect": "eden"
+  },
+  {
+   "path": "emus/Lichii/Eglantine/lichii.exe",
+   "known": [
+    "supported",
+    "lichii"
+   ],
+   "detect": "lichii"
+  },
+  {
+   "path": "emus/Citron/citron-qt.exe",
+   "known": [
+    "supported",
+    "citron"
+   ],
+   "detect": "citron"
+  },
+  {
+   "path": "emus/suyu/suyu.exe",
+   "known": [
+    "unsupported",
+    "suyu"
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/x/sudachi.exe",
+   "known": [
+    "unsupported",
+    "sudachi"
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/Ryujinx/Ryujinx.exe",
+   "known": [
+    "supported",
+    "ryujinx"
+   ],
+   "detect": "ryujinx"
+  },
+  {
+   "path": "emus/azahar/azahar.exe",
+   "known": [
+    "supported",
+    "azahar"
+   ],
+   "detect": "azahar"
+  },
+  {
+   "path": "emus/rpcs3/yuzu/yuzu.exe",
+   "known": [
+    "supported",
+    "rpcs3"
+   ],
+   "detect": "rpcs3"
+  },
+  {
+   "path": "emus/mednaffe/mednaffe.exe",
+   "known": [
+    "supported",
+    "mednaffe"
+   ],
+   "detect": "mednaffe"
+  },
+  {
+   "path": "emus/kyty/launcher.exe",
+   "known": [
+    "supported",
+    "kyty"
+   ],
+   "detect": "kyty"
+  },
+  {
+   "path": "emus/other/launcher.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "Games/garden of eden/eden2.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "eden"
+  },
+  {
+   "path": "Games/Little Nightmares III/LN3.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "Games/play/game.exe",
+   "known": [
+    "unsupported",
+    "play"
+   ],
+   "detect": null
+  },
+  {
+   "path": "Games/yuzuland/game.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "yuzu"
+  },
+  {
+   "path": "Desktop/Yuzu.lnk",
+   "known": [
+    "supported",
+    "yuzu"
+   ],
+   "detect": "yuzu"
+  },
+  {
+   "path": "Desktop/Broken.lnk",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "missing/yuzu.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "yuzu"
+  }
+ ]
+}

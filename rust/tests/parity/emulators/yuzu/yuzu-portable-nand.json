@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/yuzu/yuzu.exe",
+   "key": "yuzu",
+   "games": [
+    {
+     "id": "0100000000010000_Yuzu_Folder",
+     "name": "Super Mario Odyssey™ (Yuzu Folder)",
+     "title_id": "0100000000010000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/emus/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/0100000000010000"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

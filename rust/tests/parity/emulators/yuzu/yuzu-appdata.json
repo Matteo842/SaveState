@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/yuzu/yuzu.exe",
+   "key": "yuzu",
+   "games": [
+    {
+     "id": "01007EF00011E000_Yuzu_Folder",
+     "name": "The Legend of Zelda™: Breath of the Wild (Yuzu Folder)",
+     "title_id": "01007EF00011E000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/appdata/yuzu/nand/user/save/0000000000000000/0123456789ABCDEF0123456789ABCDEF/01007EF00011E000"
+     ]
+    },
+    {
+     "id": "0100000000010000_Yuzu_Folder",
+     "name": "Super Mario Odyssey™ (Yuzu Folder)",
+     "title_id": "0100000000010000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/0100000000010000"
+     ]
+    },
+    {
+     "id": "0100ABCDEF000000_Yuzu_Folder",
+     "name": "Game (0100ABCDEF000000) (Yuzu Folder)",
+     "title_id": "0100ABCDEF000000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/0100abcdef000000"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

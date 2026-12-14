@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/yuzu-portable/yuzu.exe",
+   "key": "yuzu",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

@@ -1,0 +1,192 @@
+{
+ "about": "Synthetic yuzu-family folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Titles: 0100000000010000 Super Mario Odyssey, 01007EF00011E000 Zelda BOTW, 010003301573A000 a name on two lines in the database, 01FFFFFFFFFFE000/01FFFFFFFFFFF000 not in the database.",
+ "worlds": [
+  {
+   "name": "yuzu-appdata",
+   "tree": [
+    { "save": "appdata/yuzu/nand", "title": "0100000000010000" },
+    { "save": "appdata/yuzu/nand", "title": "01007EF00011E000", "user": "0123456789ABCDEF0123456789ABCDEF" },
+    { "save": "appdata/yuzu/nand", "title": "0100abcdef000000" },
+    { "dir": "appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/notes" },
+    { "file": "appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/0100000000020000" },
+    { "file": "emus/yuzu/yuzu.exe" }
+   ],
+   "scans": ["emus/yuzu/yuzu.exe"]
+  },
+  {
+   "name": "yuzu-and-citron-appdata",
+   "tree": [
+    { "save": "appdata/yuzu/nand", "title": "0100000000010000" },
+    { "save": "appdata/citron/nand", "title": "01007EF00011E000" },
+    { "file": "emus/yuzu/yuzu.exe" },
+    { "file": "emus/citron/citron.exe" }
+   ],
+   "scans": ["emus/yuzu/yuzu.exe", "emus/citron/citron.exe"]
+  },
+  {
+   "name": "yuzu-portable-nand",
+   "tree": [
+    { "save": "emus/yuzu/nand", "title": "0100000000010000" },
+    { "file": "emus/yuzu/yuzu.exe" }
+   ],
+   "scans": ["emus/yuzu/yuzu.exe"]
+  },
+  {
+   "name": "yuzu-portable-user",
+   "tree": [
+    { "save": "emus/yuzu-portable/user/nand", "title": "0100000000010000" },
+    { "save": "appdata/yuzu/nand", "title": "01007EF00011E000" },
+    { "file": "emus/yuzu-portable/yuzu.exe" }
+   ],
+   "scans": ["emus/yuzu-portable/yuzu.exe"]
+  },
+  {
+   "name": "citron-release-user",
+   "tree": [
+    { "save": "emus/Citron/Release/user/nand", "title": "0100000000010000" },
+    { "file": "emus/Citron/citron.exe" }
+   ],
+   "scans": ["emus/Citron/citron.exe"]
+  },
+  {
+   "name": "eden-and-yuzu",
+   "tree": [
+    { "save": "appdata/eden/nand", "title": "0100000000010000" },
+    { "save": "appdata/yuzu/nand", "title": "0100000000010000" },
+    { "save": "appdata/yuzu/nand", "title": "01007EF00011E000" },
+    { "file": "emus/eden-windows-msvc/eden.exe" }
+   ],
+   "scans": ["emus/eden-windows-msvc/eden.exe"]
+  },
+  {
+   "name": "eglantine-custom-nand",
+   "tree": [
+    { "file": "appdata/eglantine/config/qt-config.ini", "text": "[Data%20Storage]\nnand_directory\\default=false\nnand_directory={ROOT_FWD}/Switch Data/nand/\nuse_virtual_sd=true\n" },
+    { "save": "Switch Data/nand", "title": "0100000000010000" },
+    { "save": "appdata/eden/nand", "title": "01007EF00011E000" },
+    { "file": "emus/eden-windows-msvc/Eglantine/eglantine.exe" }
+   ],
+   "scans": ["emus/eden-windows-msvc/Eglantine/eglantine.exe"]
+  },
+  {
+   "name": "lichii-portable",
+   "tree": [
+    { "save": "emus/eden-windows-msvc/Lichii/user/nand", "title": "0100000000010000" },
+    { "save": "appdata/eglantine/nand", "title": "01007EF00011E000" },
+    { "save": "appdata/yuzu/nand", "title": "01007EF00011E000" },
+    { "file": "emus/eden-windows-msvc/Lichii/lichii.exe" }
+   ],
+   "scans": ["emus/eden-windows-msvc/Lichii/lichii.exe"]
+  },
+  {
+   "name": "custom-nand-qt5-escape",
+   "tree": [
+    { "file": "appdata/eden/config/qt-config.ini", "text": "[Data%20Storage]\nnand_directory\\default=false\nnand_directory={ROOT_FWD}/Matt\\xe8o/nand/\n" },
+    { "save": "Mattèo/nand", "title": "0100000000010000" },
+    { "file": "emus/eden/eden.exe" }
+   ],
+   "scans": ["emus/eden/eden.exe"]
+  },
+  {
+   "name": "names",
+   "tree": [
+    { "save": "appdata/yuzu/nand", "title": "010003301573A000" },
+    { "save": "appdata/yuzu/nand", "title": "01FFFFFFFFFFE000" },
+    { "file": "appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/01FFFFFFFFFFE000/meta/control.nacp", "nacp": ["Fixture Quest"] },
+    { "save": "appdata/yuzu/nand", "title": "01FFFFFFFFFFF000" },
+    { "file": "emus/yuzu/yuzu.exe" }
+   ],
+   "scans": ["emus/yuzu/yuzu.exe"]
+  },
+  {
+   "name": "linux-config-nand",
+   "os": "linux",
+   "tree": [
+    { "save": "home/.config/yuzu/nand", "title": "0100000000010000" },
+    { "file": "emus/yuzu/yuzu.AppImage" }
+   ],
+   "scans": ["emus/yuzu/yuzu.AppImage"]
+  },
+  {
+   "name": "linux-native",
+   "os": "linux",
+   "tree": [
+    { "save": "home/.local/share/yuzu/nand", "title": "0100000000010000" },
+    { "file": "home/.config/yuzu/qt-config.ini", "text": "[UI]\ntheme=default\n" },
+    { "file": "emus/yuzu/yuzu.AppImage" }
+   ],
+   "scans": ["emus/yuzu/yuzu.AppImage"]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "tree": [
+    { "save": "home/.var/app/org.yuzu_emu.yuzu/data/yuzu/nand", "title": "0100000000010000" },
+    { "file": "home/.var/app/org.yuzu_emu.yuzu/config/yuzu/qt-config.ini", "text": "[UI]\ntheme=default\n" },
+    { "file": "share/applications/org.yuzu_emu.yuzu.desktop", "text": "[Desktop Entry]\nName=yuzu\nExec=flatpak run org.yuzu_emu.yuzu\n" }
+   ],
+   "scans": ["share/applications/org.yuzu_emu.yuzu.desktop"]
+  },
+  {
+   "name": "linux-eden-xdg-custom-nand",
+   "os": "linux",
+   "env": { "XDG_DATA_HOME": "xdg-data" },
+   "tree": [
+    { "save": "xdg-data/eden/nand", "title": "0100000000010000" },
+    { "file": "home/.config/eden/qt-config.ini", "text": "[Data%20Storage]\nnand_directory\\default=false\nnand_directory={ROOT_FWD}/switch/nand/\n" },
+    { "save": "switch/nand", "title": "01007EF00011E000" },
+    { "file": "emus/eden/eden.AppImage" }
+   ],
+   "scans": ["emus/eden/eden.AppImage"]
+  },
+  {
+   "name": "recognition",
+   "tree": [
+    { "file": "emus/yuzu/yuzu.exe" },
+    { "file": "emus/eden-windows-msvc/Lichii/lichii.exe" },
+    { "file": "emus/eden-windows-msvc/Eglantine/eglantine.exe" },
+    { "file": "emus/eden-windows-msvc/eden.exe" },
+    { "file": "emus/Lichii/Eglantine/lichii.exe" },
+    { "file": "emus/Citron/citron-qt.exe" },
+    { "file": "emus/suyu/suyu.exe" },
+    { "file": "emus/x/sudachi.exe" },
+    { "file": "emus/Ryujinx/Ryujinx.exe" },
+    { "file": "emus/azahar/azahar.exe" },
+    { "file": "emus/rpcs3/yuzu/yuzu.exe" },
+    { "file": "emus/mednaffe/mednaffe.exe" },
+    { "file": "emus/kyty/launcher.exe" },
+    { "file": "emus/kyty/kyty_emulator.exe" },
+    { "file": "emus/other/launcher.exe" },
+    { "file": "Games/garden of eden/eden2.exe" },
+    { "file": "Games/Little Nightmares III/LN3.exe" },
+    { "file": "Games/play/game.exe" },
+    { "file": "Games/yuzuland/game.exe" },
+    { "file": "Desktop/Yuzu.lnk", "lnk": "emus/yuzu/yuzu.exe" },
+    { "file": "Desktop/Broken.lnk", "lnk": "emus/missing.exe" }
+   ],
+   "recognize": [
+    "emus/yuzu/yuzu.exe",
+    "emus/eden-windows-msvc/Lichii/lichii.exe",
+    "emus/eden-windows-msvc/Eglantine/eglantine.exe",
+    "emus/eden-windows-msvc/eden.exe",
+    "emus/Lichii/Eglantine/lichii.exe",
+    "emus/Citron/citron-qt.exe",
+    "emus/suyu/suyu.exe",
+    "emus/x/sudachi.exe",
+    "emus/Ryujinx/Ryujinx.exe",
+    "emus/azahar/azahar.exe",
+    "emus/rpcs3/yuzu/yuzu.exe",
+    "emus/mednaffe/mednaffe.exe",
+    "emus/kyty/launcher.exe",
+    "emus/other/launcher.exe",
+    "Games/garden of eden/eden2.exe",
+    "Games/Little Nightmares III/LN3.exe",
+    "Games/play/game.exe",
+    "Games/yuzuland/game.exe",
+    "Desktop/Yuzu.lnk",
+    "Desktop/Broken.lnk",
+    "missing/yuzu.exe"
+   ]
+  }
+ ]
+}

@@ -3100,6 +3100,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ss-emulators"
+version = "4.0.0-alpha.0"
+dependencies = [
+ "serde_json",
+ "ss-model",
+ "ss-sources",
+ "tempfile",
+]
+
+[[package]]
 name = "ss-engine"
 version = "4.0.0-alpha.0"
 dependencies = [
@@ -4666,6 +4676,7 @@ dependencies = [
  "serde_json",
  "ss-archive",
  "ss-detect",
+ "ss-emulators",
  "ss-model",
  "ss-sources",
 ]

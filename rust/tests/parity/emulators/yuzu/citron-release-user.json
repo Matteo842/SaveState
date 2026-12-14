@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/Citron/citron.exe",
+   "key": "citron",
+   "games": [
+    {
+     "id": "0100000000010000_Citron_Folder",
+     "name": "Super Mario Odyssey™ (Citron Folder)",
+     "title_id": "0100000000010000",
+     "label": "Citron Folder",
+     "paths": [
+      "<ROOT>/emus/Citron/Release/user/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/0100000000010000"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

@@ -1,0 +1,73 @@
+//! Listing save folders.
+//!
+//! Folder listings are sorted by name, so the same disk always gives the
+//! same list on every system (3.x used the order of `os.listdir`, which
+//! depends on the file system).
+
+use std::path::{Path, PathBuf};
+
+/// The sub-folders of `dir` as `(name, path)`, sorted by name. Empty when
+/// `dir` cannot be read; entries whose name is not valid Unicode are
+/// skipped (emulators only write ASCII ids).
+pub fn subdirs(dir: &Path) -> Vec<(String, PathBuf)> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(String, PathBuf)> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let path = entry.path();
+            path.is_dir().then_some((name, path))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// True when `name` is exactly `len` hexadecimal digits (any case).
+pub fn is_hex_id(name: &str, len: usize) -> bool {
+    name.len() == len && name.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// The first file called `file_name` under `root` (depth first, folders
+/// in name order), like 3.x's `os.walk` search but in a fixed order.
+pub fn find_file(root: &Path, file_name: &str) -> Option<PathBuf> {
+    let candidate = root.join(file_name);
+    if candidate.is_file() {
+        return Some(candidate);
+    }
+    subdirs(root)
+        .into_iter()
+        .find_map(|(_, dir)| find_file(&dir, file_name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hex_ids() {
+        assert!(is_hex_id("0100000000010000", 16));
+        assert!(is_hex_id("0100abcdef010000", 16));
+        assert!(!is_hex_id("0100000000010000A", 16));
+        assert!(!is_hex_id("010000000001000G", 16));
+    }
+
+    #[test]
+    fn listing_is_sorted_and_finds_files() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        for name in ["b", "a", "c/d"] {
+            std::fs::create_dir_all(tmp.path().join(name)).expect("mkdir");
+        }
+        std::fs::write(tmp.path().join("file"), b"x").expect("write");
+        std::fs::write(tmp.path().join("c/d/control.nacp"), b"x").expect("write");
+        let names: Vec<_> = subdirs(tmp.path()).into_iter().map(|(n, _)| n).collect();
+        assert_eq!(names, ["a", "b", "c"]);
+        assert_eq!(
+            find_file(tmp.path(), "control.nacp"),
+            Some(tmp.path().join("c").join("d").join("control.nacp"))
+        );
+        assert_eq!(find_file(tmp.path(), "missing"), None);
+    }
+}

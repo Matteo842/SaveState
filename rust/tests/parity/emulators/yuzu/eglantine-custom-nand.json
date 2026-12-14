@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/eden-windows-msvc/Eglantine/eglantine.exe",
+   "key": "eglantine",
+   "games": [
+    {
+     "id": "01007EF00011E000_Eden_Folder",
+     "name": "The Legend of Zelda™: Breath of the Wild (Eden Folder)",
+     "title_id": "01007EF00011E000",
+     "label": "Eden Folder",
+     "paths": [
+      "<ROOT>/appdata/eden/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/01007EF00011E000"
+     ]
+    },
+    {
+     "id": "0100000000010000_Eglantine_Folder",
+     "name": "Super Mario Odyssey™",
+     "title_id": "0100000000010000",
+     "label": "Eglantine Folder",
+     "paths": [
+      "<ROOT>/Switch Data/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/0100000000010000"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

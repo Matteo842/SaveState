@@ -1,0 +1,119 @@
+//! Emulators: which emulator a dropped file belongs to, where its data
+//! lives, and the games with their save folders.
+//!
+//! Layout:
+//! - [`registry`]: every emulator 3.x knows, in the 3.x recognition order,
+//!   with the 3.x keywords (deliberate choices, kept identical);
+//! - [`probe`]: [`Emulators`], the `ss_sources::drop::EmulatorProbe` used by
+//!   the drop flow, and [`Emulators::find_profiles`] for the game list;
+//! - [`toolbox`]: what every emulator needs, written once (data folders,
+//!   config files, save folders, title names, Switch `control.nacp`);
+//! - one file per emulator family ([`yuzu`]: yuzu and all its forks), which
+//!   says only what is special about that family.
+
+pub mod probe;
+pub mod registry;
+pub mod toolbox;
+pub mod yuzu;
+
+#[doc(hidden)]
+pub mod fixture;
+
+use std::path::{Path, PathBuf};
+
+use ss_model::{EmulatorKey, EmulatorSave};
+use ss_sources::py::{Environ, Os};
+
+pub use probe::Emulators;
+pub use registry::{EMULATORS, EmulatorInfo, UNSUPPORTED_EMULATORS};
+
+/// The system the search runs for: which OS rules apply and the
+/// environment variables (`APPDATA`, `HOME`, `XDG_*`, ...). Tests and the
+/// parity runs give their own; the app uses [`EmuContext::from_process`].
+#[derive(Debug, Clone)]
+pub struct EmuContext {
+    pub os: Os,
+    pub environ: Environ,
+}
+
+impl EmuContext {
+    /// The running system.
+    pub fn from_process() -> Self {
+        Self {
+            os: Os::HOST,
+            environ: Environ::from_process(),
+        }
+    }
+}
+
+/// One emulator family (or a single emulator). The registry maps each
+/// emulator key to the adapter that lists its games.
+pub trait EmulatorAdapter: Sync {
+    /// The registry key (`yuzu`, `eden`, ...).
+    fn key(&self) -> &'static str;
+    /// The name shown to the user (`Yuzu`, `Eden`, ...).
+    fn display_name(&self) -> &'static str;
+    /// The games found. `exe_dir` is the folder of the dropped executable
+    /// (or the dropped folder); `None` searches only the standard places.
+    fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan;
+}
+
+/// What an emulator search gives back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EmulatorScan {
+    /// The games found (empty: the emulator has no saves here).
+    Games(Vec<EmulatorGame>),
+    /// The emulator is recognized but not ported to 4.0 yet.
+    NotPorted,
+}
+
+/// One save of one game, as shown in the emulator game list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EmulatorGame {
+    /// Registry key of the emulator that was dropped.
+    pub emulator: &'static str,
+    /// The game's id in the emulator (Switch: 16 hex digits, upper case).
+    pub title_id: String,
+    /// The game name, without the folder label.
+    pub game_name: String,
+    /// Which data folder the save comes from (`Yuzu Folder`, ...). The GUI
+    /// groups saves of the same game by this label (3.x `label`); 3.x shows
+    /// it translated for yuzu and Citron ("Cartella Yuzu"), in English for
+    /// the Eden family.
+    pub folder_label: String,
+    /// The label is part of the shown name (`Zelda (Yuzu Folder)`); false
+    /// for the emulator's own folder in the Eden family (Matteo's choice).
+    pub label_in_name: bool,
+    /// The save folder to back up.
+    pub save_folder: PathBuf,
+}
+
+impl EmulatorGame {
+    /// The name shown in the list (3.x `name`).
+    pub fn display_name(&self) -> String {
+        if self.label_in_name && !self.folder_label.is_empty() {
+            format!("{} ({})", self.game_name, self.folder_label)
+        } else {
+            self.game_name.clone()
+        }
+    }
+
+    /// The 3.x `id`: the title id plus the folder label, so the same game
+    /// in two folders gives two entries.
+    pub fn id(&self) -> String {
+        if self.folder_label.is_empty() {
+            self.title_id.clone()
+        } else {
+            format!("{}_{}", self.title_id, self.folder_label.replace(' ', "_"))
+        }
+    }
+
+    /// What the new profile stores: the save folder, backed up as plain
+    /// files.
+    pub fn to_save(&self) -> EmulatorSave {
+        EmulatorSave::Plain {
+            emulator: EmulatorKey::new(self.emulator),
+            paths: vec![self.save_folder.clone()],
+        }
+    }
+}

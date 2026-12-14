@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "share/applications/org.yuzu_emu.yuzu.desktop",
+   "key": "yuzu",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

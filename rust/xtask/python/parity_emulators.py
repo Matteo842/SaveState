@@ -1,0 +1,154 @@
+"""Runs the SaveState 3.x emulator code as a black-box oracle.
+
+Called by `cargo xtask parity-emulators` (rust/xtask/src/emulators.rs). The
+Rust crate ss-emulators is a rewrite of that code; this script only records
+what 3.x does on synthetic emulator folders, so the Rust tests can compare.
+
+Usage:
+    python -B parity_emulators.py <repo_root> <sandbox> <user_site> <cases.json> <worlds_dir> <out_dir>
+
+<worlds_dir>/w01, w02, ... hold the trees of the worlds of cases.json, in
+order, already built by the xtask (ss_emulators::fixture::build_world).
+Neutral folder names: the recognition looks at every part of the path, so
+a world called "eden-and-yuzu" would be taken for Eden. For every world this script
+writes <out_dir>/<name>.json with:
+- scans: for each dropped target, the real
+  `emulator_manager.detect_and_find_profiles` (the emulator key it picked
+  and the profiles of the yuzu family finder; the finders of the other
+  emulators are replaced by a recorder that returns nothing);
+- recognize: `is_known_emulator` and the key `detect_and_find_profiles`
+  picks, with every finder replaced by the recorder.
+
+Each world runs with its own user folders (APPDATA, USERPROFILE, HOME,
+XDG_*) inside the world, and `platform.system()` answers the world's OS,
+so the Linux rules run on Windows too. Every path in a result has the
+world's root replaced by <ROOT> and uses "/".
+
+Safety: the caller points LOCALAPPDATA, APPDATA, TEMP, HOME and the XDG
+folders into <sandbox>; this script checks that again, and that every
+world and every output file is inside <sandbox> or <out_dir>.
+"""
+
+import json
+import os
+import platform
+import site
+import sys
+
+YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
+USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME")
+
+
+def inside(path, root):
+    path = os.path.normcase(os.path.realpath(path))
+    root = os.path.normcase(os.path.realpath(root))
+    return path == root or path.startswith(root + os.sep)
+
+
+def native(root, rel):
+    return os.path.join(root, *[p for p in rel.split("/") if p])
+
+
+def rel(root, path):
+    path = str(path)
+    if path.startswith(root):
+        path = "<ROOT>" + path[len(root):]
+    return path.replace("\\", "/")
+
+
+def set_world_env(world, root):
+    for name in USER_VARS:
+        os.environ.pop(name, None)
+    home = os.path.join(root, "home")
+    os.environ["HOME"] = home
+    os.environ["USERPROFILE"] = home
+    if world.get("os", "windows") == "windows":
+        os.environ["APPDATA"] = os.path.join(root, "appdata")
+    for name, value in (world.get("env") or {}).items():
+        os.environ[name] = native(root, value)
+    system = "Linux" if world.get("os") == "linux" else "Windows"
+    platform.system = lambda: system
+
+
+def main():
+    repo, sandbox, user_site, cases_path, worlds_dir, out_dir = sys.argv[1:7]
+    for name in ("LOCALAPPDATA", "APPDATA", "TEMP", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+        value = os.environ.get(name)
+        if not value or not inside(value, sandbox):
+            sys.exit(f"{name} must point inside the sandbox, not {value!r}")
+    if not inside(worlds_dir, sandbox):
+        sys.exit("worlds must be inside the sandbox")
+    os.makedirs(out_dir, exist_ok=True)
+
+    sys.path.insert(0, repo)
+    if user_site and os.path.isdir(user_site):
+        site.addsitedir(user_site)
+    from emulator_utils import emulator_manager as em
+
+    recorded = []
+    real_finders = {key: cfg["profile_finder"] for key, cfg in em.EMULATORS.items()}
+
+    def recorder(key, call_real):
+        def finder(path):
+            recorded.append(key)
+            return real_finders[key](path) if call_real else []
+        return finder
+
+    def use_finders(real_yuzu):
+        for key in em.EMULATORS:
+            em.EMULATORS[key]["profile_finder"] = recorder(key, real_yuzu and key in YUZU_FAMILY)
+        em.find_kytyps5_profiles = recorder("kyty", False)
+
+    with open(cases_path, encoding="utf-8") as f:
+        cases = json.load(f)
+    saved_env = dict(os.environ)
+    real_system = platform.system
+    for index, world in enumerate(cases["worlds"], 1):
+        name = world["name"]
+        root = os.path.join(worlds_dir, f"w{index:02}")
+        if not inside(root, sandbox):
+            sys.exit(f"world {name} is outside the sandbox")
+        set_world_env(world, root)
+        try:
+            scans = []
+            use_finders(True)
+            for target in world.get("scans", []):
+                recorded.clear()
+                result = em.detect_and_find_profiles(native(root, target))
+                games = []
+                for profile in (result[1] if result else None) or []:
+                    games.append({
+                        "id": profile.get("id"),
+                        "name": profile.get("name"),
+                        "title_id": profile.get("title_id"),
+                        "label": profile.get("label"),
+                        "paths": [rel(root, p) for p in profile.get("paths", [])],
+                    })
+                scans.append({"target": target, "key": recorded[0] if recorded else None, "games": games})
+            recognize = []
+            use_finders(False)
+            for path in world.get("recognize", []):
+                full = native(root, path)
+                status, key = em.is_known_emulator(full)
+                recorded.clear()
+                em.detect_and_find_profiles(full)
+                recognize.append({
+                    "path": path,
+                    "known": [status, key],
+                    "detect": recorded[0] if recorded else None,
+                })
+        finally:
+            os.environ.clear()
+            os.environ.update(saved_env)
+            platform.system = real_system
+        out_file = os.path.join(out_dir, name + ".json")
+        if not inside(out_file, out_dir):
+            sys.exit(f"output {out_file} is outside {out_dir}")
+        with open(out_file, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"scans": scans, "recognize": recognize}, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print(f"{name}: {sum(len(s['games']) for s in scans)} games, {len(recognize)} paths")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/yuzu/yuzu.exe",
+   "key": "yuzu",
+   "games": [
+    {
+     "id": "010003301573A000_Yuzu_Folder",
+     "name": "Creature in the Well \n◎謎の古代遺跡◎ (Yuzu Folder)",
+     "title_id": "010003301573A000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/010003301573A000"
+     ]
+    },
+    {
+     "id": "01FFFFFFFFFFE000_Yuzu_Folder",
+     "name": "Game (01FFFFFFFFFFE000) (Yuzu Folder)",
+     "title_id": "01FFFFFFFFFFE000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/01FFFFFFFFFFE000"
+     ]
+    },
+    {
+     "id": "01FFFFFFFFFFF000_Yuzu_Folder",
+     "name": "Game (01FFFFFFFFFFF000) (Yuzu Folder)",
+     "title_id": "01FFFFFFFFFFF000",
+     "label": "Yuzu Folder",
+     "paths": [
+      "<ROOT>/appdata/yuzu/nand/user/save/0000000000000000/97A1DAE861CD445AB9645267B3AB99BE/01FFFFFFFFFFF000"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

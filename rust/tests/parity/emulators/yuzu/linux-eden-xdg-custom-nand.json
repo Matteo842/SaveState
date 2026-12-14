@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/eden/eden.AppImage",
+   "key": "eden",
+   "games": []
+  }
+ ],
+ "recognize": []
+}
