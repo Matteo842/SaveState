@@ -109,6 +109,15 @@ non da una libreria segreta.
    dopo il primo disegno): niente lampo bianco.
 8. **Poche dipendenze nel frontend**: primitive Radix e componenti nostri,
    nessun grande kit grafico.
+9. **Riscaldamento subito dopo la finestra** (idea di Matteo, 2026-12-14,
+   come la 3.x che caricava i moduli pesanti dopo la UI). Appena la finestra
+   è visibile, in background: si caricano tutti i pannelli del frontend (Cloud,
+   Steam, impostazioni) e si preparano le parti lente di Rust (mappe dei titoli
+   degli emulatori, client cloud, lettura dei backup). Così il primo clic su un
+   pannello non ha il piccolo ritardo che c'era nella 3.x. In Rust non c'è il
+   costo di "import" del Python: il codice è già tutto nell'eseguibile; il
+   riscaldamento serve per i dati da leggere e preparare e per il JS dei
+   pannelli. Da fare nella fase 5, con le misure prima e dopo.
 
 ## 4. Obiettivi misurabili per la 4.0
 
