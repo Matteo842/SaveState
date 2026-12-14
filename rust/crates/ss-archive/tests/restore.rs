@@ -7,7 +7,10 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{LockedFile, TestRoot, make_zip, names_in, now, request, tree};
+// Only the Windows-only test holds a file open; on Linux the import would be unused.
+#[cfg(windows)]
+use common::LockedFile;
+use common::{TestRoot, make_zip, names_in, now, request, tree};
 use ss_archive::{
     Mapping, NoObserver, Observer, RestoreError, TargetContents, plan_restore, restore,
     write_backup,
