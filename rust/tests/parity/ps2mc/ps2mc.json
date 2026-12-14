@@ -1,0 +1,684 @@
+{
+  "about": "Written by `cargo xtask parity-ps2mc` from the Python 3.x (mymc+). Do not edit.",
+  "clock_cards_utc": 1714566896,
+  "clock_restores_utc": 1797154200,
+  "cards": {
+    "basic": {
+      "ecc": true,
+      "size": 8650752,
+      "sha256": "b7fa396f9c06caffc15b98bb872588ba69183a4de7c7e92320e2336b7b05bddc",
+      "listing": [
+        {
+          "save_dir": "BASLUS-20001SAVE/",
+          "name": "SaveState Test  Slot 1",
+          "id": "pcsx2_basic_baslus-20001save"
+        },
+        {
+          "save_dir": "BESLES-50002DATA/",
+          "name": "FINAL TEST  データ〜その1",
+          "id": "pcsx2_basic_besles-50002data"
+        },
+        {
+          "save_dir": "BISLPS-25003/",
+          "name": "BISLPS-25003",
+          "id": "pcsx2_basic_bislps-25003"
+        },
+        {
+          "save_dir": "BADICON/",
+          "name": "BADICON",
+          "id": "pcsx2_basic_badicon"
+        },
+        {
+          "save_dir": "BADMAGIC/",
+          "name": "BADMAGIC",
+          "id": "pcsx2_basic_badmagic"
+        },
+        {
+          "save_dir": "WEIRDTITLE/",
+          "name": "AB�CD� EF��@・〜 −¢�",
+          "id": "pcsx2_basic_weirdtitle"
+        },
+        {
+          "save_dir": "LONGTITLE/",
+          "name": "AA� `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "id": "pcsx2_basic_longtitle"
+        }
+      ],
+      "exports": {
+        "BASLUS-20001SAVE": [
+          {
+            "path": "AB",
+            "size": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "alpha",
+            "size": 1025,
+            "sha256": "be2bb0a14a91af4a136e18cb6f8437d188cd71185ead5b7aa96517b14e672cd3"
+          },
+          {
+            "path": "a_b",
+            "size": 1,
+            "sha256": "18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4"
+          },
+          {
+            "path": "BASLUS-20001SAVE",
+            "size": 1024,
+            "sha256": "2d1acc59b123f0824068ea957adebf990fef1cfaf07d8794314cd97370530252"
+          },
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "e74583ee7c0995aa9ec675423b71fabb280521eef0d465adc8ce955e2cc18c33"
+          },
+          {
+            "path": "list.ico",
+            "size": 2500,
+            "sha256": "2cb94a5fde9e920f8295dd06c7928ec3b33250a75d486cc82f5522ef4fd74045"
+          },
+          {
+            "path": "Zeta",
+            "size": 1023,
+            "sha256": "6417b2743b6a1bb55198ab470bd991278e0cd3a97885f7de11b321b65006dcaf"
+          },
+          {
+            "path": "_under",
+            "size": 2048,
+            "sha256": "3c40e202b4f3596a0b1690468cd9919c01f1472056fc87dd38e10327952f5062"
+          }
+        ],
+        "BESLES-50002DATA": [
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "3e735af0d78bb7b8dfcc77f736949e03a1600bf67424d6d3137180ac55b3d984"
+          },
+          {
+            "path": "SYS",
+            "size": 300,
+            "sha256": "17be526456e4719495ab57396418149b9ece3d9f4b2b1b9d7663306160d78e8e"
+          },
+          {
+            "path": "view.ico",
+            "size": 4100,
+            "sha256": "d13ca3f4b51285ad54222031df949a4d857f89778cf04d1c43c690d6a71bc357"
+          }
+        ],
+        "BISLPS-25003": [
+          {
+            "path": "DATA",
+            "size": 40000,
+            "sha256": "179a4e43882df63e44e0026ad5d695eb8f75f56e34eee0a9ed5139bc9d4f755b"
+          }
+        ],
+        "BADICON": [
+          {
+            "path": "icon.sys",
+            "size": 900,
+            "sha256": "10c08bf41a4b0fcc63ed833769ab700da9b6fc1e5bc937c97085cbd533ddc097"
+          }
+        ],
+        "BADMAGIC": [
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "7d7e4b2cebddeaebc660ee57e364319dc40fbc0ddee02408c567f8e5b1c88e17"
+          }
+        ],
+        "WEIRDTITLE": [
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "6d5679ae08c6aca53dc9e2e22d8b47e2474e76cbd11b2891b0953fedb0213083"
+          }
+        ],
+        "LONGTITLE": [
+          {
+            "path": "icon.sys",
+            "size": 2000,
+            "sha256": "b800c10ffb5ef0c31f826d3500517a83f6223d5f8dbb25494ed21b0f41f6b256"
+          }
+        ]
+      },
+      "unchanged_by_reading": true
+    },
+    "fragmented": {
+      "ecc": true,
+      "size": 8650752,
+      "sha256": "ed83116f4603f3b42c872cbed6f5d37cd33dc0c904eb91d061b540e01c2a826b",
+      "listing": [
+        {
+          "save_dir": "S1/",
+          "name": "Save  number 1",
+          "id": "pcsx2_fragmented_s1"
+        },
+        {
+          "save_dir": "S7/",
+          "name": "S7",
+          "id": "pcsx2_fragmented_s7"
+        },
+        {
+          "save_dir": "S3/",
+          "name": "Save  number 3",
+          "id": "pcsx2_fragmented_s3"
+        },
+        {
+          "save_dir": "S5/",
+          "name": "Save  number 5",
+          "id": "pcsx2_fragmented_s5"
+        },
+        {
+          "save_dir": "S6/",
+          "name": "Save  number 6",
+          "id": "pcsx2_fragmented_s6"
+        }
+      ],
+      "exports": {
+        "S1": [
+          {
+            "path": "DATA1",
+            "size": 1500,
+            "sha256": "9f06482b4253e34daa609286113aa6340f82a50137d343f972558a23b8295a8d"
+          },
+          {
+            "path": "EXTRA",
+            "size": 700,
+            "sha256": "dfb9dc1510ed88c17793ebafd6f1f551de496a19263b10f5a92b13d35bbfb94d"
+          },
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "0d3a0a58c884395f70259b38e2b0dac07aeee9d0c9dac69ed2a7124a284a8e7e"
+          }
+        ],
+        "S7": [
+          {
+            "path": "F00",
+            "size": 900,
+            "sha256": "efa8e93485c729dec8e437a5e88c414557d7d0a248243e8df9343a3b5cdd2df6"
+          },
+          {
+            "path": "F01",
+            "size": 937,
+            "sha256": "a55431b38f378550b5c59d55c651f54ef0f414318a1fe1e7cff4e87cd4472f1f"
+          },
+          {
+            "path": "F02",
+            "size": 974,
+            "sha256": "24a97c4ff74b1c377a3ea8678e97844f8df65e076166519d6a1f638d674241b1"
+          },
+          {
+            "path": "F03",
+            "size": 1011,
+            "sha256": "d9d4a5c735c146c09d6dc4737e27b5ba40a8027d7177ca2325ae58fcdfc46203"
+          },
+          {
+            "path": "F04",
+            "size": 1048,
+            "sha256": "14cb459161f29e38fded02fbf1506a9387e13e2eb0e98c97855b5ad0a7c98fe4"
+          },
+          {
+            "path": "F05",
+            "size": 1085,
+            "sha256": "43cb9820aad07b7257a0392522708706ae4bcc17992578dfc90f7d08ef996586"
+          },
+          {
+            "path": "F06",
+            "size": 1122,
+            "sha256": "a7346f8bd5baf588bddd101e8ea656c00e6a284d44692d7528a296251052b3b4"
+          },
+          {
+            "path": "F07",
+            "size": 1159,
+            "sha256": "6fe84059f9b5d38ba4b1a886221623e04d0b1d6bc912ba587084bba3ec187716"
+          },
+          {
+            "path": "F08",
+            "size": 1196,
+            "sha256": "278534633ba05b6762193201b6550fe5bd6944d1ad4b89c3189fe43e4b3c181a"
+          }
+        ],
+        "S3": [
+          {
+            "path": "EXTRA",
+            "size": 700,
+            "sha256": "f95c785b826cc4cdd274c03d9a05cd1c1957bd865b227e3c75854599cf10c9ff"
+          },
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "82f61a8f3ab5e5edd2369e1ea6625ec9da2670ab3e39ddf41d6a1d4878be15f5"
+          }
+        ],
+        "S5": [
+          {
+            "path": "DATA5",
+            "size": 7500,
+            "sha256": "feaa1fe38b40a82961c43062a37ad64c09f2198c8e13349fed18ebcd606becbe"
+          },
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "898c515beba5c304a47e4a9b2b152e394f0f9c23c0f046836fb8bd150d0e73ed"
+          }
+        ],
+        "S6": [
+          {
+            "path": "DATA6",
+            "size": 9000,
+            "sha256": "a6e29d1b9d693f5904baa4802f849ca73096c41b949bbd8888eb81aef4dc2d4d"
+          },
+          {
+            "path": "EXTRA",
+            "size": 700,
+            "sha256": "e7a9381eac531e0063c327999be3d15e86b0fb70cefb60c368d6b4c8b74517af"
+          },
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "f418f76869cf4a09af29c35ff85ea591ea0538f5a65adb1289ccfb4173a90d99"
+          }
+        ]
+      },
+      "unchanged_by_reading": true
+    },
+    "noecc": {
+      "ecc": false,
+      "size": 8388608,
+      "sha256": "9a8e150373790c7f85cdeef702d32371a8b542f00d74a823a302d76088fcd7ba",
+      "listing": [
+        {
+          "save_dir": "BASCUS-97001/",
+          "name": "No  ECC card",
+          "id": "pcsx2_noecc_bascus-97001"
+        },
+        {
+          "save_dir": "BASCUS-97002/",
+          "name": "BASCUS-97002",
+          "id": "pcsx2_noecc_bascus-97002"
+        }
+      ],
+      "exports": {
+        "BASCUS-97001": [
+          {
+            "path": "DATA",
+            "size": 5000,
+            "sha256": "f7a99e78990dd9da19610ab481acd294e1bd153fc4f6108d76992cb7fab050bd"
+          },
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "6b36f95a250a3edfd5c36302e230d82430d7b57cc9c4f43addf339f7149744c9"
+          }
+        ],
+        "BASCUS-97002": [
+          {
+            "path": "DATA",
+            "size": 2000,
+            "sha256": "d5689b08fd09419adaae6117984c20269326c5d9b5c8938e86c33387f8d666ef"
+          }
+        ]
+      },
+      "unchanged_by_reading": true
+    },
+    "nested": {
+      "ecc": true,
+      "size": 8650752,
+      "sha256": "156ff97530a94e45cfa1fb51cecd879ca12986f3c57b11071dd164734a210ffc",
+      "listing": [
+        {
+          "save_dir": "NESTSAVE/",
+          "name": "Nested save",
+          "id": "pcsx2_nested_nestsave"
+        },
+        {
+          "save_dir": "PLAIN/",
+          "name": "PLAIN",
+          "id": "pcsx2_nested_plain"
+        }
+      ],
+      "exports": {
+        "NESTSAVE": [
+          {
+            "path": "icon.sys",
+            "size": 964,
+            "sha256": "8e1e5f5e141d12ad2b67fe95aa811f3ae0a4ffda5146d2cda67656e803ac7f4f"
+          },
+          {
+            "path": "TOP",
+            "size": 1200,
+            "sha256": "9daa23c890d2c8436bb3bd25dcaf348f0f58a18c9aa5e0c3658d42db08228b76"
+          }
+        ],
+        "PLAIN": [
+          {
+            "path": "DATA",
+            "size": 100,
+            "sha256": "6372d4cdcc3404d4b706cb7c97a4321a76dfe9bdd0a135e955f65a93909ef68f"
+          }
+        ]
+      },
+      "unchanged_by_reading": true
+    },
+    "full": {
+      "ecc": true,
+      "size": 8650752,
+      "sha256": "d4e63d517f422fdd0076531e67116cce6d63c3cd6b9d8d076fb106ca65ad9278",
+      "listing": [
+        {
+          "save_dir": "FILLER/",
+          "name": "FILLER",
+          "id": "pcsx2_full_filler"
+        },
+        {
+          "save_dir": "SMALL/",
+          "name": "SMALL",
+          "id": "pcsx2_full_small"
+        }
+      ],
+      "exports": {
+        "FILLER": [
+          {
+            "path": "BIG",
+            "size": 8312832,
+            "sha256": "004d9be7be2ee892f31ba920f528c04b093dd0922e049d51dc101e8e1fc60be6"
+          }
+        ],
+        "SMALL": [
+          {
+            "path": "DATA",
+            "size": 1000,
+            "sha256": "ce99594450e3fcb88afdd4b339a59ce58fe71d684bef2a1687ab31889b637b00"
+          }
+        ]
+      },
+      "unchanged_by_reading": true
+    },
+    "empty": {
+      "ecc": true,
+      "size": 8650752,
+      "sha256": "daf9b9e8a588f205385d6d2ed623f83dce5748a07e93c2f19db57f435bcf88f6",
+      "listing": [],
+      "exports": {},
+      "unchanged_by_reading": true
+    }
+  },
+  "restores": [
+    {
+      "case": "same-card-replace",
+      "target_card": "basic",
+      "source": [
+        "export",
+        "basic",
+        "BASLUS-20001SAVE"
+      ],
+      "source_zip": "sources/same-card-replace.zip",
+      "save_dir": "BASLUS-20001SAVE",
+      "inject_order": [
+        "file:AB",
+        "file:alpha",
+        "file:a_b",
+        "file:BASLUS-20001SAVE",
+        "file:icon.sys",
+        "file:list.ico",
+        "file:Zeta",
+        "file:_under"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity same-card-replace to BASLUS-20001SAVE.",
+      "card_changed": true,
+      "card_sha256": "a21167adb4938cdf0e78bca426bd7ae4ae0f80847d8d9d074a8709a18be3ffc2",
+      "listing_after": [
+        "BASLUS-20001SAVE/",
+        "BESLES-50002DATA/",
+        "BISLPS-25003/",
+        "BADICON/",
+        "BADMAGIC/",
+        "WEIRDTITLE/",
+        "LONGTITLE/"
+      ]
+    },
+    {
+      "case": "new-save-on-empty-card",
+      "target_card": "empty",
+      "source": [
+        "export",
+        "basic",
+        "BESLES-50002DATA"
+      ],
+      "source_zip": "sources/new-save-on-empty-card.zip",
+      "save_dir": "BESLES-50002DATA",
+      "inject_order": [
+        "file:icon.sys",
+        "file:SYS",
+        "file:view.ico"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity new-save-on-empty-card to BESLES-50002DATA.",
+      "card_changed": true,
+      "card_sha256": "41ce4bd25687fa09f8ac3aba55a8f14092bd6458d669394fb06465c38663760e",
+      "listing_after": [
+        "BESLES-50002DATA/"
+      ]
+    },
+    {
+      "case": "replace-in-fragmented",
+      "target_card": "fragmented",
+      "source": [
+        "export",
+        "basic",
+        "BASLUS-20001SAVE"
+      ],
+      "source_zip": "sources/replace-in-fragmented.zip",
+      "save_dir": "S5",
+      "inject_order": [
+        "file:AB",
+        "file:alpha",
+        "file:a_b",
+        "file:BASLUS-20001SAVE",
+        "file:icon.sys",
+        "file:list.ico",
+        "file:Zeta",
+        "file:_under"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity replace-in-fragmented to S5.",
+      "card_changed": true,
+      "card_sha256": "a95c45dba2ccf5abf99a5ed1b894baaa81c21cc8b954ca837093471df4b8a9dd",
+      "listing_after": [
+        "S1/",
+        "S7/",
+        "S3/",
+        "S5/",
+        "S6/"
+      ]
+    },
+    {
+      "case": "new-save-in-fragmented",
+      "target_card": "fragmented",
+      "source": [
+        "export",
+        "basic",
+        "BISLPS-25003"
+      ],
+      "source_zip": "sources/new-save-in-fragmented.zip",
+      "save_dir": "BISLPS-25003",
+      "inject_order": [
+        "file:DATA"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity new-save-in-fragmented to BISLPS-25003.",
+      "card_changed": true,
+      "card_sha256": "a35a9bf73c4b6b13bca1a746143444b15a3e180a505052a2f62bfe3a2577e510",
+      "listing_after": [
+        "S1/",
+        "S7/",
+        "S3/",
+        "BISLPS-25003/",
+        "S5/",
+        "S6/"
+      ]
+    },
+    {
+      "case": "grow-in-fragmented",
+      "target_card": "fragmented",
+      "source": [
+        "export",
+        "fragmented",
+        "S7"
+      ],
+      "source_zip": "sources/grow-in-fragmented.zip",
+      "save_dir": "S1",
+      "inject_order": [
+        "file:F00",
+        "file:F01",
+        "file:F02",
+        "file:F03",
+        "file:F04",
+        "file:F05",
+        "file:F06",
+        "file:F07",
+        "file:F08"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity grow-in-fragmented to S1.",
+      "card_changed": true,
+      "card_sha256": "30741104199d1b15a846a335e04981dd2e0699888fc4c26c5d76669e47ecda2d",
+      "listing_after": [
+        "S1/",
+        "S7/",
+        "S3/",
+        "S5/",
+        "S6/"
+      ]
+    },
+    {
+      "case": "shrink",
+      "target_card": "basic",
+      "source": [
+        "export",
+        "basic",
+        "BESLES-50002DATA"
+      ],
+      "source_zip": "sources/shrink.zip",
+      "save_dir": "BISLPS-25003",
+      "inject_order": [
+        "file:icon.sys",
+        "file:SYS",
+        "file:view.ico"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity shrink to BISLPS-25003.",
+      "card_changed": true,
+      "card_sha256": "5a8cc8c60028055d713a51ea17f4bfe96e0c9dec14e16c18a200f4998d535cde",
+      "listing_after": [
+        "BASLUS-20001SAVE/",
+        "BESLES-50002DATA/",
+        "BISLPS-25003/",
+        "BADICON/",
+        "BADMAGIC/",
+        "WEIRDTITLE/",
+        "LONGTITLE/"
+      ]
+    },
+    {
+      "case": "no-ecc-card",
+      "target_card": "noecc",
+      "source": [
+        "export",
+        "basic",
+        "BISLPS-25003"
+      ],
+      "source_zip": "sources/no-ecc-card.zip",
+      "save_dir": "BASCUS-97001",
+      "inject_order": [
+        "file:DATA"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity no-ecc-card to BASCUS-97001.",
+      "card_changed": true,
+      "card_sha256": "8e354e11dece9ca52ebb086cf6f484807f188664f5b0c082130a8c68289de0ce",
+      "listing_after": [
+        "BASCUS-97001/",
+        "BASCUS-97002/"
+      ]
+    },
+    {
+      "case": "nested-into-empty-card",
+      "target_card": "empty",
+      "source": [
+        "tree",
+        "nested"
+      ],
+      "source_zip": "sources/nested-into-empty-card.zip",
+      "save_dir": "NESTSAVE",
+      "inject_order": [
+        "dir:SUB",
+        "file:icon.sys",
+        "file:TOP",
+        "dir:SUB/DEEP",
+        "file:SUB/EMPTYFILE",
+        "file:SUB/INNER",
+        "file:SUB/DEEP/LEAF"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity nested-into-empty-card to NESTSAVE.",
+      "card_changed": true,
+      "card_sha256": "c3c37e042b099ea5c2427016fb1e96cd3df36a6e0e3e3d40873d6ac508ef8049",
+      "listing_after": [
+        "NESTSAVE/"
+      ]
+    },
+    {
+      "case": "replace-nested-save",
+      "target_card": "nested",
+      "source": [
+        "export",
+        "basic",
+        "BESLES-50002DATA"
+      ],
+      "source_zip": "sources/replace-nested-save.zip",
+      "save_dir": "NESTSAVE",
+      "inject_order": [
+        "file:icon.sys",
+        "file:SYS",
+        "file:view.ico"
+      ],
+      "ok": false,
+      "message": "Failed to create target directory 'NESTSAVE' on MC: NESTSAVE: directory exists",
+      "card_changed": true,
+      "card_sha256": "aca757dd5b5609a1c713e07adacd6a03d5e1d11114face0486f5aba718995d4f",
+      "listing_after": [
+        "NESTSAVE/",
+        "PLAIN/"
+      ]
+    },
+    {
+      "case": "card-too-full",
+      "target_card": "full",
+      "source": [
+        "export",
+        "basic",
+        "BISLPS-25003"
+      ],
+      "source_zip": "sources/card-too-full.zip",
+      "save_dir": "NEWSAVE",
+      "inject_order": [
+        "file:DATA"
+      ],
+      "ok": true,
+      "message": "Restore successful for Parity card-too-full to NEWSAVE.",
+      "card_changed": true,
+      "card_sha256": "2856da79a41cc14cf80312d089d82c1f75ab300c791ad91e46ad77d9c207ba1b",
+      "listing_after": [
+        "FILLER/",
+        "SMALL/",
+        "NEWSAVE/"
+      ]
+    }
+  ],
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32"
+  }
+}

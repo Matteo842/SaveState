@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use ss_archive::{NoObserver, TargetContents};
+use ss_archive::NoObserver;
 use ss_engine::{
     AppContext, ProfileRestore, RestoreWarning, plan_latest_restore, plan_profile_restore,
     run_restore,
@@ -96,17 +96,18 @@ fn show(restore: &ProfileRestore) {
             }
         }
     }
-    for target in &restore.plan.targets {
-        match target.contents {
-            TargetContents::Nothing => println!(
-                "    {} stays as it is (nothing for it in the backup)",
-                target.destination.display()
-            ),
-            TargetContents::Folder { .. } | TargetContents::File { .. } => println!(
+    for target in restore.plan.destinations() {
+        if target.replaced {
+            println!(
                 "    {} will be replaced ({} file(s))",
-                target.destination.display(),
+                target.path.display(),
                 target.files
-            ),
+            );
+        } else {
+            println!(
+                "    {} stays as it is (nothing for it in the backup)",
+                target.path.display()
+            );
         }
     }
 }

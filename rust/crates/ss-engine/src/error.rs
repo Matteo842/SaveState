@@ -6,8 +6,10 @@ use std::path::PathBuf;
 
 use ss_archive::{ArchiveError, RestoreError, UnreadableFile};
 use ss_model::ProfileId;
+use ss_ps2mc::CardError;
 
 use crate::handler::MissingHandler;
+use crate::xemu::XemuError;
 
 /// The backup folder of the settings cannot be used.
 #[derive(Debug, thiserror::Error)]
@@ -101,4 +103,43 @@ pub enum ProfileError {
     },
     #[error(transparent)]
     Restore(RestoreError),
+    /// A PS2 memory card (or the one inside a 3.x backup) cannot be used:
+    /// damaged, not a card, no such save folder, or no room for the save.
+    #[error("cannot use the memory card {path}: {source}")]
+    Card {
+        path: PathBuf,
+        #[source]
+        source: CardError,
+    },
+    /// The xemu disk or the xemu backup cannot be used, or xemu is running.
+    #[error(transparent)]
+    Xemu(XemuError),
+}
+
+/// Why a restore that was planned did not happen. Every case leaves the
+/// saves as they were, except [`RestoreError::SwapNotUndone`].
+#[derive(Debug, thiserror::Error)]
+pub enum RestoreFailure {
+    #[error(transparent)]
+    Archive(RestoreError),
+    /// The memory card changed since the restore was planned and the save
+    /// no longer fits, or the card is now damaged.
+    #[error("cannot use the memory card {path}: {source}")]
+    Card {
+        path: PathBuf,
+        #[source]
+        source: CardError,
+    },
+    /// Reading the card or writing the new card failed; the old card is
+    /// still there, whole.
+    #[error("{path}: {source}")]
+    Io {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    /// The title could not be written into the xemu disk; the message of
+    /// the disk code says whether the disk was put back as it was.
+    #[error(transparent)]
+    Xemu(XemuError),
 }

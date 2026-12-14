@@ -372,16 +372,16 @@ fn emulator_profiles_use_the_generic_handler_or_wait_for_phase_2() {
             paths: vec![save.clone()],
         }),
     );
-    let card = world.add_source(
-        "Card",
-        SaveSource::Emulator(EmulatorSave::Pcsx2Memcard {
-            card: save,
-            save_dir: "BASLUS-00000".to_owned(),
+    let saturn = world.add_source(
+        "Saturn",
+        SaveSource::Emulator(EmulatorSave::YmirBup {
+            backup_ram: save,
+            save_id: "GAME_01".to_owned(),
         }),
     );
     let plan = plan_backup(
         &world.ctx,
-        &[snes, card],
+        &[snes, saturn],
         Trigger::Cli,
         BackupOptions::default(),
     )
@@ -389,7 +389,7 @@ fn emulator_profiles_use_the_generic_handler_or_wait_for_phase_2() {
     assert_eq!(plan.jobs[0].profile_name, "Plain");
     assert!(matches!(
         plan.skipped[0].problem,
-        ProfileError::HandlerMissing(MissingHandler::Pcsx2Memcard)
+        ProfileError::HandlerMissing(MissingHandler::YmirBup)
     ));
 }
 

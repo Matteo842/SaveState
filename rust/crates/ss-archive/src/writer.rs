@@ -402,6 +402,36 @@ impl ArchiveWriter {
         sync_parent_dir(&target);
         Ok(target)
     }
+
+    /// Adds a file held in memory: a save read out of an emulator image
+    /// (a PS2 memory card), not from a file on disk. `archive_path` uses
+    /// `/` between folders; it is dated with the time of the backup.
+    ///
+    /// # Errors
+    /// The zip cannot be written, or the name is already in it.
+    pub fn add_bytes(&mut self, archive_path: &str, data: &[u8]) -> Result<(), ArchiveError> {
+        let options = self
+            .options
+            .last_modified_time(self.now)
+            .large_file(data.len() as u64 >= ZIP64_FROM);
+        if let Err(error) = self.zip.start_file(archive_path, options) {
+            return Err(self.zip_error(error));
+        }
+        if let Err(error) = self.zip.write_all(data) {
+            return Err(self.write_error(error));
+        }
+        self.entries.push(FileEntry {
+            path: archive_path.to_owned(),
+            size: data.len() as u64,
+            sha256: hex(&Sha256::digest(data)),
+        });
+        Ok(())
+    }
+
+    /// The files added so far, for the manifest.
+    pub fn entries(&self) -> &[FileEntry] {
+        &self.entries
+    }
 }
 
 /// Reads the archive back: the expected entries and nothing else, each with

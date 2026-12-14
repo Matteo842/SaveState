@@ -1,0 +1,4399 @@
+{
+  "about": "Written by `cargo xtask parity-xemu` from the Python 3.x. Do not edit.",
+  "created_at": "2026-12-13T08:50:00.123456+00:00",
+  "images": {
+    "basic": {
+      "sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+      "size": 917504,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "8796f41b56cbfb47b0605e57b0ccd2df064f14f2cdc2a9539df7c32ba23d2b55"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "0e8563cc380da521cc0c7dd1d5dcfd749e072ccd643eb58005712f552fc1b9a3"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "sha256": "8f3bf3c8a2364443606363099cb3292bb9a20ba607d073b0282abca9f04586a0"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "sha256": "0cb1217f8fc4448c3241dfdf390618a70a2b315978b7a967bba4588c975c9f88"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "basic-newer": {
+      "sha256": "290c0b7538ee908548015a2393e5ec18fa24987a4cb4155d9773ab6814398332",
+      "size": 917504,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "25677105aeabd35f128d079f1d79406e21f25b68c86fc4852fa0a15574590088"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "db06c64e0f0920187545c1dd76a6cca55d1a49038c20315d13910577c5d05dac"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "sha256": "1c4e29ae35a5b7d5c00cd675080a0a81dfa1d4ffe0fc42ed5d27e91446926786"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "sha256": "cea2d850d3a7829f00611242638c446bf7039430c21b66fb0fc9ae00b43b5178"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "empty": {
+      "sha256": "75dd0fdb8d6f60de36d6d91a7c48c41785939e44128a810d50422563208d127a",
+      "size": 458752,
+      "titles_udata": {
+        "games": []
+      },
+      "titles_all": {
+        "games": []
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          }
+        ]
+      }
+    },
+    "occupied": {
+      "sha256": "ba358924f5f5c9d6db10daa5080378d8e2032c1461cf4d0b9b0c2beddbffa385",
+      "size": 720896,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/45410083",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/45410083/black.sav",
+            "directory": false,
+            "size": 60000,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "4e8f5e6e43c2d81fc96ce35b406e3dbea6c3ba2542a1d07328ab42b5c75708ab"
+          },
+          {
+            "path": "UDATA/45410083/black2.sav",
+            "directory": false,
+            "size": 70000,
+            "first_cluster": 13,
+            "guest_offset": 2885480512,
+            "sha256": "9a6de93eaf170ba3c35d0b0648aa8eb1d32321372fdc1c7313957d4fb1e85599"
+          }
+        ]
+      }
+    },
+    "fragmented": {
+      "sha256": "c31d059b2392674304bd021849b4a040f3357c4de04ffe8cb27c958e29aa441e",
+      "size": 2097152,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 198
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 15
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 198
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 15
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 6
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 133,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 66,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 198,
+            "guest_offset": 2887528448
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 15,
+            "guest_offset": 2887528512
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 193,
+            "guest_offset": 2888593408,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 141,
+            "guest_offset": 2888593536,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 35,
+            "guest_offset": 2885595136,
+            "sha256": "8796f41b56cbfb47b0605e57b0ccd2df064f14f2cdc2a9539df7c32ba23d2b55"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 89,
+            "guest_offset": 2885595200,
+            "sha256": "0e8563cc380da521cc0c7dd1d5dcfd749e072ccd643eb58005712f552fc1b9a3"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 5,
+            "guest_offset": 2885595264,
+            "sha256": "8f3bf3c8a2364443606363099cb3292bb9a20ba607d073b0282abca9f04586a0"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885595328,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 187,
+            "guest_offset": 2885595392
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 43,
+            "guest_offset": 2888413184,
+            "sha256": "0cb1217f8fc4448c3241dfdf390618a70a2b315978b7a967bba4588c975c9f88"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 6,
+            "guest_offset": 2886430720
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 68,
+            "guest_offset": 2885447680,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "shuffled": {
+      "sha256": "758a682be5f314a8c24d3835b8d18a1060cdd1d570c4885b3cf366da11e8f645",
+      "size": 917504,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "8796f41b56cbfb47b0605e57b0ccd2df064f14f2cdc2a9539df7c32ba23d2b55"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "0e8563cc380da521cc0c7dd1d5dcfd749e072ccd643eb58005712f552fc1b9a3"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "sha256": "8f3bf3c8a2364443606363099cb3292bb9a20ba607d073b0282abca9f04586a0"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "sha256": "0cb1217f8fc4448c3241dfdf390618a70a2b315978b7a967bba4588c975c9f88"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "compressed-newer": {
+      "sha256": "ff963c1bbc094a18721d4ef40d28b49e42fb45dff4f834638c1a027e0007d605",
+      "size": 786432,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "25677105aeabd35f128d079f1d79406e21f25b68c86fc4852fa0a15574590088"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "db06c64e0f0920187545c1dd76a6cca55d1a49038c20315d13910577c5d05dac"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "error": {
+              "class": "UnsupportedQCOW2Feature",
+              "message": "Guest cluster 44030 compressed: read not supported"
+            }
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "error": {
+              "class": "UnsupportedQCOW2Feature",
+              "message": "Guest cluster 44033 compressed: read not supported"
+            }
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "occupied-compressed": {
+      "sha256": "4555959d8b846c984fcc68f1fc34e8a5fbf4f9427ccb31849b9fbe825d341f3d",
+      "size": 720896,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/45410083",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/45410083/black.sav",
+            "directory": false,
+            "size": 60000,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "error": {
+              "class": "UnsupportedQCOW2Feature",
+              "message": "Guest cluster 44030 compressed: read not supported"
+            }
+          },
+          {
+            "path": "UDATA/45410083/black2.sav",
+            "directory": false,
+            "size": 70000,
+            "first_cluster": 13,
+            "guest_offset": 2885480512,
+            "error": {
+              "class": "UnsupportedQCOW2Feature",
+              "message": "Guest cluster 44030 compressed: read not supported"
+            }
+          }
+        ]
+      }
+    },
+    "zero-newer": {
+      "sha256": "a23cd071e301b074dd235b9d573d43f87ed788b62493a797629b35dcb4708d4b",
+      "size": 851968,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "25677105aeabd35f128d079f1d79406e21f25b68c86fc4852fa0a15574590088"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "db06c64e0f0920187545c1dd76a6cca55d1a49038c20315d13910577c5d05dac"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "sha256": "2b3dcf3fdc1f7a929ce552ccf31dce7114b93a4de7cd8a393fff47994c292a6a"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "sha256": "70b62a206d936a75bf081e363781ae8db35750cb8e29a88b496b19d73c4a1ecc"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "dirty": {
+      "sha256": "22d47b15ebb10401dfc7f3015785146f1b56158275da9f0eee566f7a28e515bc",
+      "size": 917504,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "25677105aeabd35f128d079f1d79406e21f25b68c86fc4852fa0a15574590088"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "db06c64e0f0920187545c1dd76a6cca55d1a49038c20315d13910577c5d05dac"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "sha256": "1c4e29ae35a5b7d5c00cd675080a0a81dfa1d4ffe0fc42ed5d27e91446926786"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "sha256": "cea2d850d3a7829f00611242638c446bf7039430c21b66fb0fc9ae00b43b5178"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "superblock-compressed": {
+      "sha256": "09ac3dbccc7a55e9ec96f86c71a2c27cfd7817a41cabae9dcfd1bfc41eaf6767",
+      "size": 917504,
+      "titles_udata": {
+        "error": {
+          "class": "UnsupportedQCOW2Feature",
+          "message": "Guest cluster 44008 compressed: read not supported"
+        }
+      },
+      "titles_all": {
+        "error": {
+          "class": "UnsupportedQCOW2Feature",
+          "message": "Guest cluster 44008 compressed: read not supported"
+        }
+      },
+      "tree": {
+        "entries": [],
+        "error": {
+          "class": "UnsupportedQCOW2Feature",
+          "message": "Guest cluster 44008 compressed: read not supported"
+        }
+      }
+    },
+    "halo-only": {
+      "sha256": "e128d3286f4591c90297fae3ee9c19de0c48090e8a043afec7313d43111b41d7",
+      "size": 524288,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          }
+        ]
+      }
+    },
+    "v2-halo": {
+      "sha256": "f4f7279d846f1a9b0280ce9beee80f798eb3755a898a6a36f4f302cab7eda33c",
+      "size": 524288,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          }
+        ]
+      }
+    },
+    "rc8-halo": {
+      "sha256": "fe25267785bd7f1076b130fdfbbd95af26c7e0f3bf7a45a2a9bb79afdf8e01f4",
+      "size": 524288,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          }
+        ]
+      }
+    },
+    "rc32-halo": {
+      "sha256": "a30413d71f253140cc73c025ec7045cfb9cb90cfc986ad137ee76ecf0768a2d5",
+      "size": 524288,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          }
+        ]
+      }
+    },
+    "rc4bit-halo": {
+      "sha256": "9c833a8f3cfabd1c9b5590ea0b5abe4de3ff158824f6e71d4c276f29f5381827",
+      "size": 524288,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          }
+        ]
+      }
+    },
+    "rcb-basic": {
+      "sha256": "e913d2a077289198540cefe0a6120f211b0a148092bae20515cd212f1a4b2f0c",
+      "size": 2405376,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4c410015",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 8,
+            "guest_offset": 2885382208
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          },
+          {
+            "path": "UDATA/4c410015/SaveMeta.xbx",
+            "directory": false,
+            "size": 38,
+            "first_cluster": 9,
+            "guest_offset": 2885480448,
+            "sha256": "8796f41b56cbfb47b0605e57b0ccd2df064f14f2cdc2a9539df7c32ba23d2b55"
+          },
+          {
+            "path": "UDATA/4c410015/SaveImage.xbx",
+            "directory": false,
+            "size": 5000,
+            "first_cluster": 10,
+            "guest_offset": 2885480512,
+            "sha256": "0e8563cc380da521cc0c7dd1d5dcfd749e072ccd643eb58005712f552fc1b9a3"
+          },
+          {
+            "path": "UDATA/4c410015/game.sav",
+            "directory": false,
+            "size": 160000,
+            "first_cluster": 11,
+            "guest_offset": 2885480576,
+            "sha256": "8f3bf3c8a2364443606363099cb3292bb9a20ba607d073b0282abca9f04586a0"
+          },
+          {
+            "path": "UDATA/4c410015/empty.dat",
+            "directory": false,
+            "size": 0,
+            "first_cluster": 0,
+            "guest_offset": 2885480640,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 21,
+            "guest_offset": 2885480704
+          },
+          {
+            "path": "UDATA/4c410015/SLOT02/slot.dat",
+            "directory": false,
+            "size": 100000,
+            "first_cluster": 22,
+            "guest_offset": 2885693440,
+            "sha256": "0cb1217f8fc4448c3241dfdf390618a70a2b315978b7a967bba4588c975c9f88"
+          },
+          {
+            "path": "TDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 29,
+            "guest_offset": 2885398528
+          },
+          {
+            "path": "TDATA/4d530064/tdata.bin",
+            "directory": false,
+            "size": 100,
+            "first_cluster": 30,
+            "guest_offset": 2885824512,
+            "sha256": "6f85c36dc34ca3d21e28320dc2255c29728e63a2c1709a606ddb74fb5c7e2224"
+          }
+        ]
+      }
+    },
+    "rcb-halo": {
+      "sha256": "74ad45bfad9c18fac7d5bba95040d863c3d28fbaf7e58c88289cfff125b39358",
+      "size": 2096128,
+      "titles_udata": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "titles_all": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2885365760
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2885365824
+          },
+          {
+            "path": "UDATA/4d530064",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 4,
+            "guest_offset": 2885382144
+          },
+          {
+            "path": "UDATA/4d530064/SaveMeta.xbx",
+            "directory": false,
+            "size": 14,
+            "first_cluster": 5,
+            "guest_offset": 2885414912,
+            "sha256": "48034480167bd84bab9e34f652ce7f68c617121178d860d8f24525e282e6944d"
+          },
+          {
+            "path": "UDATA/4d530064/profile.dat",
+            "directory": false,
+            "size": 20000,
+            "first_cluster": 6,
+            "guest_offset": 2885415040,
+            "sha256": "90099b30020b78c135d88682dd86943c518bbcb83abe0244b07695bf093009d1"
+          }
+        ]
+      }
+    },
+    "e32k-empty": {
+      "sha256": "5e2422a2e7a1c146e55c1db9f27e46fc5a1fa416c9e1e6b4153b648ef8f4aad5",
+      "size": 589824,
+      "titles_udata": {
+        "games": []
+      },
+      "titles_all": {
+        "games": []
+      },
+      "tree": {
+        "entries": [
+          {
+            "path": "UDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 2,
+            "guest_offset": 2884739072
+          },
+          {
+            "path": "TDATA",
+            "directory": true,
+            "size": 0,
+            "first_cluster": 3,
+            "guest_offset": 2884739136
+          }
+        ]
+      }
+    }
+  },
+  "backups": {
+    "basic-merc": {
+      "disk": "basic",
+      "title_id": "4c410015",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "xbsv_size": 934985,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4c410015",
+        "game_name": "Mercenaries",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\basic.qcow2",
+        "source_sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 7,
+        "fat_runs": 1,
+        "data_clusters": 21,
+        "qcow2_envelopes": 9,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Mercenaries (13-12-26 09-50).bin",
+        "sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 7,
+        "fat_runs": [
+          [
+            8,
+            2884112416,
+            84
+          ]
+        ],
+        "data_clusters": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028,
+          44029,
+          44030,
+          44031,
+          44032,
+          44033,
+          44034
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "basic-halo": {
+      "disk": "basic",
+      "title_id": "4d530064",
+      "xbsv_sha256": "cc5e2ae2998853de8b474c69b9fa18776a602f3d91ec5c09502a9d84d8169042",
+      "xbsv_size": 262565,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4d530064",
+        "game_name": "Halo 2",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\basic.qcow2",
+        "source_sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 3,
+        "fat_runs": 1,
+        "data_clusters": 4,
+        "qcow2_envelopes": 3,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Halo 2 (13-12-26 09-50).bin",
+        "sha256": "cc5e2ae2998853de8b474c69b9fa18776a602f3d91ec5c09502a9d84d8169042",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 3,
+        "fat_runs": [
+          [
+            4,
+            2884112400,
+            16
+          ]
+        ],
+        "data_clusters": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "basic-missing": {
+      "disk": "basic",
+      "title_id": "0badf00d",
+      "error": {
+        "class": "BackupError",
+        "message": "Title ID 0badf00d not found in E:\\UDATA"
+      }
+    },
+    "basic-bad-id": {
+      "disk": "basic",
+      "title_id": "123",
+      "error": {
+        "class": "BackupError",
+        "message": "Invalid Title ID: 123"
+      }
+    },
+    "shuffled-merc": {
+      "disk": "shuffled",
+      "title_id": "4c410015",
+      "xbsv_sha256": "45b15d8ed01d882fcdfaec26b7e6158733caa311f1f3ebdbed8f9125686437b8",
+      "xbsv_size": 934985,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4c410015",
+        "game_name": "Mercenaries",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\shuffled.qcow2",
+        "source_sha256": "758a682be5f314a8c24d3835b8d18a1060cdd1d570c4885b3cf366da11e8f645",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 7,
+        "fat_runs": 1,
+        "data_clusters": 21,
+        "qcow2_envelopes": 9,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Mercenaries (13-12-26 09-50).bin",
+        "sha256": "45b15d8ed01d882fcdfaec26b7e6158733caa311f1f3ebdbed8f9125686437b8",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 7,
+        "fat_runs": [
+          [
+            8,
+            2884112416,
+            84
+          ]
+        ],
+        "data_clusters": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028,
+          44029,
+          44030,
+          44031,
+          44032,
+          44033,
+          44034
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "fragmented-merc": {
+      "disk": "fragmented",
+      "title_id": "4c410015",
+      "xbsv_sha256": "0507aaee8f6c36a0d43834f638789f79fdb2bb08c810c32f1853b7d335816a03",
+      "xbsv_size": 1787313,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4c410015",
+        "game_name": "Mercenaries",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\fragmented.qcow2",
+        "source_sha256": "c31d059b2392674304bd021849b4a040f3357c4de04ffe8cb27c958e29aa441e",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 7,
+        "fat_runs": 17,
+        "data_clusters": 21,
+        "qcow2_envelopes": 22,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Mercenaries (13-12-26 09-50).bin",
+        "sha256": "0507aaee8f6c36a0d43834f638789f79fdb2bb08c810c32f1853b7d335816a03",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 7,
+        "fat_runs": [
+          [
+            3,
+            2884112396,
+            4
+          ],
+          [
+            5,
+            2884112404,
+            4
+          ],
+          [
+            8,
+            2884112416,
+            4
+          ],
+          [
+            15,
+            2884112444,
+            4
+          ],
+          [
+            27,
+            2884112492,
+            4
+          ],
+          [
+            30,
+            2884112504,
+            8
+          ],
+          [
+            34,
+            2884112520,
+            8
+          ],
+          [
+            43,
+            2884112556,
+            4
+          ],
+          [
+            69,
+            2884112660,
+            4
+          ],
+          [
+            74,
+            2884112680,
+            4
+          ],
+          [
+            88,
+            2884112736,
+            8
+          ],
+          [
+            120,
+            2884112864,
+            4
+          ],
+          [
+            126,
+            2884112888,
+            4
+          ],
+          [
+            157,
+            2884113012,
+            4
+          ],
+          [
+            160,
+            2884113024,
+            4
+          ],
+          [
+            166,
+            2884113048,
+            4
+          ],
+          [
+            187,
+            2884113132,
+            8
+          ]
+        ],
+        "data_clusters": [
+          3,
+          5,
+          8,
+          15,
+          27,
+          30,
+          31,
+          34,
+          35,
+          43,
+          69,
+          74,
+          88,
+          89,
+          120,
+          126,
+          157,
+          160,
+          166,
+          187,
+          188
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028,
+          44029,
+          44030,
+          44033,
+          44034,
+          44035,
+          44037,
+          44044,
+          44045,
+          44048,
+          44049,
+          44056,
+          44057,
+          44058,
+          44060,
+          44066,
+          44067,
+          44068,
+          44073,
+          44074
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "rcb-basic-merc": {
+      "disk": "rcb-basic",
+      "title_id": "4c410015",
+      "xbsv_sha256": "c5ef6d40673e101c390bae09f99a16f9170b33306d60e2b60e0e0a12c9c51e79",
+      "xbsv_size": 695569,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4c410015",
+        "game_name": "Mercenaries",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\rcb-basic.qcow2",
+        "source_sha256": "e913d2a077289198540cefe0a6120f211b0a148092bae20515cd212f1a4b2f0c",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 7,
+        "fat_runs": 1,
+        "data_clusters": 21,
+        "qcow2_envelopes": 674,
+        "qcow2_cluster_size": 512,
+        "bin_file": "Mercenaries (13-12-26 09-50).bin",
+        "sha256": "c5ef6d40673e101c390bae09f99a16f9170b33306d60e2b60e0e0a12c9c51e79",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 7,
+        "fat_runs": [
+          [
+            8,
+            2884112416,
+            84
+          ]
+        ],
+        "data_clusters": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28
+        ],
+        "envelopes": [
+          5633032,
+          5635512,
+          5635704,
+          5635705,
+          5635706,
+          5635707,
+          5635708,
+          5635709,
+          5635710,
+          5635711,
+          5635712,
+          5635713,
+          5635714,
+          5635715,
+          5635716,
+          5635717,
+          5635718,
+          5635719,
+          5635720,
+          5635721,
+          5635722,
+          5635723,
+          5635724,
+          5635725,
+          5635726,
+          5635727,
+          5635728,
+          5635729,
+          5635730,
+          5635731,
+          5635732,
+          5635733,
+          5635734,
+          5635735,
+          5635736,
+          5635737,
+          5635738,
+          5635739,
+          5635740,
+          5635741,
+          5635742,
+          5635743,
+          5635744,
+          5635745,
+          5635746,
+          5635747,
+          5635748,
+          5635749,
+          5635750,
+          5635751,
+          5635752,
+          5635753,
+          5635754,
+          5635755,
+          5635756,
+          5635757,
+          5635758,
+          5635759,
+          5635760,
+          5635761,
+          5635762,
+          5635763,
+          5635764,
+          5635765,
+          5635766,
+          5635767,
+          5635768,
+          5635769,
+          5635770,
+          5635771,
+          5635772,
+          5635773,
+          5635774,
+          5635775,
+          5635776,
+          5635777,
+          5635778,
+          5635779,
+          5635780,
+          5635781,
+          5635782,
+          5635783,
+          5635784,
+          5635785,
+          5635786,
+          5635787,
+          5635788,
+          5635789,
+          5635790,
+          5635791,
+          5635792,
+          5635793,
+          5635794,
+          5635795,
+          5635796,
+          5635797,
+          5635798,
+          5635799,
+          5635800,
+          5635801,
+          5635802,
+          5635803,
+          5635804,
+          5635805,
+          5635806,
+          5635807,
+          5635808,
+          5635809,
+          5635810,
+          5635811,
+          5635812,
+          5635813,
+          5635814,
+          5635815,
+          5635816,
+          5635817,
+          5635818,
+          5635819,
+          5635820,
+          5635821,
+          5635822,
+          5635823,
+          5635824,
+          5635825,
+          5635826,
+          5635827,
+          5635828,
+          5635829,
+          5635830,
+          5635831,
+          5635832,
+          5635833,
+          5635834,
+          5635835,
+          5635836,
+          5635837,
+          5635838,
+          5635839,
+          5635840,
+          5635841,
+          5635842,
+          5635843,
+          5635844,
+          5635845,
+          5635846,
+          5635847,
+          5635848,
+          5635849,
+          5635850,
+          5635851,
+          5635852,
+          5635853,
+          5635854,
+          5635855,
+          5635856,
+          5635857,
+          5635858,
+          5635859,
+          5635860,
+          5635861,
+          5635862,
+          5635863,
+          5635864,
+          5635865,
+          5635866,
+          5635867,
+          5635868,
+          5635869,
+          5635870,
+          5635871,
+          5635872,
+          5635873,
+          5635874,
+          5635875,
+          5635876,
+          5635877,
+          5635878,
+          5635879,
+          5635880,
+          5635881,
+          5635882,
+          5635883,
+          5635884,
+          5635885,
+          5635886,
+          5635887,
+          5635888,
+          5635889,
+          5635890,
+          5635891,
+          5635892,
+          5635893,
+          5635894,
+          5635895,
+          5635896,
+          5635897,
+          5635898,
+          5635899,
+          5635900,
+          5635901,
+          5635902,
+          5635903,
+          5635904,
+          5635905,
+          5635906,
+          5635907,
+          5635908,
+          5635909,
+          5635910,
+          5635911,
+          5635912,
+          5635913,
+          5635914,
+          5635915,
+          5635916,
+          5635917,
+          5635918,
+          5635919,
+          5635920,
+          5635921,
+          5635922,
+          5635923,
+          5635924,
+          5635925,
+          5635926,
+          5635927,
+          5635928,
+          5635929,
+          5635930,
+          5635931,
+          5635932,
+          5635933,
+          5635934,
+          5635935,
+          5635936,
+          5635937,
+          5635938,
+          5635939,
+          5635940,
+          5635941,
+          5635942,
+          5635943,
+          5635944,
+          5635945,
+          5635946,
+          5635947,
+          5635948,
+          5635949,
+          5635950,
+          5635951,
+          5635952,
+          5635953,
+          5635954,
+          5635955,
+          5635956,
+          5635957,
+          5635958,
+          5635959,
+          5635960,
+          5635961,
+          5635962,
+          5635963,
+          5635964,
+          5635965,
+          5635966,
+          5635967,
+          5635968,
+          5635969,
+          5635970,
+          5635971,
+          5635972,
+          5635973,
+          5635974,
+          5635975,
+          5635976,
+          5635977,
+          5635978,
+          5635979,
+          5635980,
+          5635981,
+          5635982,
+          5635983,
+          5635984,
+          5635985,
+          5635986,
+          5635987,
+          5635988,
+          5635989,
+          5635990,
+          5635991,
+          5635992,
+          5635993,
+          5635994,
+          5635995,
+          5635996,
+          5635997,
+          5635998,
+          5635999,
+          5636000,
+          5636001,
+          5636002,
+          5636003,
+          5636004,
+          5636005,
+          5636006,
+          5636007,
+          5636008,
+          5636009,
+          5636010,
+          5636011,
+          5636012,
+          5636013,
+          5636014,
+          5636015,
+          5636016,
+          5636017,
+          5636018,
+          5636019,
+          5636020,
+          5636021,
+          5636022,
+          5636023,
+          5636024,
+          5636025,
+          5636026,
+          5636027,
+          5636028,
+          5636029,
+          5636030,
+          5636031,
+          5636032,
+          5636033,
+          5636034,
+          5636035,
+          5636036,
+          5636037,
+          5636038,
+          5636039,
+          5636040,
+          5636041,
+          5636042,
+          5636043,
+          5636044,
+          5636045,
+          5636046,
+          5636047,
+          5636048,
+          5636049,
+          5636050,
+          5636051,
+          5636052,
+          5636053,
+          5636054,
+          5636055,
+          5636056,
+          5636057,
+          5636058,
+          5636059,
+          5636060,
+          5636061,
+          5636062,
+          5636063,
+          5636064,
+          5636065,
+          5636066,
+          5636067,
+          5636068,
+          5636069,
+          5636070,
+          5636071,
+          5636072,
+          5636073,
+          5636074,
+          5636075,
+          5636076,
+          5636077,
+          5636078,
+          5636079,
+          5636080,
+          5636081,
+          5636082,
+          5636083,
+          5636084,
+          5636085,
+          5636086,
+          5636087,
+          5636088,
+          5636089,
+          5636090,
+          5636091,
+          5636092,
+          5636093,
+          5636094,
+          5636095,
+          5636096,
+          5636097,
+          5636098,
+          5636099,
+          5636100,
+          5636101,
+          5636102,
+          5636103,
+          5636104,
+          5636105,
+          5636106,
+          5636107,
+          5636108,
+          5636109,
+          5636110,
+          5636111,
+          5636112,
+          5636113,
+          5636114,
+          5636115,
+          5636116,
+          5636117,
+          5636118,
+          5636119,
+          5636120,
+          5636121,
+          5636122,
+          5636123,
+          5636124,
+          5636125,
+          5636126,
+          5636127,
+          5636128,
+          5636129,
+          5636130,
+          5636131,
+          5636132,
+          5636133,
+          5636134,
+          5636135,
+          5636136,
+          5636137,
+          5636138,
+          5636139,
+          5636140,
+          5636141,
+          5636142,
+          5636143,
+          5636144,
+          5636145,
+          5636146,
+          5636147,
+          5636148,
+          5636149,
+          5636150,
+          5636151,
+          5636152,
+          5636153,
+          5636154,
+          5636155,
+          5636156,
+          5636157,
+          5636158,
+          5636159,
+          5636160,
+          5636161,
+          5636162,
+          5636163,
+          5636164,
+          5636165,
+          5636166,
+          5636167,
+          5636168,
+          5636169,
+          5636170,
+          5636171,
+          5636172,
+          5636173,
+          5636174,
+          5636175,
+          5636176,
+          5636177,
+          5636178,
+          5636179,
+          5636180,
+          5636181,
+          5636182,
+          5636183,
+          5636184,
+          5636185,
+          5636186,
+          5636187,
+          5636188,
+          5636189,
+          5636190,
+          5636191,
+          5636192,
+          5636193,
+          5636194,
+          5636195,
+          5636196,
+          5636197,
+          5636198,
+          5636199,
+          5636200,
+          5636201,
+          5636202,
+          5636203,
+          5636204,
+          5636205,
+          5636206,
+          5636207,
+          5636208,
+          5636209,
+          5636210,
+          5636211,
+          5636212,
+          5636213,
+          5636214,
+          5636215,
+          5636216,
+          5636217,
+          5636218,
+          5636219,
+          5636220,
+          5636221,
+          5636222,
+          5636223,
+          5636224,
+          5636225,
+          5636226,
+          5636227,
+          5636228,
+          5636229,
+          5636230,
+          5636231,
+          5636232,
+          5636233,
+          5636234,
+          5636235,
+          5636236,
+          5636237,
+          5636238,
+          5636239,
+          5636240,
+          5636241,
+          5636242,
+          5636243,
+          5636244,
+          5636245,
+          5636246,
+          5636247,
+          5636248,
+          5636249,
+          5636250,
+          5636251,
+          5636252,
+          5636253,
+          5636254,
+          5636255,
+          5636256,
+          5636257,
+          5636258,
+          5636259,
+          5636260,
+          5636261,
+          5636262,
+          5636263,
+          5636264,
+          5636265,
+          5636266,
+          5636267,
+          5636268,
+          5636269,
+          5636270,
+          5636271,
+          5636272,
+          5636273,
+          5636274,
+          5636275,
+          5636276,
+          5636277,
+          5636278,
+          5636279,
+          5636280,
+          5636281,
+          5636282,
+          5636283,
+          5636284,
+          5636285,
+          5636286,
+          5636287,
+          5636288,
+          5636289,
+          5636290,
+          5636291,
+          5636292,
+          5636293,
+          5636294,
+          5636295,
+          5636296,
+          5636297,
+          5636298,
+          5636299,
+          5636300,
+          5636301,
+          5636302,
+          5636303,
+          5636304,
+          5636305,
+          5636306,
+          5636307,
+          5636308,
+          5636309,
+          5636310,
+          5636311,
+          5636312,
+          5636313,
+          5636314,
+          5636315,
+          5636316,
+          5636317,
+          5636318,
+          5636319,
+          5636320,
+          5636321,
+          5636322,
+          5636323,
+          5636324,
+          5636325,
+          5636326,
+          5636327,
+          5636328,
+          5636329,
+          5636330,
+          5636331,
+          5636332,
+          5636333,
+          5636334,
+          5636335,
+          5636336,
+          5636337,
+          5636338,
+          5636339,
+          5636340,
+          5636341,
+          5636342,
+          5636343,
+          5636344,
+          5636345,
+          5636346,
+          5636347,
+          5636348,
+          5636349,
+          5636350,
+          5636351,
+          5636352,
+          5636353,
+          5636354,
+          5636355,
+          5636356,
+          5636357,
+          5636358,
+          5636359,
+          5636360,
+          5636361,
+          5636362,
+          5636363,
+          5636364,
+          5636365,
+          5636366,
+          5636367,
+          5636368,
+          5636369,
+          5636370,
+          5636371,
+          5636372,
+          5636373,
+          5636374,
+          5636375
+        ],
+        "qcow2_cluster_size": 512
+      }
+    },
+    "compressed-newer-merc": {
+      "disk": "compressed-newer",
+      "title_id": "4c410015",
+      "error": {
+        "class": "UnsupportedQCOW2Feature",
+        "message": "Guest cluster 44030 compressed: read not supported"
+      }
+    },
+    "compressed-newer-halo": {
+      "disk": "compressed-newer",
+      "title_id": "4d530064",
+      "xbsv_sha256": "227762072cecdad9670becc10c119ea5f86491f6acda16c18a03d10e3657c06f",
+      "xbsv_size": 262565,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4d530064",
+        "game_name": "Halo 2",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\compressed-newer.qcow2",
+        "source_sha256": "ff963c1bbc094a18721d4ef40d28b49e42fb45dff4f834638c1a027e0007d605",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 3,
+        "fat_runs": 1,
+        "data_clusters": 4,
+        "qcow2_envelopes": 3,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Halo 2 (13-12-26 09-50).bin",
+        "sha256": "227762072cecdad9670becc10c119ea5f86491f6acda16c18a03d10e3657c06f",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 3,
+        "fat_runs": [
+          [
+            4,
+            2884112400,
+            16
+          ]
+        ],
+        "data_clusters": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "dirty-merc": {
+      "disk": "dirty",
+      "title_id": "4c410015",
+      "xbsv_sha256": "ebf6ba2f6107e20e31fb758bf273bf46f267bdf6dc81105a809d070bd2c3eef0",
+      "xbsv_size": 934985,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4c410015",
+        "game_name": "Mercenaries",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\dirty.qcow2",
+        "source_sha256": "22d47b15ebb10401dfc7f3015785146f1b56158275da9f0eee566f7a28e515bc",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 7,
+        "fat_runs": 1,
+        "data_clusters": 21,
+        "qcow2_envelopes": 9,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Mercenaries (13-12-26 09-50).bin",
+        "sha256": "ebf6ba2f6107e20e31fb758bf273bf46f267bdf6dc81105a809d070bd2c3eef0",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 7,
+        "fat_runs": [
+          [
+            8,
+            2884112416,
+            84
+          ]
+        ],
+        "data_clusters": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028,
+          44029,
+          44030,
+          44031,
+          44032,
+          44033,
+          44034
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "superblock-compressed-merc": {
+      "disk": "superblock-compressed",
+      "title_id": "4c410015",
+      "error": {
+        "class": "UnsupportedQCOW2Feature",
+        "message": "Guest cluster 44008 compressed: read not supported"
+      }
+    },
+    "occupied-black": {
+      "disk": "occupied",
+      "title_id": "45410083",
+      "xbsv_sha256": "9e70ebe19d251118882e861ef434df65243db76f5fa78b05abf479ecc05c730b",
+      "xbsv_size": 557621,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "45410083",
+        "game_name": "Black",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\occupied.qcow2",
+        "source_sha256": "ba358924f5f5c9d6db10daa5080378d8e2032c1461cf4d0b9b0c2beddbffa385",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 3,
+        "fat_runs": 1,
+        "data_clusters": 10,
+        "qcow2_envelopes": 6,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Black (13-12-26 09-50).bin",
+        "sha256": "9e70ebe19d251118882e861ef434df65243db76f5fa78b05abf479ecc05c730b",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 3,
+        "fat_runs": [
+          [
+            8,
+            2884112416,
+            40
+          ]
+        ],
+        "data_clusters": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028,
+          44029,
+          44030,
+          44031
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    },
+    "zero-newer-halo": {
+      "disk": "zero-newer",
+      "title_id": "4d530064",
+      "xbsv_sha256": "4c458d3737a943853217efed0739deacc2acaa51ad9766cba79e12f57b1ec232",
+      "xbsv_size": 262565,
+      "sidecar": {
+        "format": "XBSV",
+        "version": 7,
+        "title_id": "4d530064",
+        "game_name": "Halo 2",
+        "partition": "E",
+        "source_path": "D:\\GitHub\\SaveState\\rust\\target\\xemu-sandbox\\disks\\zero-newer.qcow2",
+        "source_sha256": "a23cd071e301b074dd235b9d573d43f87ed788b62493a797629b35dcb4708d4b",
+        "created_at": "2026-12-13T08:50:00.123456+00:00",
+        "fat_entry_size": 4,
+        "fatx_cluster_size": 16384,
+        "directory_entries": 3,
+        "fat_runs": 1,
+        "data_clusters": 4,
+        "qcow2_envelopes": 3,
+        "qcow2_cluster_size": 65536,
+        "bin_file": "Halo 2 (13-12-26 09-50).bin",
+        "sha256": "4c458d3737a943853217efed0739deacc2acaa51ad9766cba79e12f57b1ec232",
+        "guest_offsets_only": true,
+        "qemu": false
+      },
+      "summary": {
+        "directory_entries": 3,
+        "fat_runs": [
+          [
+            4,
+            2884112400,
+            16
+          ]
+        ],
+        "data_clusters": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "envelopes": [
+          44008,
+          44027,
+          44028
+        ],
+        "qcow2_cluster_size": 65536
+      }
+    }
+  },
+  "restores": {
+    "same-guest": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "basic-newer",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 0,
+        "host_bytes_grown": 0,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "same-guest-low-space": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "basic-newer",
+      "free_space": 1000,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 0,
+        "host_bytes_grown": 0,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "onto-itself": {
+      "backup": "basic-halo",
+      "variant": "v7",
+      "xbsv_sha256": "cc5e2ae2998853de8b474c69b9fa18776a602f3d91ec5c09502a9d84d8169042",
+      "target": "basic",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4d530064",
+        "directory_entries": 3,
+        "fat_bytes": 16,
+        "data_clusters": 4,
+        "verified": true,
+        "clusters_allocated": 0,
+        "host_bytes_grown": 0,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "empty": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "empty",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (Title ID 4c410015 not visible in FATX after restore (likely shared QCOW2/FAT metadata corruption or failed remap).). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "bf290f2a7baf0b61c91f5193d87592914dc85f29c22da8ee2a7da405e2227839",
+      "after_size": 917504,
+      "titles_after": {
+        "games": []
+      }
+    },
+    "halo-only": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "halo-only",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 6,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "c2003ceeb79cb72e4134bcefd1dce2e9c19a3ec89706f466c971810991d8ac39",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "halo-only-low-space": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "halo-only",
+      "free_space": 1000,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Insufficient disk space for restore (need about 1441792 free bytes, 1000 remaining)."
+      },
+      "after_sha256": "e128d3286f4591c90297fae3ee9c19de0c48090e8a043afec7313d43111b41d7",
+      "after_size": 524288,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      }
+    },
+    "halo-only-failure": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "halo-only",
+      "free_space": null,
+      "inject_failure": true,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (injected failure). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "2775922f57b9ec4dfa765570c65e4995844b8a86e700db2f92fb9cf20db4eb82",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      }
+    },
+    "remap": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "occupied",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 5,
+        "host_bytes_grown": 327680,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "remap",
+        "clusters_remapped": 21,
+        "rolled_back": false,
+        "peer_titles_verified": 2
+      },
+      "after_sha256": "5ea7f4195001e5361e1c35e2096291ced0e43b51d73335b89d28befcc02a1f66",
+      "after_size": 1048576,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 18
+          }
+        ]
+      }
+    },
+    "remap-failure": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "occupied",
+      "free_space": null,
+      "inject_failure": true,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (injected failure). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "f189341a4cd4f03429a3da8da00c645250938a618213b2ceabe8cee7df020b7f",
+      "after_size": 1048576,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "same-guest-failure": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "basic-newer",
+      "free_space": null,
+      "inject_failure": true,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (injected failure). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "290c0b7538ee908548015a2393e5ec18fa24987a4cb4155d9773ab6814398332",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "empty-failure": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "empty",
+      "free_space": null,
+      "inject_failure": true,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (Title ID 4c410015 not visible in FATX after restore (likely shared QCOW2/FAT metadata corruption or failed remap).). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "bf290f2a7baf0b61c91f5193d87592914dc85f29c22da8ee2a7da405e2227839",
+      "after_size": 917504,
+      "titles_after": {
+        "games": []
+      }
+    },
+    "compressed": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "compressed-newer",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 3,
+        "host_bytes_grown": 196608,
+        "allocate_used": true,
+        "envelopes_written": 3,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "c20c11884d1828decaf50bf5796928fb694557e44b44f1ff36803e114c8178f1",
+      "after_size": 983040,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "remap-compressed": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "occupied-compressed",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "remap",
+        "clusters_remapped": 21,
+        "rolled_back": false,
+        "peer_titles_verified": 2
+      },
+      "after_sha256": "539f83f876d0522940fc800c6e3e416ab8478d531728103f1cacf16322c8882e",
+      "after_size": 1114112,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 18
+          }
+        ]
+      }
+    },
+    "zero": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "zero-newer",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 3,
+        "host_bytes_grown": 196608,
+        "allocate_used": true,
+        "envelopes_written": 3,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "0634402a765cbd621b9ade3b8d6b2db4a513e1fc1547eece5f710213ace2b4d0",
+      "after_size": 1048576,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "dirty": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "dirty",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "QCOW2 has dirty bit: write rejected"
+      },
+      "after_sha256": "22d47b15ebb10401dfc7f3015785146f1b56158275da9f0eee566f7a28e515bc",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "superblock-compressed": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "superblock-compressed",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Guest cluster 44008 compressed: read not supported"
+      },
+      "after_sha256": "09ac3dbccc7a55e9ec96f86c71a2c27cfd7817a41cabae9dcfd1bfc41eaf6767",
+      "after_size": 917504,
+      "titles_after": {
+        "error": {
+          "class": "UnsupportedQCOW2Feature",
+          "message": "Guest cluster 44008 compressed: read not supported"
+        }
+      }
+    },
+    "v2": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "v2-halo",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 6,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "a6c0f09f0c98a98767d43349458f1343d4a827dfaab711513b0edfbdb5c9884e",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "rc8": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "rc8-halo",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 6,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "38cb3106995b28af5fc696270a115ab83f5dc57e06e7408862d9b33b0f9d0397",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "rc32": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "rc32-halo",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 6,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "fc38d3f23de1093e8b25a5b2845a2edf5114c49bb0d436abf76802c72f6db9eb",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "rc4bit": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "rc4bit-halo",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (refcount_order=2 not supported for writing). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "a2ea6b6e4dafad50c8c91d17ff699d2989994ed0dcf41ef8370e1399a3fbf5e8",
+      "after_size": 589824,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      }
+    },
+    "rcb": {
+      "backup": "rcb-basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "c5ef6d40673e101c390bae09f99a16f9170b33306d60e2b60e0e0a12c9c51e79",
+      "target": "rcb-halo",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 672,
+        "host_bytes_grown": 356352,
+        "allocate_used": true,
+        "envelopes_written": 672,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "f291aa5013ecc1c4815962b6c3fab853a6816f64d43b95464f18a41c2b81980e",
+      "after_size": 2452480,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "rcb-cluster-size": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "rcb-halo",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (Backup qcow2_cluster_size (65536) != target (512)). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "d3473316e0b774a4b4ec71cc3f50f2238b5a01b1618fc3ccb5930bb4bb13f566",
+      "after_size": 2452480,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      }
+    },
+    "shuffled": {
+      "backup": "shuffled-merc",
+      "variant": "v7",
+      "xbsv_sha256": "45b15d8ed01d882fcdfaec26b7e6158733caa311f1f3ebdbed8f9125686437b8",
+      "target": "halo-only",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 6,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "c2003ceeb79cb72e4134bcefd1dce2e9c19a3ec89706f466c971810991d8ac39",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          }
+        ]
+      }
+    },
+    "fragmented-remap": {
+      "backup": "fragmented-merc",
+      "variant": "v7",
+      "xbsv_sha256": "0507aaee8f6c36a0d43834f638789f79fdb2bb08c810c32f1853b7d335816a03",
+      "target": "occupied",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 5,
+        "host_bytes_grown": 327680,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "remap",
+        "clusters_remapped": 21,
+        "rolled_back": false,
+        "peer_titles_verified": 2
+      },
+      "after_sha256": "4c4b8ff8f72d74c421ea78f86365d6b504a59b63bd7b6d5756bc6f3d6725dd40",
+      "after_size": 1048576,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 21
+          }
+        ]
+      }
+    },
+    "fragmented-halo": {
+      "backup": "fragmented-merc",
+      "variant": "v7",
+      "xbsv_sha256": "0507aaee8f6c36a0d43834f638789f79fdb2bb08c810c32f1853b7d335816a03",
+      "target": "halo-only",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 6,
+        "host_bytes_grown": 393216,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "remap",
+        "clusters_remapped": 21,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "228209b415b8899911651b5d3e3013b30873d719678dea032aa36fba0af1ce67",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 11
+          }
+        ]
+      }
+    },
+    "v6-halo": {
+      "backup": "basic-merc",
+      "variant": "v6",
+      "xbsv_sha256": "bfd9fdd5054ceb14edcde6b77666e5563d93485be5766c1d508b596d8587d830",
+      "target": "halo-only",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Restore failed (Allocate on unallocated/zero QCOW2 clusters with partial coverage (they share FAT/root with the save). XBSV v6 backups without envelopes are unsafe on a virgin/sparse HDD. At-risk clusters: [44034]. Recreate the backup (XBSV v7 with QCOW2 envelopes).). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
+      },
+      "after_sha256": "2775922f57b9ec4dfa765570c65e4995844b8a86e700db2f92fb9cf20db4eb82",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          }
+        ]
+      }
+    },
+    "v6-same-guest": {
+      "backup": "basic-merc",
+      "variant": "v6",
+      "xbsv_sha256": "bfd9fdd5054ceb14edcde6b77666e5563d93485be5766c1d508b596d8587d830",
+      "target": "basic-newer",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 0,
+        "host_bytes_grown": 0,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "same-guest",
+        "clusters_remapped": 0,
+        "rolled_back": false,
+        "peer_titles_verified": 1
+      },
+      "after_sha256": "42ec6de561ae41c0d974e51c07ebaf4591cb1e7e8cebdc554e13218777155556",
+      "after_size": 917504,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    },
+    "v6-remap": {
+      "backup": "basic-merc",
+      "variant": "v6",
+      "xbsv_sha256": "bfd9fdd5054ceb14edcde6b77666e5563d93485be5766c1d508b596d8587d830",
+      "target": "occupied",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "4c410015",
+        "directory_entries": 7,
+        "fat_bytes": 84,
+        "data_clusters": 21,
+        "verified": true,
+        "clusters_allocated": 5,
+        "host_bytes_grown": 327680,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "remap",
+        "clusters_remapped": 21,
+        "rolled_back": false,
+        "peer_titles_verified": 2
+      },
+      "after_sha256": "5ea7f4195001e5361e1c35e2096291ced0e43b51d73335b89d28befcc02a1f66",
+      "after_size": 1048576,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 18
+          }
+        ]
+      }
+    },
+    "e32k": {
+      "backup": "basic-merc",
+      "variant": "v7",
+      "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+      "target": "e32k-empty",
+      "free_space": null,
+      "inject_failure": false,
+      "error": {
+        "class": "RestoreError",
+        "message": "Backup fatx_cluster_size (16384) != target (32768)"
+      },
+      "after_sha256": "5e2422a2e7a1c146e55c1db9f27e46fc5a1fa416c9e1e6b4153b648ef8f4aad5",
+      "after_size": 589824,
+      "titles_after": {
+        "games": []
+      }
+    },
+    "black-into-basic": {
+      "backup": "occupied-black",
+      "variant": "v7",
+      "xbsv_sha256": "9e70ebe19d251118882e861ef434df65243db76f5fa78b05abf479ecc05c730b",
+      "target": "basic",
+      "free_space": null,
+      "inject_failure": false,
+      "report": {
+        "title_id": "45410083",
+        "directory_entries": 3,
+        "fat_bytes": 40,
+        "data_clusters": 10,
+        "verified": true,
+        "clusters_allocated": 3,
+        "host_bytes_grown": 196608,
+        "allocate_used": true,
+        "envelopes_written": 0,
+        "mode": "remap",
+        "clusters_remapped": 10,
+        "rolled_back": false,
+        "peer_titles_verified": 2
+      },
+      "after_sha256": "2a25ee22a8ceb7a04a87110ecbcb812cc2ddceaf66b09340331a235f165a908b",
+      "after_size": 1114112,
+      "titles_after": {
+        "games": [
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "UDATA",
+            "first_cluster": 4
+          },
+          {
+            "title_id": "4c410015",
+            "name": "Mercenaries",
+            "area": "UDATA",
+            "first_cluster": 8
+          },
+          {
+            "title_id": "45410083",
+            "name": "Black",
+            "area": "UDATA",
+            "first_cluster": 31
+          },
+          {
+            "title_id": "4d530064",
+            "name": "Halo 2",
+            "area": "TDATA",
+            "first_cluster": 29
+          }
+        ]
+      }
+    }
+  },
+  "zip_3x": {
+    "members": [
+      "savestate/manifest.json",
+      "xemu_save.bin",
+      "xemu_save.json"
+    ],
+    "manifest": {
+      "schema": 1,
+      "app_version": "<app_version>",
+      "created_at": "<created_at>",
+      "profile_name": "Mercenaries",
+      "emulator": "xemu",
+      "format": "XBSV",
+      "title_id": "4c410015",
+      "hdd_path": "basic.qcow2",
+      "xbsv_version": 7,
+      "data_clusters": 21,
+      "platform": "<platform>"
+    },
+    "xbsv_sha256": "4d2444803c9db227da14e500d90a0f3939500a30eecda03577009803afabe56b",
+    "profile": {
+      "emulator": "xemu",
+      "title_id": "4C410015",
+      "hdd_path": "basic.qcow2",
+      "paths": [
+        "basic.qcow2"
+      ]
+    },
+    "disk": "basic"
+  },
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32"
+  }
+}

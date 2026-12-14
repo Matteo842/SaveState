@@ -168,7 +168,22 @@ fn plan_job(
     saves: &SaveProfile,
 ) -> Result<BackupJob, ProfileError> {
     let handler = SaveHandler::for_profile(saves).map_err(ProfileError::HandlerMissing)?;
-    let SaveHandler::Generic { paths } = &handler;
+    let paths = match &handler {
+        SaveHandler::Generic { paths } => paths,
+        SaveHandler::Pcsx2Memcard { card, save_dir } => {
+            return crate::pcsx2::plan_backup_job(
+                ctx,
+                backup_folder,
+                profile,
+                saves,
+                card,
+                save_dir,
+            );
+        }
+        SaveHandler::XemuTitle { hdd, title_id } => {
+            return crate::xemu::plan_backup_job(ctx, backup_folder, profile, saves, hdd, title_id);
+        }
+    };
 
     let missing = missing_paths(paths);
     let present: Vec<PathBuf> = paths
@@ -189,18 +204,7 @@ fn plan_job(
         return Err(ProfileError::NoFiles);
     }
     let bytes: u64 = sources.files.iter().map(|file| file.size).sum();
-
-    let settings = effective_settings(&ctx.profiles, profile, &ctx.settings);
-    if let SizeLimit::Megabytes(megabytes) = settings.max_source_size {
-        let limit = megabytes.saturating_mul(1024 * 1024);
-        if bytes > limit {
-            return Err(ProfileError::TooBig { bytes, limit });
-        }
-    }
-    let profile_dir = ctx.profile_dir(&saves.backup_folder);
-    if settings.check_free_space {
-        check_free_space(ctx, &profile_dir, bytes)?;
-    }
+    let (settings, profile_dir) = check_limits(ctx, profile, saves, bytes)?;
 
     Ok(BackupJob {
         profile_id: profile.id,
@@ -214,6 +218,28 @@ fn plan_job(
         missing,
         unreadable: sources.unreadable,
     })
+}
+
+/// The last checks of every handler: size limit, then free space. Returns
+/// the settings of the profile and its backup folder.
+pub(crate) fn check_limits(
+    ctx: &AppContext,
+    profile: &Profile,
+    saves: &SaveProfile,
+    bytes: u64,
+) -> Result<(EffectiveSettings, PathBuf), ProfileError> {
+    let settings = effective_settings(&ctx.profiles, profile, &ctx.settings);
+    if let SizeLimit::Megabytes(megabytes) = settings.max_source_size {
+        let limit = megabytes.saturating_mul(1024 * 1024);
+        if bytes > limit {
+            return Err(ProfileError::TooBig { bytes, limit });
+        }
+    }
+    let profile_dir = ctx.profile_dir(&saves.backup_folder);
+    if settings.check_free_space {
+        check_free_space(ctx, &profile_dir, bytes)?;
+    }
+    Ok((settings, profile_dir))
 }
 
 /// What happened to the old backups after a new one.
@@ -292,7 +318,15 @@ fn run_job(
         unreadable,
         now: &now,
     };
-    let written = write_backup(&request, observer)?;
+    let written = match &job.handler {
+        SaveHandler::Generic { .. } => write_backup(&request, observer)?,
+        SaveHandler::Pcsx2Memcard { card, save_dir } => {
+            crate::pcsx2::write_backup(&request, card, save_dir, observer)?
+        }
+        SaveHandler::XemuTitle { hdd, title_id } => {
+            crate::xemu::write_backup(&request, hdd, title_id, observer)?
+        }
+    };
     let rotation = match &ctx.locked {
         LockedBackups::Unreadable(reason) => Rotation::SkippedLocksUnreadable(reason.clone()),
         LockedBackups::Known(_) => {

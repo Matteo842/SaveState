@@ -15,13 +15,16 @@ Il lavoro è diviso in due passi:
 Il ripristino funziona allo stesso modo: prima il piano con tutti i
 controlli, poi l'esecuzione.
 
-**Stato:** fase 1 fatta con il gestore Generic (cartelle e file normali). I
-gestori degli emulatori (memory card PS2, RAM di backup Saturn, disco xemu)
-arrivano nella fase 2: per ora quei profili vengono saltati con il motivo.
+**Stato:** fase 1 fatta con il gestore Generic (cartelle e file normali).
+Fase 2: gestore della memory card PS2 fatto (`src/pcsx2.rs`, card in
+`ss-ps2mc`) e gestore del disco xemu fatto (`src/xemu.rs`, disco in
+`ss-xemu`). La RAM di backup Saturn arriva dopo: per ora quei profili
+vengono saltati con il motivo.
 
-**Dipende da:** `ss-model`, `ss-store`, `ss-archive`, più `fs4` (spazio
-libero sul disco), `jiff` (data e ora locali), `thiserror`. Nei test:
-`tempfile`, `serde_json`.
+**Dipende da:** `ss-model`, `ss-store`, `ss-archive`, `ss-ps2mc`, `ss-xemu`, più `fs4`
+(spazio libero sul disco), `jiff` (data e ora locali), `zip` e `sha2`
+(lettura dei backup PCSX2), `serde_json`, `thiserror`. Nei test: `tempfile`,
+`flate2` (apre i dischi xemu di prova).
 
 **Riferimenti:** `docs/rust-rewrite/02-architettura-rust.md` §4.
 
@@ -31,7 +34,9 @@ libero sul disco), `jiff` (data e ora locali), `thiserror`. Nei test:
 |---|---|
 | `src/context.rs` | `AppContext`: impostazioni, profili, backup bloccati, orologio e disco |
 | `src/select.rs` | dai profili scelti ai profili con salvataggi (un gruppo vale per i suoi membri) |
-| `src/handler.rs` | quale gestore usa un profilo (per ora solo Generic) |
+| `src/handler.rs` | quale gestore usa un profilo (Generic, memory card PCSX2 o disco xemu) |
+| `src/pcsx2.rs` | gestore della memory card PCSX2: backup e ripristino di una sola cartella di salvataggio |
+| `src/xemu.rs` | gestore del disco xemu: backup e ripristino di un solo gioco (Title ID) |
 | `src/checks.rs` | controlli comuni: cartella dei backup, spazio libero, percorsi mancanti |
 | `src/backup.rs` | piano del backup, esecuzione, rotazione |
 | `src/restore.rs` | elenco dei backup di un profilo, piano del ripristino, esecuzione |
@@ -39,6 +44,8 @@ libero sul disco), `jiff` (data e ora locali), `thiserror`. Nei test:
 | `tests/backup.rs` | controlli, gruppi, rotazione, backup bloccati, annullamento, avanzamento |
 | `tests/restore.rs` | ripristino di un profilo e di un gruppo, elenco, controlli |
 | `tests/context.rs` | lettura di `locked_backups.json` accanto alle impostazioni |
+| `tests/pcsx2.rs` | memory card PCSX2: ogni punto di partenza, zip della 3.x, card piena o rovinata |
+| `tests/xemu.rs` | disco xemu: ogni punto di partenza, zip della 3.x, gioco sbagliato, disco in sola lettura, ripristino fallito |
 
 ## Il contesto
 
@@ -96,6 +103,20 @@ Durante l'esecuzione:
   recente, come fa la 3.x dopo la scelta dei membri. Un membro senza backup
   viene saltato con il motivo.
 
+## Disco xemu
+
+- **Backup:** lo zip contiene `xemu_save.bin` (formato XBSV) e
+  `xemu_save.json`, come la 3.x: la 3.x ripristina i backup della 4.0 e il
+  contrario. Il disco viene solo letto.
+- **Ripristino:** scrive nel disco solo il gioco del profilo, poi rilegge
+  tutto; se qualcosa va storto il disco torna com'era (il lavoro lo fa
+  `ss-xemu`). Un backup di un altro gioco viene rifiutato.
+- **xemu aperto:** xemu tiene il disco aperto, quindi backup e ripristino
+  vanno rifiutati mentre gira. Per ora il controllo è finto (non trova mai
+  xemu): quello vero arriva con `ss-platform`.
+- **Dimensione massima:** si misura quello che finisce nello zip (il file
+  XBSV), non il disco intero. La 3.x per xemu saltava questo controllo.
+
 ## Differenze volute dalla 3.x
 
 Ognuna ha un test con il nome che inizia per `differs_from_3x_`.
@@ -117,6 +138,18 @@ Ognuna ha un test con il nome che inizia per `differs_from_3x_`.
 - **`locked_backups.json` rovinato.** La 3.x lo leggeva come "nessun backup
   bloccato" e la rotazione poteva cancellare il backup bloccato. Qui la
   rotazione non parte finché il file non si legge di nuovo.
+- **Memory card PCSX2, una sola cartella da ogni punto di partenza.** Nella
+  3.x solo il pulsante Backup salvava la cartella del gioco; Backup All,
+  gruppi, scorciatoie, controller e auto-backup copiavano la card intera, e
+  il ripristino di gruppo saltava questi profili. Qui tutti salvano e
+  ripristinano solo la cartella del profilo.
+- **Zip della 3.x con la card intera.** Ripristinati in un profilo PCSX2,
+  la 3.x falliva (o metteva il file `.ps2` dentro la cartella del gioco).
+  Qui si prende la cartella del profilo dalla card dentro lo zip; gli altri
+  salvataggi sulla card restano come sono adesso.
+- **Card piena.** Il ripristino viene provato in memoria prima di chiedere:
+  se il salvataggio non ci sta, il profilo si ferma e la card non cambia (la
+  3.x scriveva un file troncato e diceva "riuscito").
 
 ## Comandi
 

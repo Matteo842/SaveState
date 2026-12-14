@@ -115,9 +115,9 @@ fn saves_fields(
     entry.insert("paths".into(), paths.into());
     let handler = match SaveHandler::for_profile(saves) {
         Ok(SaveHandler::Generic { .. }) => "generic",
-        Err(MissingHandler::Pcsx2Memcard) => "pcsx2-memcard",
+        Ok(SaveHandler::Pcsx2Memcard { .. }) => "pcsx2-memcard",
+        Ok(SaveHandler::XemuTitle { .. }) => "xemu-title",
         Err(MissingHandler::YmirBup) => "ymir-bup",
-        Err(MissingHandler::XemuTitle) => "xemu-title",
     };
     entry.insert("handler".into(), handler.into());
     let effective = effective_settings(set, profile, global);

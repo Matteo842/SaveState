@@ -2,19 +2,21 @@
 //! engine adds its own checks to the ones of `ss_archive::plan_restore`,
 //! then the archive crate does the work.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ss_archive::{
-    BackupFile, Observer, RestoreError, RestorePlan, RestoreReport, list_backups, plan_restore,
+    BackupFile, Observer, RestorePlan, RestoreReport, TargetContents, list_backups, plan_restore,
     restore, same_file,
 };
 use ss_model::{Profile, ProfileId, SaveProfile};
 
 use crate::checks::{backup_folder, check_overlap};
 use crate::context::AppContext;
-use crate::error::ProfileError;
+use crate::error::{ProfileError, RestoreFailure};
 use crate::handler::SaveHandler;
+use crate::pcsx2::Pcsx2Restore;
 use crate::select::{Skipped, select};
+use crate::xemu::XemuRestore;
 
 /// A backup of a profile, as the restore window lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,8 +64,84 @@ pub enum RestoreWarning {
 pub struct ProfileRestore {
     pub profile_id: ProfileId,
     pub profile_name: String,
-    pub plan: RestorePlan,
+    pub plan: RestoreJob,
     pub warnings: Vec<RestoreWarning>,
+}
+
+/// What a restore does, by handler: files and folders replaced by
+/// `ss_archive`, one save folder written into a PS2 memory card, or one
+/// title written into the xemu disk.
+#[derive(Debug)]
+#[allow(clippy::large_enum_variant)] // One per profile restored, never in bulk.
+pub enum RestoreJob {
+    Files(RestorePlan),
+    Pcsx2(Pcsx2Restore),
+    Xemu(XemuRestore),
+}
+
+/// One path a restore changes, as the GUI shows it before asking.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Destination {
+    pub path: PathBuf,
+    pub files: usize,
+    pub bytes: u64,
+    /// `false`: the backup has nothing for it, it stays as it is.
+    pub replaced: bool,
+}
+
+impl RestoreJob {
+    pub fn archive_path(&self) -> &Path {
+        match self {
+            Self::Files(plan) => plan.archive_path(),
+            Self::Pcsx2(job) => job.archive_path(),
+            Self::Xemu(job) => job.archive_path(),
+        }
+    }
+
+    /// Files restored.
+    pub fn files(&self) -> usize {
+        match self {
+            Self::Files(plan) => plan.files(),
+            Self::Pcsx2(job) => job.files(),
+            Self::Xemu(job) => job.files(),
+        }
+    }
+
+    /// Size of the files restored.
+    pub fn bytes(&self) -> u64 {
+        match self {
+            Self::Files(plan) => plan.bytes(),
+            Self::Pcsx2(job) => job.bytes(),
+            Self::Xemu(job) => job.bytes(),
+        }
+    }
+
+    pub fn destinations(&self) -> Vec<Destination> {
+        match self {
+            Self::Files(plan) => plan
+                .targets
+                .iter()
+                .map(|target| Destination {
+                    path: target.destination.clone(),
+                    files: target.files,
+                    bytes: target.bytes,
+                    replaced: !matches!(target.contents, TargetContents::Nothing),
+                })
+                .collect(),
+            Self::Pcsx2(job) => vec![Destination {
+                path: job.card().to_path_buf(),
+                files: job.files(),
+                bytes: job.bytes(),
+                replaced: true,
+            }],
+            Self::Xemu(job) => vec![Destination {
+                path: job.hdd().to_path_buf(),
+                files: job.files(),
+                bytes: job.bytes(),
+                replaced: true,
+            }],
+        }
+    }
 }
 
 /// Checks a restore of `archive` into the save paths of a profile. Writes
@@ -112,13 +190,17 @@ pub fn plan_latest_restore(ctx: &AppContext, ids: &[ProfileId]) -> LatestRestore
 /// [`plan_latest_restore`].
 ///
 /// # Errors
-/// See [`ss_archive::restore`]: every error but
-/// [`RestoreError::SwapNotUndone`] leaves the saves as they were.
+/// See [`ss_archive::restore`] and [`RestoreFailure`]: every error but
+/// [`ss_archive::RestoreError::SwapNotUndone`] leaves the saves as they were.
 pub fn run_restore(
     restore_plan: ProfileRestore,
     observer: &mut dyn Observer,
-) -> Result<RestoreReport, RestoreError> {
-    restore(restore_plan.plan, observer)
+) -> Result<RestoreReport, RestoreFailure> {
+    match restore_plan.plan {
+        RestoreJob::Files(plan) => restore(plan, observer).map_err(RestoreFailure::Archive),
+        RestoreJob::Pcsx2(job) => crate::pcsx2::run_restore(job, observer),
+        RestoreJob::Xemu(job) => crate::xemu::run_restore(job, observer),
+    }
 }
 
 fn saves_profile(
@@ -147,14 +229,29 @@ fn plan_for(
     archive: &Path,
 ) -> Result<ProfileRestore, ProfileError> {
     let handler = SaveHandler::for_profile(saves).map_err(ProfileError::HandlerMissing)?;
-    let SaveHandler::Generic { paths } = &handler;
     let backup_folder = backup_folder(ctx).map_err(ProfileError::BackupFolder)?;
-    check_overlap(paths, &backup_folder)?;
-    let plan = plan_restore(archive, paths).map_err(ProfileError::Restore)?;
-    let warnings = plan
-        .manifest
-        .as_ref()
-        .and_then(|manifest| manifest.profile_name.clone())
+    check_overlap(handler.paths(), &backup_folder)?;
+    let (plan, archive_profile) = match &handler {
+        SaveHandler::Generic { paths } => {
+            let plan = plan_restore(archive, paths).map_err(ProfileError::Restore)?;
+            let name = plan
+                .manifest
+                .as_ref()
+                .and_then(|manifest| manifest.profile_name.clone());
+            (RestoreJob::Files(plan), name)
+        }
+        SaveHandler::Pcsx2Memcard { card, save_dir } => {
+            let job = crate::pcsx2::plan_restore(ctx, card, save_dir, archive)?;
+            let name = job.archive_profile().map(str::to_owned);
+            (RestoreJob::Pcsx2(job), name)
+        }
+        SaveHandler::XemuTitle { hdd, title_id } => {
+            let job = crate::xemu::plan_restore(hdd, title_id, archive)?;
+            let name = job.archive_profile().map(str::to_owned);
+            (RestoreJob::Xemu(job), name)
+        }
+    };
+    let warnings = archive_profile
         .filter(|name| *name != profile.name)
         .map(|archive_profile| RestoreWarning::OtherProfile { archive_profile })
         .into_iter()

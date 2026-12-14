@@ -11,13 +11,19 @@ publish.workspace = true
 [dependencies]
 fs4.workspace = true
 jiff.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 ss-archive = { path = "../ss-archive" }
 ss-model = { path = "../ss-model" }
+ss-ps2mc = { path = "../ss-ps2mc" }
 ss-store = { path = "../ss-store" }
+ss-xemu = { path = "../ss-xemu" }
 thiserror.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
+# Unpacks the xemu test disks (`.qcow2.gz`); same features as `ss-xemu`.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 tempfile.workspace = true
 
 [lints]

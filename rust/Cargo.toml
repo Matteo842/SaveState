@@ -31,6 +31,11 @@ uuid = { version = "1", features = ["v4"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Tests only: temporary folders that are deleted at the end.
 tempfile = "3"
+# Unix only (ss-sources): access(2) checks such as "is this file executable".
+rustix = { version = "1", features = ["fs"] }
+# ss-ps2mc: Shift-JIS save titles (JIS X 0208 table) and full-width to normal letters (NFKC).
+encoding_rs = "0.8"
+unicode-normalization = "0.1"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

@@ -17,8 +17,10 @@ mod checks;
 mod context;
 mod error;
 mod handler;
+mod pcsx2;
 mod restore;
 mod select;
+mod xemu;
 
 pub use backup::{
     BackupDone, BackupJob, BackupOptions, BackupPlan, JobOutcome, MissingPaths, Rotation, Trigger,
@@ -26,10 +28,12 @@ pub use backup::{
 };
 pub use checks::FREE_SPACE_MARGIN;
 pub use context::{AppContext, Clock, Disk, SystemClock, SystemDisk};
-pub use error::{BackupFolderError, PlanError, ProfileError};
+pub use error::{BackupFolderError, PlanError, ProfileError, RestoreFailure};
 pub use handler::{MissingHandler, SaveHandler};
+pub use pcsx2::Pcsx2Restore;
 pub use restore::{
-    LatestRestorePlan, ListedBackup, ProfileRestore, RestoreWarning, list_profile_backups,
-    plan_latest_restore, plan_profile_restore, run_restore,
+    Destination, LatestRestorePlan, ListedBackup, ProfileRestore, RestoreJob, RestoreWarning,
+    list_profile_backups, plan_latest_restore, plan_profile_restore, run_restore,
 };
 pub use select::Skipped;
+pub use xemu::{XemuError, XemuRestore};

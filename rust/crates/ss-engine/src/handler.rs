@@ -1,6 +1,6 @@
-//! How the saves of a profile are read and written back. Phase 1 has only
-//! the Generic handler (plain files and folders); the emulator handlers
-//! (PS2 memory card, Saturn backup RAM, xemu disk) come in phase 2.
+//! How the saves of a profile are read and written back: the Generic
+//! handler (plain files and folders) and one handler per emulator image
+//! (PS2 memory card, xemu disk; Saturn backup RAM still to come).
 //!
 //! An enum and not a trait object: the list of handlers is fixed and known,
 //! and a `match` shows every case in one place.
@@ -13,22 +13,24 @@ use ss_model::{EmulatorSave, SaveProfile, SaveSource};
 pub enum SaveHandler {
     /// Plain files and folders, stored with the 3.x layout.
     Generic { paths: Vec<PathBuf> },
+    /// One save folder inside a PCSX2 memory card (`.ps2`): only that
+    /// folder is backed up and restored, by every trigger (`pcsx2.rs`).
+    Pcsx2Memcard { card: PathBuf, save_dir: String },
+    /// The saves of one title inside the xemu hard disk (`.qcow2`): only
+    /// that title is backed up and restored (`xemu.rs`).
+    XemuTitle { hdd: PathBuf, title_id: String },
 }
 
 /// A profile kind whose handler is not written yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MissingHandler {
-    Pcsx2Memcard,
     YmirBup,
-    XemuTitle,
 }
 
 impl MissingHandler {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Pcsx2Memcard => "PCSX2 memory card",
             Self::YmirBup => "Ymir backup RAM",
-            Self::XemuTitle => "xemu hard disk",
         }
     }
 }
@@ -37,18 +39,26 @@ impl SaveHandler {
     /// The handler for a profile's saves.
     ///
     /// # Errors
-    /// The profile needs an emulator handler that phase 1 does not have.
+    /// The profile needs an emulator handler that is not written yet.
     pub fn for_profile(saves: &SaveProfile) -> Result<Self, MissingHandler> {
         match &saves.source {
             SaveSource::Files { paths }
             | SaveSource::Emulator(EmulatorSave::Plain { paths, .. }) => Ok(Self::Generic {
                 paths: paths.clone(),
             }),
-            SaveSource::Emulator(EmulatorSave::Pcsx2Memcard { .. }) => {
-                Err(MissingHandler::Pcsx2Memcard)
+            SaveSource::Emulator(EmulatorSave::Pcsx2Memcard { card, save_dir }) => {
+                Ok(Self::Pcsx2Memcard {
+                    card: card.clone(),
+                    save_dir: save_dir.clone(),
+                })
             }
             SaveSource::Emulator(EmulatorSave::YmirBup { .. }) => Err(MissingHandler::YmirBup),
-            SaveSource::Emulator(EmulatorSave::XemuTitle { .. }) => Err(MissingHandler::XemuTitle),
+            SaveSource::Emulator(EmulatorSave::XemuTitle { hdd, title_id }) => {
+                Ok(Self::XemuTitle {
+                    hdd: hdd.clone(),
+                    title_id: title_id.as_str().to_owned(),
+                })
+            }
         }
     }
 
@@ -56,6 +66,8 @@ impl SaveHandler {
     pub fn paths(&self) -> &[PathBuf] {
         match self {
             Self::Generic { paths } => paths,
+            Self::Pcsx2Memcard { card, .. } => std::slice::from_ref(card),
+            Self::XemuTitle { hdd, .. } => std::slice::from_ref(hdd),
         }
     }
 }

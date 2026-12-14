@@ -1,0 +1,24 @@
+[package]
+name = "ss-xemu"
+description = "xemu (original Xbox) saves: QCOW2 disk image, FATX filesystem, per-title XBSV backup and restore"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Compressed QCOW2 clusters are raw deflate (zlib wrapper as fallback). Same
+# flate2 + zlib-rs build the zip crate already uses, so no new crate.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+jiff.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
