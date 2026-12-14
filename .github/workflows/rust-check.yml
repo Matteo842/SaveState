@@ -52,6 +52,12 @@ jobs:
         with:
           workspaces: rust
 
+      - name: Linux libraries for the 4.0 window (Tauri)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev
+
       - name: Format
         run: cargo fmt --all --check
 
@@ -76,3 +82,31 @@ jobs:
         with:
           manifest-path: rust/Cargo.toml
           command: check
+
+  frontend:
+    name: 4.0 window page (typecheck + lint + test)
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: rust/apps/savestate-gui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: rust/apps/savestate-gui/pnpm-lock.yaml
+
+      - name: Install packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint, test
+        run: pnpm check

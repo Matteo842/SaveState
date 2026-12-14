@@ -1,0 +1,646 @@
+// MainWindow.tsx — the Home (SaveState_gui.py + gui/gui_handlers.py in
+// 3.x): custom title bar, Profiles table, Actions, General, Cloud Sync, log
+// button and status bar, at the 3.4 sizes (08-ui-ux.md §3). Backup,
+// Restore, Manage Backups and Open Backup Folder work; features not ported
+// yet keep their place, disabled, with a tooltip saying so.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Service } from "./api/service";
+import type { AppInfo, ErrorView, JobReport, ProfileOutcome, ProfileRow, ServiceEvent, Theme } from "./api/types";
+import { asErrorView } from "./api/types";
+import { baseName } from "./common/format";
+import { tr } from "./common/i18n";
+import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
+import { GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
+import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
+import { RestoreDialog } from "./dialogs/RestoreDialog";
+import { CenteredIconButton } from "./gui_components/CenteredIconButton";
+import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
+import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
+import {
+  CloseGlyph,
+  Icon,
+  LetterIcon,
+  ManageBackupsIcon,
+  MinimizeGlyph,
+} from "./gui_components/svg_icons";
+
+/**
+ * Tooltip of every button whose feature is not in 4.0 yet. An existing 3.x
+ * text: tools/i18n_check.py reads only the Python code, so a text used only
+ * by 4.0 would be reported as unused there.
+ */
+export const NOT_PORTED = "Not Implemented";
+
+type Modal =
+  | { kind: "restore"; profile: ProfileRow }
+  | { kind: "group"; profile: ProfileRow }
+  | { kind: "manage"; profile: ProfileRow }
+  | null;
+
+interface Job {
+  kind: "backup" | "restore";
+  label: string;
+  percent: number;
+}
+
+interface Props {
+  service: Service;
+  info: AppInfo;
+  firstTheme: Theme;
+}
+
+function now(): string {
+  return new Date().toLocaleTimeString();
+}
+
+/** "• name (2026-12-12 09:20)" as the 3.x batch restore list. */
+function batchLine(row: ProfileRow | undefined, name: string): string {
+  const date = row?.lastBackup ? row.lastBackup.slice(0, 16).replace("T", " ") : tr("Unknown");
+  return `• ${name} (${date})\n`;
+}
+
+function outcomeLine(outcome: ProfileOutcome): string {
+  const detail = [outcome.message, ...outcome.details].filter(Boolean).join("\n   ");
+  return `${outcome.profile}: ${detail}`;
+}
+
+export function MainWindow({ service, info, firstTheme }: Props) {
+  const [theme, setTheme] = useState<Theme>(firstTheme);
+  const [profiles, setProfiles] = useState<ProfileRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
+  const [backupMode, setBackupMode] = useState<"single" | "all">("single");
+  const [job, setJob] = useState<Job | null>(null);
+  const [status, setStatus] = useState("");
+  const [modal, setModal] = useState<Modal>(null);
+  const [search, setSearch] = useState<string | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+  const [log, setLog] = useState<string[]>(() => [
+    `SaveState ${info.version} — ${info.configDir}`,
+    ...info.problems,
+  ]);
+  const [messageBox, ask] = useMessageBox();
+  const searchBox = useRef<HTMLInputElement>(null);
+  const notPorted = tr(NOT_PORTED);
+
+  const addLog = useCallback((line: string) => setLog((lines) => [...lines.slice(-499), `${now()}  ${line}`]), []);
+
+  const reload = useCallback(async () => {
+    try {
+      const rows = await service.listProfiles();
+      setProfiles(rows);
+      setSelection((current) => {
+        const ids = current.ids.filter((id) => rows.some((row) => row.id === id));
+        return { ids, anchor: ids.includes(current.anchor ?? "") ? current.anchor : (ids[0] ?? null) };
+      });
+    } catch (error) {
+      addLog(asErrorView(error).message);
+    } finally {
+      setLoaded(true);
+    }
+  }, [service, addLog]);
+
+  // First load, started after the first render.
+  useEffect(() => {
+    void Promise.resolve().then(reload);
+  }, [reload]);
+
+  // Job progress from the service, shown in the status bar.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let live = true;
+    void service
+      .onEvent((event: ServiceEvent) => {
+        if (event.type === "jobProgress" && event.total > 0) {
+          const percent = Math.min(100, Math.round((event.done / event.total) * 100));
+          setJob((current) => (current ? { ...current, percent } : current));
+        } else if (event.type === "profileFinished") {
+          addLog(`${event.kind} ${event.profile}: ${event.ok ? "ok" : "failed"}`);
+        }
+      })
+      .then((unlisten) => {
+        if (live) stop = unlisten;
+        else unlisten();
+      });
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [service, addLog]);
+
+  // Ctrl+F opens the search, Esc closes it (decision 8).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (modal || messageBox) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setSearch((current) => current ?? "");
+        setTimeout(() => searchBox.current?.focus(), 0);
+      } else if (event.key === "Escape" && search !== null) {
+        setSearch(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal, messageBox, search]);
+
+  const visibleRows = useMemo(() => {
+    const term = (search ?? "").trim().toLowerCase();
+    return term ? profiles.filter((row) => row.name.toLowerCase().includes(term)) : profiles;
+  }, [profiles, search]);
+
+  const selectedRows = profiles.filter((row) => selection.ids.includes(row.id));
+  const current = profiles.find((row) => row.id === selection.anchor) ?? selectedRows[0];
+  const hasSelection = selectedRows.length > 0;
+  const hasProfiles = profiles.length > 0;
+  const busy = job !== null;
+
+  const iconFor = (row: ProfileRow): ReactNode => {
+    if (!info.showProfileIcons || service.real) return null; // game icons: not in 4.0 yet
+    const color = service.mockIconColor?.(row.name);
+    return color ? <LetterIcon letter={row.name[0]?.toUpperCase() ?? "?"} color={color} /> : null;
+  };
+
+  const showError = (title: string, error: unknown) => {
+    const view: ErrorView = asErrorView(error);
+    addLog(`${title}: ${view.message}`);
+    return ask({ title, text: [view.message, ...view.details].join("\n"), icon: "critical" });
+  };
+
+  const toast = (ok: boolean, title: string, message: string) => {
+    service.showToast({ kind: ok ? "success" : "error", title, message, theme }).catch((error) => {
+      addLog(`toast: ${asErrorView(error).message}`);
+    });
+  };
+
+  // ---- Theme -----------------------------------------------------------
+  const toggleTheme = () => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    service.setTheme(next).catch((error) => addLog(`theme: ${asErrorView(error).message}`));
+  };
+
+  // ---- Backup ------------------------------------------------------------
+  const runBackup = async (ids: string[], all: boolean, label: string) => {
+    setJob({ kind: "backup", label, percent: 0 });
+    setStatus(label);
+    try {
+      return await service.runBackup({ profiles: ids, all });
+    } finally {
+      setJob(null);
+      void reload();
+    }
+  };
+
+  const reportBatch = async (report: JobReport, allMode: boolean) => {
+    const done = report.results.filter((outcome) => outcome.status === "done");
+    const failed = report.results.filter((outcome) => outcome.status === "failed");
+    const skipped = report.results.filter((outcome) => outcome.status === "skipped");
+    let summary = report.cancelled
+      ? tr(allMode ? "Backup All cancelled by user.\n\n" : "Backup cancelled by user.\n\n")
+      : tr(allMode ? "Backup All completed.\n\n" : "Backup completed.\n\n");
+    summary += tr("✓ Successful: {0}\n", done.length);
+    if (failed.length) summary += tr("✗ Failed: {0}\n", failed.length);
+    if (skipped.length) summary += tr("⊘ Skipped: {0}\n", skipped.length);
+    if (report.cancelled) {
+      setStatus(tr("Backup cancelled: {0} profile(s) backed up before cancellation.", done.length));
+      toast(false, tr("Backup Cancelled"), tr("Backup cancelled.\n✓ {0} completed before cancellation.", done.length));
+      let text = summary;
+      if (done.length) text += tr("\n\nBackups completed before cancellation are safe and preserved.");
+      await ask({ title: tr("Backup Cancelled"), text, icon: "information" });
+      return;
+    }
+    if (failed.length === 0 && skipped.length === 0) {
+      setStatus(tr("Backup completed: {0} profile(s) backed up.", done.length));
+      toast(true, tr("Backup Complete"), tr("Backup All completed successfully.\n✓ {0} profile(s) backed up.", done.length));
+      await ask({ title: tr(allMode ? "Backup All Completed" : "Backup Completed"), text: summary, icon: "information" });
+      return;
+    }
+    setStatus(tr("Backup: {0} succeeded, {1} failed, {2} skipped.", done.length, failed.length, skipped.length));
+    toast(false, tr("Backup Error"), tr("Backup All: {0} succeeded, {1} failed.", done.length, failed.length + skipped.length));
+    let text = `${summary}\n`;
+    if (failed.length) {
+      text += `\n${tr("--- Failed ---")}\n${failed.slice(0, 10).map(outcomeLine).join("\n")}`;
+      if (failed.length > 10) text += tr("\n... and {0} more", failed.length - 10);
+    }
+    if (skipped.length) {
+      text += `\n\n${tr("--- Skipped ---")}\n${skipped.slice(0, 5).map(outcomeLine).join("\n")}`;
+      if (skipped.length > 5) text += tr("\n... and {0} more", skipped.length - 5);
+    }
+    await ask({
+      title: tr(allMode ? "Backup All Completed with Issues" : "Backup Completed with Issues"),
+      text,
+      icon: "warning",
+    });
+  };
+
+  const onBackup = async () => {
+    if (busy) {
+      await service.cancelJob();
+      return;
+    }
+    try {
+      if (backupMode === "all") {
+        const answer = await ask({
+          title: tr("Backup All Profiles"),
+          text: tr("This will backup all <b>{0}</b> profile(s).<br><br>Do you want to proceed?", profiles.length),
+          rich: true,
+          icon: "question",
+          buttons: yesNo(true),
+        });
+        if (answer !== "yes") return;
+        const report = await runBackup([], true, tr("Starting backup for all {0} profiles...", profiles.length));
+        await reportBatch(report, true);
+        return;
+      }
+      if (selectedRows.length > 1) {
+        const names = selectedRows.map((row) => row.name);
+        const report = await runBackup(
+          selectedRows.map((row) => row.id),
+          false,
+          tr("Backing up {0} selected profiles...", names.length),
+        );
+        await reportBatch(report, false);
+        return;
+      }
+      if (!current) return;
+      const report = await runBackup([current.id], false, tr("Starting backup for '{0}'...", current.name));
+      const problems = report.results.filter((outcome) => outcome.status !== "done");
+      if (report.cancelled) {
+        setStatus(tr("Backup cancelled: {0} profile(s) backed up before cancellation.", 0));
+      } else if (problems.length === 0) {
+        setStatus(tr("Backup completed: {0} profile(s) backed up.", report.results.length));
+        const archives = report.results.map((outcome) => baseName(outcome.archive ?? outcome.profile));
+        addLog(`backup: ${archives.join(", ")}`);
+        toast(true, tr("Backup Complete"), tr("Backup completed successfully:\n'{0}'", current.name));
+      } else {
+        setStatus(`ERROR: ${problems[0].message ?? ""}`);
+        toast(false, tr("Backup Error"), tr("Backup failed for: {0}", current.name));
+        await ask({ title: tr("Operation Error"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
+      }
+    } catch (error) {
+      setStatus(tr("Backup Error"));
+      toast(false, tr("Backup Error"), asErrorView(error).message);
+      await showError(tr("Operation Error"), error);
+    }
+  };
+
+  // ---- Restore -----------------------------------------------------------
+  const runRestore = async (request: Parameters<Service["runRestore"]>[0], label: string) => {
+    setJob({ kind: "restore", label, percent: 0 });
+    setStatus(label);
+    try {
+      const report = await service.runRestore(request);
+      const problems = report.results.filter((outcome) => outcome.status !== "done");
+      if (report.cancelled) {
+        setStatus(tr("Restore cancelled."));
+      } else if (problems.length === 0) {
+        setStatus(tr("Restore completed successfully."));
+      } else {
+        setStatus(tr("Restore failed."));
+        await ask({ title: tr("Restore Failed"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
+      }
+    } catch (error) {
+      setStatus(tr("Restore failed."));
+      await showError(tr("Restore Failed"), error);
+    } finally {
+      setJob(null);
+      void reload();
+    }
+  };
+
+  const restoreArchive = async (profile: ProfileRow, archive: string) => {
+    try {
+      const preview = await service.previewRestore({ kind: "archive", profile: profile.id, archive });
+      const plan = preview.restores[0];
+      if (!plan) {
+        const reason = preview.skipped.map(outcomeLine).join("\n") || tr("No backup selected for restore.");
+        await ask({ title: tr("Restore Failed"), text: reason, icon: "critical" });
+        return;
+      }
+      const destinations = plan.targets.map((target) => `- ${target.destination}`).join("\n");
+      const answer = await ask({
+        title: tr("Confirm Final Restore"),
+        text: tr(
+          "WARNING!\nRestoring '{0}' will overwrite files in the following destinations:\n{1}\n\nProceed?",
+          baseName(archive),
+          destinations,
+        ),
+        icon: "warning",
+        buttons: yesNo(false),
+      });
+      if (answer !== "yes") {
+        setStatus(tr("Restore cancelled."));
+        return;
+      }
+      await runRestore({ kind: "archive", profile: profile.id, archive }, tr("Starting restore for '{0}'...", profile.name));
+    } catch (error) {
+      await showError(tr("Restore Failed"), error);
+    }
+  };
+
+  const restoreLatest = async (ids: string[]) => {
+    try {
+      const preview = await service.previewRestore({ kind: "latest", profiles: ids });
+      const skippedNames = preview.skipped.map((outcome) => outcome.profile);
+      if (preview.restores.length === 0) {
+        let text = tr("No profiles can be restored.\n\n");
+        if (skippedNames.length) text += tr("Skipped (no backups): {0}\n", skippedNames.join(", "));
+        await ask({ title: tr("Nothing to Restore"), text, icon: "warning" });
+        return;
+      }
+      let text = tr("The following {0} profile(s) will be restored from their latest backup:\n\n", preview.restores.length);
+      const allRows = profiles.flatMap((row) => [row]);
+      for (const plan of preview.restores) {
+        text += batchLine(
+          allRows.find((row) => row.name === plan.profile),
+          plan.profile,
+        );
+      }
+      if (skippedNames.length) text += tr("\nSkipped (no backups): {0}", skippedNames.join(", "));
+      text += tr("\n\nWARNING: This will overwrite existing save files!\nProceed?");
+      const answer = await ask({ title: tr("Confirm Batch Restore"), text, icon: "warning", buttons: yesNo(false) });
+      if (answer !== "yes") {
+        setStatus(tr("Batch restore cancelled."));
+        return;
+      }
+      await runRestore({ kind: "latest", profiles: ids }, tr("Restoring {0} profiles...", preview.restores.length));
+    } catch (error) {
+      await showError(tr("Restore Failed"), error);
+    }
+  };
+
+  const onRestore = async () => {
+    if (!hasSelection || !current) {
+      // 3.x restores a loose ZIP here; the 4.0 engine needs a profile.
+      await ask({ title: tr("Restore"), text: `${tr("No profile selected.")}\n${notPorted}`, icon: "information" });
+      return;
+    }
+    if (selectedRows.length > 1) {
+      const groups = selectedRows.filter((row) => row.isGroup).map((row) => row.name);
+      if (groups.length) {
+        await ask({
+          title: tr("Groups in Selection"),
+          text: tr(
+            "Groups cannot be batch-restored with regular profiles.\n\nGroups selected: {0}\n\nPlease restore groups individually.",
+            groups.join(", "),
+          ),
+          icon: "warning",
+        });
+        return;
+      }
+      await restoreLatest(selectedRows.map((row) => row.id));
+      return;
+    }
+    if (current.unsupported) {
+      await ask({ title: tr("Restore"), text: current.unsupported, icon: "information" });
+      return;
+    }
+    setModal(current.isGroup ? { kind: "group", profile: current } : { kind: "restore", profile: current });
+  };
+
+  // ---- General -----------------------------------------------------------
+  const openBackupFolder = async () => {
+    try {
+      await service.openBackupFolder(null);
+    } catch (error) {
+      await showError(tr("Error"), error);
+    }
+  };
+
+  const openSaveFolder = async (row: ProfileRow) => {
+    if (row.isGroup) {
+      setStatus(tr("Right-click on '{0}' to edit group settings", row.name));
+      return;
+    }
+    try {
+      await service.openSaveFolder(row.id);
+      setStatus(tr("Opened save folder for '{0}'", row.name));
+    } catch {
+      setStatus(tr("Save folder for '{0}' does not exist", row.name));
+    }
+  };
+
+  const toggleFavorite = async (row: ProfileRow) => {
+    try {
+      await service.setFavorite(row.id, !row.favorite);
+      await reload();
+    } catch (error) {
+      addLog(asErrorView(error).message);
+      await ask({ title: tr("Error"), text: tr("Unable to save favorite status for '{0}'.", row.name), icon: "warning" });
+    }
+  };
+
+  // ---- Layout ------------------------------------------------------------
+  const backupText = busy
+    ? tr("✕ Cancel Backup")
+    : backupMode === "all"
+      ? tr("Backup All")
+      : selectedRows.length > 1
+        ? tr("Backup Selected")
+        : tr("Backup");
+  const backupEnabled = busy ? job?.kind === "backup" : backupMode === "all" ? hasProfiles : hasSelection;
+  const backupTooltip = backupMode === "all" ? tr("Back up ALL profiles sequentially") : tr("Back up the selected profile");
+  const statusText = job ? `${job.label} ${job.percent}%` : status;
+
+  return (
+    <div className="main-window">
+      <div
+        className="title-bar"
+        onMouseDown={(event) => {
+          if (event.button === 0 && event.target === event.currentTarget) void service.startDragging();
+        }}
+      >
+        <span className="title-label" onMouseDown={(event) => event.button === 0 && void service.startDragging()}>
+          SaveState - 4.0
+        </span>
+        <span className="title-spacer" onMouseDown={(event) => event.button === 0 && void service.startDragging()} />
+        <span className="title-slot" title={`${tr("Controller Settings")}\n${notPorted}`}>
+          <button type="button" className="title-button" disabled>
+            <Icon name="controller" size={20} />
+          </button>
+        </span>
+        <button type="button" className="title-button" onClick={toggleTheme} disabled={busy}>
+          <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+        </button>
+        <span className="title-slot settings-slot" title={notPorted}>
+          <button type="button" className="title-button" disabled>
+            <Icon name="settings" size={20} />
+          </button>
+        </span>
+        <button type="button" className="title-button" onClick={() => void service.minimize()}>
+          <MinimizeGlyph />
+        </button>
+        <button type="button" className="title-button close-button" onClick={() => void service.close()}>
+          <CloseGlyph />
+        </button>
+      </div>
+
+      <div className="content">
+        <fieldset className="group profiles-group">
+          <legend>{tr("Profiles")}</legend>
+          <div className="group-body">
+            {loaded && profiles.length === 0 ? (
+              <EmptyStateWidget />
+            ) : (
+              <ProfileListManager
+                rows={visibleRows}
+                selection={selection}
+                onSelectionChange={setSelection}
+                onToggleFavorite={toggleFavorite}
+                onOpen={openSaveFolder}
+                iconFor={iconFor}
+                deleteTooltip={notPorted}
+                disabled={busy}
+              />
+            )}
+          </div>
+        </fieldset>
+
+        <fieldset className="group actions-group">
+          <legend>{tr("Actions")}</legend>
+          <div className="group-body">
+            <CenteredIconButton
+              className={`action-button backup-button ${busy ? "cancel-mode" : ""}`}
+              icon={busy ? undefined : <Icon name="backup" size={26} />}
+              text={backupText}
+              disabled={!backupEnabled}
+              tooltip={busy ? undefined : backupTooltip}
+              onClick={onBackup}
+            >
+              {profiles.length >= 3 && !busy && (
+                <button
+                  type="button"
+                  className="backup-toggle"
+                  title={backupMode === "all" ? tr("Switch to 'Backup Single' mode") : tr("Switch to 'Backup All' mode - Click to toggle")}
+                  onClick={() => setBackupMode(backupMode === "all" ? "single" : "all")}
+                >
+                  {backupMode === "all" ? "-" : "+"}
+                </button>
+              )}
+            </CenteredIconButton>
+            <CenteredIconButton
+              className="action-button restore-button"
+              icon={<Icon name="restore" size={26} />}
+              text={tr("Restore")}
+              disabled={busy}
+              onClick={onRestore}
+            />
+            <CenteredIconButton
+              className="action-button manage-button"
+              icon={<ManageBackupsIcon size={26} />}
+              text={tr("Manage Backups")}
+              disabled={busy || !hasSelection}
+              onClick={() => current && setModal({ kind: "manage", profile: current })}
+            />
+          </div>
+        </fieldset>
+
+        <div className="general-row">
+          <fieldset className="group general-group">
+            <legend>{tr("General")}</legend>
+            <div className="group-body">
+              <CenteredIconButton
+                className="general-button"
+                icon={<Icon name="newProfile" size={20} />}
+                text={tr("New Profile...")}
+                disabled
+                tooltip={notPorted}
+              />
+              <CenteredIconButton
+                className="general-button"
+                icon={<Icon name="steam" size={20} />}
+                text={tr("Manage Steam")}
+                disabled
+                tooltip={notPorted}
+              />
+              <CenteredIconButton
+                className="general-button"
+                icon={<Icon name="openFolder" size={20} />}
+                text={tr("Open Backup Folder")}
+                disabled={busy || !hasProfiles}
+                onClick={openBackupFolder}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="group cloud-group">
+            <div className="group-body">
+              <CenteredIconButton
+                className="general-button cloud-button"
+                icon={<Icon name="cloudSync" size={20} />}
+                text={tr("Cloud Sync")}
+                disabled
+                tooltip={notPorted}
+              />
+            </div>
+          </fieldset>
+        </div>
+
+        <div className="bottom-row">
+          {search !== null && (
+            <input
+              ref={searchBox}
+              className="search-box"
+              value={search}
+              placeholder={tr("Type to search profiles...")}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSearch(null);
+              }}
+            />
+          )}
+          <span className="bottom-spacer" />
+          <button type="button" className="log-button" onClick={() => setLogOpen(!logOpen)}>
+            <Icon name="terminal" size={20} />
+          </button>
+        </div>
+
+        {logOpen && (
+          <pre className="log-panel" aria-label="log">
+            {log.join("\n")}
+          </pre>
+        )}
+      </div>
+
+      <div className="status-bar">
+        <span className="status-text">{statusText}</span>
+        <span className="size-grip" onMouseDown={(event) => event.button === 0 && void service.startResizing()} />
+      </div>
+
+      {modal?.kind === "restore" && (
+        <RestoreDialog
+          service={service}
+          profile={modal.profile}
+          onDone={(archive) => {
+            setModal(null);
+            if (archive) void restoreArchive(modal.profile, archive);
+            else setStatus(tr("Backup selection cancelled."));
+          }}
+        />
+      )}
+      {modal?.kind === "group" && (
+        <GroupMemberSelectionDialog
+          group={modal.profile}
+          onDone={(members) => {
+            setModal(null);
+            if (members?.length) void restoreLatest(members);
+          }}
+        />
+      )}
+      {modal?.kind === "manage" && (
+        <ManageBackupsDialog
+          service={service}
+          profile={modal.profile}
+          ask={ask as (options: MessageOptions) => Promise<string | null>}
+          onClose={() => {
+            setModal(null);
+            void reload();
+          }}
+        />
+      )}
+      {messageBox}
+    </div>
+  );
+}

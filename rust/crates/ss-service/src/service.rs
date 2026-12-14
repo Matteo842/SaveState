@@ -1,0 +1,720 @@
+//! [`AppService`]: the commands the GUI calls. It owns the configuration
+//! store, builds an engine context for each job, runs one job at a time,
+//! and keeps every write inside the sandbox when there is one.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use jiff::ZonedDateTime;
+use serde_json::Value;
+use ss_archive::{UnreadablePolicy, list_backups, same_file};
+use ss_engine::{
+    AppContext, BackupOptions, JobOutcome, MissingPaths, ProfileError, ProfileRestore, Rotation,
+    SaveHandler, Skipped, Trigger, list_profile_backups, plan_backup, plan_latest_restore,
+    plan_profile_restore, run_backup, run_restore,
+};
+use ss_model::{Profile, ProfileId, ProfileKind};
+use ss_store::{ConfigLocation, ConfigStore, Env, FileStatus, LocationKind};
+
+use crate::error::{ServiceError, profile_code, profile_details};
+use crate::events::{EventSink, JobKind, ProgressObserver, ServiceEvent};
+use crate::guard::{Sandbox, check};
+use crate::library::{
+    BackupNotes, read_favorites, read_profile_notes, set_read_only, write_favorite, write_lock,
+};
+use crate::views::{
+    AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
+    ProfileRow, RestorePlanView, RestorePreview, TargetView,
+};
+
+/// How the GUI starts the service.
+#[derive(Debug, Clone, Default)]
+pub struct ServiceConfig {
+    /// `--config-dir`: use this configuration folder.
+    pub config_dir: Option<PathBuf>,
+    /// Refuse every write outside this folder (see [`Sandbox`]).
+    pub sandbox_root: Option<PathBuf>,
+}
+
+/// Choices the user made before a backup (the engine stops at the first
+/// doubt by default).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BackupChoices {
+    /// Go on without the save paths that do not exist.
+    pub skip_missing: bool,
+    /// Go on without the files that cannot be read.
+    pub skip_unreadable: bool,
+}
+
+/// Which restore to run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RestoreRequest {
+    /// This zip into this profile (the Restore window, or "Load from ZIP").
+    Archive { profile: String, archive: PathBuf },
+    /// The newest backup of each profile (a group stands for its members).
+    Latest { profiles: Vec<String> },
+}
+
+pub struct AppService {
+    store: Mutex<ConfigStore>,
+    sandbox: Option<Sandbox>,
+    /// True while a backup or restore runs.
+    busy: AtomicBool,
+    /// Set by [`AppService::cancel`]; read by the running job.
+    cancel: Arc<AtomicBool>,
+}
+
+impl AppService {
+    /// Finds and reads the configuration. Writes nothing (except the
+    /// `.corrupt-` copy of a broken file, as every SaveState start does).
+    ///
+    /// # Errors
+    /// No configuration folder, or with a sandbox: the sandbox folder does
+    /// not exist, or the configuration folder is outside it.
+    pub fn open(config: ServiceConfig) -> Result<Self, ServiceError> {
+        let sandbox = config
+            .sandbox_root
+            .as_deref()
+            .map(Sandbox::new)
+            .transpose()?;
+        let env = Env::from_system(config.config_dir);
+        let location = ConfigLocation::resolve(&env)?;
+        check(sandbox.as_ref(), &location.dir)?;
+        let store = ConfigStore::open(location, &env.default_backup_dir);
+        Ok(Self {
+            store: Mutex::new(store),
+            sandbox,
+            busy: AtomicBool::new(false),
+            cancel: Arc::new(AtomicBool::new(false)),
+        })
+    }
+
+    fn store(&self) -> MutexGuard<'_, ConfigStore> {
+        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A copy of everything a job reads: later changes do not affect it.
+    fn context(&self) -> AppContext {
+        AppContext::from_store(&self.store())
+    }
+
+    fn config_dir(&self) -> PathBuf {
+        self.store().location().dir.clone()
+    }
+
+    pub fn info(&self) -> AppInfo {
+        let store = self.store();
+        let settings = store.settings();
+        let text = |key: &str, default: &str| {
+            settings
+                .extra
+                .get(key)
+                .and_then(Value::as_str)
+                .unwrap_or(default)
+                .to_string()
+        };
+        let mut problems = Vec::new();
+        for (name, status) in [
+            ("settings.json", store.settings_status()),
+            ("game_save_profiles.json", store.profiles_status()),
+        ] {
+            if !matches!(status, FileStatus::Read | FileStatus::Missing) {
+                problems.push(format!("{name}: {status:?}"));
+            }
+        }
+        for issue in store.profile_issues() {
+            problems.push(format!("game_save_profiles.json: {issue:?}"));
+        }
+        for note in &store.location().notes {
+            problems.push(format!("configuration folder: {note:?}"));
+        }
+        let theme = match text("theme", "dark").as_str() {
+            "light" => "light",
+            _ => "dark",
+        };
+        AppInfo {
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            config_dir: store.location().dir.display().to_string(),
+            config_location: match store.location().kind {
+                LocationKind::Explicit => "explicit",
+                LocationKind::Portable { .. } => "portable",
+                LocationKind::LegacyPortable => "legacyPortable",
+                LocationKind::AppData => "appData",
+            },
+            sandbox_root: self
+                .sandbox
+                .as_ref()
+                .map(|sandbox| sandbox.root().display().to_string()),
+            backup_dir: settings.backup_base_dir.display().to_string(),
+            theme: theme.to_string(),
+            language: text("language", "auto"),
+            show_profile_icons: settings
+                .extra
+                .get("show_profile_icons")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
+            problems,
+        }
+    }
+
+    /// The Home table: groups and profiles outside any group, favorites
+    /// first, then by name without case (as 3.x).
+    pub fn profiles(&self) -> Vec<ProfileRow> {
+        let ctx = self.context();
+        let dir = self.config_dir();
+        let favorites = read_favorites(&dir);
+        let notes = read_profile_notes(&dir);
+        let mut rows: Vec<ProfileRow> = ctx
+            .profiles
+            .visible()
+            .map(|profile| {
+                let mut row = summary_row(&ctx, profile);
+                row.favorite = favorites.get(&profile.name).copied().unwrap_or(false);
+                row.note = notes.get(&profile.name).cloned();
+                row
+            })
+            .collect();
+        rows.sort_by_cached_key(|row| (!row.favorite, row.name.to_lowercase()));
+        rows
+    }
+
+    /// The backups of a profile, newest first, with lock and note.
+    ///
+    /// # Errors
+    /// Unknown profile, a group, or the backup folder cannot be read.
+    pub fn backups(&self, profile: &str) -> Result<Vec<BackupRow>, ServiceError> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        let notes = BackupNotes::read(&self.config_dir());
+        Ok(list_profile_backups(&ctx, id)?
+            .into_iter()
+            .map(|backup| BackupRow {
+                path: backup.file.path.display().to_string(),
+                file_name: backup.file.file_name.clone(),
+                time: backup.file.time.to_string(),
+                size: backup.file.size,
+                locked: backup.locked,
+                note: notes.of(&backup.file.path).map(str::to_string),
+            })
+            .collect())
+    }
+
+    /// Stars or un-stars a profile or group.
+    ///
+    /// # Errors
+    /// Unknown profile, outside the sandbox, or the file cannot be written.
+    pub fn set_favorite(&self, profile: &str, favorite: bool) -> Result<(), ServiceError> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        let name = name_of(&ctx, id);
+        let dir = self.config_dir();
+        check(self.sandbox.as_ref(), &dir)?;
+        write_favorite(&dir, &name, favorite)
+    }
+
+    /// Locks `archive` (a backup of `profile`), or unlocks the profile.
+    ///
+    /// # Errors
+    /// Unknown profile, `archive` is not one of its backups, outside the
+    /// sandbox, or a file cannot be written.
+    pub fn set_lock(&self, profile: &str, archive: Option<&Path>) -> Result<(), ServiceError> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        let dir = self.config_dir();
+        check(self.sandbox.as_ref(), &dir)?;
+        let archive = match archive {
+            Some(archive) => Some(own_backup(&ctx, id, archive)?),
+            None => None,
+        };
+        if let Some(archive) = &archive {
+            check(self.sandbox.as_ref(), archive)?;
+        }
+        write_lock(&dir, &name_of(&ctx, id), archive.as_deref())
+    }
+
+    /// Deletes backups of a profile (Manage Backups). Locked backups are
+    /// kept; every path must be a backup of this profile.
+    ///
+    /// # Errors
+    /// Unknown profile, a path that is not one of its backups (nothing is
+    /// deleted then), or outside the sandbox.
+    pub fn delete_backups(
+        &self,
+        profile: &str,
+        archives: &[PathBuf],
+    ) -> Result<DeleteReport, ServiceError> {
+        let _job = self.start_job()?;
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        let listed = list_profile_backups(&ctx, id)?;
+        let mut chosen = Vec::new();
+        for archive in archives {
+            let backup = listed
+                .iter()
+                .find(|backup| same_file(&backup.file.path, archive))
+                .ok_or_else(|| ServiceError::NotABackupOfProfile(archive.clone()))?;
+            check(self.sandbox.as_ref(), &backup.file.path)?;
+            chosen.push(backup);
+        }
+        let mut report = DeleteReport::default();
+        for backup in chosen {
+            let path = &backup.file.path;
+            if backup.locked {
+                report.kept_locked.push(path.display().to_string());
+                continue;
+            }
+            // A zip made read-only by hand (or by an old lock) is deleted too,
+            // as the 3.x Delete button does.
+            let _ = set_read_only(path, false);
+            match std::fs::remove_file(path) {
+                Ok(()) => report.deleted.push(path.display().to_string()),
+                Err(error) => report
+                    .failed
+                    .push((path.display().to_string(), error.to_string())),
+            }
+        }
+        Ok(report)
+    }
+
+    /// Saves the theme chosen with the sun/moon button.
+    ///
+    /// # Errors
+    /// Outside the sandbox, or `settings.json` cannot be saved.
+    pub fn set_theme(&self, theme: &str) -> Result<(), ServiceError> {
+        let theme = if theme == "light" { "light" } else { "dark" };
+        let mut store = self.store();
+        check(self.sandbox.as_ref(), &store.location().dir)?;
+        // The mirror of settings.json goes into the backup folder.
+        check(self.sandbox.as_ref(), &store.settings().backup_base_dir)?;
+        store.update_settings(&ZonedDateTime::now(), |settings| {
+            settings
+                .extra
+                .insert("theme".to_string(), Value::String(theme.to_string()));
+        })?;
+        Ok(())
+    }
+
+    /// The folder "Open Backup Folder" shows: the profile's backups when it
+    /// has a folder, else the whole backup folder.
+    pub fn backup_folder(&self, profile: Option<&str>) -> PathBuf {
+        let ctx = self.context();
+        let profile_dir = profile
+            .and_then(|profile| profile_id(&ctx, profile).ok())
+            .and_then(|id| ctx.profiles.get(id))
+            .and_then(Profile::as_saves)
+            .map(|saves| ctx.profile_dir(&saves.backup_folder))
+            .filter(|dir| dir.is_dir());
+        profile_dir.unwrap_or_else(|| ctx.settings.backup_base_dir.clone())
+    }
+
+    /// The folder a double click on a profile opens: its first save path
+    /// that exists (the folder around it, for a file).
+    pub fn save_folder(&self, profile: &str) -> Option<PathBuf> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile).ok()?;
+        let saves = ctx.profiles.get(id)?.as_saves()?;
+        saves.source.paths().into_iter().find_map(|path| {
+            if path.is_dir() {
+                Some(path.clone())
+            } else if path.is_file() {
+                path.parent().map(Path::to_path_buf)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Asks the running job to stop after the current file.
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.busy.load(Ordering::Relaxed)
+    }
+
+    fn start_job(&self) -> Result<JobGuard<'_>, ServiceError> {
+        if self.busy.swap(true, Ordering::AcqRel) {
+            return Err(ServiceError::Busy);
+        }
+        self.cancel.store(false, Ordering::Relaxed);
+        Ok(JobGuard(&self.busy))
+    }
+
+    /// Backs up profiles (a group backs up its members), or every profile
+    /// with `all` (Backup All). The same plan and run as every other
+    /// trigger.
+    ///
+    /// # Errors
+    /// Busy, unknown profile, the backup folder is unusable or outside the
+    /// sandbox. Problems with single profiles are in the report.
+    pub fn backup(
+        &self,
+        profiles: &[String],
+        all: bool,
+        choices: BackupChoices,
+        sink: &dyn EventSink,
+    ) -> Result<JobReport, ServiceError> {
+        let _job = self.start_job()?;
+        let ctx = self.context();
+        check(self.sandbox.as_ref(), &ctx.settings.backup_base_dir)?;
+        let ids: Vec<ProfileId> = if all {
+            ctx.profiles
+                .profiles
+                .iter()
+                .filter(|profile| profile.as_saves().is_some())
+                .map(|profile| profile.id)
+                .collect()
+        } else {
+            profiles
+                .iter()
+                .map(|profile| profile_id(&ctx, profile))
+                .collect::<Result<_, _>>()?
+        };
+        let trigger = match ids.as_slice() {
+            _ if all => Trigger::BackupAll,
+            [one]
+                if ctx
+                    .profiles
+                    .get(*one)
+                    .is_some_and(|p| p.as_group().is_some()) =>
+            {
+                Trigger::Group
+            }
+            [_] => Trigger::Button,
+            _ => Trigger::Selected,
+        };
+        let options = BackupOptions {
+            missing_paths: if choices.skip_missing {
+                MissingPaths::Skip
+            } else {
+                MissingPaths::Fail
+            },
+            unreadable_files: if choices.skip_unreadable {
+                UnreadablePolicy::Skip
+            } else {
+                UnreadablePolicy::Fail
+            },
+        };
+        let plan = plan_backup(&ctx, &ids, trigger, options)?;
+        sink.emit(ServiceEvent::JobStarted {
+            kind: JobKind::Backup,
+            profiles: plan
+                .jobs
+                .iter()
+                .map(|job| job.profile_name.clone())
+                .collect(),
+            bytes: plan.bytes(),
+        });
+
+        let mut results: Vec<ProfileOutcome> = plan.skipped.iter().map(skipped_outcome).collect();
+        let mut observer = ProgressObserver::new(JobKind::Backup, sink, self.cancel.clone());
+        let outcomes = run_backup(&ctx, &plan, &mut observer);
+        let cancelled = self.cancel.load(Ordering::Relaxed);
+        for (outcome, job) in outcomes.into_iter().zip(&plan.jobs) {
+            let ok = outcome.result.is_ok();
+            let mut result = backup_outcome(&ctx, outcome);
+            if ok {
+                result.max_backups = Some(job.settings.max_backups);
+            }
+            sink.emit(ServiceEvent::ProfileFinished {
+                kind: JobKind::Backup,
+                profile: result.profile.clone(),
+                ok,
+            });
+            results.push(result);
+        }
+        sink.emit(ServiceEvent::JobFinished {
+            kind: JobKind::Backup,
+        });
+        Ok(JobReport { results, cancelled })
+    }
+
+    /// Checks a restore and tells what it would replace. Writes nothing.
+    ///
+    /// # Errors
+    /// Unknown profile; for [`RestoreRequest::Archive`] also every check
+    /// of the archive and the profile.
+    pub fn preview_restore(
+        &self,
+        request: &RestoreRequest,
+    ) -> Result<RestorePreview, ServiceError> {
+        let ctx = self.context();
+        let (restores, skipped) = plan_request(&ctx, request)?;
+        Ok(RestorePreview {
+            restores: restores.iter().map(plan_view).collect(),
+            skipped: skipped.iter().map(skipped_outcome).collect(),
+        })
+    }
+
+    /// Runs a restore. Every destination must be inside the sandbox, when
+    /// there is one; otherwise nothing is restored.
+    ///
+    /// # Errors
+    /// Busy, unknown profile, a destination outside the sandbox; for
+    /// [`RestoreRequest::Archive`] also the archive checks.
+    pub fn restore(
+        &self,
+        request: &RestoreRequest,
+        sink: &dyn EventSink,
+    ) -> Result<JobReport, ServiceError> {
+        let _job = self.start_job()?;
+        let ctx = self.context();
+        let (restores, skipped) = plan_request(&ctx, request)?;
+        for restore in &restores {
+            for destination in restore.plan.destinations() {
+                check(self.sandbox.as_ref(), &destination.path)?;
+            }
+        }
+        sink.emit(ServiceEvent::JobStarted {
+            kind: JobKind::Restore,
+            profiles: restores.iter().map(|r| r.profile_name.clone()).collect(),
+            bytes: restores.iter().map(|r| r.plan.bytes()).sum(),
+        });
+        let mut results: Vec<ProfileOutcome> = skipped.iter().map(skipped_outcome).collect();
+        let mut cancelled = false;
+        for restore in restores {
+            if self.cancel.load(Ordering::Relaxed) {
+                cancelled = true;
+                break;
+            }
+            let profile = restore.profile_name.clone();
+            let archive = restore.plan.archive_path().display().to_string();
+            let mut observer = ProgressObserver::new(JobKind::Restore, sink, self.cancel.clone());
+            let result = match run_restore(restore, &mut observer) {
+                Ok(report) => {
+                    let mut done = ProfileOutcome::new(profile, OutcomeStatus::Done);
+                    done.archive = Some(archive);
+                    done.files = Some(report.files);
+                    done.bytes = Some(report.bytes);
+                    done.details = report
+                        .leftovers
+                        .iter()
+                        .map(|path| format!("old saves not deleted: {}", path.display()))
+                        .collect();
+                    done
+                }
+                Err(error) => {
+                    let mut failed = ProfileOutcome::new(profile, OutcomeStatus::Failed);
+                    failed.code = Some("restore");
+                    failed.message = Some(error.to_string());
+                    failed.archive = Some(archive);
+                    failed
+                }
+            };
+            sink.emit(ServiceEvent::ProfileFinished {
+                kind: JobKind::Restore,
+                profile: result.profile.clone(),
+                ok: result.status == OutcomeStatus::Done,
+            });
+            results.push(result);
+        }
+        sink.emit(ServiceEvent::JobFinished {
+            kind: JobKind::Restore,
+        });
+        Ok(JobReport { results, cancelled })
+    }
+}
+
+/// Clears the busy flag when the job ends, also on an early return.
+struct JobGuard<'a>(&'a AtomicBool);
+
+impl Drop for JobGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+fn profile_id(ctx: &AppContext, text: &str) -> Result<ProfileId, ServiceError> {
+    ProfileId::parse(text)
+        .filter(|id| ctx.profiles.get(*id).is_some())
+        .ok_or_else(|| ServiceError::UnknownProfile(text.to_string()))
+}
+
+fn name_of(ctx: &AppContext, id: ProfileId) -> String {
+    ctx.profiles
+        .get(id)
+        .map_or_else(String::new, |profile| profile.name.clone())
+}
+
+/// The listed backup of `id` that is the same file as `archive`.
+fn own_backup(ctx: &AppContext, id: ProfileId, archive: &Path) -> Result<PathBuf, ServiceError> {
+    list_profile_backups(ctx, id)?
+        .into_iter()
+        .find(|backup| same_file(&backup.file.path, archive))
+        .map(|backup| backup.file.path)
+        .ok_or_else(|| ServiceError::NotABackupOfProfile(archive.to_path_buf()))
+}
+
+fn unsupported(profile: &Profile) -> Option<String> {
+    match &profile.kind {
+        ProfileKind::Saves(saves) => SaveHandler::for_profile(saves)
+            .err()
+            .map(|missing| missing.as_str().to_string()),
+        ProfileKind::Group(_) => None,
+    }
+}
+
+/// Count and newest backup of a profile or of all the members of a group.
+fn summary_row(ctx: &AppContext, profile: &Profile) -> ProfileRow {
+    let (members, sources): (Vec<MemberRow>, Vec<&Profile>) = if profile.as_group().is_some() {
+        let members = ctx.profiles.members_of(profile);
+        (
+            members
+                .iter()
+                .map(|member| MemberRow {
+                    id: member.id.to_string(),
+                    name: member.name.clone(),
+                    unsupported: unsupported(member),
+                })
+                .collect(),
+            members,
+        )
+    } else {
+        (Vec::new(), vec![profile])
+    };
+    let mut backup_count = 0;
+    let mut newest = None;
+    let mut list_error = None;
+    let time_zone = ctx.clock.now().time_zone().clone();
+    for source in sources {
+        let Some(saves) = source.as_saves() else {
+            continue;
+        };
+        let folder = ctx.profile_dir(&saves.backup_folder);
+        match list_backups(&folder, &time_zone) {
+            Ok(files) => {
+                backup_count += files.len();
+                if let Some(first) = files.first() {
+                    newest = newest.max(Some(first.time));
+                }
+            }
+            Err(error) => list_error = Some(format!("{}: {error}", folder.display())),
+        }
+    }
+    ProfileRow {
+        id: profile.id.to_string(),
+        name: profile.name.clone(),
+        is_group: profile.as_group().is_some(),
+        favorite: false,
+        note: None,
+        backup_count,
+        last_backup: newest.map(|time| time.to_string()),
+        members,
+        unsupported: unsupported(profile),
+        list_error,
+    }
+}
+
+fn skipped_outcome(skipped: &Skipped) -> ProfileOutcome {
+    let name = skipped
+        .profile_name
+        .clone()
+        .unwrap_or_else(|| skipped.profile_id.to_string());
+    let mut outcome = ProfileOutcome::new(name, OutcomeStatus::Skipped);
+    outcome.code = Some(profile_code(&skipped.problem));
+    outcome.message = Some(skipped.problem.to_string());
+    outcome.details = profile_details(&skipped.problem);
+    outcome
+}
+
+fn backup_outcome(ctx: &AppContext, outcome: JobOutcome) -> ProfileOutcome {
+    match outcome.result {
+        Ok(done) => {
+            let mut result = ProfileOutcome::new(outcome.profile_name, OutcomeStatus::Done);
+            result.archive = Some(done.written.path.display().to_string());
+            result.bytes = Some(done.written.bytes);
+            result.files = Some(done.written.manifest.files.len());
+            result.kept = list_profile_backups(ctx, outcome.profile_id)
+                .ok()
+                .map(|backups| backups.len());
+            for file in &done.written.skipped {
+                result
+                    .details
+                    .push(format!("left out, unreadable: {}", file.path.display()));
+            }
+            match done.rotation {
+                Rotation::Done(report) => {
+                    for (path, error) in &report.failed {
+                        result.details.push(format!(
+                            "old backup not deleted: {}: {error}",
+                            path.display()
+                        ));
+                    }
+                }
+                Rotation::SkippedLocksUnreadable(reason) => result.details.push(format!(
+                    "old backups kept: locked_backups.json cannot be read ({reason})"
+                )),
+                Rotation::Failed(reason) => {
+                    result.details.push(format!("old backups kept: {reason}"));
+                }
+            }
+            result
+        }
+        Err(error) => {
+            let mut result = ProfileOutcome::new(outcome.profile_name, OutcomeStatus::Failed);
+            result.code = Some("archive");
+            result.message = Some(error.to_string());
+            if let ss_archive::ArchiveError::Unreadable(files) = &error {
+                result.details = files
+                    .iter()
+                    .map(|file| format!("{}: {}", file.path.display(), file.error))
+                    .collect();
+            }
+            result
+        }
+    }
+}
+
+fn plan_request(
+    ctx: &AppContext,
+    request: &RestoreRequest,
+) -> Result<(Vec<ProfileRestore>, Vec<Skipped>), ServiceError> {
+    match request {
+        RestoreRequest::Archive { profile, archive } => {
+            let id = profile_id(ctx, profile)?;
+            let restore = plan_profile_restore(ctx, id, archive)?;
+            Ok((vec![restore], Vec::new()))
+        }
+        RestoreRequest::Latest { profiles } => {
+            let ids = profiles
+                .iter()
+                .map(|profile| profile_id(ctx, profile))
+                .collect::<Result<Vec<_>, _>>()?;
+            if ids.is_empty() {
+                return Err(ProfileError::EmptyGroup.into());
+            }
+            let plan = plan_latest_restore(ctx, &ids);
+            Ok((plan.restores, plan.skipped))
+        }
+    }
+}
+
+fn plan_view(restore: &ProfileRestore) -> RestorePlanView {
+    RestorePlanView {
+        profile: restore.profile_name.clone(),
+        archive: restore.plan.archive_path().display().to_string(),
+        files: restore.plan.files(),
+        bytes: restore.plan.bytes(),
+        targets: restore
+            .plan
+            .destinations()
+            .into_iter()
+            .map(|destination| TargetView {
+                destination: destination.path.display().to_string(),
+                files: destination.files,
+                replaced: destination.replaced,
+            })
+            .collect(),
+        other_profile: restore
+            .warnings
+            .iter()
+            .map(|warning| match warning {
+                ss_engine::RestoreWarning::OtherProfile { archive_profile } => {
+                    archive_profile.clone()
+                }
+            })
+            .next(),
+    }
+}

@@ -1,0 +1,289 @@
+//! The commands the page calls (`invoke("name", {...})` in
+//! `ui/src/api/service.ts`). Each one is thin: it calls `ss-service` and
+//! returns its answer as JSON. Long work (backup, restore, file picker)
+//! runs on a background thread so the window never freezes, and every
+//! command is `async`: on Windows a command that creates a window must not
+//! be synchronous (it blocks every later command, found in phase 0).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use serde::Deserialize;
+use ss_service::{
+    AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, ErrorView, EventSink, JobReport,
+    ProfileRow, RestorePreview, RestoreRequest, ServiceEvent,
+};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+use crate::AppState;
+use crate::toast::{self, ToastContent};
+
+type Answer<T> = Result<T, ErrorView>;
+
+fn service(state: &AppState) -> Answer<Arc<AppService>> {
+    state.service.clone()
+}
+
+fn failure(code: &'static str, message: &impl ToString) -> ErrorView {
+    ErrorView {
+        code,
+        message: message.to_string(),
+        details: Vec::new(),
+    }
+}
+
+/// Runs blocking work on a background thread.
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Answer<T> + Send + 'static,
+) -> Answer<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|error| failure("internal", &error))?
+}
+
+/// Forwards job events to the page as `service-event`.
+struct PageEvents(AppHandle);
+
+impl EventSink for PageEvents {
+    fn emit(&self, event: ServiceEvent) {
+        let _ = self.0.emit("service-event", event);
+    }
+}
+
+/// The page has painted its first frame: show the window. Returns the
+/// milliseconds since the program started (written to the log).
+#[tauri::command]
+pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> Answer<u64> {
+    window.show().map_err(|error| failure("internal", &error))?;
+    let _ = window.set_focus();
+    let millis = u64::try_from(state.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    println!("window ready after {millis} ms");
+    if state.exit_when_ready {
+        let app = window.app_handle().clone();
+        std::thread::spawn(move || {
+            // Left on screen briefly so an outside tool can see it.
+            std::thread::sleep(Duration::from_millis(1500));
+            app.exit(0);
+        });
+    }
+    Ok(millis)
+}
+
+#[tauri::command]
+pub async fn app_info(state: State<'_, AppState>) -> Answer<AppInfo> {
+    Ok(service(&state)?.info())
+}
+
+#[tauri::command]
+pub async fn list_profiles(state: State<'_, AppState>) -> Answer<Vec<ProfileRow>> {
+    let service = service(&state)?;
+    blocking(move || Ok(service.profiles())).await
+}
+
+#[tauri::command]
+pub async fn list_backups(profile: String, state: State<'_, AppState>) -> Answer<Vec<BackupRow>> {
+    let service = service(&state)?;
+    blocking(move || service.backups(&profile).map_err(|error| error.view())).await
+}
+
+#[tauri::command]
+pub async fn set_favorite(
+    profile: String,
+    favorite: bool,
+    state: State<'_, AppState>,
+) -> Answer<()> {
+    service(&state)?
+        .set_favorite(&profile, favorite)
+        .map_err(|error| error.view())
+}
+
+#[tauri::command]
+pub async fn set_lock(
+    profile: String,
+    archive: Option<String>,
+    state: State<'_, AppState>,
+) -> Answer<()> {
+    service(&state)?
+        .set_lock(&profile, archive.map(PathBuf::from).as_deref())
+        .map_err(|error| error.view())
+}
+
+#[tauri::command]
+pub async fn delete_backups(
+    profile: String,
+    archives: Vec<String>,
+    state: State<'_, AppState>,
+) -> Answer<DeleteReport> {
+    let service = service(&state)?;
+    let archives: Vec<PathBuf> = archives.into_iter().map(PathBuf::from).collect();
+    blocking(move || {
+        service
+            .delete_backups(&profile, &archives)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn set_theme(theme: String, state: State<'_, AppState>) -> Answer<()> {
+    service(&state)?
+        .set_theme(&theme)
+        .map_err(|error| error.view())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupArgs {
+    profiles: Vec<String>,
+    all: bool,
+    #[serde(default)]
+    skip_missing: bool,
+    #[serde(default)]
+    skip_unreadable: bool,
+}
+
+#[tauri::command]
+pub async fn run_backup(
+    request: BackupArgs,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Answer<JobReport> {
+    let service = service(&state)?;
+    blocking(move || {
+        let choices = BackupChoices {
+            skip_missing: request.skip_missing,
+            skip_unreadable: request.skip_unreadable,
+        };
+        service
+            .backup(&request.profiles, request.all, choices, &PageEvents(app))
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// `{ kind: "archive", profile, archive }` or `{ kind: "latest", profiles }`.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum RestoreArgs {
+    Archive { profile: String, archive: String },
+    Latest { profiles: Vec<String> },
+}
+
+impl From<RestoreArgs> for RestoreRequest {
+    fn from(args: RestoreArgs) -> Self {
+        match args {
+            RestoreArgs::Archive { profile, archive } => Self::Archive {
+                profile,
+                archive: PathBuf::from(archive),
+            },
+            RestoreArgs::Latest { profiles } => Self::Latest { profiles },
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn preview_restore(
+    request: RestoreArgs,
+    state: State<'_, AppState>,
+) -> Answer<RestorePreview> {
+    let service = service(&state)?;
+    let request = RestoreRequest::from(request);
+    blocking(move || {
+        service
+            .preview_restore(&request)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn run_restore(
+    request: RestoreArgs,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Answer<JobReport> {
+    let service = service(&state)?;
+    let request = RestoreRequest::from(request);
+    blocking(move || {
+        service
+            .restore(&request, &PageEvents(app))
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cancel_job(state: State<'_, AppState>) -> Answer<()> {
+    service(&state)?.cancel();
+    Ok(())
+}
+
+fn open_folder(app: &AppHandle, folder: &Path) -> Answer<()> {
+    if !folder.is_dir() {
+        return Err(failure(
+            "folderNotFound",
+            &format!("{} does not exist", folder.display()),
+        ));
+    }
+    app.opener()
+        .open_path(folder.display().to_string(), None::<&str>)
+        .map_err(|error| failure("open", &error))
+}
+
+#[tauri::command]
+pub async fn open_backup_folder(
+    profile: Option<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Answer<()> {
+    let folder = service(&state)?.backup_folder(profile.as_deref());
+    open_folder(&app, &folder)
+}
+
+#[tauri::command]
+pub async fn open_save_folder(
+    profile: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Answer<()> {
+    let folder = service(&state)?
+        .save_folder(&profile)
+        .ok_or_else(|| failure("folderNotFound", &"no save folder of this profile exists"))?;
+    open_folder(&app, &folder)
+}
+
+/// "Load from ZIP...": the system file picker, starting in the profile's
+/// backup folder. `None` when the user cancels.
+#[tauri::command]
+pub async fn pick_zip(
+    profile: Option<String>,
+    title: String,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Answer<Option<String>> {
+    let start = service(&state)?.backup_folder(profile.as_deref());
+    let app = window.app_handle().clone();
+    blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title(title)
+            .set_directory(start)
+            .add_filter("ZIP", &["zip"])
+            .blocking_pick_file();
+        Ok(picked
+            .and_then(|path| path.into_path().ok())
+            .map(|path| path.display().to_string()))
+    })
+    .await
+}
+
+/// A notification in the corner of the screen (backup done or failed).
+#[tauri::command]
+pub async fn show_toast(content: ToastContent, app: AppHandle) -> Answer<()> {
+    toast::show(&app, &content).map_err(|error| failure("toast", &error))
+}

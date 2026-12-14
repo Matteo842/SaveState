@@ -1,0 +1,35 @@
+{
+  "name": "savestate-gui",
+  "private": true,
+  "version": "4.0.0-alpha.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "lint": "oxlint --deny-warnings ui/src",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "tauri": "tauri",
+    "sandbox:create": "cargo run --manifest-path ../../Cargo.toml --target-dir ../../target/gui -p savestate-gui --bin make-sandbox --",
+    "sandbox": "tauri dev -- --target-dir ../../target/gui -- --config-dir ../../target/gui-sandbox/config"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "i18next": "^27.2.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,140 @@
+//! Errors of the service. Like the crates below it, an error carries data;
+//! [`ServiceError::view`] turns it into a stable code plus English details
+//! for the GUI, which picks the translated headline from the code.
+
+use std::io;
+use std::path::PathBuf;
+
+use serde::Serialize;
+use ss_engine::{PlanError, ProfileError};
+use ss_store::{LocationError, StoreError};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ServiceError {
+    #[error("cannot find the configuration folder: {0}")]
+    Location(#[from] LocationError),
+    /// One backup or restore at a time, as in 3.x.
+    #[error("another backup or restore is running")]
+    Busy,
+    #[error("no profile with id {0:?}")]
+    UnknownProfile(String),
+    /// A write outside the sandbox folder was refused (development safety
+    /// net: the GUI must never touch real saves or real backups by mistake).
+    #[error("{path} is outside the sandbox folder {root}")]
+    OutsideSandbox { path: PathBuf, root: PathBuf },
+    #[error("{0} is not a backup of this profile")]
+    NotABackupOfProfile(PathBuf),
+    #[error("{0} is locked: unlock it first")]
+    LockedBackup(PathBuf),
+    #[error(transparent)]
+    Plan(#[from] PlanError),
+    #[error(transparent)]
+    Profile(#[from] ProfileError),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+    #[error("{path}: {source}")]
+    Io {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+}
+
+/// What the GUI receives when a command fails.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ErrorView {
+    /// Stable name of the error kind, for example `"busy"`.
+    pub code: &'static str,
+    /// One English sentence (the detail under the translated headline).
+    pub message: String,
+    /// One line per path or file the error is about.
+    pub details: Vec<String>,
+}
+
+impl ServiceError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Location(_) => "location",
+            Self::Busy => "busy",
+            Self::UnknownProfile(_) => "unknownProfile",
+            Self::OutsideSandbox { .. } => "outsideSandbox",
+            Self::NotABackupOfProfile(_) => "notABackup",
+            Self::LockedBackup(_) => "lockedBackup",
+            Self::Plan(_) => "plan",
+            Self::Profile(problem) => profile_code(problem),
+            Self::Store(_) => "store",
+            Self::Io { .. } => "io",
+        }
+    }
+
+    pub fn view(&self) -> ErrorView {
+        let details = match self {
+            Self::Profile(problem) => profile_details(problem),
+            _ => Vec::new(),
+        };
+        ErrorView {
+            code: self.code(),
+            message: self.to_string(),
+            details,
+        }
+    }
+}
+
+/// Stable code of an engine problem with one profile.
+pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
+    match problem {
+        ProfileError::UnknownProfile(_) => "unknownProfile",
+        ProfileError::IsAGroup => "isAGroup",
+        ProfileError::NestedGroup => "nestedGroup",
+        ProfileError::EmptyGroup => "emptyGroup",
+        ProfileError::HandlerMissing(_) => "handlerMissing",
+        ProfileError::BackupFolder(_) => "backupFolder",
+        ProfileError::PathsMissing(_) => "pathsMissing",
+        ProfileError::Path { .. } => "path",
+        ProfileError::InsideBackupFolder { .. } => "insideBackupFolder",
+        ProfileError::ContainsBackupFolder { .. } => "containsBackupFolder",
+        ProfileError::Sources(_) => "sources",
+        ProfileError::Unreadable(_) => "unreadable",
+        ProfileError::NoFiles => "noFiles",
+        ProfileError::TooBig { .. } => "tooBig",
+        ProfileError::NotEnoughSpace { .. } => "notEnoughSpace",
+        ProfileError::SpaceUnknown { .. } => "spaceUnknown",
+        ProfileError::NoBackup => "noBackup",
+        ProfileError::List { .. } => "list",
+        ProfileError::Restore(_) => "restore",
+        ProfileError::Card { .. } => "card",
+        ProfileError::Xemu(_) => "xemu",
+    }
+}
+
+/// The paths or files an engine problem is about, one per line.
+pub(crate) fn profile_details(problem: &ProfileError) -> Vec<String> {
+    match problem {
+        ProfileError::PathsMissing(paths) => paths
+            .iter()
+            .map(|path| path.display().to_string())
+            .collect(),
+        ProfileError::Unreadable(files) => files
+            .iter()
+            .map(|file| format!("{}: {}", file.path.display(), file.error))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_paths_are_listed_one_per_line() {
+        let error = ServiceError::Profile(ProfileError::PathsMissing(vec![
+            PathBuf::from("a"),
+            PathBuf::from("b"),
+        ]));
+        let view = error.view();
+        assert_eq!(view.code, "pathsMissing");
+        assert_eq!(view.details, ["a", "b"]);
+    }
+}

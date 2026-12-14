@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the SaveState pages may do: call our own commands, listen to events, move, resize, minimize and close their window. Files, folders and dialogs are only reached through our Rust commands.",
+  "windows": ["main", "toast-*"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging"
+  ]
+}

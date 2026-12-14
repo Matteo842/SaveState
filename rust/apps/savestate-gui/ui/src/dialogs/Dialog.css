@@ -1,0 +1,384 @@
+/* Dialog.css — dialogs inside the main window (decision 1), with the
+   QDialog / QListWidget / QMessageBox look of 3.x. */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dialog-backdrop);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 40px);
+  max-height: calc(100% - 40px);
+  background: var(--dialog-bg);
+  border: 1px solid var(--dialog-border);
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  outline: none;
+}
+
+.dialog-title {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  border-radius: 6px 6px 0 0;
+  color: var(--titlebar-text);
+  font-weight: 600;
+}
+
+.dialog-title > span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--titlebar-text);
+}
+
+.dialog-close:hover {
+  background: var(--titlebar-close-hover);
+  color: var(--titlebar-close-hover-glyph);
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  padding: 11px;
+}
+
+.dialog-label {
+  color: var(--label);
+}
+
+.dialog-label.pre,
+.message-text {
+  white-space: pre-line;
+}
+
+.dialog-row,
+.dialog-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.dialog-buttons {
+  justify-content: flex-end;
+}
+
+.dialog-body button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 80px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.dialog-body button:hover:enabled {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
+}
+
+.dialog-body button:disabled {
+  background: var(--button-disabled-bg);
+  border-color: var(--button-disabled-border);
+  color: var(--button-disabled-text);
+}
+
+.dialog-body button.default {
+  border-color: var(--accent);
+}
+
+.dialog-body button.save-button:enabled {
+  background: var(--save-bg);
+  border-color: var(--save-border);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dialog-body button.save-button:hover:enabled {
+  background: var(--save-hover-bg);
+}
+
+.dialog-body button.danger-button:enabled {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.dialog-body button.danger-button:hover:enabled {
+  background: var(--danger-hover-bg);
+}
+
+/* "Load from ZIP...": blue border, bold (restore_dialog.py). */
+.dialog-body button.zip-button {
+  height: 36px;
+  padding: 0 16px;
+  border: 2px solid #2196f3;
+  font-weight: 700;
+}
+
+.dialog-body button.zip-button:hover {
+  background: #2196f3;
+  border-color: #2196f3;
+  color: #ffffff;
+}
+
+/* ---- Lists (QListWidget) ---- */
+.list-box {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 3px 0;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+}
+
+.list-box.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.list-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 12px 3px 10px;
+}
+
+.list-item.newest {
+  font-weight: 700;
+}
+
+.list-item.selected {
+  background: var(--row-selected-bg);
+  color: var(--row-selected-text);
+}
+
+.list-item.selected::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--row-selected-bar);
+}
+
+.item-text {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.item-note {
+  display: inline-flex;
+}
+
+.list-separator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--separator-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.list-separator::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--separator-line);
+}
+
+.check-list {
+  padding: 4px 0;
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+}
+
+.check-item input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* ---- Manage Backups table ---- */
+.backup-table {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+}
+
+.backup-table.disabled {
+  opacity: 0.6;
+}
+
+.backup-header,
+.backup-row {
+  display: flex;
+}
+
+.backup-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 35px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-line);
+  color: var(--header-text);
+  font-weight: 700;
+}
+
+.backup-header .cell {
+  justify-content: center;
+  border-right: 1px solid var(--header-separator);
+}
+
+.backup-row {
+  position: relative;
+  height: 36px;
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.backup-row .cell {
+  border-right: 1px solid var(--grid-line);
+}
+
+.backup-row.selected {
+  background: var(--row-selected-bg);
+}
+
+.backup-row.selected::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 4px;
+  background: var(--row-selected-bar);
+}
+
+.col-backup {
+  flex: 1;
+  width: 0;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.col-lock {
+  width: 50px;
+  justify-content: center;
+}
+
+.dialog-body button.lock-box {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  background: var(--checkbox-bg);
+  border: 1px solid var(--checkbox-border);
+  border-radius: 4px;
+}
+
+.dialog-body button.lock-box.locked {
+  background: var(--lock-on-bg);
+  border-color: var(--lock-on-bg);
+}
+
+/* ---- Message box ---- */
+.message-content {
+  display: flex;
+  gap: 14px;
+  padding: 6px 4px 10px;
+  max-width: 520px;
+}
+
+.message-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.message-icon-information,
+.message-icon-question {
+  background: #1e88e5;
+}
+
+.message-icon-warning {
+  background: #f9a825;
+}
+
+.message-icon-critical {
+  background: #d32f2f;
+}
+
+.message-text {
+  overflow-y: auto;
+  max-height: 360px;
+  line-height: 1.35;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Start error page ---- */
+.start-error {
+  padding: 24px;
+  line-height: 1.5;
+}
+
+.start-error h1 {
+  color: var(--accent);
+  font-size: 20px;
+}

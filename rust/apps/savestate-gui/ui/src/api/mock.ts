@@ -1,0 +1,239 @@
+// mock.ts — a fake service for the page opened in a plain browser
+// (`pnpm dev`, no Tauri). It shows the profiles of the 3.4 screenshot
+// (docs/rust-rewrite/ui-3.4/home.png) so the two Homes can be compared side
+// by side. Nothing here touches a file: every change lives in memory only.
+
+import type { Service } from "./service";
+import type {
+  AppInfo,
+  BackupRow,
+  JobReport,
+  ProfileOutcome,
+  ProfileRow,
+  RestoreRequest,
+  ServiceEvent,
+} from "./types";
+
+/** The colored letter squares of the 3.4 screenshot (fake game icons). */
+export const MOCK_ICON_COLORS: Record<string, string> = {
+  "Hollow Lantern": "#E0883A",
+  "Pixel Knights": "#3DAA4F",
+  "Starfall Odyssey": "#4A7BD0",
+  "Clockwork Garden": "#D9A520",
+  "Ember Tactics": "#D9534F",
+  "Frostbite Harbor": "#2BB3C9",
+  "Lunar Farm": "#8E8CD8",
+  "Neon Drift": "#C054C9",
+  "Quiet Meadow": "#5BAE6A",
+  "Rune Forge": "#9A6B4A",
+  "Tidal Echo": "#3C8DBC",
+};
+
+interface MockProfile {
+  name: string;
+  favorite: boolean;
+  note?: string;
+  /** Backups, newest first, as minutes before 12/12/2026 10:00. */
+  backups: number[];
+  locked?: number;
+  members?: string[];
+}
+
+const PROFILES: MockProfile[] = [
+  { name: "Hollow Lantern", favorite: true, note: "Chapter 3, before the boss.", backups: [40, 95, 160, 220, 300], locked: 2 },
+  { name: "Pixel Knights", favorite: true, backups: [26, 130] },
+  { name: "Starfall Odyssey", favorite: true, backups: [19, 75, 200] },
+  { name: "Clockwork Garden", favorite: false, backups: [54, 180] },
+  { name: "Ember Tactics", favorite: false, backups: [61, 240] },
+  { name: "Frostbite Harbor", favorite: false, backups: [] },
+  { name: "Lunar Farm", favorite: false, backups: [68] },
+  { name: "Neon Drift", favorite: false, backups: [90, 150, 210] },
+  { name: "Quiet Meadow", favorite: false, backups: [] },
+  { name: "Rune Forge", favorite: false, backups: [120] },
+  { name: "Tidal Echo", favorite: false, backups: [33, 81] },
+  { name: "Weekend Pack", favorite: false, backups: [], members: ["Rune Forge", "Tidal Echo"] },
+];
+
+const BASE = new Date(2026, 11, 12, 10, 0, 0).getTime();
+
+function iso(time: number): string {
+  const date = new Date(time);
+  const two = (value: number) => String(value).padStart(2, "0");
+  return (
+    `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}` +
+    `T${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`
+  );
+}
+
+function stamp(time: number): string {
+  return iso(time).replace(/[-:]/g, "").replace("T", "_");
+}
+
+function makeBackup(name: string, time: number): BackupRow {
+  const fileName = `Backup_${name}_${stamp(time)}.zip`;
+  return {
+    path: `C:\\Mock\\Backups\\${name}\\${fileName}`,
+    fileName,
+    time: iso(time),
+    size: 180_000 + (time % 97) * 1_000,
+    locked: false,
+    note: null,
+  };
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function mockService(): Service {
+  const backups = new Map<string, BackupRow[]>();
+  const favorites = new Map<string, boolean>();
+  for (const profile of PROFILES) {
+    favorites.set(profile.name, profile.favorite);
+    if (profile.members) continue;
+    const rows = profile.backups.map((minutes) => makeBackup(profile.name, BASE - minutes * 60_000));
+    if (profile.locked !== undefined && rows[profile.locked]) rows[profile.locked].locked = true;
+    if (rows[1] && profile.note) rows[1].note = "Before the update.";
+    backups.set(profile.name, rows);
+  }
+  const listeners = new Set<(event: ServiceEvent) => void>();
+  const emit = (event: ServiceEvent) => listeners.forEach((listener) => listener(event));
+  let theme = new URLSearchParams(location.search).get("theme") === "light" ? "light" : "dark";
+
+  const rowOf = (profile: MockProfile): ProfileRow => {
+    const own = (name: string) => backups.get(name) ?? [];
+    const lists = profile.members ? profile.members.map(own) : [own(profile.name)];
+    const all = lists.flat().sort((a, b) => b.time.localeCompare(a.time));
+    return {
+      id: profile.name,
+      name: profile.name,
+      isGroup: Boolean(profile.members),
+      favorite: favorites.get(profile.name) ?? false,
+      note: profile.note ?? null,
+      backupCount: all.length,
+      lastBackup: all[0]?.time ?? null,
+      members: (profile.members ?? []).map((name) => ({ id: name, name, unsupported: null })),
+      unsupported: null,
+      listError: null,
+    };
+  };
+
+  const names = (ids: string[]) =>
+    ids.flatMap((id) => PROFILES.find((profile) => profile.name === id)?.members ?? [id]);
+
+  const job = async (kind: "backup" | "restore", profiles: string[], work: (name: string) => ProfileOutcome) => {
+    emit({ type: "jobStarted", kind, profiles: profiles.length, bytes: profiles.length * 200_000 });
+    const results: ProfileOutcome[] = [];
+    for (const [index, name] of profiles.entries()) {
+      for (let step = 1; step <= 4; step += 1) {
+        await sleep(120);
+        emit({ type: "jobProgress", kind, done: index * 4 + step, total: profiles.length * 4 });
+      }
+      const outcome = work(name);
+      results.push(outcome);
+      emit({ type: "profileFinished", kind, profile: name, ok: outcome.status === "done" });
+    }
+    emit({ type: "jobFinished", kind });
+    return { results, cancelled: false } satisfies JobReport;
+  };
+
+  const outcome = (profile: string, archive: string): ProfileOutcome => ({
+    profile,
+    status: "done",
+    code: null,
+    message: null,
+    details: [],
+    archive,
+    kept: backups.get(profile)?.length ?? null,
+    maxBackups: 5,
+    files: 3,
+    bytes: 200_000,
+  });
+
+  return {
+    real: false,
+    windowReady: async () => 0,
+    appInfo: async (): Promise<AppInfo> => ({
+      version: "4.0.0-alpha.0",
+      configDir: "C:\\Mock\\config",
+      configLocation: "explicit",
+      sandboxRoot: "C:\\Mock",
+      backupDir: "C:\\Mock\\Backups",
+      theme,
+      language: new URLSearchParams(location.search).get("lang") ?? "en",
+      showProfileIcons: true,
+      problems: ["Browser preview: fake profiles, nothing is saved."],
+    }),
+    // Members of a group are not rows of their own (as in 3.x).
+    listProfiles: async () =>
+      PROFILES.filter((profile) => !PROFILES.some((group) => group.members?.includes(profile.name)))
+        .map(rowOf)
+        .sort(
+        (a, b) => Number(b.favorite) - Number(a.favorite) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+      ),
+    listBackups: async (profile) => [...(backups.get(profile) ?? [])],
+    setFavorite: async (profile, favorite) => {
+      favorites.set(profile, favorite);
+    },
+    setLock: async (profile, archive) => {
+      for (const row of backups.get(profile) ?? []) row.locked = row.path === archive;
+    },
+    deleteBackups: async (profile, archives) => {
+      const rows = backups.get(profile) ?? [];
+      const keptLocked = rows.filter((row) => row.locked && archives.includes(row.path)).map((row) => row.path);
+      const deleted = rows.filter((row) => !row.locked && archives.includes(row.path)).map((row) => row.path);
+      backups.set(profile, rows.filter((row) => !deleted.includes(row.path)));
+      return { deleted, keptLocked, failed: [] };
+    },
+    setTheme: async (next) => {
+      theme = next;
+    },
+    runBackup: async (request) => {
+      const targets = request.all
+        ? PROFILES.filter((profile) => !profile.members).map((profile) => profile.name)
+        : names(request.profiles);
+      return job("backup", targets, (name) => {
+        const row = makeBackup(name, Date.now());
+        const rows = [row, ...(backups.get(name) ?? [])];
+        backups.set(name, rows.slice(0, 5));
+        return outcome(name, row.path);
+      });
+    },
+    previewRestore: async (request: RestoreRequest) => {
+      const targets = request.kind === "archive" ? [request.profile] : names(request.profiles);
+      return {
+        restores: targets
+          .filter((name) => request.kind === "archive" || (backups.get(name) ?? []).length > 0)
+          .map((name) => ({
+            profile: name,
+            archive: request.kind === "archive" ? request.archive : (backups.get(name)?.[0]?.path ?? ""),
+            files: 3,
+            bytes: 200_000,
+            targets: [{ destination: `C:\\Users\\Player\\Saved Games\\${name}`, files: 3, replaced: true }],
+            otherProfile: null,
+          })),
+        skipped: [],
+      };
+    },
+    runRestore: async (request) => {
+      const targets = request.kind === "archive" ? [request.profile] : names(request.profiles);
+      return job("restore", targets, (name) =>
+        outcome(name, request.kind === "archive" ? request.archive : (backups.get(name)?.[0]?.path ?? "")),
+      );
+    },
+    cancelJob: async () => {},
+    openBackupFolder: async () => {},
+    openSaveFolder: async () => {},
+    pickZip: async () => null,
+    mockIconColor: (name) => MOCK_ICON_COLORS[name],
+    showToast: async (content) => {
+      console.info("toast", content);
+    },
+    onEvent: async (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    minimize: async () => {},
+    close: async () => {},
+    startDragging: async () => {},
+    startResizing: async () => {},
+  };
+}

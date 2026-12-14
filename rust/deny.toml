@@ -8,7 +8,14 @@ all-features = true
 
 [advisories]
 # Defaults: known vulnerabilities fail the check, unmaintained crates are reported.
-ignore = []
+ignore = [
+    # "Unmaintained" notices (not vulnerabilities) for the D-Bus crates that
+    # Tauri's opener and single-instance plugins pull in on Linux, through
+    # zbus 5. No newer version exists yet. Recheck when Tauri updates zbus.
+    { id = "RUSTSEC-2026-0370", reason = "zvariant via zbus (Tauri plugins), Linux only, no upgrade available" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names via zbus (Tauri plugins), Linux only, no upgrade available" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via zbus (Tauri plugins), Linux only, no upgrade available" },
+]
 
 [licenses]
 # SaveState is GPL-3.0. Only licences that can be combined with GPL-3.0 are allowed.

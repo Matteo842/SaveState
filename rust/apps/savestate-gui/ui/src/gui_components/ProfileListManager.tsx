@@ -1,0 +1,181 @@
+// ProfileListManager.tsx — the Profiles table of the Home
+// (gui_components/profile_list_manager.py in 3.x): favorite star, game
+// icon, name, note icon, Backup Info, and the delete button on the
+// selected row. One scroll box holds the header (sticky) and the rows, so
+// the scrollbar runs beside both, as in 3.4.
+
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import type { ProfileRow } from "../api/types";
+import { backupInfo } from "../common/format";
+import { tr } from "../common/i18n";
+import { Icon } from "./svg_icons";
+
+export interface Selection {
+  /** Selected profile ids, in table order. */
+  ids: string[];
+  /** The row Shift+click and the arrow keys start from. */
+  anchor: string | null;
+}
+
+export const NO_SELECTION: Selection = { ids: [], anchor: null };
+
+/** Width of the Backup Info column in 3.4 (the English texts fit in it). */
+const INFO_MIN_WIDTH = 216;
+/** Room around the Backup Info text: 7 px padding on the right, 3 px on the left. */
+const INFO_TEXT_MARGIN = 10;
+
+interface Props {
+  rows: ProfileRow[];
+  selection: Selection;
+  onSelectionChange: (selection: Selection) => void;
+  onToggleFavorite: (row: ProfileRow) => void;
+  onOpen: (row: ProfileRow) => void;
+  iconFor: (row: ProfileRow) => ReactNode;
+  deleteTooltip: string;
+  disabled?: boolean;
+}
+
+/** Click, Ctrl+click and Shift+click like a Qt ExtendedSelection table. */
+export function nextSelection(
+  rows: ProfileRow[],
+  current: Selection,
+  clicked: string,
+  modifiers: { ctrl: boolean; shift: boolean },
+): Selection {
+  const order = rows.map((row) => row.id);
+  if (modifiers.shift && current.anchor && order.includes(current.anchor)) {
+    const from = order.indexOf(current.anchor);
+    const to = order.indexOf(clicked);
+    const [start, end] = from <= to ? [from, to] : [to, from];
+    return { ids: order.slice(start, end + 1), anchor: current.anchor };
+  }
+  if (modifiers.ctrl) {
+    const ids = current.ids.includes(clicked)
+      ? current.ids.filter((id) => id !== clicked)
+      : order.filter((id) => id === clicked || current.ids.includes(id));
+    return { ids, anchor: clicked };
+  }
+  return { ids: [clicked], anchor: clicked };
+}
+
+export function ProfileListManager({
+  rows,
+  selection,
+  onSelectionChange,
+  onToggleFavorite,
+  onOpen,
+  iconFor,
+  deleteTooltip,
+  disabled,
+}: Props) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const multi = selection.ids.length > 1;
+
+  // Keep the anchor row in view when the arrow keys move it.
+  useEffect(() => {
+    if (!selection.anchor) return;
+    const row = scroller.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selection.anchor)}"]`);
+    row?.scrollIntoView({ block: "nearest" });
+  }, [selection.anchor]);
+
+  // Backup Info grows with its longest text, as the 3.x column does (Qt
+  // ResizeToContents), so a translated text is never cut or drawn over the
+  // name; the Profile column gets what is left. Never narrower than 3.4.
+  useLayoutEffect(() => {
+    const table = scroller.current;
+    // No rows (empty state): keep the width the column has.
+    if (!table || rows.length === 0) return;
+    const range = document.createRange();
+    let widest = 0;
+    for (const cell of table.querySelectorAll(".col-info")) {
+      range.selectNodeContents(cell);
+      widest = Math.max(widest, range.getBoundingClientRect().width);
+    }
+    const width = Math.max(INFO_MIN_WIDTH, Math.ceil(widest) + INFO_TEXT_MARGIN);
+    table.style.setProperty("--info-width", `${width}px`);
+  }, [rows]);
+
+  const onRowClick = (event: MouseEvent, row: ProfileRow) => {
+    onSelectionChange(nextSelection(rows, selection, row.id, { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey }));
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    if (rows.length === 0) return;
+    const index = rows.findIndex((row) => row.id === selection.anchor);
+    const next =
+      index < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+    const id = rows[next].id;
+    onSelectionChange(event.shiftKey ? nextSelection(rows, selection, id, { ctrl: false, shift: true }) : { ids: [id], anchor: id });
+  };
+
+  return (
+    <div
+      className={`profile-table ${disabled ? "disabled" : ""}`}
+      ref={scroller}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget || (event.target as HTMLElement).classList.contains("profile-rows")) {
+          onSelectionChange(NO_SELECTION);
+        }
+      }}
+    >
+      <div className="profile-header" role="row">
+        <div className="cell col-star" />
+        <div className="cell col-name">{tr("Profile")}</div>
+        <div className="cell col-info">{tr("Backup Info")}</div>
+        <div className="cell col-delete" />
+      </div>
+      <div className="profile-rows" role="rowgroup">
+        {rows.map((row) => {
+          const selected = selection.ids.includes(row.id);
+          const icon = iconFor(row);
+          return (
+            <div
+              key={row.id}
+              data-id={row.id}
+              role="row"
+              aria-selected={selected}
+              className={`profile-row ${selected ? (multi ? "selected multi" : "selected") : ""}`}
+              onMouseDown={(event) => {
+                if (event.button === 0) onRowClick(event, row);
+              }}
+              onDoubleClick={() => onOpen(row)}
+            >
+              <div
+                className="cell col-star"
+                title={row.favorite ? tr("Remove from favorites") : tr("Add to favorites")}
+                onMouseDown={(event) => {
+                  event.stopPropagation();
+                  if (event.button === 0) onToggleFavorite(row);
+                }}
+                onDoubleClick={(event) => event.stopPropagation()}
+              >
+                <Icon name={row.favorite ? "star" : "emptyStar"} size={16} />
+              </div>
+              <div className="cell col-name" title={row.unsupported ?? undefined}>
+                {icon && <span className="profile-icon">{icon}</span>}
+                <span className="profile-name">{row.name}</span>
+                {row.note && (
+                  <span className="note-icon" title={row.note}>
+                    <Icon name="note" size={18} />
+                  </span>
+                )}
+              </div>
+              <div className="cell col-info">{backupInfo(row)}</div>
+              <div className="cell col-delete">
+                {selected && !multi && (
+                  <span className="delete-profile" title={`${tr("Delete profile '{0}'", row.name)}\n${deleteTooltip}`}>
+                    <Icon name="trash" size={16} />
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

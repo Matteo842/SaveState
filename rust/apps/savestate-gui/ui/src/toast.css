@@ -1,0 +1,76 @@
+/* toast.css — NotificationCard of common/themes.py, both themes. */
+
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Segoe UI", Arial, sans-serif;
+  user-select: none;
+}
+
+#toast {
+  padding: 15px;
+}
+
+.toast-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 370px;
+  padding: 12px 16px 15px;
+  background: #26272a;
+  border: 1px solid #3a3c41;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  cursor: default;
+  box-sizing: border-box;
+}
+
+.toast-card[data-theme="light"] {
+  background: #ffffff;
+  border-color: #e4e6eb;
+}
+
+.toast-header,
+.toast-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast-app {
+  flex: 1;
+  color: #a9acb3;
+  font-size: 12.667px;
+}
+
+.toast-close {
+  color: #7d8088;
+  font-size: 12px;
+}
+
+.toast-title {
+  color: #ffffff;
+  font-size: 15.333px;
+  font-weight: 600;
+}
+
+.toast-message {
+  color: #c9cbd1;
+  font-size: 12.667px;
+  white-space: pre-line;
+}
+
+[data-theme="light"] .toast-app,
+[data-theme="light"] .toast-message {
+  color: #5a5d66;
+}
+
+[data-theme="light"] .toast-close {
+  color: #9a9da5;
+}
+
+[data-theme="light"] .toast-title {
+  color: #17181c;
+}

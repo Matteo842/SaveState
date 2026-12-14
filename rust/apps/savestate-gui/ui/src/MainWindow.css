@@ -1,0 +1,634 @@
+/* MainWindow.css — the Home at the 3.4 sizes (08-ui-ux.md §3, measured on
+   docs/rust-rewrite/ui-3.4/home.png). Logical pixels; window 720 x 600. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--widget-bg);
+  color: var(--text);
+  font-family: var(--font-family);
+  font-size: var(--font-size);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  display: block;
+}
+
+.inline-svg {
+  display: inline-flex;
+}
+
+/* Disabled icons are grayed like Qt does. */
+button:disabled img,
+button:disabled .inline-svg {
+  filter: grayscale(1) opacity(0.45);
+}
+
+.main-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 720px;
+  min-height: 600px;
+}
+
+/* ---- Title bar (36 px, margins 12/4, spacing 6) ---- */
+.title-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  flex: none;
+  /* 4 + 28 + 3 + the 1 px border = 36: buttons at y = 4 as in 3.4. */
+  padding: 4px 12px 3px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+}
+
+.title-label {
+  color: var(--titlebar-text);
+  font-size: var(--font-size-title);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.title-spacer {
+  flex: 1;
+  align-self: stretch;
+}
+
+.title-slot {
+  display: inline-flex;
+}
+
+.settings-slot {
+  margin-left: 16px;
+}
+
+.title-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--titlebar-glyph);
+}
+
+.title-button:hover:enabled {
+  background: var(--titlebar-hover);
+}
+
+.title-button.close-button:hover {
+  background: var(--titlebar-close-hover);
+  color: var(--titlebar-close-hover-glyph);
+}
+
+/* ---- Content (margins 12/8/12/4, spacing 4) ---- */
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  padding: 8px 12px 4px;
+}
+
+/* ---- Group boxes: border 1, radius 4, title bold at left 10 ---- */
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--group-border);
+  border-radius: 4px;
+}
+
+.group > legend {
+  height: 20px;
+  margin-left: 9px;
+  padding: 0 5px 2px;
+  color: var(--group-title);
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.group-body {
+  display: flex;
+}
+
+.profiles-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.profiles-group > .group-body {
+  flex: 1;
+  min-height: 0;
+  padding: 7px 11px 11px;
+}
+
+.actions-group {
+  height: 87px;
+  flex: none;
+}
+
+.actions-group > .group-body {
+  gap: 20px;
+  padding: 9px 25px 13px;
+}
+
+.general-row {
+  display: flex;
+  gap: 14px;
+  height: 73px;
+  flex: none;
+}
+
+.general-group {
+  flex: 1;
+}
+
+.general-group > .group-body {
+  gap: 6px;
+  padding: 7px 11px 11px;
+}
+
+.cloud-group {
+  width: 170px;
+  flex: none;
+  margin-top: 10px;
+}
+
+.cloud-group > .group-body {
+  padding: 16px 11px 11px;
+}
+
+/* ---- Buttons ---- */
+.button-slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.centered-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  white-space: nowrap;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.centered-icon-button:hover:enabled {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
+}
+
+.centered-icon-button:active:enabled {
+  background: var(--button-pressed-bg);
+}
+
+.centered-icon-button:disabled {
+  background: var(--button-disabled-bg);
+  border-color: var(--button-disabled-border);
+  color: var(--button-disabled-text);
+}
+
+.button-icon {
+  display: inline-flex;
+}
+
+/* General row: 34 px, icons 20, gap 6. Equal widths, but never narrower
+   than the text needs: the same sharing a Qt layout does. */
+.general-group .button-slot {
+  min-width: auto;
+}
+
+.general-button {
+  height: 34px;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.cloud-group .button-slot {
+  max-width: 150px;
+}
+
+.cloud-button {
+  padding: 0 14px;
+}
+
+/* Actions row: 44 px, icons 26, gap 8, radius 5, 12 pt bold. */
+.action-button {
+  height: 44px;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: var(--action-bg);
+  border-color: var(--action-border);
+  font-size: var(--font-size-action);
+  font-weight: 700;
+}
+
+.action-button:disabled {
+  background: var(--action-disabled-bg);
+  border-color: var(--action-disabled-border);
+  color: var(--action-disabled-text);
+}
+
+.backup-button:enabled {
+  color: var(--backup-text);
+}
+
+.backup-button:hover:enabled {
+  background: var(--backup-hover-bg);
+  border-color: var(--backup-hover-border);
+}
+
+.restore-button:enabled {
+  color: var(--restore-text);
+}
+
+.restore-button:hover:enabled {
+  background: var(--restore-hover-bg);
+  border-color: var(--restore-hover-border);
+}
+
+.manage-button {
+  font-size: var(--font-size-manage);
+}
+
+.manage-button:enabled {
+  color: var(--manage-text);
+}
+
+.manage-button:hover:enabled {
+  background: var(--manage-hover-bg);
+  border-color: var(--manage-hover-border);
+}
+
+.action-button:active:enabled {
+  background: var(--action-pressed-bg);
+}
+
+/* "✕ Cancel Backup" while a backup runs (gui_handlers._enter_cancel_mode). */
+.backup-button.cancel-mode:enabled {
+  background: #8b0000;
+  border-color: #ff4444;
+  color: #ffffff;
+}
+
+.backup-button.cancel-mode:hover:enabled {
+  background: #b22222;
+  border-color: #ff6666;
+}
+
+/* The "+" in the Backup button (22 x 18, 6 px from its right edge). */
+.backup-toggle {
+  position: absolute;
+  top: 13px;
+  right: 6px;
+  width: 22px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--toggle-text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.backup-toggle:hover {
+  color: var(--toggle-hover-text);
+  background: var(--toggle-hover-bg);
+}
+
+/* ---- Bottom row: search (Ctrl+F) and the log button ---- */
+.bottom-row {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  flex: none;
+}
+
+.bottom-spacer {
+  flex: 1;
+}
+
+.search-box {
+  width: 260px;
+  height: 26px;
+  padding: 2px 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  user-select: text;
+}
+
+.log-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.log-button:hover {
+  background: var(--log-button-hover);
+}
+
+.log-button:active {
+  background: var(--log-button-pressed);
+}
+
+.log-panel {
+  position: absolute;
+  right: 12px;
+  bottom: 38px;
+  left: 12px;
+  height: 160px;
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  background: var(--log-bg);
+  color: var(--log-text);
+  border: 1px solid var(--group-border);
+  border-radius: 4px;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+/* ---- Status bar (23 px, border-top #555) ---- */
+.status-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 23px;
+  flex: none;
+  padding: 0 20px 0 6px;
+  background: var(--statusbar-bg);
+  border-top: 1px solid var(--status-border);
+  color: var(--status-text);
+}
+
+.status-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.size-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  background:
+    radial-gradient(circle, var(--status-text) 1px, transparent 1.5px) 0 0 / 4px 4px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  opacity: 0.5;
+}
+
+/* ---- Tooltips of disabled buttons sit on .button-slot / .title-slot ---- */
+.title-slot > button:disabled,
+.button-slot > button:disabled {
+  pointer-events: none;
+}
+
+/* ---- Profiles table (gui_components/ProfileListManager.tsx) ---- */
+.profile-table {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  padding: 2px 3px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  outline: none;
+}
+
+.profile-table.disabled {
+  pointer-events: none;
+}
+
+.profile-header,
+.profile-row {
+  display: flex;
+}
+
+.profile-header {
+  position: sticky;
+  top: -2px;
+  z-index: 1;
+  height: 36px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-line);
+  color: var(--header-text);
+  font-weight: 700;
+}
+
+.profile-header .cell {
+  justify-content: center;
+  border-right: 1px solid var(--header-separator);
+}
+
+.profile-header .cell:last-child {
+  border-right: none;
+}
+
+.profile-row {
+  position: relative;
+  height: 36px;
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+}
+
+.profile-row .cell {
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--row-line);
+}
+
+.profile-row .cell:last-child {
+  border-right: none;
+}
+
+.col-star {
+  width: 34px;
+  justify-content: center;
+}
+
+.col-name {
+  flex: 1 1 auto;
+  width: 0;
+  padding: 0 4px 0 8px;
+}
+
+.col-info {
+  /* Set by ProfileListManager from the longest text (at least 216 px). */
+  width: var(--info-width, 216px);
+  justify-content: flex-end;
+  padding-right: 7px;
+  white-space: nowrap;
+}
+
+.col-delete {
+  width: 45px;
+  justify-content: center;
+}
+
+.profile-icon {
+  display: inline-flex;
+  margin-right: 5px;
+}
+
+.profile-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-icon {
+  display: inline-flex;
+  margin-left: auto;
+  padding-right: 6px;
+}
+
+.delete-profile {
+  display: inline-flex;
+  opacity: 0.45;
+}
+
+/* Selected: #2A2A2A and a 4 px accent bar under the row (single) or on
+   the left of the star cell (multi). */
+.profile-row.selected {
+  background: var(--row-selected-bg);
+  color: var(--row-selected-text);
+}
+
+.profile-row.selected::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 4px;
+  background: var(--row-selected-bar);
+}
+
+.profile-row.selected.multi::after {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  width: 4px;
+  height: auto;
+}
+
+/* Scrollbar: 14 px, handle with 2 px accent border, margin 2, radius 4. */
+.profile-table::-webkit-scrollbar,
+.list-box::-webkit-scrollbar,
+.backup-table::-webkit-scrollbar,
+.log-panel::-webkit-scrollbar {
+  width: 14px;
+}
+
+.profile-table::-webkit-scrollbar-track,
+.list-box::-webkit-scrollbar-track,
+.backup-table::-webkit-scrollbar-track,
+.log-panel::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+.profile-table::-webkit-scrollbar-thumb,
+.list-box::-webkit-scrollbar-thumb,
+.backup-table::-webkit-scrollbar-thumb,
+.log-panel::-webkit-scrollbar-thumb {
+  min-height: 20px;
+  background: var(--scroll-handle) padding-box;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--scroll-handle-border);
+}
+
+.profile-table::-webkit-scrollbar-thumb:hover,
+.list-box::-webkit-scrollbar-thumb:hover,
+.backup-table::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-handle-hover);
+  box-shadow: inset 0 0 0 2px var(--scroll-handle-hover-border);
+}
+
+/* ---- Empty state ---- */
+.empty-state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-box {
+  padding: 24px 32px;
+  border: 2px dashed var(--empty-border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.empty-arrow {
+  color: var(--empty-arrow);
+  font-size: 28px;
+}
+
+.empty-title {
+  color: var(--empty-title);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.empty-hint {
+  margin-top: 8px;
+  color: var(--empty-hint);
+}

@@ -1,0 +1,25 @@
+[package]
+name = "ss-service"
+description = "One front door for the GUI: commands and events over the engine, store and archives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+ss-archive = { path = "../ss-archive" }
+ss-engine = { path = "../ss-engine" }
+ss-model = { path = "../ss-model" }
+ss-store = { path = "../ss-store" }
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

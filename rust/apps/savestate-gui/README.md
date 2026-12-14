@@ -1,0 +1,140 @@
+# savestate-gui
+
+**Cosa fa:** la finestra di SaveState 4.0. È fatta di due parti:
+
+- **Rust** (`src/`, Tauri 2): apre la finestra e le notifiche, e passa ogni
+  richiesta della pagina a `ss-service`. Non sa niente di backup.
+- **La pagina** (`ui/`, React + TypeScript): disegna la Home e le finestre
+  di dialogo. Non tocca mai file o cartelle: chiede tutto a Rust.
+
+I nomi dei file della pagina seguono quelli della 3.x
+(`MainWindow.tsx` = `main_window.py`, `ProfileListManager.tsx` =
+`profile_list_manager.py`, ...), così si trova subito il pezzo
+corrispondente.
+
+**Stato:** passo 1 e 2.
+
+- La Home è uguale alla 3.4: misure, barra del titolo, tabella dei
+  profili, Azioni, Generale, Cloud Sync, pulsante del log, tema scuro e
+  chiaro, titoli rossi `#A10808`.
+- Funzionano: elenco profili (numero di backup, ultima data, gruppi,
+  preferiti, note), Backup (uno, selezionati, tutti, annullamento),
+  Ripristino (profilo, gruppo, più profili, anche da uno zip di un
+  profilo), Gestisci backup (elenco, blocco, cancellazione), Apri cartella
+  backup, doppio clic che apre la cartella dei salvataggi, ricerca con
+  Ctrl+F, notifiche di fine backup.
+- Ancora da portare, visibili ma disattivati con il suggerimento "Non
+  implementato": Nuovo profilo, Gestisci Steam, Cloud Sync, controller,
+  impostazioni.
+
+**Riferimenti:** `docs/rust-rewrite/08-ui-ux.md` (Home e decisioni §20),
+`docs/rust-rewrite/07-tauri-e-velocita.md`,
+`docs/rust-rewrite/02-architettura-rust.md` §7.
+
+## Sicurezza: solo sandbox
+
+Questa versione parte **solo** con `--config-dir` dentro una cartella
+sandbox (una copia, con il file `SAVESTATE-SANDBOX.txt`). Senza, la finestra
+mostra un errore e non legge niente. La configurazione vera in `AppData`,
+i salvataggi veri e la cartella dei backup vera non vengono mai toccati.
+
+La 4.0 scrive la configurazione nel formato v2, che la 3.x non legge del
+tutto: un motivo in più per non usarla sulla configurazione vera.
+
+La sandbox si crea con `make-sandbox` (`src/bin/make-sandbox.rs`):
+
+- `--demo`: i profili della foto della 3.4, con salvataggi finti piccoli e
+  backup veri. Non legge niente di vero.
+- `--from-real`: copia la configurazione vera della 3.x **leggendola
+  soltanto**. I percorsi dei salvataggi vengono riscritti verso
+  `saves/` nella sandbox; la cartella dei backup diventa `backups/` nella
+  sandbox; si copiano gli ultimi 3 backup di ogni profilo (più quelli
+  bloccati), al massimo 2 GB, saltando i file oltre 200 MB.
+  `cloud_settings.json` non viene copiato. Senza `--write` stampa solo cosa
+  copierebbe.
+
+## Come si avvia
+
+Una volta sola, dalla cartella `rust/apps/savestate-gui`:
+
+```powershell
+pnpm install
+```
+
+Crea la sandbox (prima la prova, poi davvero):
+
+```powershell
+pnpm sandbox:create --from-real
+```
+
+```powershell
+pnpm sandbox:create --from-real --write
+```
+
+Avvia la finestra sulla sandbox (`rust/target/gui-sandbox`):
+
+```powershell
+pnpm sandbox
+```
+
+## Controlli
+
+Dalla cartella `rust/apps/savestate-gui`:
+
+```powershell
+pnpm check
+```
+
+(`typecheck` + `lint` con oxlint + test con `vitest`.) Dalla cartella
+`rust/`:
+
+```powershell
+cargo test -p savestate-gui
+```
+
+```powershell
+cargo clippy -p savestate-gui --all-targets -- -D warnings
+```
+
+L'anteprima nel browser (`pnpm dev`, poi `http://localhost:1421`) usa un
+servizio finto (`ui/src/api/mock.ts`) con i profili della foto della 3.4:
+serve per controllare la grafica senza Rust. `?theme=light` e `?lang=it`
+cambiano tema e lingua.
+
+## File
+
+| File | Contenuto |
+|---|---|
+| `src/main.rs` | avvio: un'istanza sola, apertura del servizio, finestra nascosta fino al primo disegno |
+| `src/args.rs` | riga di comando (`--config-dir`, `--exit-when-ready`) |
+| `src/commands.rs` | i comandi che la pagina chiama; il lavoro lungo va su un altro thread |
+| `src/toast.rs` | le notifiche in basso a destra (3.x `NotificationPopup`) |
+| `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
+| `src/bin/make-sandbox.rs` | crea la sandbox (`--demo` o `--from-real`) |
+| `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
+| `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
+| `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
+| `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
+| `ui/src/gui_components/CenteredIconButton.tsx` | i pulsanti grandi con icona |
+| `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
+| `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x) |
+| `ui/src/dialogs/RestoreDialog.tsx` | scelta del backup da ripristinare |
+| `ui/src/dialogs/GroupDialog.tsx` | scelta dei membri di un gruppo da ripristinare |
+| `ui/src/dialogs/ManageBackupsDialog.tsx` | Gestisci backup: elenco, blocco, cancellazione |
+| `ui/src/dialogs/Dialog.tsx` | finestre di messaggio (Sì/No, OK) dentro la finestra |
+| `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
+| `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
+| `ui/src/common/themes.css` | i colori dei due temi |
+| `ui/src/api/service.ts` | le chiamate a Rust |
+| `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
+| `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
+| `ui/src/toast.tsx` | il disegno di una notifica |
+
+## Traduzioni
+
+La pagina usa gli stessi `lang/*.json` della 3.x (una copia sola per
+tutte e due). `tr("testo inglese", valori...)` funziona come nella 3.x.
+
+`tools/i18n_check.py` per ora legge solo il codice Python: un testo nuovo
+usato solo dalla 4.0 risulterebbe "UNUSED". Per questo la 4.0 per ora usa
+solo testi che la 3.x ha già.

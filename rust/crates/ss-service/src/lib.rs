@@ -1,0 +1,32 @@
+//! `ss-service`: the one front door of SaveState 4.0 for the GUI. The GUI
+//! (Tauri commands in `apps/savestate-gui`) calls only this crate; this
+//! crate calls the engine, the store and the archive crate.
+//!
+//! - [`AppService`] holds the configuration for the whole run and answers
+//!   the GUI: the Home rows ([`ProfileRow`]), the backups of a profile
+//!   ([`BackupRow`]), favorites, locks, theme.
+//! - Backups and restores run one at a time ([`ServiceError::Busy`]) and
+//!   report progress through an [`EventSink`].
+//! - With a [`Sandbox`] every write must stay inside one folder: during
+//!   development the GUI runs on a copy of the configuration, never on the
+//!   real one.
+//!
+//! Like the crates below, results carry data, not user text: the GUI picks
+//! the translated words from the codes (`ErrorView::code`).
+
+mod error;
+mod events;
+mod guard;
+mod library;
+mod service;
+mod views;
+
+pub use error::{ErrorView, ServiceError};
+pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
+pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
+pub use library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
+pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
+pub use views::{
+    AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
+    ProfileRow, RestorePlanView, RestorePreview, TargetView,
+};

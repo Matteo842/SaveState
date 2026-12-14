@@ -1,0 +1,77 @@
+# ss-service
+
+**Cosa fa:** è l'unica porta d'ingresso della GUI 4.0. La finestra
+(`apps/savestate-gui`) chiama solo questo crate; questo crate chiama il
+motore (`ss-engine`), la configurazione (`ss-store`) e gli zip
+(`ss-archive`). Così la GUI non sa niente di file, percorsi o zip: chiede
+"dammi le righe della Home" o "fai il backup di questi profili" e riceve
+dati già pronti.
+
+Nella 3.x la stessa cosa era sparsa tra `gui_handlers.py`, `core_logic.py`
+e le finestre di dialogo.
+
+**Stato:** passo 1 e 2 della GUI. Fatti: righe della Home (numero di
+backup, ultima data, gruppi, preferiti, note), elenco dei backup di un
+profilo, backup (uno, più profili, tutti), ripristino (un profilo, un
+gruppo, più profili), anteprima del ripristino, blocco e cancellazione dei
+backup, tema, annullamento, cartella dei backup e dei salvataggi.
+
+**Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`, più
+`jiff` (date locali), `serde`, `serde_json`, `thiserror`. Nei test:
+`tempfile`.
+
+**Riferimenti:** `docs/rust-rewrite/02-architettura-rust.md` §7,
+`docs/rust-rewrite/08-ui-ux.md`.
+
+## Sicurezza durante lo sviluppo (sandbox)
+
+Finché la 4.0 è giovane, gira solo su una **copia** della configurazione:
+una cartella "sandbox" con dentro il file `SAVESTATE-SANDBOX.txt`.
+
+Con una sandbox, ogni posto dove il servizio scrive deve stare dentro
+quella cartella: la configurazione, la cartella dei backup, i salvataggi
+che un ripristino sostituisce (anche le memory card PCSX2), i backup che si
+cancellano o si bloccano. Se un percorso è fuori, il servizio rifiuta
+**prima** di scrivere anche un solo byte. Quindi una sandbox fatta male (un
+percorso che punta ancora al gioco vero) non può fare danni.
+
+La sandbox si crea con `make-sandbox` (vedi il README della GUI).
+
+## File
+
+| File | Contenuto |
+|---|---|
+| `src/lib.rs` | cosa offre il crate, in breve |
+| `src/service.rs` | `AppService`: i comandi che la GUI chiama, un lavoro alla volta |
+| `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
+| `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
+| `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
+| `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
+| `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
+| `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
+
+## Messaggi e traduzioni
+
+Il servizio non scrive testi per l'utente. Un errore arriva alla GUI come
+codice fisso (`notEnoughSpace`, `lockedBackup`, `outsideSandbox`, ...) più i dettagli;
+la GUI sceglie la frase tradotta dal codice. I dettagli che vengono dal
+motore per ora sono in inglese.
+
+## Cose temporanee
+
+- **Preferiti, note e blocchi** stanno ancora nei file della 3.x
+  (`favorites_status.json`, `profile_notes.json`, `backup_notes.json`,
+  `locked_backups.json`), letti e scritti da `src/library.rs`. Il piano li
+  sposta in un solo `library.json` gestito da `ss-store`; quando esiste,
+  `library.rs` sparisce.
+- **Ripristino da uno zip sfuso** (senza un profilo): il motore non lo fa
+  ancora, quindi nemmeno il servizio.
+
+## Comandi
+
+Dalla cartella `rust/`:
+
+```powershell
+cargo test -p ss-service
+cargo clippy -p ss-service --all-targets -- -D warnings
+```

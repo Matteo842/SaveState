@@ -1,0 +1,79 @@
+// format.ts — dates, sizes and the "Backup Info" text, as 3.x shows them.
+
+import { tr } from "./i18n";
+import type { ProfileRow } from "../api/types";
+
+/** "2026-12-12T09:20:00" → a local Date (no time zone: the service sends local times). */
+export function parseLocal(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso);
+  if (!match) return null;
+  const [, year, month, day, hour, minute, second] = match;
+  return new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour),
+    Number(minute),
+    Number(second ?? "0"),
+  );
+}
+
+/**
+ * Short date and time in the user's format, like QLocale.toString(dt,
+ * ShortFormat) in 3.x with the Windows regional settings ("12/12/2026 09:20"
+ * in Italy). `locale` is only given by the tests.
+ */
+export function formatDateTime(iso: string, locale?: string): string {
+  const date = parseLocal(iso);
+  if (!date) return "???";
+  const day = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+  return `${day.format(date)} ${time.format(date)}`;
+}
+
+/** The "Backup Info" column (profile_list_manager.py, update_profile_table). */
+export function backupInfo(row: ProfileRow, locale?: string): string {
+  // 3.x showed "No backups" when the folder could not be read; 4.0 says so.
+  if (row.listError) return tr("Error");
+  if (row.isGroup) {
+    const members = row.members.length;
+    return row.lastBackup
+      ? tr("Group ({0}) | Last: {1}", members, formatDateTime(row.lastBackup, locale))
+      : tr("Group ({0} profiles)", members);
+  }
+  if (row.backupCount === 0 || !row.lastBackup) return tr("No backups");
+  const last = formatDateTime(row.lastBackup, locale);
+  const label = row.backupCount === 1 ? tr("Backup") : tr("Backups");
+  return `${label}: ${row.backupCount} | ${tr("Last")}: ${last}`;
+}
+
+/** "Backup_Hollow Lantern_20261212_092000.zip" → "Backup_Hollow Lantern" (core_logic). */
+export function displayNameFromBackup(fileName: string): string {
+  const stripped = fileName.replace(/_\d{8}_\d{6}\.zip$/i, "");
+  if (stripped !== fileName) return stripped;
+  return fileName.toLowerCase().endsWith(".zip") ? fileName.slice(0, -4) : fileName;
+}
+
+/** "Backup_X (12/12/2026 09:20)", the label of a backup in Restore and Manage Backups. */
+export function backupLabel(fileName: string, time: string, locale?: string): string {
+  return `${displayNameFromBackup(fileName)} (${formatDateTime(time, locale)})`;
+}
+
+/** 1536 → "1.5 KB" (format_size in 3.x: B, KB, MB, GB with one decimal). */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(1)} ${units[unit]}`;
+}
+
+/** The last part of a path, for messages ("C:\a\b.zip" → "b.zip"). */
+export function baseName(path: string): string {
+  const parts = path.split(/[\\/]/);
+  return parts[parts.length - 1] || path;
+}
