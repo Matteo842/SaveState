@@ -25,8 +25,10 @@ corrispondente.
   Ctrl+F, notifiche di fine backup.
 - Drop (passo 3): trascinare un collegamento, un `.url` di un launcher o
   una cartella sulla finestra. Overlay "Drop Here", messaggi della 3.x,
-  per un gioco la richiesta del percorso dei salvataggi (a mano finché
-  non c'è `ss-detect`) e il nuovo profilo. Più file insieme, librerie di
+  per un gioco la ricerca dei salvataggi (`ss-detect`): un percorso da
+  confermare, più percorsi da scegliere, o il percorso a mano; poi il
+  nuovo profilo. I punteggi non si vedono (nella 3.x solo in modalità
+  sviluppatore, che la 4.0 non ha ancora). Più file insieme, librerie di
   Playnite/Heroic ed emulatori: "Non implementato" (serve la ricerca dei
   salvataggi per ogni gioco).
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
@@ -125,6 +127,7 @@ cambiano tema e lingua.
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
 | `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop: messaggi, percorso dei salvataggi, nuovo profilo |
+| `ui/src/gui_components/SavePathSelectionDialog.tsx` | "Conferma percorso salvataggi": scelta tra i percorsi trovati |
 | `ui/src/gui_components/CenteredIconButton.tsx` | i pulsanti grandi con icona |
 | `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
 | `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x) |
@@ -145,6 +148,15 @@ cambiano tema e lingua.
 La pagina usa gli stessi `lang/*.json` della 3.x (una copia sola per
 tutte e due). `tr("testo inglese", valori...)` funziona come nella 3.x.
 
-`tools/i18n_check.py` per ora legge solo il codice Python: un testo nuovo
-usato solo dalla 4.0 risulterebbe "UNUSED". Per questo la 4.0 per ora usa
-solo testi che la 3.x ha già.
+`tools/i18n_check.py` legge anche la pagina (`ui/src`, tranne i test e
+`i18n.ts`): un testo nuovo va scritto dentro `tr("...")` (anche più pezzi
+uniti con `+`, o `cond ? "a" : "b"`) e tradotto in tutti i `lang/*.json`.
+
+## Rifiniture da fare a lavori finiti
+
+Decise da Matteo, da fare alla fine della GUI (non prima):
+
+- Il pulsante cartella di "Percorso salvataggi manuale" deve essere come
+  gli altri pulsanti, con l'icona SVG giusta.
+- Grassetto nei messaggi: solo le poche parole che dicono qual è il
+  problema, non tre righe.

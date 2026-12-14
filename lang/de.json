@@ -1486,5 +1486,8 @@
   "Upload the local backups of the selected profiles to the connected cloud": "Lokale Backups der ausgewählten Profile in die verbundene Cloud hochladen",
   "Cloud upload started...": "Cloud-Upload gestartet...",
   "No Backups": "Keine Backups",
-  "No local backups found for the selected profiles.": "Keine lokalen Backups für die ausgewählten Profile gefunden."
+  "No local backups found for the selected profiles.": "Keine lokalen Backups für die ausgewählten Profile gefunden.",
+  "Not A Launcher Link": "Kein Launcher-Link",
+  "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "Die Datei '{0}' verweist auf eine Website, nicht auf einen Spiele-Launcher.\n\nBitte ziehe die Verknüpfung des Spiels hierher oder eine .url-Datei, die von einem Launcher erstellt wurde (Steam, Epic, GOG...).",
+  "Manual Save Path for '{0}'": "Manueller Speicherpfad für '{0}'"
 }

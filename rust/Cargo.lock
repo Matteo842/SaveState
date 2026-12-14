@@ -3142,6 +3142,7 @@ dependencies = [
  "serde",
  "serde_json",
  "ss-archive",
+ "ss-detect",
  "ss-engine",
  "ss-model",
  "ss-sources",

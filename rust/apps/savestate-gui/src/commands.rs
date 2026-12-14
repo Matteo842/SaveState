@@ -317,14 +317,20 @@ pub async fn identify_drop(drop: DropArgs, state: State<'_, AppState>) -> Answer
     .await
 }
 
-/// The save-folder search for a dropped game (`ss-detect` plugs in here).
+/// The save-folder search for a dropped game (`ss-detect`, seconds of
+/// reading; `cancel_job` stops it).
 #[tauri::command]
 pub async fn detect_save_paths(
     request: GameRequest,
     state: State<'_, AppState>,
 ) -> Answer<Detection> {
     let service = service(&state)?;
-    blocking(move || Ok(service.detect_save_paths(&request))).await
+    blocking(move || {
+        service
+            .detect_save_paths(&request, drop_payload::steam_path().as_deref())
+            .map_err(|error| error.view())
+    })
+    .await
 }
 
 /// Saves a new profile (or overwrites one); returns its id.

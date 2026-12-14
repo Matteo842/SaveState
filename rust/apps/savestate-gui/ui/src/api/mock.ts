@@ -237,7 +237,18 @@ export function mockService(): Service {
         existing,
       };
     },
-    detectSavePaths: async () => ({ status: "unavailable" }),
+    // Two folders, as the 3.4 screenshot drop-path-choice.png.
+    detectSavePaths: async (request) => {
+      await sleep(600);
+      const name = request.profileName;
+      return {
+        status: "found",
+        paths: [
+          { path: `C:\\Users\\Player\\Saved Games\\${name}`, prefix: "Saved Games", rest: `\\${name}`, score: 1250, hasSaves: true },
+          { path: `C:\\Users\\Player\\AppData\\Local\\${name}`, prefix: "AppData", rest: `\\Local\\${name}`, score: 640, hasSaves: false },
+        ],
+      };
+    },
     createProfile: async (profile) => {
       if (!profile.path.trim()) throw { code: "pathEmpty", message: "the save path is empty", details: [] };
       if (!PROFILES.some((row) => row.name === profile.name)) {

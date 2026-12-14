@@ -3,16 +3,17 @@
 // drop_event_logic.py / drag_drop_handler.py): the message for what was
 // dropped, or the new profile for a dropped game.
 //
-// The save-folder search is `service.detectSavePaths`. Until ss-detect
-// exists it answers "unavailable" and the user enters the folder by hand,
-// in the same "Manual Save Path" dialog 3.x showed when nothing was found.
+// The save-folder search is `service.detectSavePaths` (ss-detect). Then, as
+// 3.x `on_detection_finished`: one folder is confirmed, several are chosen
+// from a list, none (or "manual") opens the "Manual Save Path" dialog.
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { DropArgs, DropView, ErrorView, GameRequest } from "../api/types";
 import { asErrorView } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions, yesNo } from "../dialogs/Dialog";
+import { type PathChoice, SavePathSelectionDialog } from "./SavePathSelectionDialog";
 import { Icon } from "./svg_icons";
 
 /** Our own rich texts get user values (paths, names): escape them. */
@@ -73,11 +74,49 @@ export function SavePathDialog({
   );
 }
 
+/** "Confirm Automatic Path": one folder found, Cancel / No / Yes (3.x AutomaticPathConfirmationDialog). */
+export function AutomaticPathConfirmationDialog({
+  path,
+  profileName,
+  onDone,
+}: {
+  path: string;
+  profileName: string;
+  onDone: (answer: "yes" | "no" | null) => void;
+}) {
+  const yes = useRef<HTMLButtonElement>(null);
+  useEffect(() => yes.current?.focus(), []);
+  return (
+    <Dialog title={tr("Confirm Automatic Path")} onClose={() => onDone(null)} minWidth={620} className="auto-path-dialog">
+      <div className="auto-path-content">
+        <div className="message-icon message-icon-question">?</div>
+        <div className="auto-path-text">
+          <div>{tr("This path has been detected:")}</div>
+          <div className="auto-path-path">{path}</div>
+          <div>{tr("Do you want to use it for the profile '{0}'?", profileName)}</div>
+        </div>
+      </div>
+      <div className="auto-path-buttons">
+        <button type="button" className="danger-button" onClick={() => onDone(null)}>
+          {tr("Cancel")}
+        </button>
+        <span className="bottom-spacer" />
+        <button type="button" onClick={() => onDone("no")}>
+          {tr("No")}
+        </button>
+        <button type="button" ref={yes} className="save-button" onClick={() => onDone("yes")}>
+          {tr("Yes")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
 export interface DropDeps {
   service: Service;
   ask: (options: MessageOptions) => Promise<string | null>;
-  /** Opens the SavePathDialog; resolves with the text, or null on Cancel. */
-  askPath: (title: string, prompt: string) => Promise<string | null>;
+  /** Shows a dialog; resolves with what it passes to `done`. */
+  showDialog: <T>(make: (done: (value: T) => void) => ReactNode) => Promise<T>;
   setStatus: (text: string) => void;
   addLog: (line: string) => void;
   /** Reloads the table and selects the new profile. */
@@ -289,14 +328,59 @@ async function addDroppedGame(
   overlay(tr("Searching..."));
   const detection = await service.detectSavePaths(request).finally(() => overlay(null));
   setStatus(tr("Path search completed."));
-  // Hook: when ss-detect answers "found" / "notFound", the path choice
-  // dialogs of 3.x go here. Today the answer is always "unavailable".
-  void detection;
 
-  const typed = await deps.askPath(
-    tr("Manual Save Path for '{0}'", name),
-    tr("Insert the FULL path for the profile's saves:\n'{0}'", name),
-  );
+  // The folder the search found and the user accepted; null = enter it by hand.
+  let chosen: string | null = null;
+  if (detection.status === "interrupted") {
+    setStatus(tr("Search interrupted."));
+    return;
+  }
+  if (detection.status === "error") {
+    if (detection.message === null) {
+      setStatus(tr("Internal error during result handling."));
+    } else {
+      await ask({ title: tr("Path Search Error"), text: tr("Error during heuristic search: {0}", detection.message), icon: "critical" });
+    }
+    return;
+  }
+  if (detection.status === "found" && detection.paths.length === 1) {
+    const path = detection.paths[0].path;
+    const answer = await deps.showDialog<"yes" | "no" | null>((done) => (
+      <AutomaticPathConfirmationDialog path={path} profileName={name} onDone={done} />
+    ));
+    if (answer === null) {
+      setStatus(tr("Profile creation cancelled."));
+      return;
+    }
+    if (answer === "yes") chosen = path;
+  } else if (detection.status === "found" && detection.paths.length > 1) {
+    const paths = detection.paths;
+    const choice = await deps.showDialog<PathChoice>((done) => (
+      <SavePathSelectionDialog paths={paths} profileName={name} onDone={done} />
+    ));
+    if (choice === null) {
+      setStatus(tr("Profile creation cancelled."));
+      return;
+    }
+    if (choice !== "manual") chosen = choice;
+  } else {
+    await ask({
+      title: tr("Path Not Detected"),
+      text: tr("Unable to automatically detect the save path for '{0}'.\nPlease enter it manually.", name),
+      icon: "information",
+    });
+  }
+
+  const typed =
+    chosen ??
+    (await deps.showDialog<string | null>((done) => (
+      <SavePathDialog
+        service={service}
+        title={tr("Manual Save Path for '{0}'", name)}
+        prompt={tr("Insert the FULL path for the profile's saves:\n'{0}'", name)}
+        onDone={done}
+      />
+    )));
   if (typed === null) {
     setStatus(tr("Profile creation cancelled."));
     return;

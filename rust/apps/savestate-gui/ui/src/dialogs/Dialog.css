@@ -410,3 +410,110 @@
 .save-path-dialog .dialog-body button {
   min-width: 104px;
 }
+
+/* ---- Confirm Save Path (save_path_selection_dialog.py) ---- */
+.path-combo-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.dialog-body button.path-combo {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 8px;
+  background: var(--input-bg);
+  border-color: var(--input-border);
+}
+
+.path-combo-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path-combo-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  min-width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+}
+
+.path-combo-item {
+  padding: 4px 8px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.path-combo-item:hover,
+.path-combo-item.selected {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.path-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.path-badge.green {
+  background: #2ecc71;
+  color: #0b1f0c;
+}
+
+.path-badge.grey {
+  background: #6c757d;
+  color: #ffffff;
+}
+
+.path-badge.unknown {
+  background: #3a3f44;
+  color: #d0d0d0;
+}
+
+/* ---- Confirm Automatic Path (drop-auto-path-confirm.png) ---- */
+.auto-path-dialog .dialog-body {
+  gap: 20px;
+  padding: 22px 24px 20px;
+}
+
+.auto-path-content {
+  display: flex;
+  gap: 18px;
+}
+
+.auto-path-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auto-path-path {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.auto-path-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.auto-path-buttons .bottom-spacer {
+  flex: 1;
+}
+
+.dialog-body .auto-path-buttons button {
+  width: 112px;
+  min-height: 34px;
+}

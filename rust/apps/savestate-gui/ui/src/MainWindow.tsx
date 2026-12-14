@@ -16,7 +16,7 @@ import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
-import { handleDrop, SavePathDialog } from "./gui_components/ProfileCreationManager";
+import { handleDrop } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
 import {
@@ -27,18 +27,14 @@ import {
   MinimizeGlyph,
 } from "./gui_components/svg_icons";
 
-/**
- * Tooltip of every button whose feature is not in 4.0 yet. An existing 3.x
- * text: tools/i18n_check.py reads only the Python code, so a text used only
- * by 4.0 would be reported as unused there.
- */
+/** Tooltip of every button whose feature is not in 4.0 yet. */
 export const NOT_PORTED = "Not Implemented";
 
 type Modal =
   | { kind: "restore"; profile: ProfileRow }
   | { kind: "group"; profile: ProfileRow }
   | { kind: "manage"; profile: ProfileRow }
-  | { kind: "savePath"; title: string; prompt: string; done: (path: string | null) => void }
+  | { kind: "element"; element: ReactNode }
   | null;
 
 interface Job {
@@ -443,16 +439,14 @@ export function MainWindow({ service, info, firstTheme }: Props) {
       ask,
       setStatus,
       addLog,
-      askPath: (title, prompt) =>
-        new Promise((resolve) =>
+      showDialog: <T,>(make: (done: (value: T) => void) => ReactNode) =>
+        new Promise<T>((resolve) =>
           setModal({
-            kind: "savePath",
-            title,
-            prompt,
-            done: (path) => {
+            kind: "element",
+            element: make((value) => {
               setModal(null);
-              resolve(path);
-            },
+              resolve(value);
+            }),
           }),
         ),
       created: async (id) => {
@@ -668,9 +662,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           }}
         />
       )}
-      {modal?.kind === "savePath" && (
-        <SavePathDialog service={service} title={modal.title} prompt={modal.prompt} onDone={modal.done} />
-      )}
+      {modal?.kind === "element" && modal.element}
       {messageBox}
       <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox} onDrop={onDropped} />
     </div>

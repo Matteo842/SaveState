@@ -334,11 +334,16 @@ impl AppService {
         self.cancel.store(true, Ordering::Relaxed);
     }
 
+    /// Set by [`AppService::cancel`] for the running job.
+    pub(crate) fn cancel_flag(&self) -> &AtomicBool {
+        &self.cancel
+    }
+
     pub fn is_busy(&self) -> bool {
         self.busy.load(Ordering::Relaxed)
     }
 
-    fn start_job(&self) -> Result<JobGuard<'_>, ServiceError> {
+    pub(crate) fn start_job(&self) -> Result<JobGuard<'_>, ServiceError> {
         if self.busy.swap(true, Ordering::AcqRel) {
             return Err(ServiceError::Busy);
         }
@@ -522,7 +527,7 @@ impl AppService {
 }
 
 /// Clears the busy flag when the job ends, also on an early return.
-struct JobGuard<'a>(&'a AtomicBool);
+pub(crate) struct JobGuard<'a>(&'a AtomicBool);
 
 impl Drop for JobGuard<'_> {
     fn drop(&mut self) {

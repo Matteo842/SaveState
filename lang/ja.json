@@ -1486,5 +1486,8 @@
   "Upload the local backups of the selected profiles to the connected cloud": "選択したプロファイルのローカルバックアップを接続中のクラウドにアップロードします",
   "Cloud upload started...": "クラウドへのアップロードを開始しました...",
   "No Backups": "バックアップなし",
-  "No local backups found for the selected profiles.": "選択したプロファイルのローカルバックアップが見つかりません。"
+  "No local backups found for the selected profiles.": "選択したプロファイルのローカルバックアップが見つかりません。",
+  "Not A Launcher Link": "ランチャーのリンクではありません",
+  "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "ファイル '{0}' はウェブサイトへのリンクで、ゲームランチャーへのリンクではありません。\n\nゲームのショートカット、またはランチャーが作成した .url ファイル (Steam、Epic、GOG...) をドラッグ＆ドロップしてください。",
+  "Manual Save Path for '{0}'": "'{0}' のセーブパスを手動で指定"
 }

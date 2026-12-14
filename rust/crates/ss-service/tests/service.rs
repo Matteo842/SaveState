@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 use serde_json::json;
 use ss_service::{
-    AppService, BackupChoices, Detection, DropView, EventSink, JobKind, NewProfile, NoEvents,
-    OutcomeStatus, RestoreRequest, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError,
+    AppService, BackupChoices, Detection, DropView, EventSink, GameRequest, JobKind, NewProfile,
+    NoEvents, OutcomeStatus, RestoreRequest, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError,
     ServiceEvent,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
@@ -354,7 +354,6 @@ fn a_launcher_link_is_a_game_and_a_website_link_is_refused() {
     };
     assert_eq!(request.profile_name, "Celeste");
     assert_eq!(existing, None);
-    assert_eq!(service.detect_save_paths(&request), Detection::Unavailable);
 
     assert_eq!(
         drop_file(&service, &web),
@@ -457,4 +456,38 @@ fn differs_from_3x_overwrite_keeps_profile_settings() {
     let alpha = &profiles_json(&fixture)["profiles"]["Alpha"];
     assert_eq!(alpha["overrides"]["max_backups"], 7);
     assert_eq!(alpha["backup_folder_name"], "Alpha");
+}
+
+#[test]
+fn detection_finds_the_folder_named_in_the_game_ini() {
+    // Reads the real user folders too (the heuristic search), never writes.
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let game = fixture.root.join("games").join("Zeta Quest");
+    let saves = fixture.root.join("saves").join("zeta");
+    fs::create_dir_all(&game).expect("mkdir");
+    fs::create_dir_all(&saves).expect("mkdir");
+    fs::write(saves.join("slot1.sav"), "zeta").expect("save");
+    fs::write(
+        game.join("settings.ini"),
+        format!("[Settings]\nSavePath={}\n", saves.display()),
+    )
+    .expect("ini");
+    let request = GameRequest {
+        profile_name: "Zeta Quest".into(),
+        install_dir: Some(game.display().to_string()),
+        steam_app_id: None,
+        executable: None,
+        with_steam_games: false,
+    };
+    let Detection::Found { paths } = service.detect_save_paths(&request, None).expect("search")
+    else {
+        panic!("expected found");
+    };
+    let first = &paths[0];
+    assert_eq!(first.path, saves.display().to_string());
+    assert!(first.score >= 1000);
+    // From an INI: no flag from the search, the quick look sees slot1.sav.
+    assert_eq!(first.has_saves, Some(true));
+    assert!(first.rest.ends_with("zeta"));
 }

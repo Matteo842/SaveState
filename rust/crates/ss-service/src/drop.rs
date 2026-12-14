@@ -5,9 +5,8 @@
 //!
 //! 1. [`AppService::identify_drop`]: what was dropped (`ss-sources`). The
 //!    answer is a game to add, or a message to show.
-//! 2. [`AppService::detect_save_paths`]: the save-folder search. This is the
-//!    place where `ss-detect` plugs in; until it exists the answer is
-//!    [`Detection::Unavailable`] and the user picks the folder by hand.
+//! 2. [`AppService::detect_save_paths`]: the save-folder search
+//!    (`ss-detect`, in `detect.rs`).
 //! 3. [`AppService::create_profile`]: checks the folder and saves the
 //!    profile.
 
@@ -78,16 +77,6 @@ pub enum DropView {
     },
 }
 
-/// The answer of the save-folder search.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum Detection {
-    /// No search in this version (`ss-detect` is not there yet): the user
-    /// picks the folder. `ss-detect` will add `found` (paths with scores)
-    /// and `notFound`.
-    Unavailable,
-}
-
 /// A profile to create (the page sends it after the user chose the folder).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -138,11 +127,6 @@ impl AppService {
             }
             other => outcome_view(other),
         }
-    }
-
-    /// Step 2: the save-folder search. Hook for `ss-detect`.
-    pub fn detect_save_paths(&self, _request: &GameRequest) -> Detection {
-        Detection::Unavailable
     }
 
     /// Step 3: checks the folder (3.x `validate_save_path`) and saves the

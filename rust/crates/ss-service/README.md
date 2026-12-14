@@ -16,10 +16,11 @@ profilo, backup (uno, più profili, tutti), ripristino (un profilo, un
 gruppo, più profili), anteprima del ripristino, blocco e cancellazione dei
 backup, tema, annullamento, cartella dei backup e dei salvataggi.
 Drop: cosa è stato trascinato (con `ss-sources`), ricerca dei salvataggi
-(per ora vuota, vedi sotto) e nuovo profilo con il controllo del percorso.
+(con `ss-detect`, percorsi accorciati come la 3.x e controllo "con
+salvataggi") e nuovo profilo con il controllo del percorso.
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
-`ss-sources`, più
+`ss-sources`, `ss-detect`, più
 `jiff` (date locali), `serde`, `serde_json`, `thiserror`. Nei test:
 `tempfile`.
 
@@ -48,7 +49,8 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/service.rs` | `AppService`: i comandi che la GUI chiama, un lavoro alla volta |
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
-| `src/drop.rs` | il drop: cosa è stato trascinato, ricerca dei salvataggi, nuovo profilo |
+| `src/drop.rs` | il drop: cosa è stato trascinato, nuovo profilo |
+| `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
@@ -68,9 +70,10 @@ motore per ora sono in inglese.
   `locked_backups.json`), letti e scritti da `src/library.rs`. Il piano li
   sposta in un solo `library.json` gestito da `ss-store`; quando esiste,
   `library.rs` sparisce.
-- **Ricerca dei salvataggi dopo un drop**: `detect_save_paths` risponde
-  sempre `unavailable` finché `ss-detect` non esiste, e l'utente sceglie
-  la cartella a mano. Quando arriva `ss-detect`, si collega lì.
+- **Ricerca dei salvataggi**: un errore della ricerca euristica ora si
+  vede ("Path Search Error"); la 3.x lo nascondeva e scriveva solo
+  "Internal error during result handling." in basso. I messaggi di
+  avanzamento della ricerca non arrivano ancora alla barra di stato.
 - **Sovrascrivere un profilo** (drop di un gioco con un nome già usato,
   risposta "Sì"): il profilo tiene id, cartella dei backup e impostazioni
   proprie, e cambia solo cartella dei salvataggi e gioco. La 3.x

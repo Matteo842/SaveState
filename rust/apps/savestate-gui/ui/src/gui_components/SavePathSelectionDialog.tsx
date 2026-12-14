@@ -1,0 +1,126 @@
+// SavePathSelectionDialog.tsx — "Confirm Save Path": the folders the search
+// found, best first, plus "[Enter Manually...]" (3.x
+// gui_components/save_path_selection_dialog.py, 08-ui-ux.md §14). The shown
+// path is shortened with its first part in bold; the pill on the right
+// says whether the folder seems to hold saves. Scores are shown only in
+// developer mode in 3.x, which 4.0 does not have yet.
+
+import { useEffect, useRef, useState } from "react";
+import type { FoundPath } from "../api/types";
+import { tr } from "../common/i18n";
+import { Dialog } from "../dialogs/Dialog";
+
+/** The answer: a folder, "manual", or null for Cancel. */
+export type PathChoice = string | "manual" | null;
+
+function PathText({ entry }: { entry: FoundPath }) {
+  return (
+    <>
+      {entry.prefix && <b>{entry.prefix}</b>}
+      {entry.rest}
+    </>
+  );
+}
+
+function Badge({ entry }: { entry: FoundPath | null }) {
+  if (!entry) return <span className="path-badge unknown">{tr("manual")}</span>;
+  if (entry.hasSaves === true) {
+    return (
+      <span className="path-badge green" title={tr("Save files detected in this folder (by quick scan).")}>
+        {tr("saves inside")}
+      </span>
+    );
+  }
+  if (entry.hasSaves === false) {
+    return (
+      <span className="path-badge grey" title={tr("No common save files found at top-level.")}>
+        {tr("no saves detected")}
+      </span>
+    );
+  }
+  return (
+    <span className="path-badge unknown" title={tr("Could not detect save files quickly. It may still be correct.")}>
+      {tr("unknown")}
+    </span>
+  );
+}
+
+export function SavePathSelectionDialog({
+  paths,
+  profileName,
+  onDone,
+}: {
+  paths: FoundPath[];
+  profileName: string;
+  onDone: (choice: PathChoice) => void;
+}) {
+  // Index `paths.length` is "[Enter Manually...]".
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const combo = useRef<HTMLButtonElement>(null);
+  useEffect(() => combo.current?.focus(), []);
+  const current = paths[index] ?? null;
+  const accept = () => onDone(current ? current.path : "manual");
+  const move = (step: number) => setIndex((now) => Math.min(paths.length, Math.max(0, now + step)));
+
+  return (
+    <Dialog title={tr("Confirm Save Path")} onClose={() => onDone(null)} minWidth={500} className="path-choice-dialog">
+      <div className="save-path-prompt">
+        {tr(
+          "These potential paths have been found for '{0}'.\nSelect the correct one (sorted by probability) or choose manual input:",
+          profileName,
+        )}
+      </div>
+      <div className="dialog-row">
+        <div className="path-combo-box">
+          <button
+            ref={combo}
+            type="button"
+            className="path-combo"
+            title={current?.path}
+            onClick={() => setOpen(!open)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") move(1);
+              else if (event.key === "ArrowUp") move(-1);
+              else if (event.key === "Enter" && !open) accept();
+              else return;
+              event.preventDefault();
+            }}
+          >
+            <span className="path-combo-text">{current ? <PathText entry={current} /> : tr("[Enter Manually...]")}</span>
+            <span className="path-combo-arrow">▾</span>
+          </button>
+          {open && (
+            <div className="path-combo-list" role="listbox">
+              {[...paths, null].map((entry, row) => (
+                <div
+                  key={entry?.path ?? "manual"}
+                  role="option"
+                  aria-selected={row === index}
+                  className={`path-combo-item ${row === index ? "selected" : ""}`}
+                  title={entry?.path}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    setIndex(row);
+                    setOpen(false);
+                  }}
+                >
+                  {entry ? <PathText entry={entry} /> : tr("[Enter Manually...]")}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <Badge entry={current} />
+      </div>
+      <div className="dialog-buttons">
+        <button type="button" className="save-button" onClick={accept}>
+          OK
+        </button>
+        <button type="button" onClick={() => onDone(null)}>
+          {tr("Cancel")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}

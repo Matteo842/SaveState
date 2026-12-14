@@ -1486,5 +1486,8 @@
   "Upload the local backups of the selected profiles to the connected cloud": "将所选配置文件的本地备份上传到已连接的云端",
   "Cloud upload started...": "已开始上传到云端...",
   "No Backups": "无备份",
-  "No local backups found for the selected profiles.": "未找到所选配置文件的本地备份。"
+  "No local backups found for the selected profiles.": "未找到所选配置文件的本地备份。",
+  "Not A Launcher Link": "不是启动器链接",
+  "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "文件 '{0}' 指向一个网站，而不是游戏启动器。\n\n请拖放游戏的快捷方式，或由启动器创建的 .url 文件（Steam、Epic、GOG...）。",
+  "Manual Save Path for '{0}'": "手动设置 '{0}' 的存档路径"
 }

@@ -146,8 +146,23 @@ export type DropView =
   | { kind: "message"; code: string; values: string[] }
   | { kind: "game"; request: GameRequest; existing: "profile" | "group" | null };
 
-/** The save-folder search. Only "unavailable" until ss-detect exists. */
-export type Detection = { status: "unavailable" };
+/** One folder found by the save-folder search (ss-service `FoundPath`). */
+export interface FoundPath {
+  path: string;
+  /** Shown as `prefix` in bold, then `rest` (shortened path). */
+  prefix: string;
+  rest: string;
+  score: number;
+  /** true "saves inside", false "no saves detected", null "unknown". */
+  hasSaves: boolean | null;
+}
+
+/** The save-folder search (ss-service `Detection`). */
+export type Detection =
+  | { status: "found"; paths: FoundPath[] }
+  | { status: "notFound" }
+  | { status: "interrupted" }
+  | { status: "error"; message: string | null };
 
 export interface NewProfile {
   name: string;
