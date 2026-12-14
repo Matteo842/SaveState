@@ -640,13 +640,14 @@ fn differs_from_3x_rename_keeps_note_and_lock() {
         "Beta Remastered"
     );
 
-    // (A 3.x file has no ids: they are new after the first save.)
+    // The fixture is a 3.x file (no ids): the id read before the save is
+    // the one written, so it still finds the renamed profile.
     let row = service
         .profiles()
         .into_iter()
         .find(|row| row.name == "Beta Remastered")
         .expect("renamed");
-    let beta = row.id.clone();
+    assert_eq!(row.id, beta);
     assert!(row.favorite);
     assert_eq!(row.note.as_deref(), Some("boss next"));
     // Same backup folder: the backup and its lock are still there.

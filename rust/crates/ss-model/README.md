@@ -8,8 +8,8 @@ tipo e viceversa. Trovare, leggere e scrivere i file è compito di `ss-store`.
 **Stato:** fase 1, profili e impostazioni fatti. Il manifest dei backup arriva
 con `ss-archive`.
 
-**Dipende da:** nessun altro crate di SaveState (solo `serde_json`, `uuid`,
-`thiserror`).
+**Dipende da:** nessun altro crate di SaveState (solo `serde_json`, `uuid`
+con `v5`, `thiserror`).
 
 **Riferimenti:** `docs/rust-rewrite/02-architettura-rust.md` §3.
 
@@ -42,6 +42,37 @@ con `ss-archive`.
   e radice del file.
 - Le voci che non si possono usare restano nel file così come sono e vengono
   segnalate (`unreadable`).
+
+### Id dei profili di un file 3.x
+
+Un file 3.x non ha `profile_id`. La 4.0 dà a quei profili un id **fatto dal
+nome** (`ProfileId::from_name`, UUID versione 5 del nome del profilo): lo
+stesso file letto due volte dà gli stessi id, e alla prima scrittura v2 si
+salva proprio quell'id. Prima l'id era casuale a ogni lettura, quindi la GUI
+perdeva il profilo tra una lettura e l'altra finché il file non era riscritto.
+
+Scelte e compromessi:
+
+- **Dal nome, non dalla posizione.** Il nome è la chiave del profilo nel
+  JSON, quindi è unico. La posizione cambia se la 3.x aggiunge o toglie un
+  profilo; il nome no.
+- **Calcolato, non salvato alla lettura.** L'alternativa era scrivere subito
+  gli id nel file (sotto il lock). Non conviene: leggere non deve modificare
+  il file (la 3.x lo usa ancora), e dove non si può scrivere (cartella in
+  sola lettura, file troppo nuovo) gli id tornerebbero casuali.
+- **Se la 3.x rinomina un profilo**, quel profilo ha un id nuovo. Va bene: la
+  3.x riconosce i profili per nome (gruppi, preferiti, note), quindi per lei
+  è un profilo nuovo comunque. Dopo la prima scrittura v2 l'id è nel file e
+  il nome non conta più.
+- **Un id fatto dal nome non prende mai un id già salvato** nel file da
+  un altro profilo (per esempio un profilo rinominato dalla 4.0 e poi uno
+  nuovo con il vecchio nome creato dalla 3.x): in quel caso si prova
+  `from_name(nome, 1)`, `2`, ... Lo stesso vale per un file v2 con un id
+  mancante o doppio.
+- Lo spazio dei nomi del UUID (`PROFILE_NAMESPACE` in `src/ids.rs`) non va
+  mai cambiato: un test fissa il risultato.
+- Compatibilità: la 3.x non legge `profile_id` e lo conserva come campo
+  sconosciuto, quindi non cambia nulla per lei.
 
 ## Come sceglie il tipo di salvataggio (stesse regole della 3.x)
 

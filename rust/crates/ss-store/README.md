@@ -64,6 +64,8 @@ ordine:
    aspetta fino a 10 secondi.
 2. Rilegge il file dal disco e applica la modifica a quello che c'è: se un
    altro SaveState ha salvato nel frattempo, la sua modifica non si perde.
+   Gli id dei profili sono gli stessi a ogni lettura, anche in un file 3.x
+   (vedi il README di `ss-model`), quindi la modifica trova il profilo per id.
 3. Se il file da sostituire è ancora in formato 3.x, copia tutti i file 3.x
    (impostazioni, profili, preferiti, cloud, lock, note) in
    `backup-v3/<data_ora>/`. Se la copia fallisce, il salvataggio si ferma.

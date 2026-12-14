@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use ss_model::{
-    CompressionMode, LoadedSettings, ProfileId, ProfileSet, SaveSource, Settings,
-    effective_settings, read_profiles, read_settings, sanitize_folder_name,
+    CompressionMode, LoadedSettings, ProfileSet, SaveSource, Settings, effective_settings,
+    read_profiles, read_settings, sanitize_folder_name,
 };
 
 /// Folder that `parity-export` writes in place of the sandbox path.
@@ -165,12 +165,7 @@ fn profiles_match_3x() {
         .expect("settings")
         .settings;
 
-        let mut next = 0;
-        let mut ids = || {
-            next += 1;
-            ProfileId::from_u128(next)
-        };
-        let Ok(loaded) = read_profiles(&fixture(profiles_name), &mut ids) else {
+        let Ok(loaded) = read_profiles(&fixture(profiles_name)) else {
             // 3.x: a broken profile file loads as empty (and is overwritten
             // at the next save). 4.0: an error; ss-store keeps a copy aside.
             assert_eq!(case, "profiles-corrupt");

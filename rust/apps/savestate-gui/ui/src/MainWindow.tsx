@@ -471,7 +471,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     setPanel(null);
     if (savedName === null) return;
     setStatus(tr("Profile '{0}' updated.", savedName));
-    // Ids of a 3.x file are new after the first save: find the row by name.
+    // The editor reports the saved name; names are unique, so find the row by it.
     const rows = await service.listProfiles().catch(() => null);
     if (!rows) return;
     setProfiles(rows);

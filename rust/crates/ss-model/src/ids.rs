@@ -7,6 +7,10 @@ use uuid::Uuid;
 
 use crate::sanitize::{is_safe_folder_name, sanitize_folder_name};
 
+/// Namespace of [`ProfileId::from_name`]. Never change it: ids already read
+/// from 3.x files (and kept by the GUI) would no longer match.
+const PROFILE_NAMESPACE: Uuid = Uuid::from_u128(0x5a7e_57a7_e400_4d1d_9c3a_0f11_e5a7_e001);
+
 /// Stable identity of a profile. New in 4.0: names can change, the id never
 /// does. Group members and (later) favorites, notes and locks refer to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -16,6 +20,20 @@ impl ProfileId {
     /// A new random id (UUID version 4).
     pub fn random() -> Self {
         Self(Uuid::new_v4())
+    }
+
+    /// The id of a profile that has none stored (every profile of a 3.x
+    /// file): a UUID version 5 of the profile name. The same name always
+    /// gives the same id, so the id stays the same on every read until 4.0
+    /// writes it into the file. `attempt` > 0 gives other ids for the same
+    /// name, used only if the first one is already taken.
+    pub fn from_name(name: &str, attempt: u32) -> Self {
+        let id = if attempt == 0 {
+            Uuid::new_v5(&PROFILE_NAMESPACE, name.as_bytes())
+        } else {
+            Uuid::new_v5(&PROFILE_NAMESPACE, format!("{name}\0{attempt}").as_bytes())
+        };
+        Self(id)
     }
 
     /// A fixed id built from a number. Used by tests to get predictable ids.
@@ -106,6 +124,27 @@ mod tests {
         assert_eq!(ProfileId::parse(&id.to_string()), Some(id));
         assert_eq!(ProfileId::parse("not-a-uuid"), None);
         assert_ne!(ProfileId::random(), ProfileId::random());
+    }
+
+    #[test]
+    fn profile_id_from_name_is_fixed() {
+        assert_eq!(
+            ProfileId::from_name("Hades", 0),
+            ProfileId::from_name("Hades", 0)
+        );
+        assert_ne!(
+            ProfileId::from_name("Hades", 0),
+            ProfileId::from_name("hades", 0)
+        );
+        assert_ne!(
+            ProfileId::from_name("Hades", 0),
+            ProfileId::from_name("Hades", 1)
+        );
+        // Pinned: a change here gives every 3.x profile a new id.
+        assert_eq!(
+            ProfileId::from_name("Hades", 0).to_string(),
+            "256d9d5e-2d91-5db3-8d2c-c0276cb00e9c"
+        );
     }
 
     #[test]

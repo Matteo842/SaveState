@@ -34,17 +34,8 @@ fn fixture(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// Ids 1, 2, 3, ... in reading order, so tests are repeatable.
-fn counting_ids() -> impl FnMut() -> ProfileId {
-    let mut next = 0;
-    move || {
-        next += 1;
-        ProfileId::from_u128(next)
-    }
-}
-
 fn load(name: &str) -> LoadedProfiles {
-    read_profiles(&fixture(name), &mut counting_ids()).expect(name)
+    read_profiles(&fixture(name)).expect(name)
 }
 
 fn profile<'a>(set: &'a ProfileSet, name: &str) -> &'a Profile {
@@ -599,9 +590,9 @@ fn every_fixture_round_trips_through_the_v2_layout() {
         let first = load(name);
         let text = write_profiles(&first.set, &WRITE_INFO).unwrap();
 
-        // Reading v2 back must not need any new id.
-        let mut no_new_ids = || -> ProfileId { panic!("{name}: v2 profile without id") };
-        let second = read_profiles(&text, &mut no_new_ids).unwrap();
+        // Reading v2 back must not need any new id (checked by the issue
+        // list below: `NewProfileId` is not allowed there).
+        let second = read_profiles(&text).unwrap();
         assert_eq!(second.format, ProfilesFormat::V2, "{name}");
         assert_eq!(second.set, first.set, "{name}");
 
@@ -634,7 +625,7 @@ fn group_members_survive_a_rename() {
     set.profiles.iter_mut().find(|p| p.id == moss).unwrap().name = "Moss Rally Deluxe".into();
 
     let text = write_profiles(&set, &WRITE_INFO).unwrap();
-    let reread = read_profiles(&text, &mut counting_ids()).unwrap().set;
+    let reread = read_profiles(&text).unwrap().set;
     let group = reread.find_by_name("Rally Pack").unwrap();
     let members: Vec<&str> = reread
         .members_of(group)
@@ -663,36 +654,76 @@ fn ids_kept_by_a_3x_save_are_reused() {
     let text = r#"{"__metadata__": {"version": 1}, "profiles": {
         "Kept": {"path": "C:\\Kept", "profile_id": "00000000-0000-0000-0000-000000000063"}
     }}"#;
-    let loaded = read_profiles(text, &mut counting_ids()).unwrap();
+    let loaded = read_profiles(text).unwrap();
     assert_eq!(loaded.set.profiles[0].id, ProfileId::from_u128(99));
+}
+
+#[test]
+fn ids_of_a_3x_file_are_the_same_on_every_read() {
+    // A 3.x file stores no ids. Each read must still give the same ids, so
+    // the GUI can keep an id between two reads, and v2 then stores that id.
+    for name in PROFILE_FIXTURES {
+        let ids = |set: &ProfileSet| -> Vec<(String, ProfileId)> {
+            set.profiles
+                .iter()
+                .map(|p| (p.name.clone(), p.id))
+                .collect()
+        };
+        let first = load(name);
+        let second = load(name);
+        assert_eq!(ids(&first.set), ids(&second.set), "{name}");
+
+        let text = write_profiles(&first.set, &WRITE_INFO).unwrap();
+        let written = read_profiles(&text).unwrap();
+        assert_eq!(ids(&written.set), ids(&first.set), "{name}");
+    }
+    let one = r#"{"Lantern Keep": "C:\\Saves\\Lantern"}"#;
+    let id = read_profiles(one).unwrap().set.profiles[0].id;
+    assert_eq!(id, ProfileId::from_name("Lantern Keep", 0));
+}
+
+#[test]
+fn a_made_id_never_takes_a_stored_one() {
+    // "New" has no id; its name-made id is already stored by "Renamed"
+    // (a profile 4.0 renamed, then 3.x created "New" again). "Renamed"
+    // keeps its id even though it comes later in the file.
+    let taken = ProfileId::from_name("New", 0);
+    let text = format!(
+        r#"{{"__metadata__": {{"version": 1}}, "profiles": {{
+        "New": {{"path": "C:\\New"}},
+        "Renamed": {{"path": "C:\\Renamed", "profile_id": "{taken}"}}
+    }}}}"#
+    );
+    let set = read_profiles(&text).unwrap().set;
+    assert_eq!(set.find_by_name("Renamed").unwrap().id, taken);
+    assert_eq!(
+        set.find_by_name("New").unwrap().id,
+        ProfileId::from_name("New", 1)
+    );
 }
 
 // ------------------------------------------------------------ broken files
 
 #[test]
 fn broken_profile_files_are_errors() {
-    let mut ids = counting_ids();
     assert!(matches!(
-        read_profiles(&fixture("profiles-corrupt.json"), &mut ids),
+        read_profiles(&fixture("profiles-corrupt.json")),
         Err(ModelError::InvalidJson(_))
     ));
     assert!(matches!(
-        read_profiles("[1, 2]", &mut ids),
+        read_profiles("[1, 2]"),
         Err(ModelError::NotAnObject)
     ));
     assert!(matches!(
-        read_profiles(r#"{"__metadata__": {"version": 1}}"#, &mut ids),
+        read_profiles(r#"{"__metadata__": {"version": 1}}"#),
         Err(ModelError::MissingProfilesKey)
     ));
     assert!(matches!(
-        read_profiles(r#"{"__metadata__": {}, "profiles": []}"#, &mut ids),
+        read_profiles(r#"{"__metadata__": {}, "profiles": []}"#),
         Err(ModelError::ProfilesNotAnObject)
     ));
     assert!(matches!(
-        read_profiles(
-            r#"{"__metadata__": {"version": 3}, "profiles": {}}"#,
-            &mut ids
-        ),
+        read_profiles(r#"{"__metadata__": {"version": 3}, "profiles": {}}"#),
         Err(ModelError::UnsupportedVersion(3))
     ));
 }

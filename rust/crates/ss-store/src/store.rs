@@ -11,9 +11,9 @@ use std::time::{Duration, Instant};
 
 use jiff::ZonedDateTime;
 use ss_model::{
-    InvalidSetting, LoadedProfiles, ModelError, PROFILES_FILE_NAME, ProfileId, ProfileIssue,
-    ProfileSet, ProfilesFormat, SETTINGS_FILE_NAME, Settings, WriteInfo, read_profiles,
-    read_settings, write_profiles, write_settings,
+    InvalidSetting, LoadedProfiles, ModelError, PROFILES_FILE_NAME, ProfileIssue, ProfileSet,
+    ProfilesFormat, SETTINGS_FILE_NAME, Settings, WriteInfo, read_profiles, read_settings,
+    write_profiles, write_settings,
 };
 
 use crate::atomic::{Retry, write_atomic};
@@ -489,7 +489,7 @@ fn read_profiles_file(dir: &Path, may_copy: bool) -> (FileStatus, Option<LoadedP
         Ok(text) => text,
         Err(status) => return (status, None),
     };
-    match read_profiles(&text, &mut ProfileId::random) {
+    match read_profiles(&text) {
         Ok(loaded) => (FileStatus::Read, Some(loaded)),
         Err(error) => (status_for_model_error(&path, &error, may_copy), None),
     }

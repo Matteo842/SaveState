@@ -140,17 +140,15 @@ pub struct WriteInfo<'a> {
     pub app: &'a str,
 }
 
-/// Reads the profile file. `new_id` makes the id of each profile that has none
-/// (every profile of a 3.x file); pass [`ProfileId::random`] outside tests.
+/// Reads the profile file. A profile without a stored id (every profile of a
+/// 3.x file) gets [`ProfileId::from_name`], so the same file always gives the
+/// same ids.
 ///
 /// # Errors
 /// The text is not a JSON object, has `__metadata__` without a `profiles`
 /// object, or was written by a newer SaveState. Single broken profiles are
 /// not errors: they become [`ProfileIssue`]s.
-pub fn read_profiles(
-    text: &str,
-    new_id: &mut dyn FnMut() -> ProfileId,
-) -> Result<LoadedProfiles, ModelError> {
+pub fn read_profiles(text: &str) -> Result<LoadedProfiles, ModelError> {
     let root: Value = serde_json::from_str(text).map_err(ModelError::InvalidJson)?;
     let Value::Object(root) = root else {
         return Err(ModelError::NotAnObject);
@@ -183,10 +181,15 @@ pub fn read_profiles(
         }
     };
 
+    let stored_ids = entries
+        .values()
+        .filter_map(|value| value.get("profile_id")?.as_str())
+        .filter_map(ProfileId::parse)
+        .collect();
     let mut reader = read::Reader {
         format,
-        new_id,
         used_ids: HashSet::new(),
+        stored_ids,
         issues: Vec::new(),
     };
     let mut pending = Vec::new();

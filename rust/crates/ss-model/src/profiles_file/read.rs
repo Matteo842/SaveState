@@ -31,14 +31,16 @@ pub(super) enum MemberRef {
     Id(String),
 }
 
-pub(super) struct Reader<'a> {
+pub(super) struct Reader {
     pub(super) format: ProfilesFormat,
-    pub(super) new_id: &'a mut dyn FnMut() -> ProfileId,
     pub(super) used_ids: HashSet<ProfileId>,
+    /// Valid `profile_id`s stored anywhere in the file. A made id never takes
+    /// one, so a later profile keeps its stored id.
+    pub(super) stored_ids: HashSet<ProfileId>,
     pub(super) issues: Vec<ProfileIssue>,
 }
 
-impl Reader<'_> {
+impl Reader {
     pub(super) fn read_entry(
         &mut self,
         name: &str,
@@ -436,7 +438,9 @@ impl Reader<'_> {
         });
     }
 
-    /// The stored `profile_id` if valid and not used yet, otherwise a new id.
+    /// The stored `profile_id` if valid and not used yet, otherwise one made
+    /// from the name ([`ProfileId::from_name`]): never random, so reading the
+    /// same file twice gives the same ids.
     fn id_for(&mut self, name: &str, object: &Map<String, Value>) -> ProfileId {
         let stored = object
             .get("profile_id")
@@ -449,7 +453,10 @@ impl Reader<'_> {
                     profile: name.to_owned(),
                 });
             }
-            (self.new_id)()
+            (0..=u32::MAX)
+                .map(|attempt| ProfileId::from_name(name, attempt))
+                .find(|id| !self.used_ids.contains(id) && !self.stored_ids.contains(id))
+                .expect("u32 attempts cannot all be taken")
         });
         self.used_ids.insert(id);
         id

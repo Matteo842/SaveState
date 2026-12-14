@@ -253,14 +253,9 @@ impl AppService {
 
         let config_dir = store.location().dir.clone();
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
-            // A 3.x file has no ids: reading it again gives new ones, so
-            // the profile is found by its (unique) name in that case.
-            let index = profiles
-                .profiles
-                .iter()
-                .position(|p| p.id == id)
-                .or_else(|| profiles.profiles.iter().position(|p| p.name == old_name));
-            let Some(profile) = index.map(|index| &mut profiles.profiles[index]) else {
+            // Ids are the same on every read, also for a 3.x file
+            // (`ProfileId::from_name`).
+            let Some(profile) = profiles.profiles.iter_mut().find(|p| p.id == id) else {
                 return;
             };
             profile.name.clone_from(&name);
