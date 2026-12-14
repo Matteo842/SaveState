@@ -15,8 +15,11 @@ backup, ultima data, gruppi, preferiti, note), elenco dei backup di un
 profilo, backup (uno, più profili, tutti), ripristino (un profilo, un
 gruppo, più profili), anteprima del ripristino, blocco e cancellazione dei
 backup, tema, annullamento, cartella dei backup e dei salvataggi.
+Drop: cosa è stato trascinato (con `ss-sources`), ricerca dei salvataggi
+(per ora vuota, vedi sotto) e nuovo profilo con il controllo del percorso.
 
-**Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`, più
+**Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
+`ss-sources`, più
 `jiff` (date locali), `serde`, `serde_json`, `thiserror`. Nei test:
 `tempfile`.
 
@@ -45,6 +48,7 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/service.rs` | `AppService`: i comandi che la GUI chiama, un lavoro alla volta |
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
+| `src/drop.rs` | il drop: cosa è stato trascinato, ricerca dei salvataggi, nuovo profilo |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
@@ -64,6 +68,14 @@ motore per ora sono in inglese.
   `locked_backups.json`), letti e scritti da `src/library.rs`. Il piano li
   sposta in un solo `library.json` gestito da `ss-store`; quando esiste,
   `library.rs` sparisce.
+- **Ricerca dei salvataggi dopo un drop**: `detect_save_paths` risponde
+  sempre `unavailable` finché `ss-detect` non esiste, e l'utente sceglie
+  la cartella a mano. Quando arriva `ss-detect`, si collega lì.
+- **Sovrascrivere un profilo** (drop di un gioco con un nome già usato,
+  risposta "Sì"): il profilo tiene id, cartella dei backup e impostazioni
+  proprie, e cambia solo cartella dei salvataggi e gioco. La 3.x
+  sostituiva tutto e perdeva le impostazioni proprie e l'auto-backup
+  (test `differs_from_3x_overwrite_keeps_profile_settings`).
 - **Ripristino da uno zip sfuso** (senza un profilo): il motore non lo fa
   ancora, quindi nemmeno il servizio.
 

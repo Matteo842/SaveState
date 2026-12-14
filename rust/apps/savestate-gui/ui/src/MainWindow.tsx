@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Service } from "./api/service";
-import type { AppInfo, ErrorView, JobReport, ProfileOutcome, ProfileRow, ServiceEvent, Theme } from "./api/types";
+import type { AppInfo, DropArgs, ErrorView, JobReport, ProfileOutcome, ProfileRow, ServiceEvent, Theme } from "./api/types";
 import { asErrorView } from "./api/types";
 import { baseName } from "./common/format";
 import { tr } from "./common/i18n";
@@ -15,6 +15,8 @@ import { GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
 import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
+import { DragDropOverlay } from "./gui_components/DragDropHandler";
+import { handleDrop, SavePathDialog } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
 import {
@@ -36,6 +38,7 @@ type Modal =
   | { kind: "restore"; profile: ProfileRow }
   | { kind: "group"; profile: ProfileRow }
   | { kind: "manage"; profile: ProfileRow }
+  | { kind: "savePath"; title: string; prompt: string; done: (path: string | null) => void }
   | null;
 
 interface Job {
@@ -433,6 +436,31 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     }
   };
 
+  // ---- Drop (new profile from a shortcut, link or folder) -----------------
+  const onDropped = (drop: DropArgs, overlay: (text: string | null) => void) =>
+    handleDrop(drop, overlay, {
+      service,
+      ask,
+      setStatus,
+      addLog,
+      askPath: (title, prompt) =>
+        new Promise((resolve) =>
+          setModal({
+            kind: "savePath",
+            title,
+            prompt,
+            done: (path) => {
+              setModal(null);
+              resolve(path);
+            },
+          }),
+        ),
+      created: async (id) => {
+        await reload();
+        setSelection({ ids: [id], anchor: id });
+      },
+    });
+
   // ---- Layout ------------------------------------------------------------
   const backupText = busy
     ? tr("✕ Cancel Backup")
@@ -640,7 +668,11 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           }}
         />
       )}
+      {modal?.kind === "savePath" && (
+        <SavePathDialog service={service} title={modal.title} prompt={modal.prompt} onDone={modal.done} />
+      )}
       {messageBox}
+      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox} onDrop={onDropped} />
     </div>
   );
 }

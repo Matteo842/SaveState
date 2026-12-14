@@ -8,7 +8,12 @@ import type {
   BackupRequest,
   BackupRow,
   DeleteReport,
+  Detection,
+  DropArgs,
+  DropView,
+  GameRequest,
   JobReport,
+  NewProfile,
   ProfileRow,
   RestorePreview,
   RestoreRequest,
@@ -35,6 +40,13 @@ export interface Service {
   openBackupFolder(profile: string | null): Promise<void>;
   openSaveFolder(profile: string): Promise<void>;
   pickZip(profile: string | null, title: string): Promise<string | null>;
+  pickFolder(title: string, start: string | null): Promise<string | null>;
+  /** The real paths of dropped files (read during the drop event). */
+  droppedPaths(files: File[]): Promise<string[]>;
+  identifyDrop(drop: DropArgs): Promise<DropView>;
+  detectSavePaths(request: GameRequest): Promise<Detection>;
+  /** Returns the id of the new (or overwritten) profile. */
+  createProfile(profile: NewProfile): Promise<string>;
   showToast(content: ToastContent): Promise<void>;
   /** Browser preview only: the color of the fake letter icon of a profile. */
   mockIconColor?(name: string): string | undefined;
@@ -43,6 +55,45 @@ export interface Service {
   close(): Promise<void>;
   startDragging(): Promise<void>;
   startResizing(): Promise<void>;
+}
+
+/** WebView2 adds `window.chrome.webview` on Windows (only what we use). */
+interface WebView2Bridge {
+  postMessageWithAdditionalObjects?(message: string, objects: ArrayLike<unknown>): void;
+}
+
+let nextDrop = 1;
+
+/**
+ * Windows: WebView2 gives the page File objects without paths. They go to
+ * Rust (src/webview2_files.rs), which answers with the paths. Elsewhere
+ * (Linux) the paths come as file:// lines of text/uri-list instead.
+ */
+async function webview2Paths(files: File[]): Promise<string[]> {
+  const bridge = (window as unknown as { chrome?: { webview?: WebView2Bridge } }).chrome?.webview;
+  if (!bridge?.postMessageWithAdditionalObjects || files.length === 0) return [];
+  const { listen } = await import("@tauri-apps/api/event");
+  const dropId = String(nextDrop++);
+  type Answer = { dropId: string; paths: string[]; error: string | null };
+  let stop: (() => void) | undefined;
+  const answer = new Promise<Answer>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("no paths from WebView2")), 10_000);
+    void listen<Answer>("webview2-paths", (event) => {
+      if (event.payload.dropId !== dropId) return;
+      clearTimeout(timer);
+      resolve(event.payload);
+    }).then((unlisten) => {
+      stop = unlisten;
+      bridge.postMessageWithAdditionalObjects?.(`savestate-drop:${dropId}`, files);
+    });
+  });
+  try {
+    const result = await answer;
+    if (result.error) throw new Error(result.error);
+    return result.paths;
+  } finally {
+    stop?.();
+  }
 }
 
 export function insideTauri(): boolean {
@@ -81,6 +132,11 @@ async function tauriService(): Promise<Service> {
     openBackupFolder: (profile) => call("open_backup_folder", { profile }),
     openSaveFolder: (profile) => call("open_save_folder", { profile }),
     pickZip: (profile, title) => call("pick_zip", { profile, title }),
+    pickFolder: (title, start) => call("pick_folder", { title, start }),
+    droppedPaths: (files) => webview2Paths(files),
+    identifyDrop: (drop) => call("identify_drop", { drop }),
+    detectSavePaths: (request) => call("detect_save_paths", { request }),
+    createProfile: (profile) => call("create_profile", { profile }),
     showToast: (content) => call("show_toast", { content }),
     onEvent: (listener) => listen<ServiceEvent>("service-event", (event) => listener(event.payload)),
     minimize: () => window.minimize(),

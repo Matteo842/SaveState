@@ -18,6 +18,7 @@ serde_json.workspace = true
 ss-archive = { path = "../../crates/ss-archive" }
 ss-model = { path = "../../crates/ss-model" }
 ss-service = { path = "../../crates/ss-service" }
+ss-sources = { path = "../../crates/ss-sources" }
 ss-store = { path = "../../crates/ss-store" }
 tauri = { version = "2.13", features = [] }
 # File picker for "Load from ZIP..." (Rust side only, the page has no access).
@@ -26,6 +27,13 @@ tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 # A second start brings the open window to the front (as 3.x).
 tauri-plugin-single-instance = "2.5"
+
+# Windows: the paths of dropped files from WebView2 (same versions as Tauri
+# 2.13 uses, so the types match) and the Steam folder from the registry.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = "0.62"
+winreg = "0.56"
 
 [dev-dependencies]
 tempfile.workspace = true

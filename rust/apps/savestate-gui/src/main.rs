@@ -12,7 +12,10 @@
 
 mod args;
 mod commands;
+mod drop_payload;
 mod toast;
+#[cfg(windows)]
+mod webview2_files;
 mod window_state;
 
 use std::path::PathBuf;
@@ -104,8 +107,13 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
         // Hidden until the page has painted its first frame: no white flash.
         .visible(false)
         .background_color(tauri::window::Color(0x1E, 0x1E, 0x1E, 0xFF))
-        .data_directory(state.webview_data_dir.clone());
+        .data_directory(state.webview_data_dir.clone())
+        // Drops are read by the page (HTML5), the file paths come from
+        // WebView2: the hybrid handler of phase 0 (also gets dragged links).
+        .disable_drag_drop_handler();
     let window = builder.build()?;
+    #[cfg(windows)]
+    webview2_files::install(&window)?;
     // On Windows a window without decorations is built with the frame size
     // added (734 x 607 instead of 720 x 600): set the sizes again.
     window.set_min_size(Some(LogicalSize::new(MIN_WIDTH, MIN_HEIGHT)))?;
@@ -171,6 +179,10 @@ fn main() {
             commands::open_backup_folder,
             commands::open_save_folder,
             commands::pick_zip,
+            commands::pick_folder,
+            commands::identify_drop,
+            commands::detect_save_paths,
+            commands::create_profile,
             commands::show_toast,
         ])
         .on_window_event(|window, event| {

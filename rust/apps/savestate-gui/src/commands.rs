@@ -11,14 +11,16 @@ use std::time::Duration;
 
 use serde::Deserialize;
 use ss_service::{
-    AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, ErrorView, EventSink, JobReport,
-    ProfileRow, RestorePreview, RestoreRequest, ServiceEvent,
+    AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView, ErrorView,
+    EventSink, GameRequest, JobReport, NewProfile, ProfileRow, RestorePreview, RestoreRequest,
+    ServiceEvent,
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::AppState;
+use crate::drop_payload::{self, DropArgs};
 use crate::toast::{self, ToastContent};
 
 type Answer<T> = Result<T, ErrorView>;
@@ -278,6 +280,61 @@ pub async fn pick_zip(
         Ok(picked
             .and_then(|path| path.into_path().ok())
             .map(|path| path.display().to_string()))
+    })
+    .await
+}
+
+/// "Select Save Folder": the system folder picker, starting at `start`
+/// when it is a folder. `None` when the user cancels.
+#[tauri::command]
+pub async fn pick_folder(
+    title: String,
+    start: Option<String>,
+    window: WebviewWindow,
+) -> Answer<Option<String>> {
+    let app = window.app_handle().clone();
+    blocking(move || {
+        let mut picker = app.dialog().file().set_parent(&window).set_title(title);
+        if let Some(start) = start.map(PathBuf::from).filter(|dir| dir.is_dir()) {
+            picker = picker.set_directory(start);
+        }
+        Ok(picker
+            .blocking_pick_folder()
+            .and_then(|path| path.into_path().ok())
+            .map(|path| path.display().to_string()))
+    })
+    .await
+}
+
+/// Something was dropped on the window: what is it?
+#[tauri::command]
+pub async fn identify_drop(drop: DropArgs, state: State<'_, AppState>) -> Answer<DropView> {
+    let service = service(&state)?;
+    blocking(move || {
+        let payload = drop_payload::payload(drop);
+        Ok(service.identify_drop(&payload, drop_payload::steam_path().as_deref()))
+    })
+    .await
+}
+
+/// The save-folder search for a dropped game (`ss-detect` plugs in here).
+#[tauri::command]
+pub async fn detect_save_paths(
+    request: GameRequest,
+    state: State<'_, AppState>,
+) -> Answer<Detection> {
+    let service = service(&state)?;
+    blocking(move || Ok(service.detect_save_paths(&request))).await
+}
+
+/// Saves a new profile (or overwrites one); returns its id.
+#[tauri::command]
+pub async fn create_profile(profile: NewProfile, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .create_profile(&profile)
+            .map_err(|error| error.view())
     })
     .await
 }

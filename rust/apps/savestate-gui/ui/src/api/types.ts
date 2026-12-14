@@ -122,6 +122,41 @@ export interface ToastContent {
   theme: Theme;
 }
 
+/** What the page sends after a drop (src/drop_payload.rs `DropArgs`). */
+export interface DropArgs {
+  text: string | null;
+  /** Real file paths (Windows: from WebView2). */
+  paths: string[];
+  /** Lines of text/uri-list. */
+  uris: string[];
+}
+
+/** One dropped game (ss-service `GameRequest`). */
+export interface GameRequest {
+  profileName: string;
+  installDir: string | null;
+  steamAppId: string | null;
+  executable: string | null;
+  withSteamGames: boolean;
+}
+
+/** What to do after a drop (ss-service `DropView`). */
+export type DropView =
+  | { kind: "ignored" }
+  | { kind: "message"; code: string; values: string[] }
+  | { kind: "game"; request: GameRequest; existing: "profile" | "group" | null };
+
+/** The save-folder search. Only "unavailable" until ss-detect exists. */
+export type Detection = { status: "unavailable" };
+
+export interface NewProfile {
+  name: string;
+  path: string;
+  executable: string | null;
+  installDir: string | null;
+  overwrite: boolean;
+}
+
 /** An answer that is not an ErrorView (a broken bridge, a bug) becomes one. */
 export function asErrorView(error: unknown): ErrorView {
   if (error && typeof error === "object" && "code" in error && "message" in error) {

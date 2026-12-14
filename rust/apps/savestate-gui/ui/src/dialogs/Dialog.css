@@ -382,3 +382,31 @@
   color: var(--accent);
   font-size: 20px;
 }
+
+/* ---- Text field (QLineEdit) ---- */
+.dialog-body .text-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+}
+
+.dialog-body .text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ---- Save path dialog (new-profile-path.png) ---- */
+.save-path-prompt {
+  white-space: pre-line;
+}
+
+.save-path-dialog .dialog-body button {
+  min-width: 104px;
+}

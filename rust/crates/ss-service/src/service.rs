@@ -90,13 +90,17 @@ impl AppService {
         })
     }
 
-    fn store(&self) -> MutexGuard<'_, ConfigStore> {
+    pub(crate) fn store(&self) -> MutexGuard<'_, ConfigStore> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// A copy of everything a job reads: later changes do not affect it.
-    fn context(&self) -> AppContext {
+    pub(crate) fn context(&self) -> AppContext {
         AppContext::from_store(&self.store())
+    }
+
+    pub(crate) fn sandbox(&self) -> Option<&Sandbox> {
+        self.sandbox.as_ref()
     }
 
     fn config_dir(&self) -> PathBuf {

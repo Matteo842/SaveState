@@ -32,6 +32,20 @@ pub enum ServiceError {
     Profile(#[from] ProfileError),
     #[error(transparent)]
     Store(#[from] StoreError),
+    /// New profile: "A profile named '{0}' already exists."
+    #[error("a profile named {0:?} already exists")]
+    ProfileExists(String),
+    #[error("the profile name is empty")]
+    ProfileNameEmpty,
+    /// New profile: "The path cannot be empty."
+    #[error("the save path is empty")]
+    PathEmpty,
+    /// New profile: a drive root is not a save folder.
+    #[error("{0} is a drive root")]
+    PathIsRoot(PathBuf),
+    /// New profile: the save folder (or file) does not exist.
+    #[error("{0} does not exist")]
+    PathNotFound(PathBuf),
     #[error("{path}: {source}")]
     Io {
         path: PathBuf,
@@ -64,6 +78,11 @@ impl ServiceError {
             Self::Plan(_) => "plan",
             Self::Profile(problem) => profile_code(problem),
             Self::Store(_) => "store",
+            Self::ProfileExists(_) => "profileExists",
+            Self::ProfileNameEmpty => "profileNameEmpty",
+            Self::PathEmpty => "pathEmpty",
+            Self::PathIsRoot(_) => "pathIsRoot",
+            Self::PathNotFound(_) => "pathNotFound",
             Self::Io { .. } => "io",
         }
     }
@@ -71,6 +90,9 @@ impl ServiceError {
     pub fn view(&self) -> ErrorView {
         let details = match self {
             Self::Profile(problem) => profile_details(problem),
+            // The page puts these into the 3.x sentence.
+            Self::ProfileExists(name) => vec![name.clone()],
+            Self::PathIsRoot(path) | Self::PathNotFound(path) => vec![path.display().to_string()],
             _ => Vec::new(),
         };
         ErrorView {

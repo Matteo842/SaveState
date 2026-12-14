@@ -1,0 +1,344 @@
+// ProfileCreationManager.tsx — what happens after a drop (3.x
+// gui_components/profile_creation_manager.py and the messages of
+// drop_event_logic.py / drag_drop_handler.py): the message for what was
+// dropped, or the new profile for a dropped game.
+//
+// The save-folder search is `service.detectSavePaths`. Until ss-detect
+// exists it answers "unavailable" and the user enters the folder by hand,
+// in the same "Manual Save Path" dialog 3.x showed when nothing was found.
+
+import { useEffect, useRef, useState } from "react";
+import type { Service } from "../api/service";
+import type { DropArgs, DropView, ErrorView, GameRequest } from "../api/types";
+import { asErrorView } from "../api/types";
+import { tr } from "../common/i18n";
+import { Dialog, type MessageOptions, yesNo } from "../dialogs/Dialog";
+import { Icon } from "./svg_icons";
+
+/** Our own rich texts get user values (paths, names): escape them. */
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/** Python `str.capitalize()`. */
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+}
+
+/** "Manual Save Path for '{0}'": a text field with a folder button (3.x SavePathDialog). */
+export function SavePathDialog({
+  service,
+  title,
+  prompt,
+  onDone,
+}: {
+  service: Service;
+  title: string;
+  prompt: string;
+  onDone: (path: string | null) => void;
+}) {
+  const [path, setPath] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), []);
+  const browse = async () => {
+    const picked = await service.pickFolder(tr("Select Save Folder"), path.trim() || null).catch(() => null);
+    if (picked) setPath(picked);
+  };
+  return (
+    <Dialog title={title} onClose={() => onDone(null)} minWidth={500} className="save-path-dialog">
+      <div className="save-path-prompt">{prompt}</div>
+      <div className="dialog-row">
+        <input
+          ref={input}
+          className="text-input save-path-input"
+          value={path}
+          onChange={(event) => setPath(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") onDone(path);
+          }}
+        />
+        <button type="button" className="browse-button" onClick={() => void browse()}>
+          <Icon name="openFolder" size={16} />
+        </button>
+      </div>
+      <div className="dialog-buttons">
+        <button type="button" className="save-button" onClick={() => onDone(path)}>
+          OK
+        </button>
+        <button type="button" onClick={() => onDone(null)}>
+          {tr("Cancel")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+export interface DropDeps {
+  service: Service;
+  ask: (options: MessageOptions) => Promise<string | null>;
+  /** Opens the SavePathDialog; resolves with the text, or null on Cancel. */
+  askPath: (title: string, prompt: string) => Promise<string | null>;
+  setStatus: (text: string) => void;
+  addLog: (line: string) => void;
+  /** Reloads the table and selects the new profile. */
+  created: (id: string) => Promise<void>;
+}
+
+/** The 3.x message for each drop code (ss-service `outcome_view`). */
+async function showDropMessage(code: string, values: string[], deps: DropDeps) {
+  const { ask, setStatus } = deps;
+  const [a = "", b = ""] = values;
+  switch (code) {
+    case "steamInvalidUrl":
+      setStatus(tr("Invalid Steam URL detected."));
+      await ask({ title: tr("Invalid Steam URL"), text: tr("The provided Steam URL is not valid or could not be parsed."), icon: "warning" });
+      return;
+    case "steamGameNotInstalled":
+      setStatus(tr("Steam game (AppID: {0}) not found or not installed.", a));
+      await ask({
+        title: tr("Steam Game Not Found"),
+        text: tr(
+          "<b>The Steam game with AppID {0} does not appear to be installed</b>, " +
+            "or its details could not be retrieved from your Steam library.<br><br>" +
+            "Please ensure the game is installed and that SaveState has correctly " +
+            "identified your Steam installation.",
+          escapeHtml(a),
+        ),
+        rich: true,
+        icon: "warning",
+      });
+      return;
+    case "unsupportedEmulator":
+      await ask({
+        title: tr("Emulator Recognized"),
+        text: tr(
+          "The emulator '{0}' is recognized but not yet supported by SaveState.\n\n" +
+            "Support for new emulators is added regularly.",
+          a,
+        ),
+        icon: "information",
+      });
+      return;
+    case "unsupportedLauncher":
+      await ask({
+        title: tr("Launcher Recognized"),
+        text: tr(
+          "The launcher '{0}' is recognized but not yet supported by SaveState.\n\n" +
+            "Games from this launcher can still be added manually or via shortcuts.\n" +
+            "Direct launcher integration is added regularly.",
+          a,
+        ),
+        icon: "information",
+      });
+      return;
+    case "launcherLocked": {
+      const name = a ? capitalize(a) : tr("Launcher");
+      await ask({
+        title: tr("{0} Library", name),
+        text: tr(
+          "Cannot read the {0} library because {0} is currently running.\n\n" +
+            "The database file is locked:\n{1}\n\n" +
+            "Please close {0} and try again.",
+          name,
+          b,
+        ),
+        icon: "warning",
+      });
+      return;
+    }
+    case "folderShortcutNotSupported":
+      await ask({
+        title: tr("Folder Shortcut Not Supported"),
+        text: tr(
+          "Shortcuts pointing to folders are not supported.\n\n" +
+            "Please drag and drop the game's executable, its shortcut, or a launcher's .url file directly.",
+        ),
+        icon: "warning",
+      });
+      return;
+    case "noExecutableInFolder":
+      await ask({
+        title: tr("No Executable Found"),
+        text: tr(
+          "The dropped folder does not contain any executable or shortcut.<br><br>" +
+            "<b>To add a profile, drag and drop the game's or emulator's executable " +
+            "(.exe) or its shortcut — not a save folder or other data directory.</b><br><br>" +
+            "Folder:<br>{0}",
+          escapeHtml(a),
+        ),
+        rich: true,
+        icon: "warning",
+      });
+      setStatus(tr("No executable found in dropped folder."));
+      return;
+    case "noValidFiles":
+      setStatus(tr("No valid game files found (emulators were filtered out)."));
+      return;
+    case "shortcutUnresolved":
+      await ask({
+        title: tr("Shortcut Error"),
+        text: tr("Unable to resolve the shortcut path or the target file/folder does not exist:\n'{0}'", a || "N/A"),
+        icon: "critical",
+      });
+      return;
+    case "shortcutUnreadable":
+      await ask({ title: tr("Shortcut Error"), text: tr("Unable to read the .lnk file:\n{0}", a), icon: "critical" });
+      return;
+    case "desktopExecMissing":
+      await ask({
+        title: tr("Desktop File Error"),
+        text: tr("Unable to parse executable path from .desktop or the path doesn't exist:\n'{0}'", a || "N/A"),
+        icon: "critical",
+      });
+      return;
+    case "fileTypeNotSupported":
+      await ask({
+        title: tr("File Type Not Supported"),
+        text: tr(
+          "Only Windows shortcuts (.lnk), Linux desktop files (.desktop), Linux executables, or Steam links are supported.\n\n" +
+            "The file '{0}' is not a valid shortcut or executable.",
+          a,
+        ),
+        icon: "warning",
+      });
+      return;
+    case "notALauncherLink":
+      // New in 4.0 (ss-sources): a .url to a website is not a game.
+      await ask({
+        title: tr("Not A Launcher Link"),
+        text: tr(
+          "The file '{0}' links to a website, not to a game launcher.\n\n" +
+            "Please drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).",
+          a,
+        ),
+        icon: "warning",
+      });
+      return;
+    case "pathNotFound":
+      await ask({ title: tr("Path Error"), text: tr("Dropped item or target ('{0}') is invalid/not found.", a || "N/A"), icon: "warning" });
+      return;
+    case "profileNameEmpty":
+      await ask({
+        title: tr("Profile Name Error"),
+        text: tr("Unable to generate a valid profile name from the dragged shortcut."),
+        icon: "warning",
+      });
+      return;
+    default:
+      // Launcher libraries, emulators and several files need the
+      // save-folder search for each game: a later step.
+      setStatus(tr("Not Implemented"));
+      await ask({ title: "SaveState", text: tr("Not Implemented"), icon: "information" });
+  }
+}
+
+/** The 3.x message for a refused new profile (validate_save_path and save). */
+async function showCreateError(error: ErrorView, name: string, deps: DropDeps) {
+  const detail = error.details[0] ?? "";
+  const warn = (title: string, text: string) => deps.ask({ title, text, icon: "warning" });
+  switch (error.code) {
+    case "profileExists":
+      await warn(tr("Error"), tr("A profile named '{0}' already exists.", name));
+      return;
+    case "pathEmpty":
+      await warn(tr("Path Error"), tr("The path cannot be empty."));
+      return;
+    case "pathIsRoot":
+      await warn(
+        tr("Path Error"),
+        tr("Cannot use a drive root ('{0}') as the save folder for '{1}'.\nPlease choose or create a specific subfolder.", detail, name),
+      );
+      return;
+    case "pathNotFound":
+      await warn(tr("Path Error"), tr("The specified path does not exist:\n'{0}'", detail));
+      return;
+    default:
+      deps.addLog(`create profile: ${error.message}`);
+      await deps.ask({ title: tr("Error"), text: tr("Unable to save the profiles file."), icon: "critical" });
+  }
+}
+
+/** A dropped game: existing name, save-folder search, folder, profile. */
+async function addDroppedGame(
+  request: GameRequest,
+  existing: "profile" | "group" | null,
+  overlay: (text: string | null) => void,
+  deps: DropDeps,
+) {
+  const { service, ask, setStatus } = deps;
+  const name = request.profileName;
+  overlay(null);
+  if (existing === "group") {
+    await ask({ title: tr("Error"), text: tr("A profile named '{0}' already exists.", name), icon: "warning" });
+    return;
+  }
+  if (existing === "profile") {
+    const answer = await ask({
+      title: tr("Existing Profile"),
+      text: tr("A profile named '{0}' already exists. Overwrite it?", name),
+      icon: "question",
+      buttons: yesNo(false),
+    });
+    if (answer !== "yes") {
+      setStatus(tr("Profile creation cancelled."));
+      return;
+    }
+  }
+
+  setStatus(tr("Searching..."));
+  overlay(tr("Searching..."));
+  const detection = await service.detectSavePaths(request).finally(() => overlay(null));
+  setStatus(tr("Path search completed."));
+  // Hook: when ss-detect answers "found" / "notFound", the path choice
+  // dialogs of 3.x go here. Today the answer is always "unavailable".
+  void detection;
+
+  const typed = await deps.askPath(
+    tr("Manual Save Path for '{0}'", name),
+    tr("Insert the FULL path for the profile's saves:\n'{0}'", name),
+  );
+  if (typed === null) {
+    setStatus(tr("Profile creation cancelled."));
+    return;
+  }
+  if (!typed.trim()) {
+    await ask({ title: tr("Path Error"), text: tr("The path cannot be empty."), icon: "warning" });
+    setStatus(tr("Profile creation cancelled (empty path)."));
+    return;
+  }
+  try {
+    const id = await service.createProfile({
+      name,
+      path: typed,
+      executable: request.executable,
+      installDir: request.installDir,
+      overwrite: existing === "profile",
+    });
+    await deps.created(id);
+    await ask({ title: tr("Profile Created"), text: tr("Profile '{0}' successfully created.", name), icon: "information" });
+    setStatus(tr("Profile '{0}' created.", name));
+  } catch (error) {
+    await showCreateError(asErrorView(error), name, deps);
+  }
+}
+
+/** One drop, from what was dropped to the message or the new profile. */
+export async function handleDrop(drop: DropArgs, overlay: (text: string | null) => void, deps: DropDeps) {
+  let view: DropView;
+  try {
+    view = await deps.service.identifyDrop(drop);
+  } catch (error) {
+    overlay(null);
+    const problem = asErrorView(error);
+    deps.addLog(`drop: ${problem.message}`);
+    await deps.ask({ title: tr("Error"), text: problem.message, icon: "critical" });
+    return;
+  }
+  if (view.kind === "ignored") return;
+  if (view.kind === "message") {
+    overlay(null);
+    await showDropMessage(view.code, view.values, deps);
+    return;
+  }
+  await addDroppedGame(view.request, view.existing, overlay, deps);
+}

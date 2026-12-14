@@ -89,6 +89,15 @@ const ICON_TEXT: Record<MessageIcon, string> = {
   question: "?",
 };
 
+/** Buttons that confirm (3.x `_DialogConfirmButtonStyler`: Yes, OK). */
+const CONFIRM_IDS = new Set(["yes", "ok"]);
+
+/** Confirm buttons are green (Matteo's rule, 08-ui-ux.md §2.6). */
+function buttonClass(button: MessageButton): string | undefined {
+  const classes = [CONFIRM_IDS.has(button.id) && "save-button", button.isDefault && "default"].filter(Boolean);
+  return classes.length ? classes.join(" ") : undefined;
+}
+
 function MessageBox({ options, answer }: { options: MessageOptions; answer: (id: string | null) => void }) {
   const buttons = options.buttons ?? OK_BUTTONS;
   const reject = buttons.find((button) => button.reject)?.id ?? null;
@@ -112,7 +121,7 @@ function MessageBox({ options, answer }: { options: MessageOptions; answer: (id:
             key={button.id}
             type="button"
             ref={button.isDefault ? first : undefined}
-            className={button.isDefault ? "default" : undefined}
+            className={buttonClass(button)}
             onClick={() => answer(button.id)}
           >
             {button.label}

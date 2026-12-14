@@ -14,6 +14,7 @@
 //! Like the crates below, results carry data, not user text: the GUI picks
 //! the translated words from the codes (`ErrorView::code`).
 
+mod drop;
 mod error;
 mod events;
 mod guard;
@@ -21,6 +22,7 @@ mod library;
 mod service;
 mod views;
 
+pub use drop::{Detection, DropView, GameRequest, NewProfile};
 pub use error::{ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};

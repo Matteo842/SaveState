@@ -23,6 +23,12 @@ corrispondente.
   profilo), Gestisci backup (elenco, blocco, cancellazione), Apri cartella
   backup, doppio clic che apre la cartella dei salvataggi, ricerca con
   Ctrl+F, notifiche di fine backup.
+- Drop (passo 3): trascinare un collegamento, un `.url` di un launcher o
+  una cartella sulla finestra. Overlay "Drop Here", messaggi della 3.x,
+  per un gioco la richiesta del percorso dei salvataggi (a mano finché
+  non c'è `ss-detect`) e il nuovo profilo. Più file insieme, librerie di
+  Playnite/Heroic ed emulatori: "Non implementato" (serve la ricerca dei
+  salvataggi per ogni gioco).
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
   implementato": Nuovo profilo, Gestisci Steam, Cloud Sync, controller,
   impostazioni.
@@ -108,6 +114,8 @@ cambiano tema e lingua.
 | `src/main.rs` | avvio: un'istanza sola, apertura del servizio, finestra nascosta fino al primo disegno |
 | `src/args.rs` | riga di comando (`--config-dir`, `--exit-when-ready`) |
 | `src/commands.rs` | i comandi che la pagina chiama; il lavoro lungo va su un altro thread |
+| `src/drop_payload.rs` | dal drop della pagina al formato di `ss-sources`; cartella di Steam dal registro |
+| `src/webview2_files.rs` | Windows: i percorsi veri dei file trascinati, chiesti a WebView2 (gestore "ibrido" della fase 0) |
 | `src/toast.rs` | le notifiche in basso a destra (3.x `NotificationPopup`) |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo` o `--from-real`) |
@@ -115,6 +123,8 @@ cambiano tema e lingua.
 | `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
 | `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
+| `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
+| `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop: messaggi, percorso dei salvataggi, nuovo profilo |
 | `ui/src/gui_components/CenteredIconButton.tsx` | i pulsanti grandi con icona |
 | `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
 | `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x) |

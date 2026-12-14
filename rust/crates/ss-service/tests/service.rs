@@ -8,9 +8,11 @@ use std::sync::Mutex;
 
 use serde_json::json;
 use ss_service::{
-    AppService, BackupChoices, EventSink, JobKind, NoEvents, OutcomeStatus, RestoreRequest,
-    SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError, ServiceEvent,
+    AppService, BackupChoices, Detection, DropView, EventSink, JobKind, NewProfile, NoEvents,
+    OutcomeStatus, RestoreRequest, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError,
+    ServiceEvent,
 };
+use ss_sources::drop::{DropPayload, DroppedItem};
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -315,4 +317,144 @@ fn unknown_profiles_are_errors_not_panics() {
             .backup_folder(None)
             .ends_with(Path::new("sandbox").join("backups"))
     );
+}
+
+// ---- Drop and new profile ---------------------------------------------------
+
+fn profiles_json(fixture: &Fixture) -> serde_json::Value {
+    let text = fs::read_to_string(fixture.config().join("game_save_profiles.json")).expect("read");
+    serde_json::from_str(&text).expect("json")
+}
+
+fn drop_file(service: &AppService, path: &Path) -> DropView {
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(path.display().to_string())],
+    };
+    service.identify_drop(&payload, None)
+}
+
+#[test]
+fn a_launcher_link_is_a_game_and_a_website_link_is_refused() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let links = fixture.root.join("links");
+    fs::create_dir_all(&links).expect("mkdir");
+    let epic = links.join("Celeste.url");
+    fs::write(
+        &epic,
+        "[InternetShortcut]\nURL=com.epicgames.launcher://apps/abc?action=launch&silent=true\n",
+    )
+    .expect("url");
+    let web = links.join("News.url");
+    fs::write(&web, "[InternetShortcut]\nURL=https://example.com/\n").expect("url");
+
+    let DropView::Game { request, existing } = drop_file(&service, &epic) else {
+        panic!("expected a game");
+    };
+    assert_eq!(request.profile_name, "Celeste");
+    assert_eq!(existing, None);
+    assert_eq!(service.detect_save_paths(&request), Detection::Unavailable);
+
+    assert_eq!(
+        drop_file(&service, &web),
+        DropView::Message {
+            code: "notALauncherLink",
+            values: vec!["News.url".into()]
+        }
+    );
+}
+
+#[test]
+fn a_dropped_name_that_exists_is_reported() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let link = fixture.root.join("Alpha.url");
+    fs::write(&link, "[InternetShortcut]\nURL=uplay://launch/1\n").expect("url");
+    let DropView::Game { existing, .. } = drop_file(&service, &link) else {
+        panic!("expected a game");
+    };
+    assert_eq!(existing, Some("profile"));
+}
+
+#[test]
+fn create_profile_checks_the_path_and_saves_the_profile() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let saves = fixture.root.join("saves").join("delta");
+    fs::create_dir_all(&saves).expect("mkdir");
+    fs::write(saves.join("slot1.sav"), "delta").expect("save");
+    let new = |name: &str, path: &Path| NewProfile {
+        name: name.into(),
+        path: path.display().to_string(),
+        executable: None,
+        install_dir: Some(fixture.root.display().to_string()),
+        overwrite: false,
+    };
+
+    let missing = fixture.root.join("nope");
+    let error = service
+        .create_profile(&new("Delta", &missing))
+        .expect_err("missing");
+    assert_eq!(error.view().code, "pathNotFound");
+    let error = service
+        .create_profile(&new("Alpha", &saves))
+        .expect_err("exists");
+    assert_eq!(error.view().code, "profileExists");
+    let error = service
+        .create_profile(&new("Pack", &saves))
+        .expect_err("group");
+    assert_eq!(error.view().code, "profileExists");
+
+    let id = service
+        .create_profile(&new("Delta", &saves))
+        .expect("created");
+    assert_eq!(service.save_folder(&id), Some(saves.clone()));
+    let file = profiles_json(&fixture);
+    let delta = &file["profiles"]["Delta"];
+    assert_eq!(delta["backup_folder_name"], "Delta");
+    assert_eq!(
+        delta["game_install_dir"],
+        fixture.root.display().to_string()
+    );
+    assert!(delta.get("game_executable").is_none());
+    // A backup of the new profile works.
+    let report = service
+        .backup(&[id], false, BackupChoices::default(), &NoEvents)
+        .expect("backup");
+    assert_eq!(report.results[0].status, OutcomeStatus::Done);
+}
+
+#[test]
+fn differs_from_3x_overwrite_keeps_profile_settings() {
+    // 3.x replaced the whole entry: the profile's own settings were lost.
+    let fixture = Fixture::new();
+    let mut file = profiles_json(&fixture);
+    file["profiles"]["Alpha"]["use_profile_overrides"] = json!(true);
+    file["profiles"]["Alpha"]["overrides"] = json!({"max_backups": 7});
+    fs::write(
+        fixture.config().join("game_save_profiles.json"),
+        serde_json::to_string_pretty(&file).expect("json"),
+    )
+    .expect("write");
+    let service = fixture.open();
+    let rows_before = service.profiles().len();
+    let saves = fixture.root.join("saves").join("beta");
+    let id_after = service
+        .create_profile(&NewProfile {
+            name: "Alpha".into(),
+            path: saves.display().to_string(),
+            executable: None,
+            install_dir: None,
+            overwrite: true,
+        })
+        .expect("overwritten");
+    // Same entry (a 3.x file gets its ids at the first save, so compare
+    // after it): no second Alpha, the id is the one of Alpha.
+    assert_eq!(id_after, id(&service, "Alpha"));
+    assert_eq!(service.profiles().len(), rows_before);
+    assert_eq!(service.save_folder(&id_after), Some(saves));
+    let alpha = &profiles_json(&fixture)["profiles"]["Alpha"];
+    assert_eq!(alpha["overrides"]["max_backups"], 7);
+    assert_eq!(alpha["backup_folder_name"], "Alpha");
 }

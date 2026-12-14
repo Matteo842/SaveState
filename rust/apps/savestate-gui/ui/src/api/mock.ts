@@ -223,6 +223,29 @@ export function mockService(): Service {
     openBackupFolder: async () => {},
     openSaveFolder: async () => {},
     pickZip: async () => null,
+    pickFolder: async () => "C:\\Users\\Player\\Saved Games\\Mock Game",
+    // The browser gives no paths: the file names stand for them.
+    droppedPaths: async (files) => files.map((file) => file.name),
+    identifyDrop: async (drop) => {
+      const file = drop.paths[0] ?? drop.uris[0];
+      if (!file) return { kind: "ignored" };
+      const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
+      const existing = PROFILES.some((profile) => profile.name === name) ? "profile" : null;
+      return {
+        kind: "game",
+        request: { profileName: name, installDir: null, steamAppId: null, executable: file, withSteamGames: false },
+        existing,
+      };
+    },
+    detectSavePaths: async () => ({ status: "unavailable" }),
+    createProfile: async (profile) => {
+      if (!profile.path.trim()) throw { code: "pathEmpty", message: "the save path is empty", details: [] };
+      if (!PROFILES.some((row) => row.name === profile.name)) {
+        PROFILES.push({ name: profile.name, favorite: false, backups: [] });
+        backups.set(profile.name, []);
+      }
+      return profile.name;
+    },
     mockIconColor: (name) => MOCK_ICON_COLORS[name],
     showToast: async (content) => {
       console.info("toast", content);

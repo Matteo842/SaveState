@@ -632,3 +632,27 @@ button:disabled .inline-svg {
   margin-top: 8px;
   color: var(--empty-hint);
 }
+
+/* ---- "Drop Here" overlay (08-ui-ux.md §14) ---- */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--overlay-bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease-in-out;
+}
+
+.drop-overlay.visible {
+  opacity: 1;
+}
+
+.drop-overlay-text {
+  color: #ffffff;
+  font-size: 32px; /* 24 pt */
+  font-weight: 700;
+}
