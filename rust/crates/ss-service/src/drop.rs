@@ -215,7 +215,7 @@ impl AppService {
 /// The checks of 3.x `validate_save_path`: not empty, not a drive root,
 /// exists (a folder, or a file for emulators that keep saves in one file).
 /// Separators are made uniform (`os.path.normpath`).
-fn save_path(text: &str) -> Result<PathBuf, ServiceError> {
+pub(crate) fn save_path(text: &str) -> Result<PathBuf, ServiceError> {
     let text = text.trim();
     if text.is_empty() {
         return Err(ServiceError::PathEmpty);

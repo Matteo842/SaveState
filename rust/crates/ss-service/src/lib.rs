@@ -16,6 +16,7 @@
 
 mod detect;
 mod drop;
+mod edit;
 mod error;
 mod events;
 mod guard;
@@ -25,6 +26,10 @@ mod views;
 
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
+pub use edit::{
+    AutoBackupView, LANGUAGE_CHOICES, OverridesView, ProfileEdit, ProfileEditView, SettingsEdit,
+    SettingsView,
+};
 pub use error::{ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};

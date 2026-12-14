@@ -30,6 +30,8 @@ interface Props {
   onSelectionChange: (selection: Selection) => void;
   onToggleFavorite: (row: ProfileRow) => void;
   onOpen: (row: ProfileRow) => void;
+  /** Right click on a row (already selected by then), at the mouse position. */
+  onContextMenu?: (row: ProfileRow, x: number, y: number) => void;
   iconFor: (row: ProfileRow) => ReactNode;
   deleteTooltip: string;
   disabled?: boolean;
@@ -64,6 +66,7 @@ export function ProfileListManager({
   onSelectionChange,
   onToggleFavorite,
   onOpen,
+  onContextMenu,
   iconFor,
   deleteTooltip,
   disabled,
@@ -143,6 +146,13 @@ export function ProfileListManager({
                 if (event.button === 0) onRowClick(event, row);
               }}
               onDoubleClick={() => onOpen(row)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                if (disabled || !onContextMenu) return;
+                // As 3.x: a right click outside the selection selects only that row.
+                if (!selected) onSelectionChange({ ids: [row.id], anchor: row.id });
+                onContextMenu(row, event.clientX, event.clientY);
+              }}
             >
               <div
                 className="cell col-star"

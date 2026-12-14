@@ -12,6 +12,7 @@ import type {
   ProfileRow,
   RestoreRequest,
   ServiceEvent,
+  SettingsView,
 } from "./types";
 
 /** The colored letter squares of the 3.4 screenshot (fake game icons). */
@@ -31,6 +32,9 @@ export const MOCK_ICON_COLORS: Record<string, string> = {
 
 interface MockProfile {
   name: string;
+  /** Own backup settings (3.x overrides), as the editor screenshot. */
+  overrides?: { maxBackups: number; compression: string; maxSourceSizeMb: number; checkFreeSpace: boolean };
+  autoProcess?: string;
   favorite: boolean;
   note?: string;
   /** Backups, newest first, as minutes before 12/12/2026 10:00. */
@@ -43,7 +47,13 @@ const PROFILES: MockProfile[] = [
   { name: "Hollow Lantern", favorite: true, note: "Chapter 3, before the boss.", backups: [40, 95, 160, 220, 300], locked: 2 },
   { name: "Pixel Knights", favorite: true, backups: [26, 130] },
   { name: "Starfall Odyssey", favorite: true, backups: [19, 75, 200] },
-  { name: "Clockwork Garden", favorite: false, backups: [54, 180] },
+  {
+    name: "Clockwork Garden",
+    favorite: false,
+    backups: [54, 180],
+    overrides: { maxBackups: 10, compression: "maximum", maxSourceSizeMb: 1024, checkFreeSpace: true },
+    autoProcess: "ClockworkGarden.exe",
+  },
   { name: "Ember Tactics", favorite: false, backups: [61, 240] },
   { name: "Frostbite Harbor", favorite: false, backups: [] },
   { name: "Lunar Farm", favorite: false, backups: [68] },
@@ -95,6 +105,22 @@ export function mockService(): Service {
     backups.set(profile.name, rows);
   }
   const listeners = new Set<(event: ServiceEvent) => void>();
+  // The 3.4 settings-panel.png values.
+  let settings: SettingsView = {
+    backupBaseDir: "C:\\Mock\\Backups",
+    portable: false,
+    maxSourceSizeMb: 500,
+    maxBackups: 5,
+    compression: "standard",
+    checkFreeSpace: true,
+    checkUpdates: false,
+    globalDrag: false,
+    shortenPaths: true,
+    minimizeToTray: true,
+    showProfileIcons: true,
+    language: new URLSearchParams(window.location.search).get("lang") ?? "en",
+  };
+  const savePath = (name: string) => `C:\\Users\\Player\\AppData\\Roaming\\${name}`;
   const emit = (event: ServiceEvent) => listeners.forEach((listener) => listener(event));
   let theme = new URLSearchParams(location.search).get("theme") === "light" ? "light" : "dark";
 
@@ -263,6 +289,65 @@ export function mockService(): Service {
         backups.set(profile.name, []);
       }
       return profile.name;
+    },
+    profileForEdit: async (id) => {
+      const profile = PROFILES.find((row) => row.name === id && !row.members);
+      if (!profile) throw { code: "unknownProfile", message: "no profile", details: [id] };
+      const own = profile.overrides;
+      return {
+        id: profile.name,
+        name: profile.name,
+        path: savePath(profile.name),
+        pathWarning: profile.name === "Quiet Meadow" ? "missing" : null,
+        overrides: {
+          enabled: Boolean(own),
+          maxBackups: own?.maxBackups ?? settings.maxBackups,
+          compression: own?.compression ?? settings.compression,
+          maxSourceSizeMb: own?.maxSourceSizeMb ?? settings.maxSourceSizeMb,
+          checkFreeSpace: own?.checkFreeSpace ?? settings.checkFreeSpace,
+        },
+        autoBackup: {
+          enabled: Boolean(profile.autoProcess),
+          mode: "process_close",
+          intervalMinutes: 60,
+          processNames: profile.autoProcess ? [profile.autoProcess] : [],
+          syncOnline: false,
+        },
+        hasCustomIcon: false,
+      };
+    },
+    updateProfile: async (edit) => {
+      const profile = PROFILES.find((row) => row.name === edit.id);
+      if (!profile) throw { code: "unknownProfile", message: "no profile", details: [edit.id] };
+      const name = edit.name.trim();
+      if (!name) throw { code: "invalidProfileName", message: "invalid name", details: [edit.name] };
+      if (PROFILES.some((row) => row !== profile && row.name === name)) {
+        throw { code: "profileExists", message: "exists", details: [name] };
+      }
+      if (!edit.path.trim()) throw { code: "pathEmpty", message: "the save path is empty", details: [] };
+      if (edit.path.toLowerCase().startsWith("c:\\mock\\backups")) {
+        throw { code: "pathInsideBackup", message: "inside", details: [edit.path] };
+      }
+      backups.set(name, backups.get(profile.name) ?? []);
+      profile.name = name;
+      if (edit.overrides.enabled) {
+        const { maxBackups, compression, maxSourceSizeMb, checkFreeSpace } = edit.overrides;
+        profile.overrides = { maxBackups, compression, maxSourceSizeMb, checkFreeSpace };
+      } else {
+        profile.overrides = undefined;
+      }
+      return name;
+    },
+    settingsForEdit: async () => ({ ...settings }),
+    updateSettings: async (edit) => {
+      if (!edit.backupBaseDir.trim()) throw { code: "pathEmpty", message: "empty", details: [] };
+      if (edit.backupBaseDir.includes("new") && !edit.createDir) {
+        throw { code: "pathNotFound", message: "missing", details: [edit.backupBaseDir] };
+      }
+      settings = { ...settings, ...edit };
+    },
+    setLanguage: async (code) => {
+      settings = { ...settings, language: code };
     },
     mockIconColor: (name) => MOCK_ICON_COLORS[name],
     showToast: async (content) => {

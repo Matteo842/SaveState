@@ -34,8 +34,24 @@ corrispondente.
 - Nuovo profilo (passo 4): nome, poi percorso dei salvataggi, come la
   3.x (`NewProfileDialog`). Il pulsante "Seleziona da mondo Minecraft" si
   vede ma è disattivato: Minecraft non è ancora portato.
+- Modifica profilo (passo 5): clic destro su un profilo, "Modifica
+  profilo". Al posto della lista, come la 3.x: nome, percorso dei
+  salvataggi (bordo rosso se è dentro la cartella dei backup, arancione se
+  non esiste), impostazioni proprie del profilo (numero di backup,
+  compressione, dimensione massima, controllo dello spazio). Icona e
+  backup automatico si vedono come sono nel profilo ma sono disattivati
+  ("Non implementato"): mancano ancora icone, pianificatore, elenco dei
+  processi e cloud. Le altre voci del menu (note, gruppi, collegamento,
+  script Playnite/Heroic) sono disattivate.
+- Impostazioni (passo 6): l'ingranaggio apre "Impostazioni applicazione"
+  al posto della lista. Si salvano: cartella dei backup (se manca, chiede
+  se crearla), dimensione massima, numero di backup, compressione,
+  controllo dello spazio, percorsi accorciati. La bandiera apre la scelta
+  della lingua (vale dal prossimo avvio). Modalità portatile,
+  aggiornamenti, effetto di trascinamento, tray, avvio con Windows e
+  icone dei giochi si vedono ma sono disattivati.
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
-  implementato": Gestisci Steam, Cloud Sync, controller, impostazioni.
+  implementato": Gestisci Steam, Cloud Sync, controller.
 
 **Riferimenti:** `docs/rust-rewrite/08-ui-ux.md` (Home e decisioni §20),
 `docs/rust-rewrite/07-tauri-e-velocita.md`,
@@ -130,6 +146,11 @@ cambiano tema e lingua.
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
 | `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop: messaggi, percorso dei salvataggi, nuovo profilo |
 | `ui/src/gui_components/SavePathSelectionDialog.tsx` | "Conferma percorso salvataggi": scelta tra i percorsi trovati |
+| `ui/src/gui_components/ProfileContextMenu.tsx` | il menu del clic destro sulla tabella |
+| `ui/src/gui_components/ProfileEditor.tsx` | "Modifica profilo" al posto della lista (3.x `show_profile_editor`, `handle_profile_edit_save`) |
+| `ui/src/dialogs/SettingsDialog.tsx` | "Impostazioni applicazione" al posto della lista (3.x `show_settings_panel`, `handle_settings_save`) |
+| `ui/src/gui_components/LanguageSelector.tsx` | pulsante con la bandiera e scelta della lingua (3.x `language_selector.py`) |
+| `ui/src/Panels.css` | misure e colori dei pannelli, del menu e della scelta della lingua |
 | `ui/src/gui_components/CenteredIconButton.tsx` | i pulsanti grandi con icona |
 | `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
 | `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x) |
@@ -162,3 +183,12 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   gli altri pulsanti, con l'icona SVG giusta.
 - Grassetto nei messaggi: solo le poche parole che dicono qual è il
   problema, non tre righe.
+- Le due illustrazioni dell'editor (`overrides_illustration.png`,
+  `auto_backup_illustration.png`) sono ancora i PNG della 3.x: da rifare
+  come SVG nostri. Anche "Edit Group" nel menu usa ancora una cartella
+  disegnata da noi al posto di un'icona di `icons/`.
+- Caselle di spunta: nella 3.4 sono quadrati bianchi con la spunta scura,
+  qui prendono il colore d'accento (rosso / indaco) come nel resto della
+  4.0. Da decidere.
+- Le frecce delle caselle numeriche (numero di backup) si vedono solo
+  passando sopra col mouse.

@@ -12,12 +12,15 @@ import { baseName } from "./common/format";
 import { tr } from "./common/i18n";
 import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
 import { GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
+import { SettingsPanel } from "./dialogs/SettingsDialog";
 import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
 import { type DropDeps, handleDrop, handleNewProfile } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
+import { ProfileContextMenu } from "./gui_components/ProfileContextMenu";
+import { ProfileEditor } from "./gui_components/ProfileEditor";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
 import {
   CloseGlyph,
@@ -36,6 +39,9 @@ type Modal =
   | { kind: "manage"; profile: ProfileRow }
   | { kind: "element"; element: ReactNode }
   | null;
+
+/** What replaces the profile list (3.x shows one inline panel at a time). */
+type Panel = { kind: "edit"; id: string } | { kind: "settings" } | null;
 
 interface Job {
   kind: "backup" | "restore";
@@ -73,6 +79,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const [job, setJob] = useState<Job | null>(null);
   const [status, setStatus] = useState("");
   const [modal, setModal] = useState<Modal>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [menu, setMenu] = useState<{ row: ProfileRow; x: number; y: number } | null>(null);
   const [search, setSearch] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [log, setLog] = useState<string[]>(() => [
@@ -131,7 +139,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   // Ctrl+F opens the search, Esc closes it (decision 8).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (modal || messageBox) return;
+      if (modal || messageBox || panel) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setSearch((current) => current ?? "");
@@ -142,7 +150,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modal, messageBox, search]);
+  }, [modal, messageBox, panel, search]);
 
   const visibleRows = useMemo(() => {
     const term = (search ?? "").trim().toLowerCase();
@@ -155,10 +163,10 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const hasProfiles = profiles.length > 0;
   const busy = job !== null;
 
-  const iconFor = (row: ProfileRow): ReactNode => {
+  const iconFor = (row: ProfileRow, size = 16): ReactNode => {
     if (!info.showProfileIcons || service.real) return null; // game icons: not in 4.0 yet
     const color = service.mockIconColor?.(row.name);
-    return color ? <LetterIcon letter={row.name[0]?.toUpperCase() ?? "?"} color={color} /> : null;
+    return color ? <LetterIcon letter={row.name[0]?.toUpperCase() ?? "?"} color={color} size={size} /> : null;
   };
 
   const showError = (title: string, error: unknown) => {
@@ -453,6 +461,32 @@ export function MainWindow({ service, info, firstTheme }: Props) {
       setSelection({ ids: [id], anchor: id });
     },
   });
+  // ---- Edit Profile and Settings (inline panels) -------------------------
+  const editProfile = (row: ProfileRow) => {
+    setSearch(null);
+    setPanel({ kind: "edit", id: row.id });
+  };
+
+  const editDone = async (savedName: string | null) => {
+    setPanel(null);
+    if (savedName === null) return;
+    setStatus(tr("Profile '{0}' updated.", savedName));
+    // Ids of a 3.x file are new after the first save: find the row by name.
+    const rows = await service.listProfiles().catch(() => null);
+    if (!rows) return;
+    setProfiles(rows);
+    const row = rows.find((candidate) => candidate.name === savedName);
+    setSelection(row ? { ids: [row.id], anchor: row.id } : NO_SELECTION);
+  };
+
+  const settingsDone = (saved: boolean) => {
+    setPanel(null);
+    if (saved) {
+      setStatus(tr("Settings saved."));
+      void reload();
+    }
+  };
+
   const onDropped = (drop: DropArgs, overlay: (text: string | null) => void) => handleDrop(drop, overlay, creationDeps());
 
   // ---- Layout ------------------------------------------------------------
@@ -487,8 +521,13 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         <button type="button" className="title-button" onClick={toggleTheme} disabled={busy}>
           <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
         </button>
-        <span className="title-slot settings-slot" title={notPorted}>
-          <button type="button" className="title-button" disabled>
+        <span className="title-slot settings-slot">
+          <button
+            type="button"
+            className="title-button"
+            disabled={busy}
+            onClick={() => setPanel(panel?.kind === "settings" ? null : { kind: "settings" })}
+          >
             <Icon name="settings" size={20} />
           </button>
         </span>
@@ -500,7 +539,32 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         </button>
       </div>
 
-      <div className="content">
+      {/* With a panel open the Home parts stay mounted but hidden (CSS). */}
+      <div className={`content ${panel ? "panel-open" : ""}`}>
+        {panel?.kind === "edit" && (
+          <ProfileEditor
+            service={service}
+            profileId={panel.id}
+            showIcon={info.showProfileIcons}
+            icon={(size) => {
+              const row = profiles.find((candidate) => candidate.id === panel.id);
+              return row ? iconFor(row, size) : null;
+            }}
+            notPorted={notPorted}
+            ask={ask as (options: MessageOptions) => Promise<string | null>}
+            addLog={addLog}
+            onDone={(name) => void editDone(name)}
+          />
+        )}
+        {panel?.kind === "settings" && (
+          <SettingsPanel
+            service={service}
+            notPorted={notPorted}
+            ask={ask as (options: MessageOptions) => Promise<string | null>}
+            addLog={addLog}
+            onDone={settingsDone}
+          />
+        )}
         <fieldset className="group profiles-group">
           <legend>{tr("Profiles")}</legend>
           <div className="group-body">
@@ -513,6 +577,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
                 onSelectionChange={setSelection}
                 onToggleFavorite={toggleFavorite}
                 onOpen={openSaveFolder}
+                onContextMenu={(row, x, y) => setMenu({ row, x, y })}
                 iconFor={iconFor}
                 deleteTooltip={notPorted}
                 disabled={busy}
@@ -662,9 +727,20 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           }}
         />
       )}
+      {menu && (
+        <ProfileContextMenu
+          row={menu.row}
+          selectionCount={selection.ids.includes(menu.row.id) ? selection.ids.length : 1}
+          x={menu.x}
+          y={menu.y}
+          notPorted={notPorted}
+          onEdit={editProfile}
+          onClose={() => setMenu(null)}
+        />
+      )}
       {modal?.kind === "element" && modal.element}
       {messageBox}
-      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox} onDrop={onDropped} />
+      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox && !panel} onDrop={onDropped} />
     </div>
   );
 }

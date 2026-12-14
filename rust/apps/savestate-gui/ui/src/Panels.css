@@ -1,0 +1,543 @@
+/* Panels.css — the inline panels that replace the profile list: Edit
+   Profile (08-ui-ux.md §6), Application Settings and the language selector
+   (§7), plus the right-click menu of the table (§5). Sizes measured on
+   docs/rust-rewrite/ui-3.4/profile-editor.png and settings-panel.png. */
+
+/* With a panel open, the Home parts stay mounted but hidden. */
+.content.panel-open > :not(.panel-group) {
+  display: none;
+}
+
+.panel-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  /* The bottom margin of the Home (the buttons sit 11 px above the line). */
+  margin-bottom: 6px;
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+  padding: 2px 12px 9px;
+}
+
+.panel-stretch {
+  flex: 1;
+}
+
+.field-label {
+  color: var(--label);
+  white-space: nowrap;
+}
+
+/* ---- Inputs as the 3.x QSS: #3C3C3C, border #555, radius 3 ---- */
+.panel-group .text-input,
+.panel-group .combo {
+  height: 26px;
+  min-width: 0;
+  padding: 0 6px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+}
+
+.panel-group .text-input {
+  flex: 1;
+}
+
+.panel-group .text-input:focus,
+.panel-group .combo:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.panel-group .combo {
+  width: 100%;
+  appearance: none;
+  padding-right: 22px;
+  /* The down arrow of the Qt combo box. */
+  background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position:
+    calc(100% - 12px) 11px,
+    calc(100% - 7px) 11px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.panel-group .combo option {
+  background: var(--input-bg);
+  color: var(--text);
+}
+
+.panel-group .spin-input {
+  width: 100%;
+}
+
+.panel-group .spin-input::-webkit-inner-spin-button {
+  opacity: 1;
+  height: 22px;
+}
+
+.panel-group .text-input.path-insideBackup {
+  border: 2px solid var(--path-error-border);
+  background: var(--path-error-bg);
+}
+
+.panel-group .text-input.path-missing {
+  border: 2px solid var(--path-warning-border);
+  background: var(--path-warning-bg);
+}
+
+/* ---- Buttons: the dialog buttons (3.x QPushButton), green Save ---- */
+.panel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 80px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  border-radius: 4px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.panel-button:hover:enabled {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
+}
+
+.panel-button:active:enabled {
+  background: var(--button-pressed-bg);
+}
+
+.panel-button:disabled {
+  background: var(--button-disabled-bg);
+  border-color: var(--button-disabled-border);
+  color: var(--button-disabled-text);
+}
+
+.panel-button.save-button:enabled {
+  background: var(--save-bg);
+  border-color: var(--save-border);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.panel-button.save-button:hover:enabled {
+  background: var(--save-hover-bg);
+}
+
+.panel-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+.panel-buttons .panel-button {
+  width: 105px;
+}
+
+/* A disabled control keeps the "Not Implemented" tooltip on its wrapper. */
+.not-ported {
+  display: inline-flex;
+}
+
+/* ---- Check boxes (QCheckBox) ---- */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--text);
+}
+
+.check-row input {
+  width: 13px;
+  height: 13px;
+  margin: 0 0 0 1px;
+  accent-color: var(--accent);
+}
+
+.check-row-slot {
+  align-self: flex-start;
+}
+
+.check-row:has(input:disabled) {
+  color: var(--dimmed-text);
+}
+
+/* ---- Edit Profile ---- */
+.editor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-row {
+  gap: 8px;
+}
+
+.icon-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #555555;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.icon-row .icon-button {
+  width: 106px;
+  height: 32px;
+}
+
+.editor-row .browse-button {
+  width: 105px;
+  height: 28px;
+}
+
+/* Overrides / Automatic Backup: a form on the left, the illustration on the right. */
+.sub-group > legend {
+  margin-left: 9px;
+}
+
+.sub-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 13px 9px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 5px;
+  flex: 2;
+  min-width: 0;
+}
+
+.form-grid .text-input,
+.form-grid .combo {
+  height: 23px;
+}
+
+.form-span {
+  grid-column: 1 / -1;
+}
+
+/* The field takes half the row, as 3.x (field stretch 1 + spacer stretch 1). */
+.half-field {
+  display: flex;
+  width: 50%;
+  min-width: 0;
+}
+
+.process-row,
+.interval-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.process-row .text-input {
+  flex: 1;
+}
+
+.process-row .panel-button {
+  width: 106px;
+  height: 28px;
+}
+
+.interval-row .interval-input {
+  flex: none;
+  width: 70px;
+}
+
+.interval-row .unit-combo {
+  width: 100px;
+}
+
+.illustration {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  margin-right: 6px;
+}
+
+/* A group switched off is grey, title included (3.x "disabled_style"). */
+.sub-group.dimmed > legend,
+.sub-group.dimmed .field-label,
+.sub-group.dimmed .check-row {
+  color: var(--dimmed-text);
+}
+
+.sub-group.dimmed .text-input,
+.sub-group.dimmed .combo {
+  color: var(--dimmed-text);
+  background-color: var(--dimmed-input-bg);
+}
+
+.sub-group.dimmed .illustration {
+  opacity: 0.6;
+}
+
+/* ---- Application Settings ---- */
+.settings-body {
+  gap: 8px;
+  padding: 0 12px 9px;
+}
+
+.settings-grid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  /* 3.4: left column 355 px, right 289 px; rows 66, 61, 61, 78, 78 px. */
+  grid-template-columns: 355fr 289fr;
+  grid-template-rows: auto 61fr 61fr 78fr 78fr;
+  column-gap: 16px;
+  row-gap: 8px;
+  padding: 0 4px;
+}
+
+.settings-wide {
+  grid-column: 1 / -1;
+}
+
+.settings-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 13px 10px;
+}
+
+.settings-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.settings-grid > .sub-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-grid .settings-box {
+  flex: 1;
+}
+
+.settings-box .check-row {
+  white-space: nowrap;
+}
+
+.settings-box .combo {
+  height: 26px;
+}
+
+.settings-box .settings-spin {
+  flex: none;
+  width: 44px;
+}
+
+.browse-wide {
+  width: 106px;
+  height: 32px;
+}
+
+.language-button.panel-button {
+  width: 64px;
+  min-width: 64px;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 0 0 0 9px;
+}
+
+.language-button .flag {
+  flex: none;
+}
+
+/* ---- Language selector: covers the whole window ---- */
+.language-selector {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 40px 24px;
+  background: var(--lang-bg);
+  color: var(--lang-text);
+}
+
+.language-top {
+  display: flex;
+  justify-content: flex-end;
+  align-self: stretch;
+}
+
+.language-close {
+  padding: 4px 10px;
+  background: transparent;
+  border: none;
+  color: var(--lang-close);
+  font-size: 18.667px;
+}
+
+.language-close:hover {
+  color: #ffffff;
+}
+
+.language-title {
+  font-size: 21.333px;
+  font-weight: 700;
+}
+
+.language-search {
+  width: 594px;
+  padding: 8px 12px;
+  background: var(--lang-input-bg);
+  border: 1px solid var(--lang-input-border);
+  border-radius: 8px;
+  color: var(--lang-text);
+  font-size: 14.667px;
+  user-select: text;
+}
+
+.language-search:focus {
+  outline: none;
+  border-color: var(--lang-input-focus);
+}
+
+.language-tiles {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  overflow-y: auto;
+}
+
+.language-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 190px);
+  gap: 12px;
+  justify-content: center;
+  padding: 9px;
+}
+
+.language-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 190px;
+  height: 160px;
+  margin: 0;
+  padding: 18px 6px 0;
+  background: var(--lang-tile-bg);
+  border: 1px solid var(--lang-tile-border);
+  border-radius: 10px;
+  color: var(--lang-text);
+  cursor: pointer;
+}
+
+.language-tile:hover,
+.language-tile:focus-visible {
+  background: var(--lang-tile-hover-bg);
+  border-color: var(--lang-tile-hover-border);
+  outline: none;
+}
+
+.language-tile.current {
+  border: 2px solid var(--lang-tile-current);
+}
+
+.language-tile-title {
+  margin-top: 10px;
+  font-size: 14.667px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.language-tile-subtitle {
+  color: var(--lang-hint);
+  font-size: 10.667px;
+  line-height: 20px;
+}
+
+.language-hint {
+  color: var(--lang-hint);
+}
+
+/* ---- Right-click menu (QMenu with the 3.x stylesheet) ---- */
+.context-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 3px 2px;
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border);
+  border-radius: 6px;
+}
+
+.context-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1px 3px;
+  padding: 5px 12px 5px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: var(--menu-text);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.context-item:hover:not(.disabled) {
+  background: var(--menu-hover-bg);
+  color: var(--menu-hover-text);
+}
+
+.context-item.disabled {
+  color: var(--menu-disabled-text);
+}
+
+.context-item.disabled img,
+.context-item.disabled svg {
+  filter: grayscale(1) opacity(0.45);
+}
+
+.context-icon {
+  display: inline-flex;
+  justify-content: center;
+  width: 20px;
+}
+
+.context-separator {
+  height: 1px;
+  margin: 3px 6px;
+  background: var(--menu-separator);
+}

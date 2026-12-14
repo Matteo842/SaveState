@@ -18,6 +18,9 @@ backup, tema, annullamento, cartella dei backup e dei salvataggi.
 Drop: cosa è stato trascinato (con `ss-sources`), ricerca dei salvataggi
 (con `ss-detect`, percorsi accorciati come la 3.x e controllo "con
 salvataggi") e nuovo profilo con il controllo del percorso.
+Modifica profilo (nome, percorso, impostazioni proprie) e impostazioni
+(cartella dei backup, limiti, compressione, controllo dello spazio,
+percorsi accorciati, lingua).
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
 `ss-sources`, `ss-detect`, più
@@ -50,6 +53,7 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
+| `src/edit.rs` | modifica profilo e impostazioni: i valori da mostrare e il salvataggio |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
@@ -79,6 +83,19 @@ motore per ora sono in inglese.
   proprie, e cambia solo cartella dei salvataggi e gioco. La 3.x
   sostituiva tutto e perdeva le impostazioni proprie e l'auto-backup
   (test `differs_from_3x_overwrite_keeps_profile_settings`).
+- **Rinominare un profilo** tiene stella, nota e backup bloccato (i tre
+  file usano il nome del profilo). La 3.x spostava solo la stella
+  (test `differs_from_3x_rename_keeps_note_and_lock`).
+- **Modifica profilo con un percorso che non esiste più**: se il
+  percorso non è stato cambiato si può salvare lo stesso (per esempio le
+  impostazioni di un gioco disinstallato). La 3.x rifiutava ogni
+  salvataggio (test `differs_from_3x_unchanged_missing_path_can_be_saved`).
+- **"Dentro la cartella dei backup"** confronta cartelle intere: la 3.x
+  confrontava l'inizio del testo, quindi `D:\Backups2` era "dentro"
+  `D:\Backups` (test `differs_from_3x_inside_backup_compares_folder_names`).
+- **Dimensione massima fuori elenco** (per esempio 200 MB, il valore
+  iniziale): la GUI la mostra com'è. La 3.x mostrava 500 MB e al
+  salvataggio scriveva 500.
 - **Ripristino da uno zip sfuso** (senza un profilo): il motore non lo fa
   ancora, quindi nemmeno il servizio.
 

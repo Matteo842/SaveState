@@ -6,7 +6,9 @@ import type { CSSProperties } from "react";
 import backup from "@icons/backup.svg";
 import cloudSync from "@icons/cloud-sync.svg";
 import controller from "@icons/controller.svg";
+import desktopShortcut from "@icons/desktop_shortcut.svg";
 import emptyStar from "@icons/emptystar.svg";
+import heroic from "@icons/heroic.png";
 import lock from "@icons/lock.svg";
 import manageBackupsRaw from "@icons/manage_backups.svg?raw";
 import moon from "@icons/moon.svg";
@@ -15,6 +17,7 @@ import note from "@icons/note.svg";
 import notifyError from "@icons/notify_error.svg";
 import notifySuccess from "@icons/notify_success.svg";
 import openFolder from "@icons/open_folder.svg";
+import playnite from "@icons/playnite.svg";
 import restore from "@icons/restore.svg";
 import settings from "@icons/settings.svg";
 import star from "@icons/star.svg";
@@ -27,7 +30,9 @@ export const ICONS = {
   backup,
   cloudSync,
   controller,
+  desktopShortcut,
   emptyStar,
+  heroic,
   lock,
   moon,
   newProfile,
@@ -35,6 +40,7 @@ export const ICONS = {
   notifyError,
   notifySuccess,
   openFolder,
+  playnite,
   restore,
   settings,
   star,
@@ -116,6 +122,17 @@ export function LetterIcon({ letter, color, size = 16 }: { letter: string; color
       <text x="8" y="11.6" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#FFFFFF" fontFamily="Segoe UI, Arial, sans-serif">
         {letter}
       </text>
+    </svg>
+  );
+}
+
+/** A blank document (Qt SP_FileIcon): the editor's icon when the profile
+ *  has none. */
+export function FileGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3.5 1.5 h6 l3 3 v10 h-9 z" fill="#F4F4F4" stroke="#8A8A8A" strokeWidth="0.8" strokeLinejoin="round" />
+      <path d="M9.5 1.5 v3 h3" fill="#D8D8D8" stroke="#8A8A8A" strokeWidth="0.8" strokeLinejoin="round" />
     </svg>
   );
 }

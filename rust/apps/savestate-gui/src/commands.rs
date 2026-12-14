@@ -12,8 +12,8 @@ use std::time::Duration;
 use serde::Deserialize;
 use ss_service::{
     AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView, ErrorView,
-    EventSink, GameRequest, JobReport, NewProfile, ProfileRow, RestorePreview, RestoreRequest,
-    ServiceEvent,
+    EventSink, GameRequest, JobReport, NewProfile, ProfileEdit, ProfileEditView, ProfileRow,
+    RestorePreview, RestoreRequest, ServiceEvent, SettingsEdit, SettingsView,
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -355,6 +355,49 @@ pub async fn create_profile(profile: NewProfile, state: State<'_, AppState>) -> 
             .map_err(|error| error.view())
     })
     .await
+}
+
+/// "Edit Profile": the values to show.
+#[tauri::command]
+pub async fn profile_for_edit(
+    profile: String,
+    state: State<'_, AppState>,
+) -> Answer<ProfileEditView> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .profile_for_edit(&profile)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// "Edit Profile" > Save; returns the saved name.
+#[tauri::command]
+pub async fn update_profile(edit: ProfileEdit, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || service.update_profile(&edit).map_err(|error| error.view())).await
+}
+
+/// The settings panel: the values to show.
+#[tauri::command]
+pub async fn settings_for_edit(state: State<'_, AppState>) -> Answer<SettingsView> {
+    Ok(service(&state)?.settings_for_edit())
+}
+
+/// The settings panel > Save.
+#[tauri::command]
+pub async fn update_settings(edit: SettingsEdit, state: State<'_, AppState>) -> Answer<()> {
+    let service = service(&state)?;
+    blocking(move || service.update_settings(&edit).map_err(|error| error.view())).await
+}
+
+/// The language selector: used at the next start.
+#[tauri::command]
+pub async fn set_language(code: String, state: State<'_, AppState>) -> Answer<()> {
+    service(&state)?
+        .set_language(&code)
+        .map_err(|error| error.view())
 }
 
 /// A notification in the corner of the screen (backup done or failed).

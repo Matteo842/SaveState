@@ -1,0 +1,515 @@
+//! The profile editor and the settings panel (3.x `show_profile_editor`,
+//! `handle_profile_edit_save`, `show_settings_panel` and
+//! `handle_settings_save`, without the widgets).
+//!
+//! Each screen has two calls: one gives the page the values to show, one
+//! checks and saves what the user changed. Only what the 4.0 engine
+//! already uses is saved; the rest (automatic backup, icons, tray, updates,
+//! portable mode, ...) is shown as it is in the file and never changed
+//! here, so 3.x keeps working with it.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use jiff::ZonedDateTime;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ss_archive::{is_inside, physical_path};
+use ss_model::{
+    AutoBackupMode, CompressionMode, DEFAULT_AUTO_BACKUP_INTERVAL_MINUTES, EmulatorSave,
+    INVALID_NAME_FALLBACK, ProfileId, ProfileKind, SaveSource, Settings, SizeLimit,
+};
+use ss_sources::names::sanitize_profile_name;
+
+use crate::drop::save_path;
+use crate::error::ServiceError;
+use crate::guard::check;
+use crate::library::rename_profile_entries;
+use crate::service::{AppService, profile_id};
+
+/// Languages with a `lang/<code>.json` file, plus `auto` (system language).
+pub const LANGUAGE_CHOICES: [&str; 10] = [
+    "auto", "en", "it", "de", "fr", "es", "pt", "ru", "ja", "zh_CN",
+];
+
+/// Keys of `settings.json` not typed by `ss-model` yet (3.x names).
+const SHORTEN_PATHS: &str = "shorten_paths_enabled";
+const GLOBAL_DRAG: &str = "enable_global_drag_effect";
+const CHECK_UPDATES: &str = "check_updates_on_startup";
+const SHOW_ICONS: &str = "show_profile_icons";
+const MINIMIZE_TO_TRAY: &str = "minimize_to_tray_on_close";
+const LANGUAGE: &str = "language";
+/// Profile keys of a custom icon (3.x `custom_icon_path`, older `icon`).
+const CUSTOM_ICON_KEYS: [&str; 2] = ["custom_icon_path", "icon"];
+
+/// Backup settings of a profile as the editor shows them: the profile's own
+/// values when they are on, else the global values the backup really uses
+/// (3.x does the same).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverridesView {
+    pub enabled: bool,
+    pub max_backups: u32,
+    /// `standard`, `maximum`, `stored` (or the old `fast`).
+    pub compression: String,
+    /// MB, `-1` = no limit (the 3.x number).
+    pub max_source_size_mb: i64,
+    pub check_free_space: bool,
+}
+
+/// The automatic backup of a profile, read only (the scheduler is a later
+/// step). A profile without one shows the 3.x defaults.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoBackupView {
+    pub enabled: bool,
+    /// `process_close`, `interval_changed` or `interval_fixed`.
+    pub mode: &'static str,
+    pub interval_minutes: u32,
+    pub process_names: Vec<String>,
+    pub sync_online: bool,
+}
+
+/// What the "Edit Profile" panel shows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileEditView {
+    pub id: String,
+    pub name: String,
+    /// The first save path (the one the editor changes, as 3.x).
+    pub path: String,
+    /// `insideBackup` (red frame) or `missing` (orange frame), as 3.x.
+    pub path_warning: Option<&'static str>,
+    pub overrides: OverridesView,
+    pub auto_backup: AutoBackupView,
+    pub has_custom_icon: bool,
+}
+
+/// What the user saves in the editor.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileEdit {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub overrides: OverridesView,
+}
+
+/// What the settings panel shows.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the 3.x check boxes, one each"
+)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsView {
+    pub backup_base_dir: String,
+    pub portable: bool,
+    pub max_source_size_mb: i64,
+    pub max_backups: u32,
+    pub compression: String,
+    pub check_free_space: bool,
+    pub check_updates: bool,
+    pub global_drag: bool,
+    pub shorten_paths: bool,
+    pub minimize_to_tray: bool,
+    pub show_profile_icons: bool,
+    /// `auto` or a language code.
+    pub language: String,
+}
+
+/// What the user saves in the settings panel (only what 4.0 uses).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsEdit {
+    pub backup_base_dir: String,
+    /// The user answered Yes to "Create Directory?".
+    #[serde(default)]
+    pub create_dir: bool,
+    pub max_backups: u32,
+    pub max_source_size_mb: i64,
+    pub compression: String,
+    pub check_free_space: bool,
+    pub shorten_paths: bool,
+}
+
+impl AppService {
+    /// The values of the "Edit Profile" panel.
+    ///
+    /// # Errors
+    /// Unknown profile, or a group (groups have their own dialog).
+    pub fn profile_for_edit(&self, profile: &str) -> Result<ProfileEditView, ServiceError> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        let (found, saves) = ctx
+            .profiles
+            .get(id)
+            .and_then(|found| Some((found, found.as_saves()?)))
+            .ok_or_else(|| ServiceError::UnknownProfile(profile.to_string()))?;
+        let settings = &ctx.settings;
+        let own = &saves.overrides;
+        let on = own.enabled;
+        let overrides = OverridesView {
+            enabled: own.enabled,
+            max_backups: pick(on, own.max_backups, settings.max_backups),
+            compression: pick(on, own.compression, settings.compression)
+                .as_str()
+                .to_string(),
+            max_source_size_mb: pick(on, own.max_source_size, settings.max_source_size).to_3x(),
+            check_free_space: pick(on, own.check_free_space, settings.check_free_space),
+        };
+        let auto_backup = saves.auto_backup.as_ref().map_or(
+            AutoBackupView {
+                enabled: false,
+                mode: AutoBackupMode::ProcessClose.as_str(),
+                interval_minutes: DEFAULT_AUTO_BACKUP_INTERVAL_MINUTES,
+                process_names: Vec::new(),
+                sync_online: false,
+            },
+            |auto| AutoBackupView {
+                enabled: auto.enabled,
+                mode: auto.mode.as_str(),
+                interval_minutes: auto.interval_minutes,
+                process_names: auto.process_names.clone(),
+                sync_online: auto.sync_online,
+            },
+        );
+        let path = first_path(&saves.source);
+        let path_warning = path.as_deref().and_then(|path| {
+            if inside_backup_folder(path, &settings.backup_base_dir) {
+                Some("insideBackup")
+            } else if !path.exists() {
+                Some("missing")
+            } else {
+                None
+            }
+        });
+        Ok(ProfileEditView {
+            id: id.to_string(),
+            name: found.name.clone(),
+            path: path.map_or_else(String::new, |path| path.display().to_string()),
+            path_warning,
+            overrides,
+            auto_backup,
+            has_custom_icon: CUSTOM_ICON_KEYS.iter().any(|key| {
+                found
+                    .extra
+                    .get(*key)
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| !text.is_empty())
+            }),
+        })
+    }
+
+    /// "Save" in the editor (3.x `handle_profile_edit_save`): name, first
+    /// save path and the profile's own backup settings. Returns the saved
+    /// name. A renamed profile keeps its id, its backup folder, its group,
+    /// its favorite star, note and locked backup.
+    ///
+    /// The path is checked as for a new profile, and is never inside the
+    /// backup folder. An unchanged path that no longer exists is accepted:
+    /// 3.x refused every save until the path was fixed, so the settings of
+    /// an uninstalled game could not be changed (test
+    /// `differs_from_3x_unchanged_missing_path_can_be_saved`). With the
+    /// profile's settings off, the stored values stay as they are.
+    ///
+    /// # Errors
+    /// Unknown profile or a group, an invalid or taken name, an invalid
+    /// path, a value out of range, outside the sandbox, or a file cannot
+    /// be saved.
+    pub fn update_profile(&self, edit: &ProfileEdit) -> Result<String, ServiceError> {
+        let typed = edit.name.trim();
+        let name = sanitize_profile_name(typed);
+        if name.is_empty() || name == INVALID_NAME_FALLBACK {
+            return Err(ServiceError::InvalidProfileName(typed.to_string()));
+        }
+        let overrides = checked_overrides(&edit.overrides)?;
+        let mut store = self.store();
+        check(self.sandbox(), &store.location().dir)?;
+        let backup_dir = store.settings().backup_base_dir.clone();
+        check(self.sandbox(), &backup_dir)?;
+        let profiles = store.profiles();
+        let (id, old_name, old_path) = ProfileId::parse(&edit.id)
+            .and_then(|id| profiles.get(id))
+            .and_then(|old| {
+                let saves = old.as_saves()?;
+                Some((old.id, old.name.clone(), first_path(&saves.source)))
+            })
+            .ok_or_else(|| ServiceError::UnknownProfile(edit.id.clone()))?;
+        if profiles
+            .find_by_name(&name)
+            .is_some_and(|other| other.id != id)
+        {
+            return Err(ServiceError::ProfileExists(name));
+        }
+        let typed_path = edit.path.trim();
+        let (path, unchanged) = match old_path {
+            Some(old) if Path::new(typed_path).components().eq(old.components()) => (old, true),
+            _ => (save_path(typed_path)?, false),
+        };
+        if inside_backup_folder(&path, &backup_dir) {
+            return Err(ServiceError::PathInsideBackupFolder(path));
+        }
+
+        let config_dir = store.location().dir.clone();
+        store.update_profiles(&ZonedDateTime::now(), |profiles| {
+            // A 3.x file has no ids: reading it again gives new ones, so
+            // the profile is found by its (unique) name in that case.
+            let index = profiles
+                .profiles
+                .iter()
+                .position(|p| p.id == id)
+                .or_else(|| profiles.profiles.iter().position(|p| p.name == old_name));
+            let Some(profile) = index.map(|index| &mut profiles.profiles[index]) else {
+                return;
+            };
+            profile.name.clone_from(&name);
+            if let ProfileKind::Saves(saves) = &mut profile.kind {
+                if !unchanged {
+                    set_first_path(&mut saves.source, path.clone());
+                }
+                saves.overrides.enabled = overrides.enabled;
+                if let Some(values) = overrides.values {
+                    saves.overrides.max_backups = Some(values.0);
+                    saves.overrides.compression = Some(values.1);
+                    saves.overrides.max_source_size = Some(values.2);
+                    saves.overrides.check_free_space = Some(values.3);
+                }
+            }
+        })?;
+        if old_name != name {
+            rename_profile_entries(&config_dir, &old_name, &name)?;
+        }
+        Ok(name)
+    }
+
+    /// The values of the settings panel (3.x `show_settings_panel`, with
+    /// the same defaults for keys missing from the file).
+    pub fn settings_for_edit(&self) -> SettingsView {
+        let store = self.store();
+        let settings = store.settings();
+        let flag = |key: &str, default: bool| {
+            settings
+                .extra
+                .get(key)
+                .and_then(Value::as_bool)
+                .unwrap_or(default)
+        };
+        let language = settings
+            .extra
+            .get(LANGUAGE)
+            .and_then(Value::as_str)
+            .filter(|code| LANGUAGE_CHOICES.contains(code))
+            .unwrap_or("auto");
+        SettingsView {
+            backup_base_dir: settings.backup_base_dir.display().to_string(),
+            portable: settings.portable_config_only,
+            max_source_size_mb: settings.max_source_size.to_3x(),
+            max_backups: settings.max_backups,
+            compression: settings.compression.as_str().to_string(),
+            check_free_space: settings.check_free_space,
+            check_updates: flag(CHECK_UPDATES, false),
+            global_drag: flag(GLOBAL_DRAG, true),
+            shorten_paths: flag(SHORTEN_PATHS, true),
+            minimize_to_tray: flag(MINIMIZE_TO_TRAY, false),
+            show_profile_icons: flag(SHOW_ICONS, true),
+            language: language.to_string(),
+        }
+    }
+
+    /// "Save" in the settings panel (3.x `handle_settings_save`): backup
+    /// folder, limits, compression, space check, shortened paths.
+    ///
+    /// A missing backup folder is an error (`pathNotFound`) unless
+    /// `create_dir` says the user agreed to create it. An empty folder is
+    /// refused: 3.x turned it into `.` (the folder SaveState started from).
+    ///
+    /// # Errors
+    /// Invalid folder or values, outside the sandbox, the folder cannot be
+    /// created, or `settings.json` cannot be saved.
+    pub fn update_settings(&self, edit: &SettingsEdit) -> Result<(), ServiceError> {
+        let text = edit.backup_base_dir.trim();
+        if text.is_empty() {
+            return Err(ServiceError::PathEmpty);
+        }
+        let typed: PathBuf = Path::new(text).components().collect();
+        if !typed.is_absolute() {
+            return Err(ServiceError::PathNotFound(typed));
+        }
+        if edit.max_backups == 0 {
+            return Err(ServiceError::InvalidValue("max_backups"));
+        }
+        let size = SizeLimit::from_3x(edit.max_source_size_mb)
+            .ok_or(ServiceError::InvalidValue("max_source_size_mb"))?;
+        let compression = CompressionMode::parse(&edit.compression)
+            .ok_or(ServiceError::InvalidValue("compression_mode"))?;
+        let mut store = self.store();
+        check(self.sandbox(), &store.location().dir)?;
+        // The backups and the mirror of settings.json go into the new folder.
+        check(self.sandbox(), &typed)?;
+        if !typed.is_dir() {
+            if !edit.create_dir {
+                return Err(ServiceError::PathNotFound(typed));
+            }
+            fs::create_dir_all(&typed).map_err(|source| ServiceError::Io {
+                path: typed.clone(),
+                source,
+            })?;
+        }
+        let folder = save_path(text)?;
+        store.update_settings(&ZonedDateTime::now(), |settings: &mut Settings| {
+            settings.backup_base_dir = folder;
+            settings.max_backups = edit.max_backups;
+            settings.max_source_size = size;
+            settings.compression = compression;
+            settings.check_free_space = edit.check_free_space;
+            settings
+                .extra
+                .insert(SHORTEN_PATHS.to_string(), Value::Bool(edit.shorten_paths));
+        })?;
+        Ok(())
+    }
+
+    /// The language chosen in the language selector (used at the next
+    /// start, as 3.x).
+    ///
+    /// # Errors
+    /// Unknown code, outside the sandbox, or `settings.json` cannot be saved.
+    pub fn set_language(&self, code: &str) -> Result<(), ServiceError> {
+        if !LANGUAGE_CHOICES.contains(&code) {
+            return Err(ServiceError::InvalidValue("language"));
+        }
+        let mut store = self.store();
+        check(self.sandbox(), &store.location().dir)?;
+        check(self.sandbox(), &store.settings().backup_base_dir)?;
+        store.update_settings(&ZonedDateTime::now(), |settings| {
+            settings
+                .extra
+                .insert(LANGUAGE.to_string(), Value::String(code.to_string()));
+        })?;
+        Ok(())
+    }
+}
+
+/// The profile's own value when its settings are on, else the global one.
+fn pick<T>(enabled: bool, value: Option<T>, global: T) -> T {
+    if enabled {
+        value.unwrap_or(global)
+    } else {
+        global
+    }
+}
+
+/// The overrides to save: `values` only when they are on.
+struct CheckedOverrides {
+    enabled: bool,
+    values: Option<(u32, CompressionMode, SizeLimit, bool)>,
+}
+
+fn checked_overrides(view: &OverridesView) -> Result<CheckedOverrides, ServiceError> {
+    if !view.enabled {
+        return Ok(CheckedOverrides {
+            enabled: false,
+            values: None,
+        });
+    }
+    // 1-999: the range of the 3.x spin box.
+    if !(1..=999).contains(&view.max_backups) {
+        return Err(ServiceError::InvalidValue("max_backups"));
+    }
+    let compression = CompressionMode::parse(&view.compression)
+        .ok_or(ServiceError::InvalidValue("compression_mode"))?;
+    let size = SizeLimit::from_3x(view.max_source_size_mb)
+        .ok_or(ServiceError::InvalidValue("max_source_size_mb"))?;
+    Ok(CheckedOverrides {
+        enabled: true,
+        values: Some((view.max_backups, compression, size, view.check_free_space)),
+    })
+}
+
+/// The path the editor shows and changes: the first one (3.x `path`, or
+/// `paths[0]`); for emulator files, the file.
+fn first_path(source: &SaveSource) -> Option<PathBuf> {
+    source.paths().first().map(|path| (*path).clone())
+}
+
+fn set_first_path(source: &mut SaveSource, path: PathBuf) {
+    match source {
+        SaveSource::Files { paths } | SaveSource::Emulator(EmulatorSave::Plain { paths, .. }) => {
+            match paths.first_mut() {
+                Some(first) => *first = path,
+                None => paths.push(path),
+            }
+        }
+        SaveSource::Emulator(EmulatorSave::Pcsx2Memcard { card, .. }) => *card = path,
+        SaveSource::Emulator(EmulatorSave::YmirBup { backup_ram, .. }) => *backup_ram = path,
+        SaveSource::Emulator(EmulatorSave::XemuTitle { hdd, .. }) => *hdd = path,
+    }
+}
+
+/// The save path is the backup folder or below it. Links are resolved and
+/// whole folder names compared: 3.x compared the start of the text, so
+/// `D:\Backups2` counted as inside `D:\Backups` (test
+/// `differs_from_3x_inside_backup_compares_folder_names`).
+fn inside_backup_folder(path: &Path, backup_dir: &Path) -> bool {
+    if backup_dir.as_os_str().is_empty() {
+        return false;
+    }
+    let real = |p: &Path| physical_path(p).unwrap_or_else(|_| p.to_path_buf());
+    is_inside(&real(path), &real(backup_dir))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn differs_from_3x_inside_backup_compares_folder_names() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let backups = dir.path().join("Backups");
+        fs::create_dir_all(backups.join("Game")).expect("mkdir");
+        fs::create_dir_all(dir.path().join("Backups2")).expect("mkdir");
+        assert!(inside_backup_folder(&backups.join("Game"), &backups));
+        assert!(inside_backup_folder(&backups, &backups));
+        // 3.x: "...\backups2".startswith("...\backups") was true.
+        assert!(!inside_backup_folder(
+            &dir.path().join("Backups2"),
+            &backups
+        ));
+    }
+
+    #[test]
+    fn overrides_off_keep_nothing_and_values_are_checked() {
+        let mut view = OverridesView {
+            enabled: false,
+            max_backups: 0,
+            compression: "nonsense".into(),
+            max_source_size_mb: 0,
+            check_free_space: true,
+        };
+        assert!(checked_overrides(&view).expect("off").values.is_none());
+        view.enabled = true;
+        assert!(checked_overrides(&view).is_err());
+        view.max_backups = 10;
+        view.compression = "fast".into();
+        view.max_source_size_mb = -1;
+        let checked = checked_overrides(&view).expect("valid");
+        assert_eq!(
+            checked.values,
+            Some((10, CompressionMode::Fast, SizeLimit::Unlimited, true))
+        );
+    }
+
+    #[test]
+    fn the_first_path_of_every_kind_can_be_changed() {
+        let mut source = SaveSource::Emulator(EmulatorSave::Pcsx2Memcard {
+            card: PathBuf::from("a.ps2"),
+            save_dir: "BASLUS".into(),
+        });
+        set_first_path(&mut source, PathBuf::from("b.ps2"));
+        assert_eq!(first_path(&source), Some(PathBuf::from("b.ps2")));
+        let mut empty = SaveSource::Files { paths: Vec::new() };
+        set_first_path(&mut empty, PathBuf::from("c"));
+        assert_eq!(first_path(&empty), Some(PathBuf::from("c")));
+    }
+}

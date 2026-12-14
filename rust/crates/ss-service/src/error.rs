@@ -49,6 +49,12 @@ pub enum ServiceError {
     /// New profile: the save folder (or file) does not exist.
     #[error("{0} does not exist")]
     PathNotFound(PathBuf),
+    /// Edit Profile: the save path is the backup folder or inside it.
+    #[error("{0} is inside the backup folder")]
+    PathInsideBackupFolder(PathBuf),
+    /// A value the page sent is out of range (the 3.x setting name).
+    #[error("invalid value for {0}")]
+    InvalidValue(&'static str),
     #[error("{path}: {source}")]
     Io {
         path: PathBuf,
@@ -87,6 +93,8 @@ impl ServiceError {
             Self::PathEmpty => "pathEmpty",
             Self::PathIsRoot(_) => "pathIsRoot",
             Self::PathNotFound(_) => "pathNotFound",
+            Self::PathInsideBackupFolder(_) => "pathInsideBackup",
+            Self::InvalidValue(_) => "invalidValue",
             Self::Io { .. } => "io",
         }
     }
@@ -96,7 +104,9 @@ impl ServiceError {
             Self::Profile(problem) => profile_details(problem),
             // The page puts these into the 3.x sentence.
             Self::ProfileExists(name) | Self::InvalidProfileName(name) => vec![name.clone()],
-            Self::PathIsRoot(path) | Self::PathNotFound(path) => vec![path.display().to_string()],
+            Self::PathIsRoot(path)
+            | Self::PathNotFound(path)
+            | Self::PathInsideBackupFolder(path) => vec![path.display().to_string()],
             _ => Vec::new(),
         };
         ErrorView {

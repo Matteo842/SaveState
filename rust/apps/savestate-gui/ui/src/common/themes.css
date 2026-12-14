@@ -133,6 +133,40 @@
   --lock-on-bg: #2196f3;
   --checkbox-bg: #2d2d2d;
   --checkbox-border: #555555;
+
+  /* Right-click menu of the profile table (3.x stylesheet in the code). */
+  --menu-bg: #2d2d2d;
+  --menu-border: #555555;
+  --menu-text: #e0e0e0;
+  --menu-hover-bg: #8b0000;
+  --menu-hover-text: #ffffff;
+  --menu-disabled-text: #777777;
+  --menu-separator: #555555;
+
+  /* Edit Profile: save path warnings (3.x colors, both themes). */
+  --path-error-border: #ff0000;
+  --path-error-bg: #3a2020;
+  --path-warning-border: #ffa500;
+  --path-warning-bg: #3a3020;
+  /* Option groups switched off (3.x "disabled_style"). */
+  --dimmed-text: #666666;
+  --dimmed-input-bg: #2a2a2a;
+}
+
+/* Language selector: dark in both themes, as 3.x. */
+:root {
+  --lang-bg: #141414;
+  --lang-text: #f0f0f0;
+  --lang-hint: #9a9a9a;
+  --lang-input-bg: #232323;
+  --lang-input-border: #555555;
+  --lang-input-focus: #9a9a9a;
+  --lang-tile-bg: #232323;
+  --lang-tile-hover-bg: #333333;
+  --lang-tile-border: #3a3a3a;
+  --lang-tile-hover-border: #777777;
+  --lang-tile-current: #e53935;
+  --lang-close: #cccccc;
 }
 
 /* ===== Light (LIGHT_THEME_QSS, "Fluent", indigo accent) ===== */
@@ -252,4 +286,18 @@
 
   --checkbox-bg: #ffffff;
   --checkbox-border: #c9ccd3;
+
+  /* Decision 3: the menu follows the light theme. */
+  --menu-bg: #ffffff;
+  --menu-border: #c9ccd3;
+  --menu-text: #1f2024;
+  --menu-hover-bg: #eef2ff;
+  --menu-hover-text: #3730a3;
+  --menu-disabled-text: #b0b4bd;
+  --menu-separator: #e1e3e8;
+
+  --path-error-bg: #fdecec;
+  --path-warning-bg: #fff4e0;
+  --dimmed-text: #a8adb7;
+  --dimmed-input-bg: #f0f1f4;
 }

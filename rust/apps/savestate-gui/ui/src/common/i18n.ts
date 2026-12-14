@@ -13,6 +13,32 @@ export const LANGUAGES = ["en", "it", "de", "fr", "es", "pt", "ru", "ja", "zh_CN
 export const ENGLISH = "en";
 export const AUTO = "auto";
 
+/** Each language in its own words (LANGUAGES in common/i18n.py). */
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  it: "Italiano",
+  de: "Deutsch",
+  fr: "Français",
+  es: "Español",
+  pt: "Português (Brasil)",
+  ru: "Русский",
+  ja: "日本語",
+  zh_CN: "简体中文",
+};
+
+/** The same names in English, for the search box (LANGUAGE_ENGLISH_NAMES). */
+export const LANGUAGE_ENGLISH_NAMES: Record<string, string> = {
+  en: "English",
+  it: "Italian",
+  de: "German",
+  fr: "French",
+  es: "Spanish",
+  pt: "Portuguese (Brazil)",
+  ru: "Russian",
+  ja: "Japanese",
+  zh_CN: "Chinese (Simplified)",
+};
+
 /** Each lang/*.json is loaded only when its language is used. */
 const files = import.meta.glob<Record<string, string>>("@lang/*.json", { import: "default" });
 
@@ -81,20 +107,31 @@ export function resolveLanguage(setting: string, locales: readonly string[]): st
   return detectSystemLanguage(locales);
 }
 
+/** The words of `code` (empty for English or a file that cannot be read). */
+async function loadTranslation(code: string): Promise<Record<string, string>> {
+  if (code === ENGLISH) return {};
+  const load = Object.entries(files).find(([path]) => path.endsWith(`/${code}.json`))?.[1];
+  if (!load) return {};
+  try {
+    return await load();
+  } catch (error) {
+    console.warn(`i18n: cannot load ${code}`, error);
+    return {};
+  }
+}
+
+/** Port of tr_for(): `text` in another language than the current one (the
+ *  "used at the next start" message is written in the language just chosen). */
+export async function trFor(code: string, text: string, ...args: unknown[]): Promise<string> {
+  const translated = (await loadTranslation(code))[text];
+  const usable = translated && placeholders(translated) <= Math.max(args.length, placeholders(text));
+  return format(usable ? translated : text, args);
+}
+
 /** Loads the language and gets tr() ready. Call before the first render. */
 export async function initLanguage(setting: string): Promise<string> {
   const code = resolveLanguage(setting, navigator.languages ?? [navigator.language]);
-  let translation: Record<string, string> = {};
-  if (code !== ENGLISH) {
-    const load = Object.entries(files).find(([path]) => path.endsWith(`/${code}.json`))?.[1];
-    if (load) {
-      try {
-        translation = await load();
-      } catch (error) {
-        console.warn(`i18n: cannot load ${code}`, error);
-      }
-    }
-  }
+  const translation = await loadTranslation(code);
   await i18next.init({
     lng: code,
     resources: { [code]: { translation } },

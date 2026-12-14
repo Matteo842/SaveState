@@ -516,3 +516,245 @@ fn new_profile_names_are_cleaned_and_checked_as_3x() {
         ("profileExists", vec!["Alpha".to_string()])
     );
 }
+
+// ---- Profile editor and settings panel --------------------------------------
+
+fn edit_of(service: &AppService, name: &str) -> ss_service::ProfileEdit {
+    let view = service.profile_for_edit(&id(service, name)).expect("view");
+    ss_service::ProfileEdit {
+        id: view.id,
+        name: view.name,
+        path: view.path,
+        overrides: view.overrides,
+    }
+}
+
+#[test]
+fn the_editor_shows_global_values_until_the_profile_has_its_own() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let view = service
+        .profile_for_edit(&id(&service, "Alpha"))
+        .expect("view");
+    assert_eq!(view.name, "Alpha");
+    assert_eq!(view.path_warning, None);
+    assert!(!view.overrides.enabled);
+    // Global values of the fixture (max_backups 2, no space check).
+    assert_eq!(view.overrides.max_backups, 2);
+    assert!(!view.overrides.check_free_space);
+    assert_eq!(view.auto_backup.mode, "process_close");
+    assert_eq!(view.auto_backup.interval_minutes, 60);
+    assert!(!view.has_custom_icon);
+
+    let mut edit = edit_of(&service, "Alpha");
+    edit.overrides.enabled = true;
+    edit.overrides.max_backups = 7;
+    edit.overrides.compression = "stored".into();
+    edit.overrides.max_source_size_mb = -1;
+    assert_eq!(service.update_profile(&edit).expect("saved"), "Alpha");
+    let reopened = fixture.open();
+    let view = reopened
+        .profile_for_edit(&id(&reopened, "Alpha"))
+        .expect("view");
+    assert!(view.overrides.enabled);
+    assert_eq!(view.overrides.max_backups, 7);
+    assert_eq!(view.overrides.compression, "stored");
+    assert_eq!(view.overrides.max_source_size_mb, -1);
+
+    // Switched off: the global values show, the stored ones stay.
+    let mut edit = edit_of(&reopened, "Alpha");
+    edit.overrides.enabled = false;
+    reopened.update_profile(&edit).expect("saved");
+    let file = profiles_json(&fixture);
+    assert_eq!(file["profiles"]["Alpha"]["overrides"]["max_backups"], 7);
+    assert_eq!(
+        reopened
+            .profile_for_edit(&id(&reopened, "Alpha"))
+            .expect("view")
+            .overrides
+            .max_backups,
+        2
+    );
+}
+
+#[test]
+fn the_editor_refuses_bad_names_and_paths() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let code = |edit: &ss_service::ProfileEdit| {
+        service
+            .update_profile(edit)
+            .expect_err("refused")
+            .view()
+            .code
+    };
+    let mut edit = edit_of(&service, "Alpha");
+    edit.name = "Beta".into();
+    assert_eq!(code(&edit), "profileExists");
+    edit.name = "Pack".into();
+    assert_eq!(code(&edit), "profileExists");
+    edit.name = "  ".into();
+    assert_eq!(code(&edit), "invalidProfileName");
+
+    let mut edit = edit_of(&service, "Alpha");
+    edit.path = fixture.root.join("nope").display().to_string();
+    assert_eq!(code(&edit), "pathNotFound");
+    let inside = fixture.root.join("backups").join("Alpha");
+    fs::create_dir_all(&inside).expect("mkdir");
+    edit.path = inside.display().to_string();
+    assert_eq!(code(&edit), "pathInsideBackup");
+
+    let group = id(&service, "Pack");
+    assert!(service.profile_for_edit(&group).is_err());
+}
+
+#[test]
+fn differs_from_3x_rename_keeps_note_and_lock() {
+    // 3.x moved only the favorite star: the note and the lock were lost.
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.config().join("profile_notes.json"),
+        r#"{"Beta": "boss next"}"#,
+    )
+    .expect("notes");
+    let service = fixture.open();
+    let beta = id(&service, "Beta");
+    let report = service
+        .backup(
+            std::slice::from_ref(&beta),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    let archive = PathBuf::from(report.results[0].archive.clone().expect("zip"));
+    service.set_lock(&beta, Some(&archive)).expect("lock");
+
+    let new_saves = fixture.root.join("saves").join("beta2");
+    fs::create_dir_all(&new_saves).expect("mkdir");
+    let mut edit = edit_of(&service, "Beta");
+    edit.name = "Beta Remastered".into();
+    edit.path = new_saves.display().to_string();
+    assert_eq!(
+        service.update_profile(&edit).expect("saved"),
+        "Beta Remastered"
+    );
+
+    // (A 3.x file has no ids: they are new after the first save.)
+    let row = service
+        .profiles()
+        .into_iter()
+        .find(|row| row.name == "Beta Remastered")
+        .expect("renamed");
+    let beta = row.id.clone();
+    assert!(row.favorite);
+    assert_eq!(row.note.as_deref(), Some("boss next"));
+    // Same backup folder: the backup and its lock are still there.
+    let backups = service.backups(&beta).expect("backups");
+    assert_eq!(backups.len(), 1);
+    assert!(backups[0].locked);
+    assert_eq!(service.save_folder(&beta), Some(new_saves));
+}
+
+#[test]
+fn differs_from_3x_unchanged_missing_path_can_be_saved() {
+    // 3.x refused every save while the path did not exist (uninstalled game).
+    let fixture = Fixture::new();
+    fs::remove_dir_all(fixture.root.join("saves").join("alpha")).expect("rm");
+    let service = fixture.open();
+    let view = service
+        .profile_for_edit(&id(&service, "Alpha"))
+        .expect("view");
+    assert_eq!(view.path_warning, Some("missing"));
+    let mut edit = edit_of(&service, "Alpha");
+    edit.overrides.enabled = true;
+    service.update_profile(&edit).expect("saved");
+}
+
+#[test]
+fn settings_are_shown_with_3x_defaults_and_saved() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let view = service.settings_for_edit();
+    assert_eq!(view.max_backups, 2);
+    assert!(view.shorten_paths && view.global_drag && view.show_profile_icons);
+    assert!(!view.minimize_to_tray && !view.check_updates && !view.portable);
+    assert_eq!(view.language, "auto");
+
+    let new_dir = fixture.root.join("backups-new");
+    let mut edit = ss_service::SettingsEdit {
+        backup_base_dir: new_dir.display().to_string(),
+        create_dir: false,
+        max_backups: 9,
+        max_source_size_mb: 1024,
+        compression: "maximum".into(),
+        check_free_space: true,
+        shorten_paths: false,
+    };
+    let error = service.update_settings(&edit).expect_err("missing");
+    assert_eq!(error.view().code, "pathNotFound");
+    assert!(!new_dir.exists());
+    edit.create_dir = true;
+    service.update_settings(&edit).expect("saved");
+    assert!(new_dir.is_dir());
+
+    let reopened = fixture.open();
+    let view = reopened.settings_for_edit();
+    assert_eq!(view.backup_base_dir, new_dir.display().to_string());
+    assert_eq!(view.max_backups, 9);
+    assert_eq!(view.max_source_size_mb, 1024);
+    assert_eq!(view.compression, "maximum");
+    assert!(view.check_free_space);
+    assert!(!view.shorten_paths);
+    // Keys 4.0 does not change yet stay as they were.
+    let text = fs::read_to_string(fixture.config().join("settings.json")).expect("read");
+    assert!(text.contains("\"theme\": \"dark\""));
+
+    reopened.set_language("it").expect("language");
+    assert_eq!(reopened.settings_for_edit().language, "it");
+    assert!(reopened.set_language("xx").is_err());
+}
+
+#[test]
+fn settings_refuse_empty_and_outside_sandbox_folders() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let outside = tempfile::tempdir().expect("temp dir");
+    let mut edit = ss_service::SettingsEdit {
+        backup_base_dir: "  ".into(),
+        create_dir: true,
+        max_backups: 3,
+        max_source_size_mb: 500,
+        compression: "standard".into(),
+        check_free_space: true,
+        shorten_paths: true,
+    };
+    assert_eq!(
+        service
+            .update_settings(&edit)
+            .expect_err("empty")
+            .view()
+            .code,
+        "pathEmpty"
+    );
+    edit.backup_base_dir = outside.path().join("b").display().to_string();
+    assert_eq!(
+        service
+            .update_settings(&edit)
+            .expect_err("outside")
+            .view()
+            .code,
+        "outsideSandbox"
+    );
+    assert!(!outside.path().join("b").exists());
+    edit.backup_base_dir = fixture.root.join("backups").display().to_string();
+    edit.max_backups = 0;
+    assert_eq!(
+        service
+            .update_settings(&edit)
+            .expect_err("zero")
+            .view()
+            .code,
+        "invalidValue"
+    );
+}

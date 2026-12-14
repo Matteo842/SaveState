@@ -172,6 +172,72 @@ export interface NewProfile {
   overwrite: boolean;
 }
 
+/** Backup settings of a profile in the editor (ss-service `OverridesView`). */
+export interface OverridesView {
+  enabled: boolean;
+  maxBackups: number;
+  /** "standard", "maximum", "stored" (or the old "fast"). */
+  compression: string;
+  /** MB, -1 = no limit. */
+  maxSourceSizeMb: number;
+  checkFreeSpace: boolean;
+}
+
+export type AutoBackupMode = "process_close" | "interval_changed" | "interval_fixed";
+
+export interface AutoBackupView {
+  enabled: boolean;
+  mode: AutoBackupMode;
+  intervalMinutes: number;
+  processNames: string[];
+  syncOnline: boolean;
+}
+
+/** "Edit Profile" (ss-service `ProfileEditView`). */
+export interface ProfileEditView {
+  id: string;
+  name: string;
+  path: string;
+  pathWarning: "insideBackup" | "missing" | null;
+  overrides: OverridesView;
+  autoBackup: AutoBackupView;
+  hasCustomIcon: boolean;
+}
+
+export interface ProfileEdit {
+  id: string;
+  name: string;
+  path: string;
+  overrides: OverridesView;
+}
+
+/** The settings panel (ss-service `SettingsView`). */
+export interface SettingsView {
+  backupBaseDir: string;
+  portable: boolean;
+  maxSourceSizeMb: number;
+  maxBackups: number;
+  compression: string;
+  checkFreeSpace: boolean;
+  checkUpdates: boolean;
+  globalDrag: boolean;
+  shortenPaths: boolean;
+  minimizeToTray: boolean;
+  showProfileIcons: boolean;
+  /** "auto" or a language code. */
+  language: string;
+}
+
+export interface SettingsEdit {
+  backupBaseDir: string;
+  createDir: boolean;
+  maxBackups: number;
+  maxSourceSizeMb: number;
+  compression: string;
+  checkFreeSpace: boolean;
+  shortenPaths: boolean;
+}
+
 /** An answer that is not an ErrorView (a broken bridge, a bug) becomes one. */
 export function asErrorView(error: unknown): ErrorView {
   if (error && typeof error === "object" && "code" in error && "message" in error) {

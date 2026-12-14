@@ -14,10 +14,14 @@ import type {
   GameRequest,
   JobReport,
   NewProfile,
+  ProfileEdit,
+  ProfileEditView,
   ProfileRow,
   RestorePreview,
   RestoreRequest,
   ServiceEvent,
+  SettingsEdit,
+  SettingsView,
   ToastContent,
 } from "./types";
 import { asErrorView } from "./types";
@@ -49,6 +53,13 @@ export interface Service {
   checkNewProfileName(name: string): Promise<string>;
   /** Returns the id of the new (or overwritten) profile. */
   createProfile(profile: NewProfile): Promise<string>;
+  profileForEdit(profile: string): Promise<ProfileEditView>;
+  /** Returns the saved name (ids of a 3.x file change at the first save). */
+  updateProfile(edit: ProfileEdit): Promise<string>;
+  settingsForEdit(): Promise<SettingsView>;
+  updateSettings(edit: SettingsEdit): Promise<void>;
+  /** Saved at once; used at the next start. */
+  setLanguage(code: string): Promise<void>;
   showToast(content: ToastContent): Promise<void>;
   /** Browser preview only: the color of the fake letter icon of a profile. */
   mockIconColor?(name: string): string | undefined;
@@ -140,6 +151,11 @@ async function tauriService(): Promise<Service> {
     detectSavePaths: (request) => call("detect_save_paths", { request }),
     checkNewProfileName: (name) => call("check_new_profile_name", { name }),
     createProfile: (profile) => call("create_profile", { profile }),
+    profileForEdit: (profile) => call("profile_for_edit", { profile }),
+    updateProfile: (edit) => call("update_profile", { edit }),
+    settingsForEdit: () => call("settings_for_edit"),
+    updateSettings: (edit) => call("update_settings", { edit }),
+    setLanguage: (code) => call("set_language", { code }),
     showToast: (content) => call("show_toast", { content }),
     onEvent: (listener) => listen<ServiceEvent>("service-event", (event) => listener(event.payload)),
     minimize: () => window.minimize(),

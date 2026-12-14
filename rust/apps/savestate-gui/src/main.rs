@@ -184,6 +184,11 @@ fn main() {
             commands::detect_save_paths,
             commands::check_new_profile_name,
             commands::create_profile,
+            commands::profile_for_edit,
+            commands::update_profile,
+            commands::settings_for_edit,
+            commands::update_settings,
+            commands::set_language,
             commands::show_toast,
         ])
         .on_window_event(|window, event| {

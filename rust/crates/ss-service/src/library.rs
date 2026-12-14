@@ -150,6 +150,53 @@ pub(crate) fn write_lock(
     Ok(())
 }
 
+/// A renamed profile keeps its favorite star, its note and its locked
+/// backup: the three files are keyed by profile name. 3.x moved only the
+/// favorite, so the note and the lock were lost on rename (test
+/// `differs_from_3x_rename_keeps_note_and_lock`). A file without the old
+/// name is not written; a broken file is left alone.
+///
+/// # Errors
+/// A file cannot be written.
+pub(crate) fn rename_profile_entries(
+    config_dir: &Path,
+    old_name: &str,
+    new_name: &str,
+) -> Result<(), ServiceError> {
+    for file in [FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME] {
+        let path = config_dir.join(file);
+        let Some(mut root) = fs::read(&path).ok().and_then(|bytes| parse_object(&bytes)) else {
+            continue;
+        };
+        if move_key(&mut root, old_name, new_name) {
+            if file == FAVORITES_FILE_NAME {
+                // 3.x writes favorites with sorted keys.
+                root.sort_keys();
+            }
+            write_json(&path, &Value::Object(root))?;
+        }
+    }
+    let path = config_dir.join(LOCKED_BACKUPS_FILE_NAME);
+    if let Some(mut root) = fs::read(&path).ok().and_then(|bytes| parse_object(&bytes))
+        && let Some(Value::Object(locked)) = root.get_mut("locked")
+        && move_key(locked, old_name, new_name)
+    {
+        write_json(&path, &Value::Object(root))?;
+    }
+    Ok(())
+}
+
+/// Moves `old` to `new` (replacing a stale `new`). False when `old` is absent.
+fn move_key(object: &mut Map<String, Value>, old: &str, new: &str) -> bool {
+    match object.remove(old) {
+        Some(value) => {
+            object.insert(new.to_string(), value);
+            true
+        }
+        None => false,
+    }
+}
+
 /// Clears the read-only flag before SaveState itself deletes a backup.
 pub(crate) fn set_read_only(path: &Path, read_only: bool) -> io::Result<()> {
     let mut permissions = fs::metadata(path)?.permissions();

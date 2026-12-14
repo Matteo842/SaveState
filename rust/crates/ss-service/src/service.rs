@@ -535,7 +535,7 @@ impl Drop for JobGuard<'_> {
     }
 }
 
-fn profile_id(ctx: &AppContext, text: &str) -> Result<ProfileId, ServiceError> {
+pub(crate) fn profile_id(ctx: &AppContext, text: &str) -> Result<ProfileId, ServiceError> {
     ProfileId::parse(text)
         .filter(|id| ctx.profiles.get(*id).is_some())
         .ok_or_else(|| ServiceError::UnknownProfile(text.to_string()))
