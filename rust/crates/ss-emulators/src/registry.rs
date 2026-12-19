@@ -115,7 +115,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "SameBoy",
         adapter: Some(&crate::sameboy::SAMEBOY),
     },
-    entry("xenia", "Xenia"),
+    EmulatorInfo {
+        key: "xenia",
+        display_name: "Xenia",
+        adapter: Some(&crate::xenia::XENIA),
+    },
     EmulatorInfo {
         key: "pcsx2",
         display_name: "PCSX2",

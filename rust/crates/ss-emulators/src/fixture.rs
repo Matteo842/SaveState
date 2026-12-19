@@ -22,6 +22,7 @@
 //!     { "file": "x/prefs.bin", "sameboy_prefs": "{ROOT}\\GB\\boot" },
 //!     { "file": "x/Mcd001.ps2", "ps2_card": "basic" },
 //!     { "file": "x/xbox_hdd.qcow2", "xemu_disk": "basic" },
+//!     { "file": "x/Headers/00000001/s.header", "xenia_header": "Title" },
 //!     { "dir": "appdata/citron" } ],
 //!   "registry": { "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/User" },
 //!   "drives": ["D"],
@@ -176,6 +177,8 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                 ps2_card_bytes(card)?
             } else if let Some(disk) = text_of(item, "xemu_disk") {
                 xemu_disk_bytes(disk)?
+            } else if let Some(title) = text_of(item, "xenia_header") {
+                crate::xenia::header_bytes(title)
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {

@@ -1624,3 +1624,49 @@ fn dropped_duckstation_makes_a_profile_of_one_card_file() {
     restore_latest(&service, profile);
     assert_eq!(fs::read(&mcd).expect("read"), b"ff7 card");
 }
+
+/// Xenia Canary portable: one profile per game with its saves and the
+/// header files Canary needs to see them; both come back on restore.
+#[test]
+fn dropped_xenia_makes_a_profile_of_the_saves_and_headers() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/canary/xenia_canary.exe", b"");
+    write_file(
+        &fixture,
+        "emus/canary/xenia-canary.config.toml",
+        b"[Storage]\n",
+    );
+    let title = "emus/canary/content/B13EBABEBABEBABE/4D5307E6";
+    let save = write_file(
+        &fixture,
+        &format!("{title}/00000001/SaveGame/data.bin"),
+        b"halo 3 legendary",
+    );
+    let header = write_file(
+        &fixture,
+        &format!("{title}/Headers/00000001/SaveGame.header"),
+        &ss_emulators::xenia::header_bytes("Halo 3"),
+    );
+    // Downloads (no profile) are not saves.
+    write_file(
+        &fixture,
+        "emus/canary/content/0000000000000000/4D5307E6/00000002/DLC/x",
+        b"dlc",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "xenia",
+        "Halo 3",
+        &[&save, &header],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["xenia - Halo 3"];
+    assert_eq!(
+        saved_paths(saved),
+        [
+            fixture.root.join(format!("{title}/00000001")),
+            fixture.root.join(format!("{title}/Headers")),
+        ]
+    );
+}

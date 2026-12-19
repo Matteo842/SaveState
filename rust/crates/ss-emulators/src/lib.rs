@@ -13,7 +13,8 @@
 //!   [`vita3k`]: PS Vita; [`ryujinx`]: Switch; [`citra`]: 3DS, Citra and
 //!   Azahar; [`dolphin`]: `GameCube` and Wii; [`cemu`]: Wii U; [`mgba`]:
 //!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES; [`pcsx2`]:
-//!   PS2; [`xemu`]: Xbox; [`duckstation`]: PS1), which says only what is
+//!   PS2; [`xemu`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
+//!   and Xenia Canary), which says only what is
 //!   special about that family.
 
 pub mod cemu;
@@ -34,6 +35,7 @@ pub mod snes9x;
 pub mod toolbox;
 pub mod vita3k;
 pub mod xemu;
+pub mod xenia;
 pub mod yuzu;
 
 #[doc(hidden)]

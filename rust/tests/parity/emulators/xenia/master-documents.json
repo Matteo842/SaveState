@@ -1,0 +1,27 @@
+{
+ "scans": [
+  {
+   "target": "emus/xm/xenia.exe",
+   "key": "xenia",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xm/xenia.exe",
+   "known": [
+    "supported",
+    "xenia"
+   ],
+   "detect": "xenia"
+  },
+  {
+   "path": "emus/xm",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  }
+ ]
+}

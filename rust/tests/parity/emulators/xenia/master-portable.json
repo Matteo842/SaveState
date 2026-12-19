@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xm/xenia.exe",
+   "key": "xenia",
+   "games": [
+    {
+     "id": "00000001_GTAIV",
+     "name": "00000001",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xm/content/545407F2/00000001/GTAIV"
+     ]
+    },
+    {
+     "id": "00000001_Nested_inner",
+     "name": "00000001",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xm/content/545407F2/00000001/Nested/inner"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

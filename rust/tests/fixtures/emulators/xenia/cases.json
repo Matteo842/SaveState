@@ -1,0 +1,236 @@
+{
+ "about": "Synthetic Xenia and Xenia Canary folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_xenia.rs. Format: ss_emulators::fixture. Storage root: the exe folder (portable.txt, a settings file or content next to it; Canary on Windows is always portable), Windows Documents/Xenia, Linux $XDG_DATA_HOME/Xenia; 3.x places: content next to the exe, %APPDATA%/Xenia, ~/.config/xenia. Settings: xenia.config.toml / xenia-canary.config.toml [Storage] content_root (Canary also storage_root). Content: Canary <XUID>/<title id>/<type>/<save> (+ Headers), Xenia <title id>/<type>/<save>. A game = one title folder of one profile: 00000001 (saves; 00010000 for the dashboard profile) and Headers.",
+ "worlds": [
+  {
+   "name": "canary-portable",
+   "tree": [
+    {
+     "file": "emus/xc/xenia_canary.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xc/xenia-canary.config.toml",
+     "text": "[Storage]\ncache_root = ''                  # Root path for files used to speed up\ncontent_root = ''                # Root path for guest content storage (saves, etc.)\n"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame/data.bin",
+     "text": "halo 3"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/Campaign/data.bin",
+     "text": "campaign"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/Headers/00000001/SaveGame.header",
+     "xenia_header": "Halo 3"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/Headers/00000001/Campaign.header",
+     "xenia_header": "Halo 3"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/FFFE07D1/00010000/B13EBABEBABEBABE/Account",
+     "text": "account"
+    },
+    {
+     "file": "emus/xc/content/0000000000000000/4D5307E6/00000002/DLC1/x",
+     "text": "dlc"
+    }
+   ],
+   "scans": [
+    "emus/xc/xenia_canary.exe"
+   ],
+   "recognize": [
+    "emus/xc/xenia_canary.exe",
+    "emus/xc",
+    "emus/xc/xenia-canary.config.toml"
+   ]
+  },
+  {
+   "name": "master-documents",
+   "tree": [
+    {
+     "file": "emus/xm/xenia.exe",
+     "text": ""
+    },
+    {
+     "file": "home/Documents/Xenia/content/4D530919/00000001/Halo4Save/x",
+     "text": "halo 4"
+    },
+    {
+     "file": "home/Documents/Xenia/xenia.config.toml",
+     "text": "[Storage]\ncontent_root = ''\n"
+    }
+   ],
+   "scans": [
+    "emus/xm/xenia.exe"
+   ],
+   "recognize": [
+    "emus/xm/xenia.exe",
+    "emus/xm"
+   ]
+  },
+  {
+   "name": "master-portable",
+   "tree": [
+    {
+     "file": "emus/xm/xenia.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xm/portable.txt",
+     "text": ""
+    },
+    {
+     "file": "emus/xm/content/545407F2/00000001/GTAIV/save.bin",
+     "text": "liberty"
+    },
+    {
+     "file": "emus/xm/content/545407F2/00000001/Nested/top.bin",
+     "text": "top"
+    },
+    {
+     "file": "emus/xm/content/545407F2/00000001/Nested/inner/x",
+     "text": "inner"
+    }
+   ],
+   "scans": [
+    "emus/xm/xenia.exe"
+   ],
+   "recognize": []
+  },
+  {
+   "name": "appdata-3x",
+   "tree": [
+    {
+     "file": "emus/xc/xenia_canary.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/Xenia/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame/x",
+     "text": "halo 3"
+    }
+   ],
+   "scans": [
+    "emus/xc/xenia_canary.exe"
+   ],
+   "recognize": []
+  },
+  {
+   "name": "settings-content-root",
+   "tree": [
+    {
+     "file": "emus/xc/xenia_canary.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xc/xenia-canary.config.toml",
+     "text": "[Storage]\ncontent_root = '{ROOT_FWD}/Saves/X360'\n"
+    },
+    {
+     "file": "Saves/X360/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame/x",
+     "text": "halo 3"
+    },
+    {
+     "file": "emus/xm/xenia.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xm/portable.txt",
+     "text": ""
+    },
+    {
+     "file": "emus/xm/xenia.config.toml",
+     "text": "[Storage]\ncontent_root = 'saves'\n"
+    },
+    {
+     "file": "emus/xm/saves/4D530919/00000001/s/x",
+     "text": "halo 4"
+    }
+   ],
+   "scans": [
+    "emus/xc/xenia_canary.exe",
+    "emus/xm/xenia.exe"
+   ],
+   "recognize": []
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/xl/xenia_canary",
+     "text": ""
+    },
+    {
+     "file": "home/.local/share/Xenia/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame/x",
+     "text": "halo 3"
+    },
+    {
+     "file": "home/.config/xenia/content/B13EBABEBABEBABE/4D530919/00000001/S/x",
+     "text": "halo 4"
+    }
+   ],
+   "scans": [
+    "emus/xl/xenia_canary"
+   ],
+   "recognize": [
+    "emus/xl/xenia_canary"
+   ]
+  },
+  {
+   "name": "two-profiles",
+   "tree": [
+    {
+     "file": "emus/xc/xenia_canary.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame/x",
+     "text": "one"
+    },
+    {
+     "file": "emus/xc/content/E030000000ABCDEF/4D5307E6/00000001/SaveGame/x",
+     "text": "two"
+    }
+   ],
+   "scans": [
+    "emus/xc/xenia_canary.exe"
+   ],
+   "recognize": []
+  },
+  {
+   "name": "content-types",
+   "tree": [
+    {
+     "file": "emus/xc/xenia_canary.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame/x",
+     "text": "halo 3"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000002/DLC/x",
+     "text": "dlc"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/545407F2/000B0000/TU/x",
+     "text": "update"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/ABCD1234/00000001/s/x",
+     "text": "homebrew"
+    },
+    {
+     "file": "emus/xc/content/B13EBABEBABEBABE/ABCD1234/Headers/00000001/s.header",
+     "xenia_header": "Homebrew Game"
+    }
+   ],
+   "scans": [
+    "emus/xc/xenia_canary.exe"
+   ],
+   "recognize": []
+  }
+ ]
+}

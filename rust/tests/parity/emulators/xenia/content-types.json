@@ -1,0 +1,47 @@
+{
+ "scans": [
+  {
+   "target": "emus/xc/xenia_canary.exe",
+   "key": "xenia",
+   "games": [
+    {
+     "id": "4D5307E6_00000001_SaveGame",
+     "name": "Halo 3",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame"
+     ]
+    },
+    {
+     "id": "4D5307E6_00000002_DLC",
+     "name": "Halo 3",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000002/DLC"
+     ]
+    },
+    {
+     "id": "545407F2_000B0000_TU",
+     "name": "Grand Theft Auto IV",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xc/content/B13EBABEBABEBABE/545407F2/000B0000/TU"
+     ]
+    },
+    {
+     "id": "ABCD1234_00000001_s",
+     "name": "ABCD1234",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xc/content/B13EBABEBABEBABE/ABCD1234/00000001/s"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

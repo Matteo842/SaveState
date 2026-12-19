@@ -15,8 +15,9 @@ con la cartella dei salvataggi di ognuno.
   (PSP), **RPCS3** (PS3), **Vita3K** (PS Vita), **Ryujinx** (Switch),
   la famiglia **Citra** (Citra, Azahar: 3DS), **Dolphin** (GameCube e
   Wii), **Cemu** (Wii U), **mGBA** (GBA, Game Boy), **SameBoy** (Game
-  Boy), **Snes9x** (SNES), **PCSX2** (PS2), **xemu** (Xbox) e
-  **DuckStation** (PS1). Per gli altri
+  Boy), **Snes9x** (SNES), **PCSX2** (PS2), **xemu** (Xbox),
+  **DuckStation** (PS1) e la famiglia **Xenia** (Xenia, Xenia Canary:
+  Xbox 360). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -33,9 +34,11 @@ con la cartella dei salvataggi di ognuno.
   (nessun `.pkl`). PS2 dall'`icon.sys` del salvataggio sulla memory card
   (letta con `ss-ps2mc`); Xbox dalla piccola tabella della 3.x
   (`ss-xemu`), gli altri `Unknown (<id>)`: la 3.x non ha un elenco
-  completo dei titoli Xbox.
+  completo dei titoli Xbox. Xbox 360 dal database Xbox 360 (2.722 titoli,
+  convertiti dalla 3.x), poi dal file di intestazione del salvataggio
+  (Xenia Canary ci scrive il nome del gioco).
 
-**Stato:** fase 3. Confrontato con la 3.x su 114 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 122 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -82,6 +85,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/pcsx2.rs` | PCSX2 (PS2): cartella dati (`portable.ini`, Documenti, `~/.config`), `PCSX2.ini` (`MemoryCards`, slot), una cartella di una card = un gioco |
 | `src/xemu.rs` | xemu (Xbox): `xemu.toml` (`[sys.files] hdd_path`), un titolo del disco = un gioco |
 | `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), un file `.mcd` = un gioco |
+| `src/xenia.rs` | Xenia e Xenia Canary (Xbox 360): la tabella `VARIANTS` (file delle impostazioni di ognuno), cartella dati (`portable.txt`, Documenti, `~/.local/share`), `[Storage] content_root`, profili Xbox, `Headers` |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
@@ -99,8 +103,10 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `data/titles/switch.tsv` | titoli Switch: `ID<TAB>nome`, ordinati (generato, non toccare a mano) |
 | `data/titles/ps4.tsv` | titoli PS4, stesso formato (generato) |
 | `data/titles/3ds.tsv` | titoli 3DS, stesso formato (generato) |
+| `data/titles/xbox360.tsv` | titoli Xbox 360, stesso formato (generato) |
 | `tests/parity.rs` | confronto con la 3.x |
 | `tests/parity_cards.rs` | confronto con la 3.x per PCSX2, xemu e DuckStation (memory card e disco) |
+| `tests/parity_xenia.rs` | confronto con la 3.x per Xenia e Xenia Canary |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -368,6 +374,32 @@ card degli slot tenute altrove (`Card1Path`, `Card2Path`). Ogni file `.mcd`
 è un gioco, copiato intero (come la 3.x: nessun gestore speciale); nome dal
 nome del file pulito come la 3.x.
 
+### Dove cerca Xenia
+
+Xenia e Xenia Canary sono una famiglia: stesso file, le differenze sono
+dati (`VARIANTS`). Come Xenia stesso (`xenia_main.cc`): la cartella dati è
+quella dell'eseguibile se accanto c'è `portable.txt` (Canary su Windows:
+sempre), altrimenti Windows `Documenti\Xenia` (i Documenti veri, poi
+`~\Documents`), Linux `$XDG_DATA_HOME/Xenia` (di solito
+`~/.local/share/Xenia`). Xenia non esiste per macOS. La cartella
+dell'eseguibile vale se ha `portable.txt`, un file delle impostazioni o
+`content`. Dalla 3.x anche `%APPDATA%\Xenia` e `~/.config/xenia`.
+
+Nella cartella dati il file delle impostazioni (`xenia.config.toml`,
+Canary `xenia-canary.config.toml`): `[Storage] content_root` sposta i
+salvataggi (relativo = alla cartella dati); Canary legge lì anche
+`[Storage] storage_root`. Anche `content` resta guardata.
+
+Dentro `content`: Canary `<profilo>/<title id>/00000001/<salvataggio>`
+(un profilo Xbox = 16 cifre esadecimali; `0000000000000000`, i contenuti
+senza profilo come DLC e aggiornamenti, si salta come nella 3.x), Xenia
+`<title id>/00000001/<salvataggio>`. Un gioco = la cartella `00000001`
+(tutti i salvataggi del gioco) più `Headers` (Canary vede un salvataggio
+solo se c'è il suo file `Headers/00000001/<salvataggio>.header`). Lo
+stesso gioco in due profili Xbox (o due cartelle) dà due voci con
+l'etichetta = il codice del profilo. Il profilo Xbox stesso
+(`FFFE07D1/00010000`: gamertag, obiettivi) non si salva, come nella 3.x.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -515,6 +547,19 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   DuckStation portatile, `%LOCALAPPDATA%` (versioni nuove), cartella delle
   card spostata, card degli slot altrove e la cartella dati del Flatpak non
   si trovavano. Id della lista = nome del file senza `.mcd`.
+- **Xenia:** la 3.x cercava in `%APPDATA%\Xenia` (Linux `~/.config/xenia`),
+  dove le versioni di oggi non scrivono: Xenia non portatile (`Documenti\Xenia`,
+  `~/.local/share/Xenia`) e la cartella spostata nelle impostazioni non si
+  trovavano. Ogni salvataggio era una voce a sé (due righe "Halo 3", una
+  sola diventava profilo) e i file `Headers` non si salvavano mai: Canary
+  non vede un salvataggio ripristinato senza il suo file di intestazione.
+  Ora un profilo per gioco con tutti i salvataggi e `Headers`. Con Xenia
+  senza profili Xbox (`content/<title id>/...`) la 3.x leggeva un livello
+  sbagliato: nome sempre `00000001` e un salvataggio con una sottocartella
+  ridotto alla sottocartella. Non mostra più DLC e aggiornamenti
+  (`00000002`, `000B0000`: non sono salvataggi). Nome anche dal file di
+  intestazione quando manca nel database; due profili Xbox con lo stesso
+  gioco hanno l'etichetta (nella 3.x stesso id, una riga si perdeva).
 
 ## Database dei titoli
 
@@ -522,10 +567,10 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
 e `ps4_game_map.pkl` della 3.x (decodificati con lo stesso codice Python
 della 3.x) e scrive `data/titles/switch.tsv` e `ps4.tsv` (e
 `citra_titles_map.pkl` in `3ds.tsv`), poi lo rilegge e controlla che ogni titolo della
-3.x dia lo stesso nome. Va rilanciato solo se il `.pkl` cambia. I file
-(1,1 MB + 120 KB + 170 KB) sono dentro il programma così come sono; i documenti
-prevedevano anche una compressione zstd, rinviata a quando ci saranno le
-altre mappe (Citra, Xenia).
+3.x dia lo stesso nome (e `xenia_title_map.pkl` in `xbox360.tsv`). Va
+rilanciato solo se il `.pkl` cambia. I file (1,1 MB + 120 KB + 170 KB +
+72 KB) sono dentro il programma così come sono; i documenti prevedevano
+anche una compressione zstd, rinviata (non serve per ora).
 
 ## Test
 
@@ -544,7 +589,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

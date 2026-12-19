@@ -1,0 +1,15 @@
+{
+ "scans": [
+  {
+   "target": "emus/xc/xenia_canary.exe",
+   "key": "xenia",
+   "games": []
+  },
+  {
+   "target": "emus/xm/xenia.exe",
+   "key": "xenia",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

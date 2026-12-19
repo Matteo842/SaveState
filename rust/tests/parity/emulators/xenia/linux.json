@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xl/xenia_canary",
+   "key": "xenia",
+   "games": [
+    {
+     "id": "4D530919_00000001_S",
+     "name": "Halo 4",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.config/xenia/content/B13EBABEBABEBABE/4D530919/00000001/S"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xl/xenia_canary",
+   "known": [
+    "supported",
+    "xenia"
+   ],
+   "detect": "xenia"
+  }
+ ]
+}

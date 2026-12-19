@@ -247,3 +247,8 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   stesso gioco (`Gioco (USA)_1.mcd`, `_2.mcd`) hanno lo stesso nome, e
   la seconda viene saltata come "già presente" (come la 3.x). Possibile
   miglioria: card dello stesso gioco nello stesso profilo.
+- Xenia: lo stesso gioco salvato da due profili Xbox mostra come
+  "cartella" il codice del profilo (`B13EBABEBABEBABE`), non il gamertag
+  (scritto nel file `Account` del profilo, cifrato). Il profilo Xbox
+  stesso (gamertag, obiettivi) non si salva, come nella 3.x. Possibile
+  miglioria: il gamertag come etichetta e il profilo come voce a parte.

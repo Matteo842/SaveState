@@ -113,6 +113,13 @@ pub fn n3ds() -> &'static TitleDb {
     DB.get_or_init(|| TitleDb::parse(include_str!("../../data/titles/3ds.tsv")))
 }
 
+/// Xbox 360 titles (3.x `xenia_title_map.pkl`): Xenia. Ids are the 8-digit
+/// title ids (`4D5307E6`).
+pub fn xbox360() -> &'static TitleDb {
+    static DB: OnceLock<TitleDb> = OnceLock::new();
+    DB.get_or_init(|| TitleDb::parse(include_str!("../../data/titles/xbox360.tsv")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,6 +174,17 @@ mod tests {
         assert_eq!(db.get("0004000000030100"), Some("Kid Icarus™: Uprising"));
         assert!(db.iter().all(|(id, _)| {
             id.len() == 16 && id.starts_with("00040000") && crate::toolbox::saves::is_hex_id(id, 16)
+        }));
+    }
+
+    #[test]
+    fn xbox360_database_is_built_in() {
+        let db = xbox360();
+        assert_eq!(db.len(), 2_722);
+        assert_eq!(db.get("4D5307E6"), Some("Halo 3"));
+        assert_eq!(db.get("FFFE07D1"), Some("Xbox 360 Dashboard"));
+        assert!(db.iter().all(|(id, _)| {
+            crate::toolbox::saves::is_hex_id(id, 8) && !id.bytes().any(|b| b.is_ascii_lowercase())
         }));
     }
 }

@@ -18,7 +18,7 @@ use ss_emulators::toolbox::titles::{TitleDb, escape};
 
 /// `(3.x map, 4.0 file, what it is)`. Add the other maps here when their
 /// emulators are ported.
-const MAPS: [(&str, &str, &str); 3] = [
+const MAPS: [(&str, &str, &str); 4] = [
     (
         "switch_game_map.pkl",
         "switch.tsv",
@@ -29,6 +29,11 @@ const MAPS: [(&str, &str, &str); 3] = [
         "citra_titles_map.pkl",
         "3ds.tsv",
         "3DS titles (Citra, Azahar)",
+    ),
+    (
+        "xenia_title_map.pkl",
+        "xbox360.tsv",
+        "Xbox 360 titles (Xenia)",
     ),
 ];
 

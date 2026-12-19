@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/xc/xenia_canary.exe",
+   "key": "xenia",
+   "games": [
+    {
+     "id": "4D5307E6_00000001_SaveGame",
+     "name": "Halo 3",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Xenia/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

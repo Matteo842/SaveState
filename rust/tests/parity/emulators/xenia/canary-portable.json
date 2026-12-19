@@ -1,0 +1,54 @@
+{
+ "scans": [
+  {
+   "target": "emus/xc/xenia_canary.exe",
+   "key": "xenia",
+   "games": [
+    {
+     "id": "4D5307E6_00000001_Campaign",
+     "name": "Halo 3",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/Campaign"
+     ]
+    },
+    {
+     "id": "4D5307E6_00000001_SaveGame",
+     "name": "Halo 3",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xc/content/B13EBABEBABEBABE/4D5307E6/00000001/SaveGame"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xc/xenia_canary.exe",
+   "known": [
+    "supported",
+    "xenia"
+   ],
+   "detect": "xenia"
+  },
+  {
+   "path": "emus/xc",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/xc/xenia-canary.config.toml",
+   "known": [
+    "supported",
+    "xenia"
+   ],
+   "detect": "xenia"
+  }
+ ]
+}
