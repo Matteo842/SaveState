@@ -243,7 +243,7 @@ poi `~\Documents`). Linux: `user` accanto all'eseguibile,
 
 Nuovo: le cartelle spostate in `Dolphin.ini` (`NANDRootPath` per il Wii,
 `GCIFolderAPath`/`GCIFolderBPath` per le memory card). Non salvati, come
-nella 3.x (domanda aperta per Matteo): le memory card intere
+nella 3.x (decisione di Matteo, 2026-12-19: restano come la 3.x): le memory card intere
 `GC/MemoryCardA.USA.raw` (tutti i giochi in un file solo) e i salvataggi
 dei giochi Wii scaricati (`Wii/title/00010001`: WiiWare, Virtual Console).
 
