@@ -150,7 +150,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         adapter: Some(&crate::mednafen::MEDNAFFE),
     },
     entry("ymir", "Ymir"),
-    entry("ares", "ares"),
+    EmulatorInfo {
+        key: "ares",
+        display_name: "ares",
+        adapter: Some(&crate::ares::ARES),
+    },
     entry("retroarch", "RetroArch"),
     EmulatorInfo {
         key: "xemu",

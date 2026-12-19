@@ -1,0 +1,57 @@
+{
+ "scans": [
+  {
+   "target": "emus/ares/ares.exe",
+   "key": "ares",
+   "games": [
+    {
+     "id": "ares_famicom_tetris",
+     "name": "Tetris (Famicom)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Famicom/Tetris.ram"
+     ]
+    },
+    {
+     "id": "ares_game_boy_tetris",
+     "name": "Tetris (Game Boy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Game Boy/Tetris.ram"
+     ]
+    },
+    {
+     "id": "ares_game_boy_zelda__usa_",
+     "name": "Zelda (Game Boy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Game Boy/Zelda (USA).ram"
+     ]
+    },
+    {
+     "id": "ares_super_famicom_zelda__europe_",
+     "name": "Zelda (Super Famicom)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Super Famicom/Zelda (Europe).ram"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/ares/ares.exe",
+   "known": [
+    "supported",
+    "ares"
+   ],
+   "detect": "ares"
+  }
+ ]
+}

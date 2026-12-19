@@ -15,9 +15,10 @@
 //!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES; [`pcsx2`]:
 //!   PS2; [`xemu`]: Xbox; [`xbased`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
 //!   and Xenia Canary; [`gopher64`]: Nintendo 64; [`mednafen`]: many
-//!   systems; [`desmume`]: Nintendo DS), which says only what is
-//!   special about that family.
+//!   systems; [`desmume`]: Nintendo DS; [`ares`]: many systems), which
+//!   says only what is special about that family.
 
+pub mod ares;
 pub mod cemu;
 pub mod citra;
 pub mod desmume;
@@ -120,6 +121,10 @@ pub enum EmulatorScan {
     Games(Vec<EmulatorGame>),
     /// The emulator is recognized but not ported to 4.0 yet.
     NotPorted,
+    /// The emulator writes the saves next to the ROMs (no saves folder is
+    /// set in its settings): no game is listed, since ROM folders are
+    /// never scanned. The GUI asks the user to set a saves folder (ares).
+    SavesNextToRoms,
 }
 
 /// One save of one game, as shown in the emulator game list.

@@ -266,10 +266,10 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
         let target_rel = target.as_str().unwrap_or_default();
         let target_path = native(root, target_rel).to_string_lossy().into_owned();
         let key = emulators.detect(&target_path);
-        let games = match key
+        let scan = key
             .as_deref()
-            .map(|k| emulators.find_profiles(k, &target_path))
-        {
+            .map(|k| emulators.find_profiles(k, &target_path));
+        let games = match &scan {
             Some(EmulatorScan::Games(games)) => games
                 .iter()
                 .map(|g| {
@@ -291,9 +291,16 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
                     game
                 })
                 .collect(),
-            Some(EmulatorScan::NotPorted) | None => Vec::new(),
+            Some(EmulatorScan::NotPorted | EmulatorScan::SavesNextToRoms) | None => Vec::new(),
         };
-        scans.push(json!({ "target": target_rel, "key": key, "games": games }));
+        let mut entry = json!({ "target": target_rel, "key": key, "games": games });
+        // ares: whether the GUI asks to set the saves folder (3.x: the
+        // finder returned None).
+        if key.as_deref() == Some("ares") {
+            entry["saves_path_not_set"] =
+                Value::from(matches!(scan, Some(EmulatorScan::SavesNextToRoms)));
+        }
+        scans.push(entry);
     }
     let mut recognize = Vec::new();
     for path in world["recognize"].as_array().unwrap_or(&empty) {

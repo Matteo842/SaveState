@@ -98,6 +98,12 @@ pub(crate) fn emulator_view(emulators: &Emulators, key: String, target: &str) ->
                     .map_or(key.clone(), |info| info.display_name.to_string()),
             ],
         },
+        // The emulator saves next to the ROMs (ares without a saves
+        // folder): the page asks to set one in the emulator, as 3.x did.
+        EmulatorScan::SavesNextToRoms => DropView::Message {
+            code: "emulatorSavesNextToRoms",
+            values: vec![key],
+        },
         EmulatorScan::Games(games) if games.is_empty() => DropView::Message {
             code: "emulatorNoGames",
             values: vec![key],

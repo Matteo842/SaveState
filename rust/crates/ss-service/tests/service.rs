@@ -1906,3 +1906,78 @@ fn dropped_xbased_uses_the_hdd_of_xbased_ini() {
         [fixture.root.join("emus/Xbox HDD/Partition1/UDATA/4d530064")]
     );
 }
+
+/// ares with a saves folder (Settings → Paths → Saves, in `settings.bml`
+/// next to the executable): one profile per game with all its save files
+/// (cartridge memory and clock); save states stay out.
+#[test]
+fn dropped_ares_makes_a_profile_of_every_save_file_of_a_game() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/ares/ares.exe", b"");
+    let saves_dir = fixture.root.join("Saves");
+    write_file(
+        &fixture,
+        "emus/ares/settings.bml",
+        format!(
+            "Paths\n  Home\n  Saves: {}/\n  Screenshots\n",
+            saves_dir.display().to_string().replace('\\', "/")
+        )
+        .as_bytes(),
+    );
+    let ram = write_file(
+        &fixture,
+        "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+        b"pokedex",
+    );
+    let rtc = write_file(
+        &fixture,
+        "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+        b"clock",
+    );
+    write_file(
+        &fixture,
+        "Saves/Game Boy Color/Pokemon - Gold Version (USA, Europe).bs1",
+        b"state",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "ares",
+        "Pokemon - Gold Version",
+        &[&ram, &rtc],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["ares - Pokemon - Gold Version"];
+    assert_eq!(saved_paths(saved), [ram, rtc]);
+    assert_eq!(
+        saved["id"],
+        "ares_game_boy_pokemon_-_gold_version__usa__europe_"
+    );
+}
+
+/// ares without a saves folder writes the saves next to the ROMs, which
+/// are never searched: the page asks to set the folder in ares (3.x).
+#[test]
+fn dropped_ares_without_a_saves_folder_asks_to_set_one() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/ares/ares.exe", b"");
+    write_file(
+        &fixture,
+        "emus/ares/settings.bml",
+        b"Paths\n  Home\n  Saves\n  Screenshots\n",
+    );
+    write_file(&fixture, "ROMs/Tetris.gb", b"rom");
+    write_file(&fixture, "ROMs/Tetris.ram", b"save");
+    let service = fixture.open();
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    assert_eq!(
+        service.identify_drop_with(&payload, None, &emulators),
+        DropView::Message {
+            code: "emulatorSavesNextToRoms",
+            values: vec!["ares".into()]
+        }
+    );
+}

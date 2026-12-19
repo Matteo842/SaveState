@@ -19,8 +19,9 @@ con la cartella dei salvataggi di ognuno.
   **DuckStation** (PS1), la famiglia **Xenia** (Xenia, Xenia Canary:
   Xbox 360), **gopher64** (Nintendo 64), **Mednafen** con la sua finestra
   **Mednaffe** (molte console: PS1, Saturn, PC Engine, Game Boy, GBA,
-  NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS) e **xbased**
-  (Xbox). Per
+  NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS), **xbased**
+  (Xbox) e **ares** (molte console: NES, SNES, Game Boy, GBA, Nintendo
+  64, Mega Drive, PlayStation, PC Engine, ...). Per
   gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
@@ -47,8 +48,9 @@ con la cartella dei salvataggi di ognuno.
   xbased: dal `TitleMeta.xbx` che il gioco scrive nella sua cartella,
   poi la piccola tabella Xbox di xemu, poi `Unknown (<ID>)`.
   DeSmuME: dal nome del file della ROM, pulito come per mGBA e Snes9x.
+  ares: dal nome del file della ROM, pulito come la 3.x.
 
-**Stato:** fase 3. Confrontato con la 3.x su 164 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 178 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -99,9 +101,11 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/gopher64.rs` | gopher64 (Nintendo 64): cartella dati (`portable.txt`, `%APPDATA%`, `~/.local/share`, Flatpak), tutti i file `<nome>-<codice>.eep/.sra/.fla/.mpk/.img/.romsave` di una ROM = un gioco |
 | `src/desmume.rs` | DeSmuME (Nintendo DS): cartella dei salvataggi da `desmume.ini` accanto all'exe (`[PathSettings] Battery`, UTF-16), `~/.config/desmume`, Flatpak, macOS `Application Support/DeSmuME/<versione>/Battery`; ogni `<ROM>.dsv` = un gioco |
 | `src/xbased.rs` | xbased (Xbox): cartella dati (accanto all'exe, `%APPDATA%\xbased`, Linux `portable.txt` o `~/.local/share/xbased`), `hdd=` di `xbased.ini` (o `XBASED_CONFIG`), ogni cartella `<hdd>/Partition1/UDATA/<title id>` = un gioco |
+| `src/ares.rs` | ares (molte console): `settings.bml` (accanto all'eseguibile, `%LOCALAPPDATA%\ares`, `~/.local/share/ares`, Flatpak, macOS), `Paths/Saves`, tutti i file `<cartella dei salvataggi><sistema>/<ROM>.<tipo>` di un gioco = un gioco; senza cartella dei salvataggi `SavesNextToRoms` |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
+| `src/toolbox/bml.rs` | file BML come li scrive nall (`settings.bml` di ares) |
 | `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
 | `src/toolbox/xml.rs` | piccoli file XML (`settings.xml` di Cemu, `meta.xml` Wii U) |
 | `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
@@ -125,6 +129,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_mednafen.rs` | confronto con la 3.x per Mednafen e Mednaffe |
 | `tests/parity_desmume.rs` | confronto con la 3.x per DeSmuME |
 | `tests/parity_xbased.rs` | confronto con la 3.x per xbased |
+| `tests/parity_ares.rs` | confronto con la 3.x per ares |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -559,6 +564,60 @@ ripristinato in un altro xbased viene accettato.
   come la 3.x. Due giochi con lo stesso nome hanno il title id dopo il
   nome: `Halo (4D530004)`.
 
+### Dove cerca ares
+
+Come ares stesso (github.com/ares-emulator/ares, `master` del
+2026-12-02: `desktop-ui/desktop-ui.cpp` `locate`,
+`desktop-ui/settings/settings.cpp`, `mia/pak/pak.cpp` `saveLocation`, i
+nomi dei sistemi in `mia/medium` e `mia/system`).
+
+- **Impostazioni:** `settings.bml`, il primo che esiste tra: cartella
+  dell'eseguibile, `%LOCALAPPDATA%\ares` (Linux `~/.local/share/ares`
+  o `$XDG_DATA_HOME/ares`, Flatpak `dev.ares.ares`; macOS
+  `~/Library/Application Support/ares`, e la cartella di `ares.app` al
+  posto di quella dell'eseguibile). Poi quelle della 3.x:
+  `%APPDATA%\ares`, `~/.config/ares`. Il file è BML (un nodo per riga,
+  rientri di due spazi, `Nome: valore`), letto come lo legge ares: un
+  file rovinato ares non lo usa (parte con le impostazioni di base).
+- **Cartella dei salvataggi:** `Paths` → `Saves`, quella scelta in ares
+  (Settings → Paths → Saves). ares la scrive con la `/` finale e ci
+  attacca il nome del sistema così com'è: senza `/` finale (scritta a
+  mano) i salvataggi finiscono in `SavesGame Boy`, accanto, e si guarda
+  lì.
+- **Senza cartella dei salvataggi** (vuota, è la scelta di base di ares,
+  o nessun `settings.bml`): ares salva **accanto alle ROM**. Le cartelle
+  delle ROM non si guardano mai (nella 3.x con melonDS bloccavano il PC;
+  si rifà con Matteo): la risposta è `EmulatorScan::SavesNextToRoms` e
+  la GUI mostra il messaggio della 3.x "ares - Percorso salvataggi non
+  configurato" (apri ares, Settings → Paths → Saves, Assign, trascina di
+  nuovo ares).
+- **Salvataggi:** `<Saves>/<sistema>/<nome della ROM>.<tipo>`. Le
+  cartelle sono i 45 nomi dei sistemi di ares, con gli spazi (`Super
+  Famicom`, `Game Boy` anche per i giochi Game Boy Color, `Game Boy
+  Advance`, `Nintendo 64`, `Mega CD`, `PlayStation`, `Atari 2600`,
+  `Famicom Disk System`, ...); le altre (`Shaders`, ...) non si guardano.
+  Tipi che ares scrive: `.ram`, `.eeprom`, `.flash`, `.rtc` (SNES anche
+  `.iram`, `.bsx`, `.dram`), `.external.eeprom` (Famicom), `.pak`
+  (Controller Pak N64), `.disk` (64DD), `.d1a`/`.d1b`/`.d2a`/`.d2b`
+  (lati dei dischi Famicom Disk System), `.card` (memory card
+  PlayStation), `.bram`/`.cram`/`.aram` (memoria della console stessa:
+  `Mega CD/Mega CD.bram` tiene i salvataggi di tutti i giochi Mega CD),
+  `.sav`, `.wav` (cassette); più quelli che prendeva la 3.x (`.srm`,
+  `.mcd`, ...). Non si salvano: savestate (`.bs1`..., `.bsu`, `.blu`),
+  le impostazioni DIP `.dip` (Arcade, Neo Geo), screenshot.
+- **Un gioco** = tutti i file con lo stesso nome della ROM nella stessa
+  cartella di sistema (`Zelda (USA).ram` + `Zelda (USA).rtc`), salvati
+  come file normali. Nome = nome della ROM pulito come la 3.x
+  (`Pokemon - Gold Version (USA, Europe)` → `Pokemon - Gold Version`),
+  cioè il nome che la 3.x dava al profilo; due giochi con lo stesso nome
+  tengono il nome intero della ROM, poi il sistema: `Tetris (Game Boy)`,
+  `Tetris (Famicom)`. Id = quello della 3.x (`ares_game_boy_tetris`).
+
+La 3.x chiedeva prima il sistema e poi i giochi di quel sistema (due
+passi nella stessa finestra). La 4.0 li mostra tutti insieme, come per
+gli altri emulatori: non si perde niente (i nomi dei profili sono gli
+stessi) e un passo in meno.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -575,6 +634,7 @@ Quando `handle_drop` risponde `DropOutcome::Emulator { key, target, .. }`:
 match emulators.find_profiles(&key, &target) {
     ss_emulators::EmulatorScan::Games(games) => { /* elenco da mostrare */ }
     ss_emulators::EmulatorScan::NotPorted => { /* messaggio "notPorted" di oggi */ }
+    ss_emulators::EmulatorScan::SavesNextToRoms => { /* "imposta la cartella dei salvataggi" (ares) */ }
 }
 ```
 
@@ -768,6 +828,21 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   con lo stesso `TitleName` avevano lo stesso nome (un profilo si
   perdeva): ora hanno il title id dopo il nome. Spazi doppi nel nome
   diventano uno (come per gli altri emulatori).
+- **ares:** la 3.x aveva un elenco suo di cartelle e tipi di file, in
+  parte sbagliato: non vedeva i salvataggi `.eeprom` e `.flash` (Nintendo
+  64, GBA, WonderSwan, ...), il Controller Pak `.pak`, la memoria della
+  console (`Mega CD.bram`: i salvataggi di tutti i giochi Mega CD) né le
+  cartelle `Mega CD`, `Atari 2600`, `Famicom Disk System`, `Nintendo
+  64DD`, `Arcade`, ... (le cercava senza spazi). Ora come ares. Non
+  mostra più i file in cima alla cartella dei salvataggi e le cartelle
+  che ares non crea (`GameBoy`). Con la cartella dei salvataggi scelta
+  ma non ancora creata la 3.x diceva "percorso non configurato": ora
+  "nessun gioco trovato". Su Linux leggeva prima `~/.config/ares` (ares
+  non lo usa). Un `settings.bml` rovinato ares non lo legge (salva
+  accanto alle ROM): ora nemmeno la 4.0. La cartella senza `/` finale si
+  unisce come fa ares. I nomi della lista sono quelli che la 3.x dava ai
+  profili (senza il sistema); due giochi con lo stesso nome ora si
+  distinguono (nella 3.x stesso nome di profilo, uno si perdeva).
 
 ## Database dei titoli
 
@@ -797,7 +872,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

@@ -367,6 +367,26 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
       });
       return;
     }
+    case "emulatorSavesNextToRoms":
+      // ares without a saves folder writes the saves next to the ROMs,
+      // which are never scanned: the 3.x message asks to set the folder.
+      await ask({
+        title: tr("ares - Save Path Not Configured"),
+        text: tr(
+          "ares was detected, but no custom save path is configured.\n\n" +
+            "When no custom path is set, ares stores saves alongside your ROM files, " +
+            "making automatic detection impossible.\n\n" +
+            "To enable SaveState integration:\n" +
+            "1. Open ares\n" +
+            "2. Go to Settings → Paths → Saves\n" +
+            "3. Click 'Assign' and choose a dedicated folder\n" +
+            "4. Drag & drop ares into SaveState again\n\n" +
+            "After setting a custom path, ares will organize saves by system " +
+            "and SaveState will be able to detect them automatically.",
+        ),
+        icon: "warning",
+      });
+      return;
     case "emulatorNotPorted":
       // Recognized, its games are not read by 4.0 yet.
       setStatus(tr("Not Implemented"));

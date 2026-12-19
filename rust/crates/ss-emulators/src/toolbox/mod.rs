@@ -6,6 +6,7 @@
 //!   the executable, `%APPDATA%`, XDG folders, Flatpak, macOS);
 //! - [`qt_ini`]: config files written by Qt's `QSettings` (yuzu family,
 //!   Citra);
+//! - [`bml`]: BML files as nall writes them (ares `settings.bml`);
 //! - [`ini`]: plain INI files as Dolphin writes them (`Dolphin.ini`);
 //! - [`xml`]: small XML files (Cemu `settings.xml`, Wii U `meta.xml`);
 //! - [`win_registry`]: the Windows registry values emulators read (given
@@ -20,6 +21,7 @@
 //! - [`rom_saves`]: one save file per game named after the ROM (mGBA,
 //!   `SameBoy`, Snes9x).
 
+pub mod bml;
 pub mod ini;
 pub mod nacp;
 pub mod names;

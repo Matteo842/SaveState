@@ -1,0 +1,67 @@
+{
+ "scans": [
+  {
+   "target": "emus/ares/ares.exe",
+   "key": "ares",
+   "games": [
+    {
+     "id": "ares_playstation_crash_bandicoot__usa_",
+     "name": "Crash Bandicoot (PlayStation)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/PlayStation/Crash Bandicoot (USA).card"
+     ]
+    },
+    {
+     "id": "ares_game_boy_link_s_awakening_dx__usa_",
+     "name": "Link's Awakening DX (Game Boy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Game Boy/Link's Awakening DX (USA).ram"
+     ]
+    },
+    {
+     "id": "ares_mega_drive_phantasy_star_iv__usa_",
+     "name": "Phantasy Star IV (Mega Drive)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Mega Drive/Phantasy Star IV (USA).ram"
+     ]
+    },
+    {
+     "id": "ares_game_boy_pokemon_-_gold_version__usa__europe_",
+     "name": "Pokemon - Gold Version (Game Boy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+      "<ROOT>/Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc"
+     ]
+    },
+    {
+     "id": "ares_super_famicom_super_mario_world__usa_",
+     "name": "Super Mario World (Super Famicom)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Super Famicom/Super Mario World (USA).ram"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/ares/ares.exe",
+   "known": [
+    "supported",
+    "ares"
+   ],
+   "detect": "ares"
+  }
+ ]
+}

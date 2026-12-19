@@ -1,0 +1,823 @@
+{
+ "about": "Synthetic ares folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_ares.rs. Format: ss_emulators::fixture. ares (ares-emulator/ares 99a40a4: desktop-ui/desktop-ui.cpp locate, settings/settings.cpp, mia/pak/pak.cpp saveLocation, mia/medium and mia/system names): settings.bml = first of the exe folder, %LOCALAPPDATA%\\ares (Linux $XDG_DATA_HOME/ares, Flatpak dev.ares.ares, macOS Application Support/ares); BML, Paths/Saves (written with a final /); empty = saves next to the ROMs (never scanned: the GUI asks to set the folder). Saves: <Saves><system>/<ROM name><ext>, system names with spaces (Super Famicom, Game Boy, Mega CD, ...), .ram .eeprom .flash .rtc .card .pak .bram .disk .d1a ... 3.x: settings.bml in the exe folder, LOCALAPPDATA, APPDATA (Linux ~/.config/ares first, then ~/.local/share/ares), Saves line read line by line, a hand-made list of system folders and extensions, files at the root too, names <game> (<system>), None (= set the Saves path) when no settings, no Saves or a missing folder.",
+ "worlds": [
+  {
+   "name": "no-settings",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "saves-empty",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "saves-missing-key",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\nPaths\n  Home\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Mario Kart 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Mario Kart 64 (USA).pak",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Link's Awakening DX (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/desktop.ini",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "localappdata",
+   "env": {
+    "LOCALAPPDATA": "localappdata"
+   },
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "localappdata/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "appdata",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "exe-before-localappdata",
+   "env": {
+    "LOCALAPPDATA": "localappdata"
+   },
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "localappdata/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "saves-folder-missing",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/NoSaves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "systems",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Mega CD/Mega CD.bram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Atari 2600/Pitfall! (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Famicom Disk System/Zelda no Densetsu (Japan).d1a",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Famicom Disk System/Zelda no Densetsu (Japan).d1b",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Famicom/Zelda (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Famicom/Mario Adventure (USA).external.eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/WonderSwan Color/Final Fantasy (Japan).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/WonderSwan/WonderSwan.eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Neo Geo/Metal Slug (World).dip",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Neo Geo Pocket Color/SNK vs. Capcom (World).sav",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64DD/F-Zero X Expansion Kit (Japan).disk",
+     "text": "x"
+    },
+    {
+     "file": "Saves/GameBoy/Old Game.sav",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Kirby (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "Saves/loose.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "same-names",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Game Boy/Tetris.ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Famicom/Tetris.ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Zelda (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Zelda (Europe).ram",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "no-final-slash",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Game Boy/Tetris.ram",
+     "text": "x"
+    },
+    {
+     "file": "SavesGame Boy/Tetris (World).ram",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "broken-bml",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ares/settings.bml",
+     "text": "Paths\n  Saves: {ROOT_FWD}/Saves/\n  Bad=\"x\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "home/.local/share/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  },
+  {
+   "name": "linux-config-3x",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/ares/ares.exe",
+     "text": ""
+    },
+    {
+     "file": "home/.local/share/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/Saves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "home/.config/ares/settings.bml",
+     "text": "Video\n  Driver: Direct3D 11\n  Monitor: Default\nPaths\n  Home\n  Firmware\n  Saves: {ROOT_FWD}/OldSaves/\n  Screenshots\n  Debugging\n  ArcadeRoms\n  SuperFamicom\n    GameBoy\n    BSMemory\n    SufamiTurbo\nRecent\n  Game1: Game Boy;D:/ROMs/GB/Tetris.gb\n"
+    },
+    {
+     "file": "OldSaves/Game Boy/Tetris.ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bs1",
+     "text": "state"
+    },
+    {
+     "file": "Saves/Super Famicom/Super Mario World (USA).bsu",
+     "text": "undo"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Game Boy Advance/Golden Sun (USA, Europe).flash",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Nintendo 64/Super Mario 64 (USA).eeprom",
+     "text": "x"
+    },
+    {
+     "file": "Saves/PlayStation/Crash Bandicoot (USA).card",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Mega Drive/Phantasy Star IV (USA).ram",
+     "text": "x"
+    },
+    {
+     "file": "Saves/Shaders/crt.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/ares/ares.exe"
+   ],
+   "recognize": [
+    "emus/ares/ares.exe"
+   ]
+  }
+ ]
+}

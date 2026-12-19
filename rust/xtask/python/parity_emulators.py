@@ -14,9 +14,11 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares; the finders of the other
   emulators are replaced by a recorder that returns nothing; PCSX2 games also
-  record `save_dir`, the folder on the card);
+  record `save_dir`, the folder on the card; ares scans also record
+  `saves_path_not_set`, true when the 3.x finder returned None, which the 3.x
+  window turns into "set the Saves path in ares");
 - recognize: `is_known_emulator` and the key `detect_and_find_profiles`
   picks, with every finder replaced by the recorder.
 
@@ -43,7 +45,7 @@ import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
 # Emulators whose real 3.x finder runs in the scans.
-PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased")
+PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares")
 USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA", "XBASED_CONFIG")
 
 
@@ -166,6 +168,9 @@ def main():
     from emulator_utils import emulator_manager as em
 
     recorded = []
+    # What the last real finder returned (None and [] both become [] in
+    # detect_and_find_profiles).
+    RAW = []
     real_finders = {key: cfg["profile_finder"] for key, cfg in em.EMULATORS.items()}
     # The KytyPS5 launcher branch calls the module function directly.
     real_kyty = em.find_kytyps5_profiles
@@ -197,7 +202,9 @@ def main():
                 finally:
                     undo()
                     sameboy_manager.load_settings = real_settings
-            return real_kyty(path) if key == "kyty-launcher" else real_finders[key](path)
+            result = real_kyty(path) if key == "kyty-launcher" else real_finders[key](path)
+            RAW[:] = [result]
+            return result
         return finder
 
     def use_finders(real_yuzu):
@@ -227,6 +234,7 @@ def main():
             use_finders(True)
             for target in world.get("scans", []):
                 recorded.clear()
+                RAW.clear()
                 result = em.detect_and_find_profiles(native(root, target))
                 games = []
                 for profile in (result[1] if result else None) or []:
@@ -241,7 +249,10 @@ def main():
                     if "save_dir" in profile:
                         game["save_dir"] = profile["save_dir"]
                     games.append(game)
-                scans.append({"target": target, "key": recorded[0] if recorded else None, "games": games})
+                scan = {"target": target, "key": recorded[0] if recorded else None, "games": games}
+                if scan["key"] == "ares":
+                    scan["saves_path_not_set"] = bool(RAW) and RAW[0] is None
+                scans.append(scan)
             recognize = []
             use_finders(False)
             for path in world.get("recognize", []):

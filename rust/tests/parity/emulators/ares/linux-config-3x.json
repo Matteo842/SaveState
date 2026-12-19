@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/ares/ares.exe",
+   "key": "ares",
+   "games": [
+    {
+     "id": "ares_game_boy_tetris",
+     "name": "Tetris (Game Boy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/OldSaves/Game Boy/Tetris.ram"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/ares/ares.exe",
+   "known": [
+    "supported",
+    "ares"
+   ],
+   "detect": "ares"
+  }
+ ]
+}

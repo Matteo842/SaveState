@@ -1,0 +1,66 @@
+{
+ "scans": [
+  {
+   "target": "emus/ares/ares.exe",
+   "key": "ares",
+   "games": [
+    {
+     "id": "ares_game_boy_kirby__usa_",
+     "name": "Kirby (Game Boy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Game Boy/Kirby (USA).srm"
+     ]
+    },
+    {
+     "id": "ares_gameboy_old_game",
+     "name": "Old Game (GameBoy)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/GameBoy/Old Game.sav"
+     ]
+    },
+    {
+     "id": "ares_neo_geo_pocket_color_snk_vs._capcom__world_",
+     "name": "SNK vs. Capcom (Neo Geo Pocket Color)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Neo Geo Pocket Color/SNK vs. Capcom (World).sav"
+     ]
+    },
+    {
+     "id": "ares_famicom_zelda__usa_",
+     "name": "Zelda (Famicom)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/Famicom/Zelda (USA).ram"
+     ]
+    },
+    {
+     "id": "ares_loose",
+     "name": "loose",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/Saves/loose.sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/ares/ares.exe",
+   "known": [
+    "supported",
+    "ares"
+   ],
+   "detect": "ares"
+  }
+ ]
+}
