@@ -1,0 +1,65 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "key": "gopher64",
+   "games": [
+    {
+     "id": "MARIOKART64-BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74",
+     "name": "MARIOKART64",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/MARIOKART64-BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74.eep"
+     ]
+    },
+    {
+     "id": "MARIOKART64-BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74",
+     "name": "MARIOKART64",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/MARIOKART64-BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74.mpk"
+     ]
+    },
+    {
+     "id": "THE LEGEND OF ZELDA-05533625178BC75FC41F614C2B6D8302711BF46B328B5BC32A4F5E65698CA17A",
+     "name": "THE LEGEND OF ZELDA",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/THE LEGEND OF ZELDA-05533625178BC75FC41F614C2B6D8302711BF46B328B5BC32A4F5E65698CA17A.sra"
+     ]
+    },
+    {
+     "id": "ZELDA MAJORAS MASK-8FA1DDDD53606CEB933C5C6A12E714ED41E11D37A2B7BC48E91D15B54171D033",
+     "name": "ZELDA MAJORAS MASK",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/ZELDA MAJORAS MASK-8FA1DDDD53606CEB933C5C6A12E714ED41E11D37A2B7BC48E91D15B54171D033.fla"
+     ]
+    },
+    {
+     "id": "ZELDA MAJORAS MASK-8FA1DDDD53606CEB933C5C6A12E714ED41E11D37A2B7BC48E91D15B54171D033",
+     "name": "ZELDA MAJORAS MASK",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/ZELDA MAJORAS MASK-8FA1DDDD53606CEB933C5C6A12E714ED41E11D37A2B7BC48E91D15B54171D033.mpk"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "key": "gopher64",
+   "games": [
+    {
+     "id": "BANJO-KAZOOIE-7A7DB4726EC27397CBBD002D9819A07656CCE115B481522A6CAA6E24D4725695",
+     "name": "BANJO",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/BANJO-KAZOOIE-7A7DB4726EC27397CBBD002D9819A07656CCE115B481522A6CAA6E24D4725695.eep"
+     ]
+    },
+    {
+     "id": "F-ZERO X-41CA59A806A393A330682916BDDFE4AC47EF796A3039688820CAF8F38AB9D724",
+     "name": "F",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/F-ZERO X-41CA59A806A393A330682916BDDFE4AC47EF796A3039688820CAF8F38AB9D724.sra"
+     ]
+    },
+    {
+     "id": "NSM-7598652B9EB52DF9745BCBBC6532321E6456C65A6DF7E618A5C8CC6FFC82A7C1",
+     "name": "NSM",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/NSM-7598652B9EB52DF9745BCBBC6532321E6456C65A6DF7E618A5C8CC6FFC82A7C1.eep"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}

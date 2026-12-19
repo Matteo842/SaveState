@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "key": "gopher64",
+   "games": [
+    {
+     "id": "GOLDENEYE-309D20864F274B097F64106EC08FDE76B42486D4E2F7165C7A9A233533DD8FC3",
+     "name": "GOLDENEYE",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/GOLDENEYE-309D20864F274B097F64106EC08FDE76B42486D4E2F7165C7A9A233533DD8FC3.eep"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}

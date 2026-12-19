@@ -1,0 +1,74 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "key": "gopher64",
+   "games": [
+    {
+     "id": "64DD GAME-9B7ECC6EEB83ABF9ADE10FE38865DF4499BE3568DCC507AE2EC3B44989CB0093",
+     "name": "64DD GAME",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/64DD GAME-9B7ECC6EEB83ABF9ADE10FE38865DF4499BE3568DCC507AE2EC3B44989CB0093.romsave"
+     ]
+    },
+    {
+     "id": "CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D",
+     "name": "CONKER BFD",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D.eep"
+     ]
+    },
+    {
+     "id": "CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D.eep",
+     "name": "CONKER BFD",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D.eep.bak"
+     ]
+    },
+    {
+     "id": "SC64 HOMEBREW-8C6C62E21C34AB9A5D5E598D22C5279BE1A080762F39F72DE9A71428A8AE7571",
+     "name": "SC64 HOMEBREW",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/SC64 HOMEBREW-8C6C62E21C34AB9A5D5E598D22C5279BE1A080762F39F72DE9A71428A8AE7571.img"
+     ]
+    },
+    {
+     "id": "desktop",
+     "name": "desktop",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/desktop.ini"
+     ]
+    },
+    {
+     "id": "notes",
+     "name": "notes",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/notes.txt"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}

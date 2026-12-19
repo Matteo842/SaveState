@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64",
+   "key": "gopher64",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}

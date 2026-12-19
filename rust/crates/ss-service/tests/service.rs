@@ -1670,3 +1670,41 @@ fn dropped_xenia_makes_a_profile_of_the_saves_and_headers() {
         ]
     );
 }
+
+/// gopher64 portable (`portable.txt`): one profile per game with every
+/// save file of the ROM (EEPROM and Controller Pak); both come back on
+/// restore. Save states and other files stay out.
+#[test]
+fn dropped_gopher64_makes_a_profile_of_every_save_file_of_a_game() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/gopher64/gopher64-windows-x86_64.exe", b"");
+    write_file(&fixture, "emus/gopher64/portable.txt", b"");
+    let hash = "BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74";
+    let save_dir = "emus/gopher64/portable_data/data/saves";
+    let eep = write_file(
+        &fixture,
+        &format!("{save_dir}/MARIOKART64-{hash}.eep"),
+        b"records",
+    );
+    let mpk = write_file(
+        &fixture,
+        &format!("{save_dir}/MARIOKART64-{hash}.mpk"),
+        b"ghosts",
+    );
+    write_file(
+        &fixture,
+        &format!("emus/gopher64/portable_data/data/states/MARIOKART64-{hash}.state0"),
+        b"state",
+    );
+    write_file(&fixture, &format!("{save_dir}/desktop.ini"), b"");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "gopher64",
+        "MARIOKART64",
+        &[&eep, &mpk],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["gopher64 - MARIOKART64"];
+    assert_eq!(saved_paths(saved), [eep, mpk]);
+}

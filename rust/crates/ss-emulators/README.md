@@ -16,8 +16,8 @@ con la cartella dei salvataggi di ognuno.
   la famiglia **Citra** (Citra, Azahar: 3DS), **Dolphin** (GameCube e
   Wii), **Cemu** (Wii U), **mGBA** (GBA, Game Boy), **SameBoy** (Game
   Boy), **Snes9x** (SNES), **PCSX2** (PS2), **xemu** (Xbox),
-  **DuckStation** (PS1) e la famiglia **Xenia** (Xenia, Xenia Canary:
-  Xbox 360). Per gli altri
+  **DuckStation** (PS1), la famiglia **Xenia** (Xenia, Xenia Canary:
+  Xbox 360) e **gopher64** (Nintendo 64). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -36,9 +36,11 @@ con la cartella dei salvataggi di ognuno.
   (`ss-xemu`), gli altri `Unknown (<id>)`: la 3.x non ha un elenco
   completo dei titoli Xbox. Xbox 360 dal database Xbox 360 (2.722 titoli,
   convertiti dalla 3.x), poi dal file di intestazione del salvataggio
-  (Xenia Canary ci scrive il nome del gioco).
+  (Xenia Canary ci scrive il nome del gioco). Nintendo 64 (gopher64): il
+  nome che gopher64 mette nel file (quello scritto nella ROM, in
+  maiuscolo), senza il codice della ROM.
 
-**Stato:** fase 3. Confrontato con la 3.x su 122 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 130 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -86,13 +88,14 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/xemu.rs` | xemu (Xbox): `xemu.toml` (`[sys.files] hdd_path`), un titolo del disco = un gioco |
 | `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), un file `.mcd` = un gioco |
 | `src/xenia.rs` | Xenia e Xenia Canary (Xbox 360): la tabella `VARIANTS` (file delle impostazioni di ognuno), cartella dati (`portable.txt`, Documenti, `~/.local/share`), `[Storage] content_root`, profili Xbox, `Headers` |
+| `src/gopher64.rs` | gopher64 (Nintendo 64): cartella dati (`portable.txt`, `%APPDATA%`, `~/.local/share`, Flatpak), tutti i file `<nome>-<codice>.eep/.sra/.fla/.mpk/.img/.romsave` di una ROM = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
 | `src/toolbox/xml.rs` | piccoli file XML (`settings.xml` di Cemu, `meta.xml` Wii U) |
 | `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati), file per estensione, ricerca nelle sottocartelle con un limite |
-| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x) |
+| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x; gopher64 con più file per gioco) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
@@ -107,6 +110,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity.rs` | confronto con la 3.x |
 | `tests/parity_cards.rs` | confronto con la 3.x per PCSX2, xemu e DuckStation (memory card e disco) |
 | `tests/parity_xenia.rs` | confronto con la 3.x per Xenia e Xenia Canary |
+| `tests/parity_gopher64.rs` | confronto con la 3.x per gopher64 |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -400,6 +404,29 @@ stesso gioco in due profili Xbox (o due cartelle) dà due voci con
 l'etichetta = il codice del profilo. Il profilo Xbox stesso
 (`FFFE07D1/00010000`: gamertag, obiettivi) non si salva, come nella 3.x.
 
+### Dove cerca gopher64
+
+Come gopher64 stesso (`src/ui.rs` `get_dirs`, `src/ui/storage.rs`
+`init`): la cartella dati è `portable_data\data` accanto all'eseguibile se
+lì c'è `portable.txt`, altrimenti `%APPDATA%\gopher64` (Windows),
+`$XDG_DATA_HOME/gopher64` (di solito `~/.local/share/gopher64`; il Flatpak
+`io.github.gopher64.gopher64` in `~/.var/app/.../data/gopher64`) su Linux,
+`~/Library/Application Support/gopher64` su macOS. Nessuna impostazione la
+sposta. Dalla 3.x anche `~/.config/gopher64/saves` (lì gopher64 tiene solo
+le impostazioni). `%APPDATA%` è guardata anche quando l'eseguibile è
+portatile.
+
+I salvataggi sono in `<cartella dati>/saves`, un file per tipo di memoria
+del gioco, tutti con lo stesso nome `<nome>-<codice>`: `.eep` (EEPROM),
+`.sra` (SRAM), `.fla` (FlashRAM), `.mpk` (Controller Pak), `.img` (scheda
+SD della SummerCart64), `.romsave` (scritture sulla ROM, 64DD). `<nome>` è
+il nome scritto nella ROM (o il codice di 3 lettere del gioco se manca),
+`<codice>` lo SHA-256 della ROM (64 cifre esadecimali). Un gioco = tutti i
+file con lo stesso nome; il nome mostrato è `<nome>`. Due ROM con lo
+stesso nome (due versioni di un gioco) sono due giochi:
+`SUPER MARIO 64 (8F19CAF2)`, con l'inizio del codice. I savestate
+(`states`) non si salvano, come nella 3.x.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -560,6 +587,17 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   (`00000002`, `000B0000`: non sono salvataggi). Nome anche dal file di
   intestazione quando manca nel database; due profili Xbox con lo stesso
   gioco hanno l'etichetta (nella 3.x stesso id, una riga si perdeva).
+- **gopher64:** la 3.x guardava solo `%APPDATA%\gopher64\saves` (Linux
+  `~/.config/gopher64/saves`, dove gopher64 non scrive i salvataggi):
+  gopher64 portatile (`portable.txt`), Linux `~/.local/share` e il Flatpak
+  non si trovavano. Ogni file era una voce a sé (Mario Kart 64 due volte:
+  EEPROM coi record e Controller Pak coi fantasmi; una sola diventava
+  profilo): ora un profilo per gioco con tutti i suoi file. Il nome era
+  tagliato al primo `-` (`F-ZERO X` diventava "F", `BANJO-KAZOOIE`
+  "BANJO"): ora si toglie solo il `-<codice>` aggiunto da gopher64. Due
+  versioni dello stesso gioco avevano lo stesso nome (un profilo si
+  perdeva): ora il nome ha l'inizio del codice. Non mostra più i file che
+  gopher64 non scrive (`desktop.ini`, copie `.bak`, note).
 
 ## Database dei titoli
 
@@ -589,7 +627,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64 (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

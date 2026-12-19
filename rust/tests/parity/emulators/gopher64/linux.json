@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64-linux-x86_64",
+   "key": "gopher64",
+   "games": [
+    {
+     "id": "BANJO-TOOIE-5E73D6D7EDD38DAEAE9F10721987E301E4D4B5421E88EB17063AC5A41B168273",
+     "name": "BANJO",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.config/gopher64/saves/BANJO-TOOIE-5E73D6D7EDD38DAEAE9F10721987E301E4D4B5421E88EB17063AC5A41B168273.eep"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64-linux-x86_64",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}

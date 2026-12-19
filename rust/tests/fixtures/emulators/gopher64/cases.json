@@ -1,0 +1,251 @@
+{
+ "about": "Synthetic gopher64 folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_gopher64.rs. Format: ss_emulators::fixture. gopher64 (src/ui.rs get_dirs, src/ui/storage.rs init): data folder = portable_data/data next to the exe when portable.txt is there, else %APPDATA%\\gopher64 / $XDG_DATA_HOME/gopher64 (~/.local/share, Flatpak io.github.gopher64.gopher64); saves in <data>/saves as <ROM header name or game id>-<SHA-256 of the ROM, 64 hex upper>.{eep,sra,fla,mpk,img,romsave}; save states in <data>/states. The hashes here are SHA-256 of short words, not of ROMs. 3.x looked only at %APPDATA%\\gopher64\\saves (Linux ~/.config/gopher64/saves), one file = one game, name cut at the first '-'.",
+ "worlds": [
+  {
+   "name": "appdata",
+   "tree": [
+    {
+     "file": "appdata/gopher64/saves/SUPER MARIO 64-8F19CAF2DD164C03741EE1674F555C53603731804F797E51031E523C4813A53D.eep",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/STARFOX64-8E062E19C52DA9846D678404057AD4DE976AF97053CDE44354F9C593F693FD10.eep",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64-windows-x86_64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-windows-x86_64.exe",
+    "emus/gopher64"
+   ]
+  },
+  {
+   "name": "one-game-many-files",
+   "tree": [
+    {
+     "file": "appdata/gopher64/saves/THE LEGEND OF ZELDA-05533625178BC75FC41F614C2B6D8302711BF46B328B5BC32A4F5E65698CA17A.sra",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/MARIOKART64-BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74.eep",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/MARIOKART64-BD559006BEC96A02029773B459A402908C67DED169C12C26B39638B867F40F74.mpk",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/ZELDA MAJORAS MASK-8FA1DDDD53606CEB933C5C6A12E714ED41E11D37A2B7BC48E91D15B54171D033.fla",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/ZELDA MAJORAS MASK-8FA1DDDD53606CEB933C5C6A12E714ED41E11D37A2B7BC48E91D15B54171D033.mpk",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64-windows-x86_64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ]
+  },
+  {
+   "name": "names-with-dash",
+   "tree": [
+    {
+     "file": "appdata/gopher64/saves/F-ZERO X-41CA59A806A393A330682916BDDFE4AC47EF796A3039688820CAF8F38AB9D724.sra",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/BANJO-KAZOOIE-7A7DB4726EC27397CBBD002D9819A07656CCE115B481522A6CAA6E24D4725695.eep",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/NSM-7598652B9EB52DF9745BCBBC6532321E6456C65A6DF7E618A5C8CC6FFC82A7C1.eep",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64-windows-x86_64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ]
+  },
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/gopher64/portable.txt",
+     "text": ""
+    },
+    {
+     "file": "emus/gopher64/portable_data/data/saves/PAPER MARIO-96F2F0811DF88D8FC36BBA1EBFE4E4841CE71B1E26C4AC0B77C860F26A37A763.fla",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/portable_data/data/states/PAPER MARIO-96F2F0811DF88D8FC36BBA1EBFE4E4841CE71B1E26C4AC0B77C860F26A37A763.state0",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/GOLDENEYE-309D20864F274B097F64106EC08FDE76B42486D4E2F7165C7A9A233533DD8FC3.eep",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64-windows-x86_64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ]
+  },
+  {
+   "name": "two-versions",
+   "tree": [
+    {
+     "file": "appdata/gopher64/saves/SUPER MARIO 64-8F19CAF2DD164C03741EE1674F555C53603731804F797E51031E523C4813A53D.eep",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/SUPER MARIO 64-113440DAAF7F90CB00963864D2D75D17684C8B9F0D4FE6C3171F5DAF37418E78.eep",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64-windows-x86_64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ]
+  },
+  {
+   "name": "other-files",
+   "tree": [
+    {
+     "file": "appdata/gopher64/saves/CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D.eep",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/64DD GAME-9B7ECC6EEB83ABF9ADE10FE38865DF4499BE3568DCC507AE2EC3B44989CB0093.romsave",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/SC64 HOMEBREW-8C6C62E21C34AB9A5D5E598D22C5279BE1A080762F39F72DE9A71428A8AE7571.img",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/desktop.ini",
+     "text": "[.ShellClassInfo]"
+    },
+    {
+     "file": "appdata/gopher64/saves/notes.txt",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D.eep.bak",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/saves/old/MARIO PARTY-68DBF73D03D3A5107EDAD3B05676EEE240E68C280296E52B6986873C54CEF3CB.eep",
+     "text": "x"
+    },
+    {
+     "file": "appdata/gopher64/states/CONKER BFD-614146A02D219E3F8DC73A5E31F2E4B2B39EC614094C93749E9CFA9280667C2D.state0",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64-windows-x86_64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-windows-x86_64.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.config/gopher64/saves/BANJO-TOOIE-5E73D6D7EDD38DAEAE9F10721987E301E4D4B5421E88EB17063AC5A41B168273.eep",
+     "text": "x"
+    },
+    {
+     "file": "home/.local/share/gopher64/saves/DONKEY KONG 64-1E4D70D716AA0429906DADCBEEB76D0378308A428F406E3E33D059EA1235E7DA.eep",
+     "text": "x"
+    },
+    {
+     "file": "home/.config/gopher64/config.json",
+     "text": "{}"
+    },
+    {
+     "file": "emus/gopher64/gopher64-linux-x86_64",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64-linux-x86_64"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64-linux-x86_64"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "env": {
+    "XDG_DATA_HOME": "xdg-data"
+   },
+   "tree": [
+    {
+     "file": "home/.var/app/io.github.gopher64.gopher64/data/gopher64/saves/MARIO PARTY 3-27656FFD5A01DC640A8F9D96A8684BE7372800BDD618FA2311B4B85478052613.eep",
+     "text": "x"
+    },
+    {
+     "file": "xdg-data/gopher64/saves/POKEMON STADIUM-6527C9361A2F469C5275AFCB5D06E53013367CD231995DE13DC7218711388382.fla",
+     "text": "x"
+    },
+    {
+     "file": "home/.local/share/gopher64/saves/YOSHI STORY-4BFC28283B1BCEEB97D97F505A52D2213B35CC42B0832DA991D4C15A1FE9BE57.eep",
+     "text": "x"
+    },
+    {
+     "file": "emus/gopher64/gopher64",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/gopher64/gopher64"
+   ],
+   "recognize": [
+    "emus/gopher64/gopher64"
+   ]
+  }
+ ]
+}

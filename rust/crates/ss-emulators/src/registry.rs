@@ -125,7 +125,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "PCSX2",
         adapter: Some(&crate::pcsx2::PCSX2),
     },
-    entry("gopher64", "Gopher64"),
+    EmulatorInfo {
+        key: "gopher64",
+        display_name: "Gopher64",
+        adapter: Some(&crate::gopher64::GOPHER64),
+    },
     EmulatorInfo {
         key: "vita3k",
         display_name: "Vita3K",

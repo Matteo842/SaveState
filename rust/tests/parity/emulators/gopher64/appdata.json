@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "key": "gopher64",
+   "games": [
+    {
+     "id": "STARFOX64-8E062E19C52DA9846D678404057AD4DE976AF97053CDE44354F9C593F693FD10",
+     "name": "STARFOX64",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/STARFOX64-8E062E19C52DA9846D678404057AD4DE976AF97053CDE44354F9C593F693FD10.eep"
+     ]
+    },
+    {
+     "id": "SUPER MARIO 64-8F19CAF2DD164C03741EE1674F555C53603731804F797E51031E523C4813A53D",
+     "name": "SUPER MARIO 64",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/gopher64/saves/SUPER MARIO 64-8F19CAF2DD164C03741EE1674F555C53603731804F797E51031E523C4813A53D.eep"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/gopher64/gopher64-windows-x86_64.exe",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  },
+  {
+   "path": "emus/gopher64",
+   "known": [
+    "supported",
+    "gopher64"
+   ],
+   "detect": "gopher64"
+  }
+ ]
+}
