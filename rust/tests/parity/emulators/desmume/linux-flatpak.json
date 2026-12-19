@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/desmume-cli",
+   "key": "desmume",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/desmume-cli",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

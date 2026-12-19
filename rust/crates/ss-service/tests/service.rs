@@ -1780,3 +1780,66 @@ fn dropped_mednaffe_lists_the_saves_of_its_mednafen() {
     let saved = &profiles_json(&fixture)["profiles"]["mednaffe - Metroid"];
     assert_eq!(saved_paths(saved), [save]);
 }
+
+/// `DeSmuME` with its default battery folder (`Battery` next to the
+/// executable): one profile per game with its `.dsv`; it comes back on
+/// restore. The copy `.dsv.bak` and save states stay out.
+#[test]
+fn dropped_desmume_makes_a_profile_of_its_battery_save() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/desmume/DeSmuME_0.9.13_x64.exe", b"");
+    let save = write_file(
+        &fixture,
+        "emus/desmume/Battery/Mario Kart DS (USA).dsv",
+        b"time trials",
+    );
+    write_file(
+        &fixture,
+        "emus/desmume/Battery/Mario Kart DS (USA).dsv.bak",
+        b"older",
+    );
+    write_file(
+        &fixture,
+        "emus/desmume/States/Mario Kart DS (USA).ds1",
+        b"state",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "desmume",
+        "Mario Kart DS",
+        &[&save],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["desmume - Mario Kart DS"];
+    assert_eq!(saved_paths(saved), [save]);
+}
+
+/// `DeSmuME` with another battery folder in its `desmume.ini` (UTF-16, as
+/// `DeSmuME` writes it): the save of that folder. Windows only: the file is
+/// read only there.
+#[cfg(windows)]
+#[test]
+fn dropped_desmume_uses_the_battery_folder_of_desmume_ini() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/desmume/DeSmuME_0.9.13_x64.exe", b"");
+    let ini = "[PathSettings]\r\nBattery=.\\Saves\\DS\r\n";
+    let mut bytes = vec![0xFF, 0xFE];
+    bytes.extend(ini.encode_utf16().flat_map(u16::to_le_bytes));
+    write_file(&fixture, "emus/desmume/desmume.ini", &bytes);
+    let save = write_file(
+        &fixture,
+        "emus/desmume/Saves/DS/Pokemon HeartGold (USA).dsv",
+        b"johto",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "desmume",
+        "Pokemon HeartGold",
+        &[&save],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["desmume - Pokemon HeartGold"];
+    assert_eq!(saved_paths(saved), [save]);
+}

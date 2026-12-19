@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

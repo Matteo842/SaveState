@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Animal Crossing - Wild World (USA)",
+     "name": "Animal Crossing - Wild World",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/DeSmuME/Battery/Animal Crossing - Wild World (USA).dsv"
+     ]
+    },
+    {
+     "id": "Kirby - Canvas Curse (USA)",
+     "name": "Kirby - Canvas Curse",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/DeSmuME/Saves/Kirby - Canvas Curse (USA).dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

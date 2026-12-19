@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Metroid Prime Hunters (USA)",
+     "name": "Metroid Prime Hunters",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Metroid Prime Hunters (USA).dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

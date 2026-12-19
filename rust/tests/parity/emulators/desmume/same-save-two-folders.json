@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Nintendogs (USA)",
+     "name": "Nintendogs",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Nintendogs (USA).dsv"
+     ]
+    },
+    {
+     "id": "Nintendogs (USA)",
+     "name": "Nintendogs",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/DeSmuME/Battery/Nintendogs (USA).dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

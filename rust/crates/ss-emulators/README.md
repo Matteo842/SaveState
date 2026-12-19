@@ -17,9 +17,9 @@ con la cartella dei salvataggi di ognuno.
   Wii), **Cemu** (Wii U), **mGBA** (GBA, Game Boy), **SameBoy** (Game
   Boy), **Snes9x** (SNES), **PCSX2** (PS2), **xemu** (Xbox),
   **DuckStation** (PS1), la famiglia **Xenia** (Xenia, Xenia Canary:
-  Xbox 360), **gopher64** (Nintendo 64) e **Mednafen** con la sua finestra
+  Xbox 360), **gopher64** (Nintendo 64), **Mednafen** con la sua finestra
   **Mednaffe** (molte console: PS1, Saturn, PC Engine, Game Boy, GBA,
-  NES, SNES, Mega Drive, ...). Per
+  NES, SNES, Mega Drive, ...) e **DeSmuME** (Nintendo DS). Per
   gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
@@ -43,8 +43,9 @@ con la cartella dei salvataggi di ognuno.
   nome che gopher64 mette nel file (quello scritto nella ROM, in
   maiuscolo), senza il codice della ROM. Mednafen: dal nome del file della
   ROM, pulito come la 3.x, senza il codice che Mednafen aggiunge.
+  DeSmuME: dal nome del file della ROM, pulito come per mGBA e Snes9x.
 
-**Stato:** fase 3. Confrontato con la 3.x su 143 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 152 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -93,6 +94,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), un file `.mcd` = un gioco |
 | `src/xenia.rs` | Xenia e Xenia Canary (Xbox 360): la tabella `VARIANTS` (file delle impostazioni di ognuno), cartella dati (`portable.txt`, Documenti, `~/.local/share`), `[Storage] content_root`, profili Xbox, `Headers` |
 | `src/gopher64.rs` | gopher64 (Nintendo 64): cartella dati (`portable.txt`, `%APPDATA%`, `~/.local/share`, Flatpak), tutti i file `<nome>-<codice>.eep/.sra/.fla/.mpk/.img/.romsave` di una ROM = un gioco |
+| `src/desmume.rs` | DeSmuME (Nintendo DS): cartella dei salvataggi da `desmume.ini` accanto all'exe (`[PathSettings] Battery`, UTF-16), `~/.config/desmume`, Flatpak, macOS `Application Support/DeSmuME/<versione>/Battery`; ogni `<ROM>.dsv` = un gioco |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
@@ -100,7 +102,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/xml.rs` | piccoli file XML (`settings.xml` di Cemu, `meta.xml` Wii U) |
 | `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati), file per estensione, ricerca nelle sottocartelle con un limite |
-| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x; gopher64 con più file per gioco) |
+| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x, DeSmuME; gopher64 con più file per gioco) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
@@ -117,6 +119,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_xenia.rs` | confronto con la 3.x per Xenia e Xenia Canary |
 | `tests/parity_gopher64.rs` | confronto con la 3.x per gopher64 |
 | `tests/parity_mednafen.rs` | confronto con la 3.x per Mednafen e Mednaffe |
+| `tests/parity_desmume.rs` | confronto con la 3.x per DeSmuME |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -480,6 +483,42 @@ GKeyFile con `\\` per `\`). Su Linux usa `mednafen` del `PATH`, quindi
 `~/.mednafen` o `MEDNAFEN_HOME` come sopra (il Flatpak vede la cartella
 home vera). I profili si chiamano `mednaffe - <gioco>`, come nella 3.x.
 
+### Dove cerca DeSmuME
+
+Come DeSmuME stesso (github.com/TASEmulators/desmume: `src/path.cpp`,
+`src/mc.cpp`, `src/frontend/windows/winutil.cpp`, Cocoa
+`cocoa_file.mm` e `FileTypeInfo.plist`). Un file per gioco,
+`<nome della ROM>.dsv`, nella cartella dei salvataggi ("Battery"):
+
+- **Windows:** le impostazioni sono in `desmume.ini` accanto
+  all'eseguibile (DeSmuME lo crea in UTF-16), `[PathSettings] Battery`;
+  se manca, `.\Battery`. Un percorso senza `\`, `/` o `X:` all'inizio è
+  relativo alla cartella dell'eseguibile; vuoto = quella cartella. Avviato
+  dalla cartella temporanea (zip aperto in Esplora file) DeSmuME usa
+  `%LOCALAPPDATA%\DeSmuME`: non seguito.
+- **Linux** (GTK e riga di comando): tutto in
+  `$XDG_CONFIG_HOME/desmume` (di solito `~/.config/desmume`), i `.dsv`
+  direttamente lì; il Flatpak `org.desmume.DeSmuME` in
+  `~/.var/app/org.desmume.DeSmuME/config/desmume`.
+- **macOS:** `~/Library/Application Support/DeSmuME/<versione>/Battery`
+  (`0.9.14`, `0.9.13`, ...), prima la versione più nuova.
+
+Poi le cartelle della 3.x: `Battery`, `battery`, `Saves`, `saves` accanto
+all'eseguibile, `%APPDATA%\DeSmuME\Battery|Saves` (Linux
+`~/.config/desmume/Battery|saves` e quelle del Flatpak, macOS
+`Application Support/DeSmuME|org.desmume.DeSmuME/Battery|Saves`). Uno
+stesso salvataggio in due cartelle si prende dalla prima. Non si salvano:
+la copia `.dsv.bak` (DeSmuME la fa da solo all'avvio di un gioco), il
+`.sav` di no$gba (DeSmuME lo legge una volta e lo trasforma in `.dsv`),
+i savestate (`States`, `.ds0`...).
+
+**Salvataggi accanto alle ROM:** DeSmuME non ha questa scelta, la
+cartella è sempre una. Solo il vecchio DeSmuME 0.9.7 per Mac (2011)
+salvava accanto alla ROM: non seguito, le cartelle delle ROM non si
+guardano (nella 3.x con melonDS bloccavano il PC; si rifà con Matteo).
+Se l'utente sceglie come cartella dei salvataggi quella delle ROM, si
+leggono solo i `.dsv` di quella cartella, mai le sottocartelle.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -667,6 +706,19 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   salvataggio (`<ROM>.<codice>`) invece di `mednafen_<nome in minuscolo>`.
   Mednaffe: ora legge anche la cartella di Mednafen in `mednaffe.conf`
   (la 3.x guardava solo accanto a `mednaffe.exe`).
+- **DeSmuME:** la 3.x non leggeva `desmume.ini`: una cartella dei
+  salvataggi scelta in DeSmuME (Config > Path Settings) non si trovava.
+  Su Linux guardava solo `~/.config/desmume/Battery|saves`, ma DeSmuME
+  scrive i `.dsv` direttamente in `~/.config/desmume` (o
+  `$XDG_CONFIG_HOME/desmume`): non trovava niente. macOS: ora anche le
+  cartelle per versione (`DeSmuME/0.9.13/Battery`). Il nome era pulito
+  con una regola tutta sua (toglieva solo l'ultima parentesi, e solo se
+  regione o lingue: `Pokemon - Platinum Version (USA) (Rev 1)` restava
+  intero, `Super_Mario_64_DS` col `_`): ora come mGBA e Snes9x
+  (`Pokemon - Platinum Version`, `Super Mario 64 DS`). Due ROM dello
+  stesso gioco (`(USA)` e `(Europe)`) avevano lo stesso nome (un profilo
+  si perdeva): ora tengono il nome intero. Lo stesso salvataggio in due
+  cartelle era due righe uguali: ora una, quella che DeSmuME usa.
 
 ## Database dei titoli
 
@@ -696,7 +748,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

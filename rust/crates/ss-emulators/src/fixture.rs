@@ -20,6 +20,7 @@
 //!     { "file": "x/data/banner.bin", "wii_banner": ["Title", "Subtitle"] },
 //!     { "file": "x/banner.bin", "gc_banner": "Long name" },
 //!     { "file": "x/prefs.bin", "sameboy_prefs": "{ROOT}\\GB\\boot" },
+//!     { "file": "x/desmume.ini", "text_utf16": "[PathSettings]\r\n..." },
 //!     { "file": "x/Mcd001.ps2", "ps2_card": "basic" },
 //!     { "file": "x/xbox_hdd.qcow2", "xemu_disk": "basic" },
 //!     { "file": "x/Headers/00000001/s.header", "xenia_header": "Title" },
@@ -138,6 +139,15 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
             }
             let bytes = if let Some(text) = text_of(item, "text") {
                 substitute(text, root).into_bytes()
+            } else if let Some(text) = text_of(item, "text_utf16") {
+                // As `WritePrivateProfileStringW` writes (DeSmuME): BOM, UTF-16 LE.
+                let mut bytes = vec![0xFF, 0xFE];
+                bytes.extend(
+                    substitute(text, root)
+                        .encode_utf16()
+                        .flat_map(u16::to_le_bytes),
+                );
+                bytes
             } else if let Some(names) = item.get("nacp").and_then(Value::as_array) {
                 let names: Vec<&str> = names.iter().filter_map(Value::as_str).collect();
                 nacp::build(&names, "SaveState fixtures")

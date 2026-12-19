@@ -1,0 +1,262 @@
+{
+ "about": "Synthetic DeSmuME folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_desmume.rs. Format: ss_emulators::fixture. DeSmuME (TASEmulators/desmume: path.cpp, mc.cpp, frontend/windows/winutil.cpp): one battery save per game, <ROM name>.dsv, in the battery folder. Windows: desmume.ini next to the exe (UTF-16 LE with BOM), [PathSettings] Battery, default .\\Battery, relative to the exe folder. Linux GTK/CLI: $XDG_CONFIG_HOME/desmume (~/.config/desmume), saves straight in it; Flatpak org.desmume.DeSmuME: ~/.var/app/<id>/config/desmume. 3.x looked at Battery|battery|Saves|saves next to the exe, %APPDATA%\\DeSmuME\\Battery|Saves, Linux ~/.config/desmume/Battery|saves (and Flatpak), every *.dsv one game, own region regex for the name.",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/desmume/Battery/Mario Kart DS (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Professor Layton and the Curious Village (Europe).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Mario Kart DS (USA).dsv.bak",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Advance Wars - Dual Strike (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/desktop.ini",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/States/Mario Kart DS (USA).ds1",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe",
+    "emus/desmume"
+   ]
+  },
+  {
+   "name": "appdata",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/DeSmuME/Battery/Animal Crossing - Wild World (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "appdata/DeSmuME/Saves/Kirby - Canvas Curse (USA).dsv",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ]
+  },
+  {
+   "name": "ini-absolute",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/desmume/desmume.ini",
+     "text_utf16": "[PathSettings]\r\nRoms={ROOT}\\roms\\nds\r\nBattery={ROOT}\\saves\\nds\r\nStates=.\\States\r\n"
+    },
+    {
+     "file": "saves/nds/Pokemon HeartGold (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "roms/nds/Pokemon HeartGold (USA).nds",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ]
+  },
+  {
+   "name": "ini-relative",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/desmume/desmume.ini",
+     "text_utf16": "[PathSettings]\r\nBattery=.\\Saves\\DS\r\n"
+    },
+    {
+     "file": "emus/desmume/Saves/DS/The World Ends with You (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Metroid Prime Hunters (USA).dsv",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ]
+  },
+  {
+   "name": "names",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/desmume/Battery/Pokemon - Platinum Version (USA) (Rev 1).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Mario Kart DS (USA, Australia).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/New Super Mario Bros. (Europe) (En,Fr,De,Es,It).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Super_Mario_64_DS.dsv",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ]
+  },
+  {
+   "name": "two-regions",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/desmume/Battery/Pokemon Platinum (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "emus/desmume/Battery/Pokemon Platinum (Europe).dsv",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ]
+  },
+  {
+   "name": "same-save-two-folders",
+   "tree": [
+    {
+     "file": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/desmume/Battery/Nintendogs (USA).dsv",
+     "text": "portable"
+    },
+    {
+     "file": "appdata/DeSmuME/Battery/Nintendogs (USA).dsv",
+     "text": "appdata"
+    }
+   ],
+   "scans": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ],
+   "recognize": [
+    "emus/desmume/DeSmuME_0.9.13_x64.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/desmume/desmume",
+     "text": ""
+    },
+    {
+     "file": "home/.config/desmume/Chrono Trigger (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "home/.config/desmume/Chrono Trigger (USA).ds0",
+     "text": "x"
+    },
+    {
+     "file": "home/.config/desmume/config.cfg",
+     "text": "x"
+    },
+    {
+     "file": "home/.config/desmume/Battery/Dragon Quest IX (Japan).dsv",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/desmume"
+   ],
+   "recognize": [
+    "emus/desmume/desmume"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "env": {
+    "XDG_CONFIG_HOME": "xdg-config"
+   },
+   "tree": [
+    {
+     "file": "emus/desmume/desmume-cli",
+     "text": ""
+    },
+    {
+     "file": "home/.var/app/org.desmume.DeSmuME/config/desmume/Elite Beat Agents (USA).dsv",
+     "text": "x"
+    },
+    {
+     "file": "xdg-config/desmume/Picross DS (Europe).dsv",
+     "text": "x"
+    },
+    {
+     "file": "home/.config/desmume/Tetris DS (USA).dsv",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/desmume/desmume-cli"
+   ],
+   "recognize": [
+    "emus/desmume/desmume-cli"
+   ]
+  }
+ ]
+}

@@ -97,7 +97,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "Snes9x",
         adapter: Some(&crate::snes9x::SNES9X),
     },
-    entry("desmume", "DeSmuME"),
+    EmulatorInfo {
+        key: "desmume",
+        display_name: "DeSmuME",
+        adapter: Some(&crate::desmume::DESMUME),
+    },
     entry("melonds", "melonDS"),
     EmulatorInfo {
         key: "cemu",

@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Mario Kart DS (USA)",
+     "name": "Mario Kart DS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Mario Kart DS (USA).dsv"
+     ]
+    },
+    {
+     "id": "Professor Layton and the Curious Village (Europe)",
+     "name": "Professor Layton and the Curious Village",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Professor Layton and the Curious Village (Europe).dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  },
+  {
+   "path": "emus/desmume",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

@@ -15,11 +15,12 @@
 //!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES; [`pcsx2`]:
 //!   PS2; [`xemu`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
 //!   and Xenia Canary; [`gopher64`]: Nintendo 64; [`mednafen`]: many
-//!   systems), which says only what is
+//!   systems; [`desmume`]: Nintendo DS), which says only what is
 //!   special about that family.
 
 pub mod cemu;
 pub mod citra;
+pub mod desmume;
 pub mod dolphin;
 pub mod duckstation;
 pub mod gopher64;

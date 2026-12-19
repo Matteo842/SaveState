@@ -1,0 +1,56 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Mario Kart DS (USA, Australia)",
+     "name": "Mario Kart DS (USA, Australia)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Mario Kart DS (USA, Australia).dsv"
+     ]
+    },
+    {
+     "id": "New Super Mario Bros. (Europe) (En,Fr,De,Es,It)",
+     "name": "New Super Mario Bros. (Europe)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/New Super Mario Bros. (Europe) (En,Fr,De,Es,It).dsv"
+     ]
+    },
+    {
+     "id": "Pokemon - Platinum Version (USA) (Rev 1)",
+     "name": "Pokemon - Platinum Version (USA) (Rev 1)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Pokemon - Platinum Version (USA) (Rev 1).dsv"
+     ]
+    },
+    {
+     "id": "Super_Mario_64_DS",
+     "name": "Super_Mario_64_DS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Super_Mario_64_DS.dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

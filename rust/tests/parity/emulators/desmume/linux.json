@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/desmume",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Dragon Quest IX (Japan)",
+     "name": "Dragon Quest IX",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.config/desmume/Battery/Dragon Quest IX (Japan).dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/desmume",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}

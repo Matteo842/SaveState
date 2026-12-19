@@ -21,7 +21,7 @@ use std::process::Command;
 use serde_json::Value;
 
 /// Families with fixtures (`rust/tests/fixtures/emulators/<family>/`).
-const FAMILIES: [&str; 19] = [
+const FAMILIES: [&str; 20] = [
     "yuzu",
     "shadps4",
     "kyty",
@@ -41,6 +41,7 @@ const FAMILIES: [&str; 19] = [
     "xenia",
     "gopher64",
     "mednafen",
+    "desmume",
 ];
 
 pub struct Options {

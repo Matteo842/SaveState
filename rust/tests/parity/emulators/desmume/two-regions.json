@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "key": "desmume",
+   "games": [
+    {
+     "id": "Pokemon Platinum (Europe)",
+     "name": "Pokemon Platinum",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Pokemon Platinum (Europe).dsv"
+     ]
+    },
+    {
+     "id": "Pokemon Platinum (USA)",
+     "name": "Pokemon Platinum",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/desmume/Battery/Pokemon Platinum (USA).dsv"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/desmume/DeSmuME_0.9.13_x64.exe",
+   "known": [
+    "supported",
+    "desmume"
+   ],
+   "detect": "desmume"
+  }
+ ]
+}
