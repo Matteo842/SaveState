@@ -17,7 +17,9 @@
 //!    `[Data Storage] use_custom_storage` and `sdmc_directory`).
 //!
 //! Saves are `sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<low id>/data/00000001`
-//! (or `data` when `00000001` is missing, as 3.x). Each SD card folder is
+//! (or `data` when `00000001` is missing, as 3.x); the game's extra data
+//! (`extdata/00000000/<unique id>`) is backed up with it, see
+//! [`save_folders`]. Each SD card folder is
 //! searched once. Saves from another emulator's folder carry its label
 //! (`Zelda (Citra Folder)`); the member's own folders have none, as in
 //! 3.x.
@@ -166,7 +168,7 @@ impl Member {
                     folder_label: label.clone(),
                     label_in_name: !found.own,
                     save_folder: save_folder.path,
-                    extra_folders: Vec::new(),
+                    extra_folders: save_folder.extdata.into_iter().collect(),
                 });
             }
         }
@@ -178,15 +180,43 @@ impl Member {
 struct SaveFolder {
     path: PathBuf,
     low: String,
+    /// The game's extra data folder, when it has one.
+    extdata: Option<PathBuf>,
+}
+
+/// The unique id of a 3DS title: bits 8 to 27 of the low half of the
+/// title id (`0x00030100` is unique id `0x00301`; the last byte is the
+/// variation).
+pub fn unique_id(title_low: u32) -> u32 {
+    (title_low >> 8) & 0x000F_FFFF
+}
+
+/// The extra data folders (`extdata/00000000/<8 hex digits>`) of one SD
+/// card user folder, by extdata id. Azahar writes the id in upper case
+/// (`archive_extsavedata.cpp`, `GetExtSaveDataPath`); any case is read.
+fn extdata_folders(id1: &Path) -> Vec<(u32, PathBuf)> {
+    saves::subdirs(&id1.join("extdata").join("00000000"))
+        .into_iter()
+        .filter(|(name, _)| saves::is_hex_id(name, 8))
+        .filter_map(|(name, path)| Some((u32::from_str_radix(&name, 16).ok()?, path)))
+        .collect()
 }
 
 /// The save folders of an SD card folder:
 /// `Nintendo 3DS/<id0>/<id1>/title/00040000/<8 hex digits>/data/00000001`
-/// (`data` when `00000001` is missing).
+/// (`data` when `00000001` is missing), each with its extra data.
+///
+/// Extra data (`<id1>/extdata/00000000/<extdata id>`) is the second save
+/// area of many games (`StreetPass`, downloaded content, photos). The game
+/// picks its extdata id in its program header, which only the game file
+/// has; by the 3DS convention it is the game's unique id, and that is the
+/// only match made here: a folder whose id is no game's unique id is
+/// left out rather than given to the wrong game.
 fn save_folders(sdmc: &Path) -> Vec<SaveFolder> {
     let mut out = Vec::new();
     for (_, id0) in saves::subdirs(&sdmc.join("Nintendo 3DS")) {
         for (_, id1) in saves::subdirs(&id0) {
+            let extdata = extdata_folders(&id1);
             let apps = id1.join("title").join("00040000");
             for (low, title) in saves::subdirs(&apps) {
                 if !saves::is_hex_id(&low, 8) {
@@ -201,7 +231,12 @@ fn save_folders(sdmc: &Path) -> Vec<SaveFolder> {
                 } else {
                     continue;
                 };
-                out.push(SaveFolder { path, low });
+                let unique = u32::from_str_radix(&low, 16).map(unique_id).ok();
+                let extdata = extdata
+                    .iter()
+                    .find(|(id, _)| Some(*id) == unique)
+                    .map(|(_, folder)| folder.clone());
+                out.push(SaveFolder { path, low, extdata });
             }
         }
     }
@@ -329,6 +364,32 @@ mod tests {
         assert_eq!(shown(&games), ["Mario Kart™ 7", "000400000003350a"]);
         assert_eq!(games[0].save_folder, portable);
         assert_eq!(games[1].save_folder, moved);
+    }
+
+    #[test]
+    fn extdata_of_the_unique_id_goes_with_the_save() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let ctx = windows(tmp.path());
+        let sdmc = tmp.path().join("appdata/Citra/sdmc");
+        let icarus = save(&sdmc, "00030100");
+        let kart = save(&sdmc, "00030700");
+        let ext = sdmc
+            .join("Nintendo 3DS")
+            .join(ZEROS)
+            .join(ZEROS)
+            .join("extdata/00000000");
+        for name in ["00000301", "00030700", "00000999"] {
+            fs::create_dir_all(ext.join(name).join("user")).expect("mkdir");
+        }
+        let games = member("citra").expect("citra").find_games(None, &ctx);
+        assert_eq!(games[0].save_folder, icarus);
+        assert_eq!(games[0].extra_folders, [ext.join("00000301")]);
+        // `00030700` is Mario Kart's title id, not its unique id (`00307`):
+        // not attached.
+        assert_eq!(games[1].save_folder, kart);
+        assert_eq!(games[1].extra_folders, Vec::<PathBuf>::new());
+        assert_eq!(unique_id(0x0003_0100), 0x301);
+        assert_eq!(unique_id(0x0008_6300), 0x863);
     }
 
     #[test]

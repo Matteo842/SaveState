@@ -110,6 +110,19 @@
     {"file": "Desktop/Azahar.lnk", "lnk": "emus/azahar/azahar.exe"}
    ],
    "recognize": ["emus/citra/citra-qt.exe", "emus/azahar/azahar.exe", "emus/Lime3DS/lime3ds-gui.exe", "emus/azahar/citra.exe", "emus/Citra Nightly/citra-qt.exe", "Desktop/Azahar.lnk"]
+  },
+  {
+   "name": "extdata",
+   "tree": [
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001/main", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/extdata/00000000/00000301/user/streetpass", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/extdata/00000000/00000301/metadata", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/extdata/00000000/00030700/user/wrong", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/extdata/00000000/00000999/user/orphan", "text": "x"},
+    {"file": "emus/citra/citra-qt.exe"}
+   ],
+   "scans": ["emus/citra/citra-qt.exe"]
   }
  ]
 }

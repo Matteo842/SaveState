@@ -871,6 +871,7 @@ fn citra_same_as_3x() {
             "custom-sdmc",
             "names",
             "linux-azahar-flatpak",
+            "extdata",
         ],
     );
 }
@@ -953,6 +954,28 @@ fn differs_from_3x_citra_multi_line_names() {
             renamed: vec![(
                 format!("<ROOT>/{}", n3ds("appdata/Citra/sdmc", "00033500")),
                 "The Legend of Zelda™: Ocarina of Time™ 3D",
+            )],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// 3.x never backed up a game's extra data (`extdata`: `StreetPass`,
+/// downloads, photos). 4.0 puts the folder whose id is the game's unique
+/// id (`00030100` → `00000301`) in the same profile as the save. A folder
+/// with another id (`00030700` is a title id, not a unique id; `00000999`
+/// is no listed game's) is given to no game.
+#[test]
+fn differs_from_3x_citra_extdata_goes_with_the_save() {
+    let base = format!("<ROOT>/appdata/Citra/sdmc/Nintendo 3DS/{Z32}/{Z32}");
+    let icarus = format!("{base}/title/00040000/00030100/data/00000001");
+    check_in(
+        "citra",
+        "extdata",
+        &[Expected {
+            more_paths: vec![(
+                icarus.clone(),
+                vec![icarus, format!("{base}/extdata/00000000/00000301")],
             )],
             ..Expected::default()
         }],

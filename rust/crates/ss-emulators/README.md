@@ -24,7 +24,7 @@ con la cartella dei salvataggi di ognuno.
   database Switch; 3DS dal database 3DS (3.512 titoli, convertiti dalla
   3.x).
 
-**Stato:** fase 3. Confrontato con la 3.x su 64 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 65 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -187,7 +187,14 @@ impostazioni in `~/.config/<nome>-emu`) e Flatpak, macOS `~/Library/Application
 Support/<Nome>`; poi la scheda SD scelta nelle impostazioni
 (`qt-config.ini`, `[Data Storage] use_custom_storage`, `sdmc_directory`).
 Salvataggi in
-`sdmc/Nintendo 3DS/<id>/<id>/title/00040000/<codice>/data/00000001`. Quelli
+`sdmc/Nintendo 3DS/<id>/<id>/title/00040000/<codice>/data/00000001`. Nello
+stesso profilo va anche la cartella dei **dati extra** del gioco
+(`extdata/00000000/<id>`: StreetPass, contenuti scaricati, foto), quella
+il cui id è l'"id unico" del gioco (`00030100` → `00000301`, la regola del
+3DS). L'id vero è scritto solo nel file del gioco: una cartella con un id
+diverso non viene data a nessun gioco, per non mettere i dati di un gioco
+nel profilo di un altro; se il gioco non ha dati extra c'è solo il
+salvataggio. Quelli
 della cartella di un altro emulatore hanno l'etichetta nel nome
 (`Kid Icarus™: Uprising (Citra Folder)`), quelli della propria no (come la
 3.x).
@@ -283,7 +290,8 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   vuota nascondeva tutto. Ora ognuno legge la propria per prima, poi
   quelle degli altri (con l'etichetta). Nuovi anche: `user` portatile,
   scheda SD spostata nelle impostazioni, Azahar e Lime3DS su Linux e
-  Flatpak. Nomi su due righe (990 titoli) diventano una riga.
+  Flatpak. Nomi su due righe (990 titoli) diventano una riga. I dati
+  extra (`extdata`) del gioco vanno nel profilo: la 3.x non li salvava mai.
 - **`PARAM.SFO`:** letto di qualunque versione (la 3.x solo la 1.1); un
   nome su due righe diventa una riga.
 - **PS4 e PS5:** ogni gioco ha anche il `title_id` (uguale all'`id`); la
@@ -316,7 +324,7 @@ cargo xtask parity-emulators
 
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
-12 Citra/Azahar; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+13 Citra/Azahar; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

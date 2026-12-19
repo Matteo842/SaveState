@@ -1201,14 +1201,18 @@ fn dropped_ryujinx_and_azahar_make_working_profiles() {
         &[&first, &second],
     );
 
-    // Azahar portable (`user` next to the executable).
+    // Azahar portable (`user` next to the executable): the save and the
+    // game's extra data (`extdata`, unique id 00301) are one profile.
     let exe = write("emus/azahar/azahar.exe", b"");
     let zeros = "00000000000000000000000000000000";
+    let sd = format!("emus/azahar/user/sdmc/Nintendo 3DS/{zeros}/{zeros}");
     let save = write(
-        &format!(
-            "emus/azahar/user/sdmc/Nintendo 3DS/{zeros}/{zeros}/title/00040000/00030100/data/00000001/main"
-        ),
+        &format!("{sd}/title/00040000/00030100/data/00000001/main"),
         b"chapter 9",
+    );
+    let extdata = write(
+        &format!("{sd}/extdata/00000000/00000301/user/streetpass"),
+        b"3 tags",
     );
     emulator_round(
         &fixture,
@@ -1216,6 +1220,6 @@ fn dropped_ryujinx_and_azahar_make_working_profiles() {
         &exe,
         "azahar",
         "Kid Icarus™: Uprising",
-        &[&save],
+        &[&save, &extdata],
     );
 }
