@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

@@ -157,7 +157,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "xemu",
         adapter: Some(&crate::xemu::XEMU),
     },
-    entry("xbased", "xbased"),
+    EmulatorInfo {
+        key: "xbased",
+        display_name: "xbased",
+        adapter: Some(&crate::xbased::XBASED),
+    },
     EmulatorInfo {
         key: "kyty",
         display_name: "KytyPS5",

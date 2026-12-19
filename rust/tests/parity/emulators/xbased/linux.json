@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "45410083",
+     "name": "Black",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.local/share/xbased/hdd/Partition1/UDATA/45410083"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

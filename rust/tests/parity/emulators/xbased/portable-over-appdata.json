@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4D530064",
+     "name": "Halo 2",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4d530064"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

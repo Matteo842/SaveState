@@ -1,0 +1,507 @@
+{
+ "about": "Synthetic xbased folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_xbased.rs. Format: ss_emulators::fixture. xbased (crazyriddler/xbased 439b049: native/app/ui/config.c, dash_memory.c, win_main.c): the Xbox hard disk is a folder; saves in <hdd>/Partition1/UDATA/<title id> (lower case), game name TitleName= of TitleMeta.xbx (UTF-16 LE). <hdd> = hdd= of xbased.ini (or the file XBASED_CONFIG names), else <data>/hdd. Data folder: Windows the exe folder (when writable), else %APPDATA%\\xbased; Linux the exe folder with portable.txt, else ~/.local/share/xbased. 3.x: the first of exe folder, default data folder with hdd/Partition1/UDATA; relative hdd= joined to the data folder; names TitleMeta, xemu table, Unknown (<ID>).",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/xbased.ini",
+     "text": "# xbased settings\r\nscale=2\r\nlang=it\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/eeprom.bin",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleImage.xbx",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Silent Cartographer\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530064/0123456789AB/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530064/0123456789AB/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/5345000f/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/5345000f/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/54430006/TitleMeta.xbx",
+     "text_utf16": "TitleName=Ninja Gaiden\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/54430006/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/54430006/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4c410099/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4c410099/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/notes.txt",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/backup/old.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/TDATA/4d530004/settings.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/states/4d530004.1.state",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe",
+    "emus/xbased"
+   ]
+  },
+  {
+   "name": "appdata",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4c410015/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4c410015/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "portable-over-appdata",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530064/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo 2\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530064/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530064/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "appdata/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "ini-absolute",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/xbased.ini",
+     "text": "# xbased settings\r\nscale=2\r\nhdd={ROOT}\\xbox\\hdd\r\nuncap\r\n"
+    },
+    {
+     "file": "xbox/hdd/Partition1/UDATA/4c410015/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "xbox/hdd/Partition1/UDATA/4c410015/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "ini-relative",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/xbased.ini",
+     "text": "hdd=..\\Xbox HDD\r\n"
+    },
+    {
+     "file": "emus/Xbox HDD/Partition1/UDATA/4d53006e/TitleMeta.xbx",
+     "text_utf16": "TitleName=Forza Motorsport\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/Xbox HDD/Partition1/UDATA/4d53006e/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/Xbox HDD/Partition1/UDATA/4d53006e/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "ini-relative-appdata",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/xbased/xbased.ini",
+     "text": "hdd=disk\r\n"
+    },
+    {
+     "dir": "appdata/xbased/states"
+    },
+    {
+     "file": "emus/xbased/disk/Partition1/UDATA/45410083/TitleMeta.xbx",
+     "text_utf16": "TitleName=Black\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/disk/Partition1/UDATA/45410083/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/disk/Partition1/UDATA/45410083/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "names",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4D53006E/x.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4c410015/TitleMeta.xbx",
+     "text_utf16": "TitleName=   Mercenaries: Playground of Destruction   \r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4541005a/TitleMeta.xbx",
+     "text_utf16": "TitleName=\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4541005a/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4541005a/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Star Wars  Knights of the Old Republic\r\nTitleImage=TitleImage.xbx\r\n"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "two-regions",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530005/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530005/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530005/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+     "text": ""
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/TitleMeta.xbx",
+     "text_utf16": "TitleName=Black\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased-1.3.10-x86_64.AppImage"
+   ],
+   "recognize": [
+    "emus/xbased/xbased-1.3.10-x86_64.AppImage"
+   ]
+  },
+  {
+   "name": "linux-portable",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/portable.txt",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/TitleMeta.xbx",
+     "text_utf16": "TitleName=Black\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased-1.3.10-x86_64.AppImage"
+   ],
+   "recognize": [
+    "emus/xbased/xbased-1.3.10-x86_64.AppImage"
+   ]
+  },
+  {
+   "name": "linux-not-portable",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+     "text": ""
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/TitleMeta.xbx",
+     "text_utf16": "TitleName=Black\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "home/.local/share/xbased/hdd/Partition1/UDATA/45410083/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased-1.3.10-x86_64.AppImage"
+   ],
+   "recognize": [
+    "emus/xbased/xbased-1.3.10-x86_64.AppImage"
+   ]
+  },
+  {
+   "name": "config-variable",
+   "env": {
+    "XBASED_CONFIG": "cfg/xbased-alt.ini"
+   },
+   "tree": [
+    {
+     "file": "emus/xbased/xbased.exe",
+     "text": ""
+    },
+    {
+     "file": "cfg/xbased-alt.ini",
+     "text": "hdd={ROOT}\\alt-hdd\r\n"
+    },
+    {
+     "file": "alt-hdd/Partition1/UDATA/4d53006e/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "alt-hdd/Partition1/UDATA/4d53006e/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/TitleMeta.xbx",
+     "text_utf16": "TitleName=Halo: Combat Evolved\r\nTitleImage=TitleImage.xbx\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/SaveMeta.xbx",
+     "text_utf16": "Name=Slot 1\r\n"
+    },
+    {
+     "file": "emus/xbased/hdd/Partition1/UDATA/4d530004/A1B2C3D4E5F6/savedata.dat",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/xbased/xbased.exe"
+   ],
+   "recognize": [
+    "emus/xbased/xbased.exe"
+   ]
+  }
+ ]
+}

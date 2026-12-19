@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4D530004",
+     "name": "Halo: Combat Evolved",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4d530004"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased-1.3.10-x86_64.AppImage",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

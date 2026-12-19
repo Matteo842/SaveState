@@ -1843,3 +1843,66 @@ fn dropped_desmume_uses_the_battery_folder_of_desmume_ini() {
     let saved = &profiles_json(&fixture)["profiles"]["desmume - Pokemon HeartGold"];
     assert_eq!(saved_paths(saved), [save]);
 }
+
+/// xbased portable (its hard disk `hdd` next to the executable): one
+/// profile per game, the whole `UDATA/<title id>` folder (saves and
+/// `TitleMeta.xbx`); it comes back on restore. `TDATA` stays out.
+#[test]
+fn dropped_xbased_makes_a_profile_of_the_title_folder() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/xbased/xbased.exe", b"");
+    // Portable on Linux too (there only with this file).
+    write_file(&fixture, "emus/xbased/portable.txt", b"");
+    let title = "emus/xbased/hdd/Partition1/UDATA/4d530004";
+    write_file(
+        &fixture,
+        &format!("{title}/TitleMeta.xbx"),
+        &ss_emulators::xbased::title_meta_bytes("Halo: Combat Evolved"),
+    );
+    let save = write_file(
+        &fixture,
+        &format!("{title}/A1B2C3D4E5F6/savedata.dat"),
+        b"legendary",
+    );
+    write_file(
+        &fixture,
+        "emus/xbased/hdd/Partition1/TDATA/4d530004/settings.dat",
+        b"settings",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "xbased",
+        "Halo: Combat Evolved",
+        &[&save],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["xbased - Halo: Combat Evolved"];
+    assert_eq!(saved_paths(saved), [fixture.root.join(title)]);
+}
+
+/// xbased with another hard disk in `xbased.ini` (`hdd=`, relative to the
+/// executable's folder): the games of that disk.
+#[test]
+fn dropped_xbased_uses_the_hdd_of_xbased_ini() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/xbased/xbased.exe", b"");
+    // Portable on Linux too (there only with this file).
+    write_file(&fixture, "emus/xbased/portable.txt", b"");
+    write_file(
+        &fixture,
+        "emus/xbased/xbased.ini",
+        b"scale=2\r\nhdd=..\\Xbox HDD\r\n",
+    );
+    let save = write_file(
+        &fixture,
+        "emus/Xbox HDD/Partition1/UDATA/4d530064/0123456789AB/save.dat",
+        b"halo 2",
+    );
+    emulator_round(&fixture, &emulators, &exe, "xbased", "Halo 2", &[&save]);
+    let saved = &profiles_json(&fixture)["profiles"]["xbased - Halo 2"];
+    assert_eq!(
+        saved_paths(saved),
+        [fixture.root.join("emus/Xbox HDD/Partition1/UDATA/4d530064")]
+    );
+}

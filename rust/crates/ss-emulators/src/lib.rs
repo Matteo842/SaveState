@@ -13,7 +13,7 @@
 //!   [`vita3k`]: PS Vita; [`ryujinx`]: Switch; [`citra`]: 3DS, Citra and
 //!   Azahar; [`dolphin`]: `GameCube` and Wii; [`cemu`]: Wii U; [`mgba`]:
 //!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES; [`pcsx2`]:
-//!   PS2; [`xemu`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
+//!   PS2; [`xemu`]: Xbox; [`xbased`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
 //!   and Xenia Canary; [`gopher64`]: Nintendo 64; [`mednafen`]: many
 //!   systems; [`desmume`]: Nintendo DS), which says only what is
 //!   special about that family.
@@ -38,6 +38,7 @@ pub mod shadps4;
 pub mod snes9x;
 pub mod toolbox;
 pub mod vita3k;
+pub mod xbased;
 pub mod xemu;
 pub mod xenia;
 pub mod yuzu;

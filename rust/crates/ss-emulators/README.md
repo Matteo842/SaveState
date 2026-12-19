@@ -19,7 +19,8 @@ con la cartella dei salvataggi di ognuno.
   **DuckStation** (PS1), la famiglia **Xenia** (Xenia, Xenia Canary:
   Xbox 360), **gopher64** (Nintendo 64), **Mednafen** con la sua finestra
   **Mednaffe** (molte console: PS1, Saturn, PC Engine, Game Boy, GBA,
-  NES, SNES, Mega Drive, ...) e **DeSmuME** (Nintendo DS). Per
+  NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS) e **xbased**
+  (Xbox). Per
   gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
@@ -43,9 +44,11 @@ con la cartella dei salvataggi di ognuno.
   nome che gopher64 mette nel file (quello scritto nella ROM, in
   maiuscolo), senza il codice della ROM. Mednafen: dal nome del file della
   ROM, pulito come la 3.x, senza il codice che Mednafen aggiunge.
+  xbased: dal `TitleMeta.xbx` che il gioco scrive nella sua cartella,
+  poi la piccola tabella Xbox di xemu, poi `Unknown (<ID>)`.
   DeSmuME: dal nome del file della ROM, pulito come per mGBA e Snes9x.
 
-**Stato:** fase 3. Confrontato con la 3.x su 152 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 164 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -95,6 +98,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/xenia.rs` | Xenia e Xenia Canary (Xbox 360): la tabella `VARIANTS` (file delle impostazioni di ognuno), cartella dati (`portable.txt`, Documenti, `~/.local/share`), `[Storage] content_root`, profili Xbox, `Headers` |
 | `src/gopher64.rs` | gopher64 (Nintendo 64): cartella dati (`portable.txt`, `%APPDATA%`, `~/.local/share`, Flatpak), tutti i file `<nome>-<codice>.eep/.sra/.fla/.mpk/.img/.romsave` di una ROM = un gioco |
 | `src/desmume.rs` | DeSmuME (Nintendo DS): cartella dei salvataggi da `desmume.ini` accanto all'exe (`[PathSettings] Battery`, UTF-16), `~/.config/desmume`, Flatpak, macOS `Application Support/DeSmuME/<versione>/Battery`; ogni `<ROM>.dsv` = un gioco |
+| `src/xbased.rs` | xbased (Xbox): cartella dati (accanto all'exe, `%APPDATA%\xbased`, Linux `portable.txt` o `~/.local/share/xbased`), `hdd=` di `xbased.ini` (o `XBASED_CONFIG`), ogni cartella `<hdd>/Partition1/UDATA/<title id>` = un gioco |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
@@ -120,6 +124,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_gopher64.rs` | confronto con la 3.x per gopher64 |
 | `tests/parity_mednafen.rs` | confronto con la 3.x per Mednafen e Mednaffe |
 | `tests/parity_desmume.rs` | confronto con la 3.x per DeSmuME |
+| `tests/parity_xbased.rs` | confronto con la 3.x per xbased |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -519,6 +524,41 @@ guardano (nella 3.x con melonDS bloccavano il PC; si rifà con Matteo).
 Se l'utente sceglie come cartella dei salvataggi quella delle ROM, si
 leggono solo i `.dsv` di quella cartella, mai le sottocartelle.
 
+### Dove cerca xbased
+
+Come xbased stesso (github.com/crazyriddler/xbased, `main` del
+2026-12-18: `native/app/ui/config.c`, `dash_memory.c`, `win_main.c`).
+Diversamente da xemu, il disco Xbox di xbased è una **cartella normale**:
+il drive `E:` è `<hdd>/Partition1`, e i salvataggi sono in
+`E:\UDATA\<title id>\<salvataggio>`. Ogni cartella `<title id>` (8 cifre
+esadecimali; i giochi la scrivono in minuscolo) è un gioco, salvata
+**intera** (salvataggi, `TitleMeta.xbx`, `TitleImage.xbx`) come file
+normali. `TDATA` (dati del gioco, non salvataggi), savestate e
+`eeprom.bin` non si salvano. xbased firma i salvataggi con la chiave di
+`eeprom.bin`, uguale in ogni installazione nuova: un salvataggio
+ripristinato in un altro xbased viene accettato.
+
+- **Cartella dati:** Windows la cartella dell'eseguibile (lo zip
+  scompattato dove si vuole), oppure `%APPDATA%\xbased` se lì xbased non
+  può scrivere (una copia in Programmi). Linux (l'`AppImage`) la sua
+  cartella se c'è un `portable.txt`, altrimenti `~/.local/share/xbased`
+  (`$XDG_DATA_HOME`). La versione Xbox Series tiene tutto sulla console;
+  per macOS non esiste (la cartella della 3.x si guarda ancora).
+- **Disco:** la riga `hdd=` di `xbased.ini` nella cartella dati (o del
+  file indicato dalla variabile `XBASED_CONFIG`, come fa xbased; righe
+  `chiave=valore`, `#` commento, vale l'ultima), altrimenti
+  `<cartella dati>\hdd`. Un percorso relativo xbased lo usa così com'è,
+  cioè rispetto alla cartella da cui è avviato (quella dell'eseguibile):
+  4.0 guarda lì, poi rispetto alla cartella dati come la 3.x.
+- Vale la prima cartella dati che ha `Partition1/UDATA` (xbased ne usa
+  una). Ordine: Windows eseguibile, `%APPDATA%\xbased`; Linux eseguibile
+  con `portable.txt`, `~/.local/share/xbased`, eseguibile senza
+  `portable.txt` (dove guardava la 3.x).
+- **Nomi:** `TitleName=` di `TitleMeta.xbx` (UTF-16), poi la piccola
+  tabella Xbox di `ss-xemu` (Halo 2, ...), poi `Unknown (<TITLE ID>)`
+  come la 3.x. Due giochi con lo stesso nome hanno il title id dopo il
+  nome: `Halo (4D530004)`.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -719,6 +759,15 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   stesso gioco (`(USA)` e `(Europe)`) avevano lo stesso nome (un profilo
   si perdeva): ora tengono il nome intero. Lo stesso salvataggio in due
   cartelle era due righe uguali: ora una, quella che DeSmuME usa.
+- **xbased:** un `hdd=` relativo in `xbased.ini` era unito alla cartella
+  dati; xbased lo usa rispetto alla cartella da cui parte (quella
+  dell'eseguibile): ora si guarda prima lì (con le impostazioni in
+  `%APPDATA%\xbased` la 3.x non trovava niente). Su Linux senza
+  `portable.txt` la 3.x guardava prima la cartella dell'eseguibile,
+  ma xbased usa `~/.local/share/xbased`: ora prima quella. Due giochi
+  con lo stesso `TitleName` avevano lo stesso nome (un profilo si
+  perdeva): ora hanno il title id dopo il nome. Spazi doppi nel nome
+  diventano uno (come per gli altri emulatori).
 
 ## Database dei titoli
 
@@ -748,7 +797,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

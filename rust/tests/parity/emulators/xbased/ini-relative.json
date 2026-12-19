@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4D53006E",
+     "name": "Forza Motorsport",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/Xbox HDD/Partition1/UDATA/4d53006e"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

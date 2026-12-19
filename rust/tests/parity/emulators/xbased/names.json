@@ -1,0 +1,56 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4D53006E",
+     "name": "Forza Motorsport",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4D53006E"
+     ]
+    },
+    {
+     "id": "4C410015",
+     "name": "Mercenaries: Playground of Destruction",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4c410015"
+     ]
+    },
+    {
+     "id": "4541005A",
+     "name": "NFS Underground 2",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4541005a"
+     ]
+    },
+    {
+     "id": "4D530004",
+     "name": "Star Wars  Knights of the Old Republic",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4d530004"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

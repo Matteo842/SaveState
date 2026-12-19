@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4D530004",
+     "name": "Halo: Combat Evolved",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/xbased/hdd/Partition1/UDATA/4d530004"
+     ]
+    },
+    {
+     "id": "4C410015",
+     "name": "Mercenaries",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/xbased/hdd/Partition1/UDATA/4c410015"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

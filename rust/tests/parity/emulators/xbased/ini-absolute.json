@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4C410015",
+     "name": "Mercenaries",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/xbox/hdd/Partition1/UDATA/4c410015"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}

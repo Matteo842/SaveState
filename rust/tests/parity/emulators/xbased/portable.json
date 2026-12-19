@@ -1,0 +1,73 @@
+{
+ "scans": [
+  {
+   "target": "emus/xbased/xbased.exe",
+   "key": "xbased",
+   "games": [
+    {
+     "id": "4D530064",
+     "name": "Halo 2",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4d530064"
+     ]
+    },
+    {
+     "id": "4D530004",
+     "name": "Halo: Combat Evolved",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4d530004"
+     ]
+    },
+    {
+     "id": "54430006",
+     "name": "Ninja Gaiden",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/54430006"
+     ]
+    },
+    {
+     "id": "5345000F",
+     "name": "ToeJam & Earl III",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/5345000f"
+     ]
+    },
+    {
+     "id": "4C410099",
+     "name": "Unknown (4C410099)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/xbased/hdd/Partition1/UDATA/4c410099"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xbased/xbased.exe",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  },
+  {
+   "path": "emus/xbased",
+   "known": [
+    "supported",
+    "xbased"
+   ],
+   "detect": "xbased"
+  }
+ ]
+}
