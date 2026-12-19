@@ -16,13 +16,19 @@
 //!     { "file": "x/PARAM.SFO", "sfo": { "TITLE": "PSP game" } },
 //!     { "file": "Desktop/yuzu.lnk", "lnk": "emus/yuzu/yuzu.exe" },
 //!     { "file": "x/imkvdb.arc", "imkvdb": [["0000000000000001", "0100000000010000"]] },
+//!     { "file": "x/01-GMSE-a.gci", "gci": ["GMSE", "01", "a"] },
+//!     { "file": "x/data/banner.bin", "wii_banner": ["Title", "Subtitle"] },
+//!     { "file": "x/banner.bin", "gc_banner": "Long name" },
 //!     { "dir": "appdata/citron" } ],
+//!   "registry": { "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/User" },
 //!   "scans": ["emus/yuzu/yuzu.exe"],
 //!   "recognize": ["emus/yuzu/yuzu.exe"] }
 //! ```
 //! Paths are relative to the world's root. Windows worlds get `APPDATA`
 //! = `appdata`, `USERPROFILE` and `HOME` = `home`; Linux worlds get `HOME`
-//! = `home` and no XDG variable unless `env` sets one. `{ROOT}` and
+//! = `home` and no XDG variable unless `env` sets one. `registry` gives
+//! Windows registry values (see `toolbox::win_registry`): text is a path
+//! relative to the root, a number a `DWORD`. `{ROOT}` and
 //! `{ROOT_FWD}` (with `/`) in texts are the root folder.
 
 use std::fs;
@@ -107,6 +113,14 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                     .collect::<Option<Vec<_>>>()
                     .ok_or("imkvdb entries are [save id, program id] in hex")?;
                 crate::ryujinx::index_bytes(&entries)
+            } else if let Some(gci) = item.get("gci").and_then(Value::as_array) {
+                let part = |i: usize| gci.get(i).and_then(Value::as_str).unwrap_or_default();
+                crate::dolphin::gci_bytes(part(0), part(1), part(2))
+            } else if let Some(banner) = item.get("wii_banner").and_then(Value::as_array) {
+                let part = |i: usize| banner.get(i).and_then(Value::as_str).unwrap_or_default();
+                crate::dolphin::wii_banner_bytes(part(0), part(1))
+            } else if let Some(name) = text_of(item, "gc_banner") {
+                crate::dolphin::gc_banner_bytes(name)
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {
@@ -141,6 +155,15 @@ pub fn context(world: &Value, root: &Path) -> EmuContext {
             if let Some(value) = value.as_str() {
                 environ.set(name, &native(root, value).to_string_lossy());
             }
+        }
+    }
+    if let Some(values) = world.get("registry").and_then(Value::as_object) {
+        for (name, value) in values {
+            let text = match value {
+                Value::String(rel) => native(root, rel).to_string_lossy().into_owned(),
+                other => other.to_string(),
+            };
+            environ.set(&crate::toolbox::win_registry::env_name(name), &text);
         }
     }
     EmuContext { os, environ }

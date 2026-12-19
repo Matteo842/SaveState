@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/cemu/Cemu.exe",
+   "key": "cemu",
+   "games": [
+    {
+     "id": "10143500",
+     "name": "10143500",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/cemu/mlc01/usr/save/00050000/10143500/user/80000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

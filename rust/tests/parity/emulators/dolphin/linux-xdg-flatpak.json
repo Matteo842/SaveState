@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/dolphin/dolphin-emu",
+   "key": "dolphin",
+   "games": [
+    {
+     "id": "524d4750",
+     "name": "Super Mario Galaxy",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/Wii/title/00010000/524d4750"
+     ]
+    },
+    {
+     "id": "GMSE",
+     "name": "super mario sunshine",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.local/share/dolphin-emu/GC/USA/Card A/01-GMSE-super_mario_sunshine.gci"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

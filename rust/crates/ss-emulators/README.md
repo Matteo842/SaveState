@@ -12,8 +12,9 @@ con la cartella dei salvataggi di ognuno.
   `kyty_emulator.exe` accanto.
 - **Giochi e salvataggi: per ora la famiglia yuzu** (yuzu, Citron, Eden,
   Eglantine, Lichii), **shadPS4** (PS4), **KytyPS5** (PS5), **PPSSPP**
-  (PSP), **RPCS3** (PS3), **Vita3K** (PS Vita), **Ryujinx** (Switch) e
-  la famiglia **Citra** (Citra, Azahar: 3DS). Per gli altri
+  (PSP), **RPCS3** (PS3), **Vita3K** (PS Vita), **Ryujinx** (Switch),
+  la famiglia **Citra** (Citra, Azahar: 3DS), **Dolphin** (GameCube e
+  Wii) e **Cemu** (Wii U). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -22,17 +23,27 @@ con la cartella dei salvataggi di ognuno.
   salvataggio; PSP, PS3 e Vita dal `PARAM.SFO` (del salvataggio o, per
   Vita, del gioco installato); Ryujinx dal suo `metadata.json`, poi dal
   database Switch; 3DS dal database 3DS (3.512 titoli, convertiti dalla
-  3.x).
+  3.x); GameCube dal nome del file `.gci` o dal `banner.bin`, Wii dal
+  banner del salvataggio; Wii U dal `meta.xml` del gioco o dall'elenco
+  giochi di Cemu (`title_list_cache.xml`). Dolphin e Cemu non hanno
+  database dei titoli nella 3.x (nessun `.pkl` da convertire).
 
-**Stato:** fase 3. Confrontato con la 3.x su 65 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 80 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
 il lettore dei `.lnk`), `ss-model` (`EmulatorSave`), `serde_json` (solo per
-le fixture). Nei test: `tempfile`.
+le fixture), `encoding_rs` (nomi giapponesi dei banner GameCube), su
+Windows `winreg` (vedi sotto). Nei test: `tempfile`.
 
 **Non fa:** non crea profili e non mostra finestre (lo fa la GUI con
-`ss-service`); non legge il registro di Windows.
+`ss-service`). Il registro di Windows lo legge solo
+`EmuContext::from_process` (tre valori: la cartella `User` di Dolphin,
+`LocalUserConfig`, la cartella Documenti vera) e solo se `APPDATA` è
+quella vera dell'utente: con `APPDATA` finto (la sandbox della GUI) il
+registro non si legge, così si vedono solo le cartelle finte. I valori
+passano nelle variabili del contesto (`registry:HKCU\...`), quindi test e
+fixture usano i loro.
 
 ## Come è fatto: una cassetta degli attrezzi + un file per famiglia
 
@@ -54,8 +65,13 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/vita3k.rs` | Vita3K (PS Vita): `portable/fs`, `config.yml` (`pref-path`), `ux0` |
 | `src/ryujinx.rs` | Ryujinx (Switch): cartella `portable`, `bis/user/save`, indice `imkvdb.arc`, `metadata.json` |
 | `src/citra.rs` | Citra e Azahar (3DS): la tabella `MEMBERS` (cartelle di ognuno), `user` portatile, `sdmc`, `qt-config.ini` |
+| `src/dolphin.rs` | Dolphin (GameCube, Wii): cartelle `User`, registro, `Dolphin.ini`, memory card `.gci`, banner, savestate |
+| `src/cemu.rs` | Cemu (Wii U): `portable`, `settings.xml`, `mlc01`, account e `common`, `meta.xml`, `title_list_cache.xml` |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
+| `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
+| `src/toolbox/xml.rs` | piccoli file XML (`settings.xml` di Cemu, `meta.xml` Wii U) |
+| `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
@@ -199,6 +215,55 @@ della cartella di un altro emulatore hanno l'etichetta nel nome
 (`Kid Icarus™: Uprising (Citra Folder)`), quelli della propria no (come la
 3.x).
 
+### Dove cerca Dolphin
+
+Come Dolphin stesso (`UICommon.cpp`), ma tutte le cartelle che esistono,
+unite come nella 3.x (una vecchia cartella in Documenti ha ancora
+salvataggi). Windows: `User` accanto all'eseguibile (`portable.txt`), la
+cartella scritta nel registro (`UserConfigPath`: spostata dall'utente o
+scritta da Dolphin stesso), `%APPDATA%\Dolphin Emulator`,
+`Documenti\Dolphin Emulator` (la cartella Documenti vera, anche spostata,
+poi `~\Documents`). Linux: `user` accanto all'eseguibile,
+`$DOLPHIN_EMU_USERPATH`, `~/.local/share/dolphin-emu` (impostazioni in
+`~/.config/dolphin-emu`), Flatpak, `~/.dolphin-emu`. macOS
+`~/Library/Application Support/Dolphin`. Dentro, come la 3.x:
+
+- `GC/<USA|EUR|JAP>/Card A|Card B/*.gci`: i salvataggi delle memory card
+  (un file per salvataggio, come li scrive Dolphin:
+  `01-GMSE-super_mario_sunshine.gci`); i file di un gioco sono **un solo
+  profilo**, id il codice di 4 lettere (letto dal file stesso), nome dal
+  nome del file. È la stessa unità della 3.x (i file del gioco, non tutta
+  la cartella della memory card);
+- `GC/<regione>/<codice di 6 lettere>` (cartelle della 3.x), nome dal
+  `banner.bin`;
+- `Wii/title/00010000/<8 cifre>`: la cartella del gioco Wii (come la
+  3.x), nome dal banner del salvataggio (`data/banner.bin`);
+- `StateSaves/<codice>.s01`...: i savestate vanno nel profilo del gioco
+  (3.x).
+
+Nuovo: le cartelle spostate in `Dolphin.ini` (`NANDRootPath` per il Wii,
+`GCIFolderAPath`/`GCIFolderBPath` per le memory card). Non salvati, come
+nella 3.x (domanda aperta per Matteo): le memory card intere
+`GC/MemoryCardA.USA.raw` (tutti i giochi in un file solo) e i salvataggi
+dei giochi Wii scaricati (`Wii/title/00010001`: WiiWare, Virtual Console).
+
+### Dove cerca Cemu
+
+Come Cemu stesso (`CemuApp.cpp`): la cartella `portable` accanto
+all'eseguibile, la cartella dell'eseguibile se ha `settings.xml` (Cemu
+1.x e 2.0 vecchi), `%APPDATA%\Cemu` (Linux `~/.local/share/Cemu` con le
+impostazioni in `~/.config/Cemu`, Flatpak `info.cemu.Cemu`; macOS
+`~/Library/Application Support/Cemu`); dalla 3.x anche `mlc01` accanto
+all'eseguibile, `%LOCALAPPDATA%\Cemu\mlc01`, altre cartelle Linux/macOS e
+il Cemu per Windows dentro Wine. In ognuna la memoria Wii U è la cartella
+di `settings.xml` (`<mlc_path>`) o `mlc01`. Si guardano tutte; un gioco
+presente in due posti si prende dal primo. Salvataggi in
+`mlc01/usr/save/00050000/<8 cifre>/user/`: **tutte** le cartelle (un
+account Wii U ciascuna, `80000001`, ..., e `common`, i dati comuni) in un
+solo profilo. Nome dal `meta.xml` del gioco installato, poi da quello del
+salvataggio, da `title.txt` (3.x), dall'elenco giochi di Cemu
+(`title_list_cache.xml`), altrimenti il codice.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -296,6 +361,24 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   nome su due righe diventa una riga.
 - **PS4 e PS5:** ogni gioco ha anche il `title_id` (uguale all'`id`); la
   3.x non lo scriveva nel profilo.
+- **Dolphin:** la 3.x riceveva la cartella dell'eseguibile ma controllava
+  che fosse un file, quindi la cartella `User` portatile non si leggeva
+  mai. Nuove anche le cartelle spostate in `Dolphin.ini` e Linux con
+  `$XDG_DATA_HOME`. Nomi: il `banner.bin` GameCube si legge nel punto
+  giusto (la 3.x leggeva dentro l'immagine e mostrava il codice); un file
+  `.gci` con un codice editore di lettere (`8P-GM4E-…`, Sega) ora ha il
+  codice giusto (`GM4E`) e il nome pulito; il titolo Wii si ferma ai suoi
+  32 caratteri (la 3.x poteva attaccarci il sottotitolo).
+- **Cemu:** la 3.x salvava solo la prima cartella di `user/` (il primo
+  account): gli altri account e `common` (dove molti giochi tengono il
+  salvataggio) non finivano mai nel backup; ora tutte nello stesso profilo.
+  La 3.x si fermava alla prima memoria trovata e leggeva `settings.xml`
+  solo accanto all'eseguibile; ora anche `portable` (prima di tutto),
+  `settings.xml` in `AppData` (dove lo scrive Cemu 2), Flatpak, Wine (la
+  3.x lo voleva fare ma non ci arrivava mai), e i nomi dall'elenco giochi
+  di Cemu. Nomi su due righe del `meta.xml` diventano una riga. Non si
+  mostrano più le cartelle che Cemu non legge (una copia `101c9500 copia`,
+  `usr/save/common`).
 
 ## Database dei titoli
 
@@ -324,7 +407,7 @@ cargo xtask parity-emulators
 
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
-13 Citra/Azahar; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+13 Citra/Azahar, 6 Dolphin, 9 Cemu; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

@@ -1,0 +1,260 @@
+{
+ "worlds": [
+  {
+   "name": "appdata-gci",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/dolphin/Dolphin.exe"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/Card A/01-GMSE-super_mario_sunshine.gci",
+     "gci": [
+      "GMSE",
+      "01",
+      "super_mario_sunshine"
+     ]
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/Card A/01-GMSE-super_mario_sunshine_b.gci",
+     "gci": [
+      "GMSE",
+      "01",
+      "super_mario_sunshine_b"
+     ]
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/Card B/01-GMSE-super_mario_sunshine_c.gci",
+     "gci": [
+      "GMSE",
+      "01",
+      "super_mario_sunshine_c"
+     ]
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/EUR/Card A/01-GZLP-gc_zelda.gci",
+     "gci": [
+      "GZLP",
+      "01",
+      "gc_zelda"
+     ]
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/Card A/notes.txt"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/MemoryCardA.USA.raw"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/StateSaves/GMSE01.s01"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/StateSaves/GMSE01.s01.dtm"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/StateSaves/GZLP01.s02"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/StateSaves/RSBE01.s01"
+    },
+    {
+     "file": "emus/slippi/Slippi Dolphin.exe"
+    }
+   ],
+   "scans": [
+    "emus/dolphin/Dolphin.exe"
+   ],
+   "recognize": [
+    "emus/dolphin/Dolphin.exe",
+    "emus/slippi/Slippi Dolphin.exe",
+    "emus/dolphin/portable.txt"
+   ]
+  },
+  {
+   "name": "portable-user-wii",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/dolphin/Dolphin.exe"
+    },
+    {
+     "file": "emus/dolphin/portable.txt"
+    },
+    {
+     "file": "emus/dolphin/User/Wii/title/00010000/524d4750/data/banner.bin",
+     "wii_banner": [
+      "Super Mario Galaxy",
+      "Save data"
+     ]
+    },
+    {
+     "file": "emus/dolphin/User/Wii/title/00010000/524d4750/data/GameData.bin"
+    },
+    {
+     "file": "emus/dolphin/User/Wii/title/00010000/524d4750/content/title.tmd"
+    },
+    {
+     "file": "emus/dolphin/User/Wii/title/00010000/52534250/data/save.bin"
+    },
+    {
+     "file": "emus/dolphin/User/Wii/title/00000001/00000002/data/setting.txt"
+    },
+    {
+     "file": "emus/dolphin/User/Wii/title/00010001/48414445/data/save.bin"
+    },
+    {
+     "file": "emus/dolphin/User/StateSaves/RMGP01.s01"
+    },
+    {
+     "file": "emus/dolphin/User/StateSaves/RSBP01.s03"
+    }
+   ],
+   "scans": [
+    "emus/dolphin/Dolphin.exe"
+   ]
+  },
+  {
+   "name": "registry-and-documents",
+   "os": "windows",
+   "registry": {
+    "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/Dolphin User",
+    "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders\\Personal": "D/Docs"
+   },
+   "tree": [
+    {
+     "file": "emus/dolphin/Dolphin.exe"
+    },
+    {
+     "file": "G/Dolphin User/GC/JAP/Card A/01-GZLJ-gc_zelda.gci",
+     "gci": [
+      "GZLJ",
+      "01",
+      "gc_zelda"
+     ]
+    },
+    {
+     "file": "appdata/Dolphin Emulator/Wii/title/00010000/524d4750/data/banner.bin",
+     "wii_banner": [
+      "Super Mario Galaxy",
+      ""
+     ]
+    },
+    {
+     "file": "D/Docs/Dolphin Emulator/Wii/title/00010000/524d4750/data/GameData.bin"
+    },
+    {
+     "file": "D/Docs/Dolphin Emulator/Wii/title/00010000/534f5545/data/save.bin"
+    },
+    {
+     "file": "home/Documents/Dolphin Emulator/GC/USA/Card A/01-GALE-smash.gci",
+     "gci": [
+      "GALE",
+      "01",
+      "smash"
+     ]
+    },
+    {
+     "file": "G/Dolphin User/StateSaves/GZLJ01.s01"
+    }
+   ],
+   "scans": [
+    "emus/dolphin/Dolphin.exe"
+   ]
+  },
+  {
+   "name": "gc-banners-and-maker-letters",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/dolphin/Dolphin.exe"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/GALE01/banner.bin",
+     "gc_banner": "Super Smash Bros. Melee"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/GALE01/save.bin"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/GC/USA/Card A/8P-GM4E-MarioKart Double Dash!!.gci",
+     "gci": [
+      "GM4E",
+      "8P",
+      "MarioKart Double Dash!!"
+     ]
+    }
+   ],
+   "scans": [
+    "emus/dolphin/Dolphin.exe"
+   ]
+  },
+  {
+   "name": "moved-in-settings",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/dolphin/Dolphin.exe"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/Config/Dolphin.ini",
+     "text": "[General]\nISOPaths = 0\nNANDRootPath = {ROOT_FWD}/E/Wii NAND\n[Core]\nSlotA = 8\nGCIFolderAPath = {ROOT_FWD}/F/GC Cards/USA\n"
+    },
+    {
+     "file": "appdata/Dolphin Emulator/Wii/title/00010000/52534250/data/save.bin"
+    },
+    {
+     "file": "E/Wii NAND/title/00010000/524d4750/data/banner.bin",
+     "wii_banner": [
+      "Super Mario Galaxy",
+      ""
+     ]
+    },
+    {
+     "file": "F/GC Cards/USA/01-GMSE-super_mario_sunshine.gci",
+     "gci": [
+      "GMSE",
+      "01",
+      "super_mario_sunshine"
+     ]
+    }
+   ],
+   "scans": [
+    "emus/dolphin/Dolphin.exe"
+   ]
+  },
+  {
+   "name": "linux-xdg-flatpak",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/dolphin/dolphin-emu"
+    },
+    {
+     "file": "home/.local/share/dolphin-emu/GC/USA/Card A/01-GMSE-super_mario_sunshine.gci",
+     "gci": [
+      "GMSE",
+      "01",
+      "super_mario_sunshine"
+     ]
+    },
+    {
+     "file": "home/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/Wii/title/00010000/524d4750/data/banner.bin",
+     "wii_banner": [
+      "Super Mario Galaxy",
+      ""
+     ]
+    },
+    {
+     "file": "home/.config/dolphin-emu/Dolphin.ini",
+     "text": "[General]\nNANDRootPath = {ROOT_FWD}/wii\n"
+    },
+    {
+     "file": "wii/title/00010000/52534250/data/save.bin"
+    }
+   ],
+   "scans": [
+    "emus/dolphin/dolphin-emu"
+   ]
+  }
+ ]
+}

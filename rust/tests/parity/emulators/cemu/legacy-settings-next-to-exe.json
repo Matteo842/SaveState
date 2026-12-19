@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/cemu/Cemu.exe",
+   "key": "cemu",
+   "games": [
+    {
+     "id": "10145d00",
+     "name": "Super Mario 3D World",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/E/Wii U/mlc01/usr/save/00050000/10145d00/user/80000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

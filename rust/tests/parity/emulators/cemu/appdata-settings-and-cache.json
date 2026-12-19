@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/cemu/Cemu.exe",
+   "key": "cemu",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

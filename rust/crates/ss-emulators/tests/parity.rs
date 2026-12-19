@@ -981,3 +981,230 @@ fn differs_from_3x_citra_extdata_goes_with_the_save() {
         }],
     );
 }
+
+const DOLPHIN_APPDATA: &str = "appdata/Dolphin Emulator";
+const WII: &str = "Wii/title/00010000";
+
+#[test]
+fn dolphin_same_as_3x() {
+    same_and_all_checked(
+        "dolphin",
+        &["appdata-gci", "registry-and-documents"],
+        &[
+            "portable-user-wii",
+            "gc-banners-and-maker-letters",
+            "moved-in-settings",
+            "linux-xdg-flatpak",
+        ],
+    );
+}
+
+/// 3.x gave the finder the folder of the executable but checked for a
+/// file, so the portable `User` folder next to Dolphin (`portable.txt`)
+/// was never read. 4.0 reads it.
+#[test]
+fn differs_from_3x_dolphin_portable_user_folder() {
+    let user = format!("emus/dolphin/User/{WII}");
+    check_in(
+        "dolphin",
+        "portable-user-wii",
+        &extra(&[&format!("{user}/524d4750"), &format!("{user}/52534250")]),
+    );
+    let (_, new) = run("dolphin", "portable-user-wii");
+    let games = &new["scans"][0]["games"];
+    assert_eq!(games[0]["name"], "52534250");
+    assert_eq!(games[1]["name"], "Super Mario Galaxy");
+    assert_eq!(
+        games[1]["paths"][1],
+        "<ROOT>/emus/dolphin/User/StateSaves/RMGP01.s01"
+    );
+}
+
+/// The folders moved in Dolphin's settings (`Dolphin.ini`: the Wii NAND
+/// root, the memory card folder of slot A) are read; 3.x never read the
+/// file. The region folder at the end of the card folder is replaced by
+/// each region, as Dolphin does.
+#[test]
+fn differs_from_3x_dolphin_moved_in_settings() {
+    check_in(
+        "dolphin",
+        "moved-in-settings",
+        &extra(&[
+            "E/Wii NAND/title/00010000/524d4750",
+            "F/GC Cards/USA/01-GMSE-super_mario_sunshine.gci",
+        ]),
+    );
+    check_in(
+        "dolphin",
+        "linux-xdg-flatpak",
+        &extra(&["wii/title/00010000/52534250"]),
+    );
+}
+
+/// A real `GameCube` banner has the names after the 96×32 picture
+/// (`0x1820`, `0x1860`); 3.x read at `0x20`/`0x60`, inside the picture,
+/// and showed the id. The maker code of a `.gci` name may be letters
+/// (`8P-GM4E-…`, Sega): 3.x expected two digits, so the game code became
+/// `8P-GM4` and the name kept the codes; 4.0 reads the game code from the
+/// file itself and the name as Dolphin writes it.
+#[test]
+fn differs_from_3x_dolphin_gc_banners_and_maker_letters() {
+    let (old, new) = run("dolphin", "gc-banners-and-maker-letters");
+    let summary = |v: &Value| -> Vec<(String, String)> {
+        v["scans"][0]["games"]
+            .as_array()
+            .expect("games")
+            .iter()
+            .map(|g| {
+                (
+                    g["id"].as_str().expect("id").to_owned(),
+                    g["name"].as_str().expect("name").to_owned(),
+                )
+            })
+            .collect()
+    };
+    assert_eq!(
+        summary(&old),
+        [
+            ("8P-GM4".into(), "8P-GM4E-MarioKart Double Dash!!".into()),
+            ("GALE01".into(), "GALE01".into()),
+        ]
+    );
+    assert_eq!(
+        summary(&new),
+        [
+            ("GM4E".into(), "MarioKart Double Dash!!".into()),
+            ("GALE01".into(), "Super Smash Bros. Melee".into()),
+        ]
+    );
+    let paths = |v: &Value| {
+        v["scans"][0]["games"]
+            .as_array()
+            .expect("games")
+            .iter()
+            .map(|g| g["paths"].clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(paths(&new), paths(&old));
+    assert!(
+        paths(&new)[1][0]
+            .as_str()
+            .is_some_and(|p| p.ends_with(&format!("{DOLPHIN_APPDATA}/GC/USA/GALE01")))
+    );
+}
+
+const CEMU_SAVES: &str = "appdata/Cemu/mlc01/usr/save/00050000";
+
+#[test]
+fn cemu_same_as_3x() {
+    same_and_all_checked(
+        "cemu",
+        &["appdata", "legacy-settings-next-to-exe", "mlc-next-to-exe"],
+        &[
+            "portable-folder",
+            "accounts-and-common",
+            "appdata-settings-and-cache",
+            "linux-xdg-flatpak",
+            "wine-prefix",
+            "not-cemu-folders",
+        ],
+    );
+}
+
+/// 3.x backed up only the first folder of `user/` (the first Wii U
+/// account); the other accounts and `common` (data shared by every
+/// account, where many games keep their save) were never backed up. 4.0
+/// backs up all of them in the same profile. A `meta.xml` name on two
+/// lines becomes one line.
+#[test]
+fn differs_from_3x_cemu_every_account_and_common() {
+    let user = format!("<ROOT>/{CEMU_SAVES}/101c9500/user");
+    check_in(
+        "cemu",
+        "accounts-and-common",
+        &[Expected {
+            renamed: vec![(
+                format!("{user}/80000001"),
+                "The Legend of Zelda Breath of the Wild",
+            )],
+            more_paths: vec![(
+                format!("{user}/80000001"),
+                vec![
+                    format!("{user}/80000001"),
+                    format!("{user}/80000002"),
+                    format!("{user}/common"),
+                ],
+            )],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// 3.x stopped at the first storage folder and read `settings.xml` only
+/// next to the executable. 4.0 searches every place Cemu uses: the
+/// `portable` folder of Cemu 2 (first), the `settings.xml` in `AppData`
+/// (where Cemu 2 writes it) with a moved storage folder, Flatpak, and the
+/// Windows Cemu under Wine (3.x meant to, but never reached that code).
+/// A game not installed in the storage folder gets its name from Cemu's
+/// game list cache.
+#[test]
+fn differs_from_3x_cemu_every_storage_folder() {
+    check_in(
+        "cemu",
+        "portable-folder",
+        &extra(&["emus/cemu/portable/mlc01/usr/save/00050000/10145d00/user/80000001"]),
+    );
+    check_in(
+        "cemu",
+        "appdata-settings-and-cache",
+        &extra(&["F/mlc/usr/save/00050000/10145d00/user/80000001"]),
+    );
+    let (_, new) = run("cemu", "appdata-settings-and-cache");
+    assert_eq!(new["scans"][0]["games"][0]["name"], "Super Mario 3D World");
+    check_in(
+        "cemu",
+        "linux-xdg-flatpak",
+        &extra(&[
+            "home/.var/app/info.cemu.Cemu/data/Cemu/mlc01/usr/save/00050000/10145d00/user/80000001",
+        ]),
+    );
+    check_in(
+        "cemu",
+        "wine-prefix",
+        &extra(&[
+            "home/.wine/drive_c/users/Public/AppData/Roaming/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001",
+        ]),
+    );
+}
+
+/// 3.x also listed folders Cemu never reads: a copy of a save folder
+/// (`101c9500 copia`, shown as a second game) and, when `00050000` was
+/// missing, `usr/save/common` as if it held games. 4.0 lists only the
+/// Wii U save folders (8 hex digits under `00050000`).
+#[test]
+fn differs_from_3x_cemu_only_real_save_folders() {
+    let (old, new) = run("cemu", "not-cemu-folders");
+    let ids = |v: &Value, scan: usize| -> Vec<String> {
+        let mut ids: Vec<String> = v["scans"][scan]["games"]
+            .as_array()
+            .expect("games")
+            .iter()
+            .map(|g| g["id"].as_str().expect("id").to_owned())
+            .collect();
+        ids.sort();
+        ids
+    };
+    assert_eq!(ids(&old, 0), ["101c9500", "101c9500 copia"]);
+    assert_eq!(ids(&new, 0), ["101c9500"]);
+    assert_eq!(
+        new["scans"][0]["games"][0]["paths"],
+        old["scans"][0]["games"]
+            .as_array()
+            .expect("games")
+            .iter()
+            .find(|g| g["id"] == "101c9500")
+            .expect("3.x game")["paths"]
+    );
+    assert_eq!(ids(&old, 1), ["10143500"]);
+    assert_eq!(ids(&new, 1), Vec::<String>::new());
+}

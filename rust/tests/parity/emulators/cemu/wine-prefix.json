@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "home/.wine/drive_c/Cemu/Cemu.exe",
+   "key": "cemu",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

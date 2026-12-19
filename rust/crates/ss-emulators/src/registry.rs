@@ -77,13 +77,21 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "Ryujinx",
         adapter: Some(&crate::ryujinx::RYUJINX),
     },
-    entry("dolphin", "Dolphin"),
+    EmulatorInfo {
+        key: "dolphin",
+        display_name: "Dolphin",
+        adapter: Some(&crate::dolphin::DOLPHIN),
+    },
     entry("duckstation", "DuckStation"),
     entry("mgba", "mGBA"),
     entry("snes9x", "Snes9x"),
     entry("desmume", "DeSmuME"),
     entry("melonds", "melonDS"),
-    entry("cemu", "Cemu"),
+    EmulatorInfo {
+        key: "cemu",
+        display_name: "Cemu",
+        adapter: Some(&crate::cemu::CEMU),
+    },
     entry("flycast", "Flycast"),
     EmulatorInfo {
         key: "shadps4",

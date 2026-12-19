@@ -1,0 +1,200 @@
+{
+ "worlds": [
+  {
+   "name": "appdata",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001/game_data.sav"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/title/00050000/101c9500/meta/meta.xml",
+     "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<menu type=\"complex\" access=\"777\">\n  <version type=\"unsignedInt\" length=\"4\">33</version>\n  <longname_ja type=\"string\" length=\"512\">ja</longname_ja>\n  <longname_en type=\"string\" length=\"512\">Breath of the Wild &amp; More</longname_en>\n</menu>\n"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/10143500/user/80000001/save.dat"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/1010ec00/meta/saveinfo.xml"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/0005000e/user/80000001/x"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe"
+   ],
+   "recognize": [
+    "emus/cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "legacy-settings-next-to-exe",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "emus/cemu/settings.xml",
+     "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<content>\n    <logflag>0</logflag>\n    <mlc_path>{ROOT}\\E\\Wii U\\mlc01</mlc_path>\n</content>\n"
+    },
+    {
+     "file": "E/Wii U/mlc01/usr/save/00050000/10145d00/user/80000001/save.dat"
+    },
+    {
+     "file": "E/Wii U/mlc01/usr/save/00050000/10145d00/meta/title.txt",
+     "text": "Super Mario 3D World\nsecond line\n"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "mlc-next-to-exe",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "emus/cemu/mlc01/usr/save/00050000/10143500/user/80000001/save.dat"
+    },
+    {
+     "file": "emus/mlc01/usr/save/00050000/101c9500/user/80000001/save.dat"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "portable-folder",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "emus/cemu/portable/mlc01/usr/save/00050000/10145d00/user/80000001/save.dat"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001/game_data.sav"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "accounts-and-common",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001/game_data.sav"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/101c9500/user/80000002/game_data.sav"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/save/00050000/101c9500/user/common/shared.sav"
+    },
+    {
+     "file": "appdata/Cemu/mlc01/usr/title/00050000/101c9500/meta/meta.xml",
+     "text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<menu type=\"complex\" access=\"777\">\n  <version type=\"unsignedInt\" length=\"4\">33</version>\n  <longname_ja type=\"string\" length=\"512\">ja</longname_ja>\n  <longname_en type=\"string\" length=\"512\">The Legend of Zelda\nBreath of the Wild</longname_en>\n</menu>\n"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "appdata-settings-and-cache",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "appdata/Cemu/settings.xml",
+     "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<content>\n    <mlc_path>{ROOT_FWD}/F/mlc</mlc_path>\n</content>\n"
+    },
+    {
+     "file": "appdata/Cemu/title_list_cache.xml",
+     "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<title_list>\n    <title titleId=\"0005000010145d00\" version=\"0\" sdk_version=\"0\" group_id=\"00000000\" app_type=\"80000000\">\n        <region>2</region>\n        <name>Super Mario 3D World</name>\n        <format>1</format>\n        <path>D:/Games/SM3DW</path>\n    </title>\n</title_list>\n"
+    },
+    {
+     "file": "F/mlc/usr/save/00050000/10145d00/user/80000001/save.dat"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "linux-xdg-flatpak",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu"
+    },
+    {
+     "file": "home/.local/share/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001/game_data.sav"
+    },
+    {
+     "file": "home/.var/app/info.cemu.Cemu/data/Cemu/mlc01/usr/save/00050000/10145d00/user/80000001/save.dat"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu"
+   ]
+  },
+  {
+   "name": "wine-prefix",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.wine/drive_c/Cemu/Cemu.exe"
+    },
+    {
+     "file": "home/.wine/drive_c/users/Public/AppData/Roaming/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001/game_data.sav"
+    }
+   ],
+   "scans": [
+    "home/.wine/drive_c/Cemu/Cemu.exe"
+   ]
+  },
+  {
+   "name": "not-cemu-folders",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/cemu/Cemu.exe"
+    },
+    {
+     "file": "emus/cemu/mlc01/usr/save/00050000/101c9500/user/80000001/game_data.sav"
+    },
+    {
+     "file": "emus/cemu/mlc01/usr/save/00050000/101c9500 copia/user/80000001/game_data.sav"
+    },
+    {
+     "file": "emus/old/Cemu.exe"
+    },
+    {
+     "file": "emus/old/mlc01/usr/save/common/10143500/user/80000001/save.dat"
+    }
+   ],
+   "scans": [
+    "emus/cemu/Cemu.exe",
+    "emus/old/Cemu.exe"
+   ]
+  }
+ ]
+}

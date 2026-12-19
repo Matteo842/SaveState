@@ -225,3 +225,9 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   (salvataggio trovato nella cartella di un altro emulatore della
   famiglia) sono in inglese come quelle di Eden. Possibile miglioria:
   stesso formato `Game (…)` per tutti ed etichette tradotte.
+- Dolphin: i salvataggi delle memory card (`.gci`) prendono il nome dal
+  nome del file come nella 3.x (`super mario sunshine`, minuscolo, con
+  gli spazi al posto di `_`); senza nome si vede il codice (`GMSE`, Wii
+  `524d4750`), Cemu il codice (`101c9500`). Possibile miglioria: il nome
+  del gioco scritto dentro il file `.gci` ("Super Mario Sunshine") e lo
+  stesso formato `Game (…)` degli altri emulatori.

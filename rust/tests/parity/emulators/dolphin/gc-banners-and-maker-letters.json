@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/dolphin/Dolphin.exe",
+   "key": "dolphin",
+   "games": [
+    {
+     "id": "8P-GM4",
+     "name": "8P-GM4E-MarioKart Double Dash!!",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Dolphin Emulator/GC/USA/Card A/8P-GM4E-MarioKart Double Dash!!.gci"
+     ]
+    },
+    {
+     "id": "GALE01",
+     "name": "GALE01",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Dolphin Emulator/GC/USA/GALE01"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

@@ -1,0 +1,44 @@
+{
+ "scans": [
+  {
+   "target": "emus/cemu/Cemu.exe",
+   "key": "cemu",
+   "games": [
+    {
+     "id": "101c9500",
+     "name": "101c9500",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/cemu/mlc01/usr/save/00050000/101c9500/user/80000001"
+     ]
+    },
+    {
+     "id": "101c9500 copia",
+     "name": "101c9500 copia",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/cemu/mlc01/usr/save/00050000/101c9500 copia/user/80000001"
+     ]
+    }
+   ]
+  },
+  {
+   "target": "emus/old/Cemu.exe",
+   "key": "cemu",
+   "games": [
+    {
+     "id": "10143500",
+     "name": "10143500",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/old/mlc01/usr/save/common/10143500/user/80000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

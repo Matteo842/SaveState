@@ -916,15 +916,15 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         }
     );
     assert_eq!(
-        drop("emus/dolphin/Dolphin.exe"),
+        drop("emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"),
         DropView::Message {
             code: "emulatorNotPorted",
-            values: vec!["Dolphin".into()]
+            values: vec!["DuckStation".into()]
         }
     );
     let refused = service
         .create_emulator_profiles(&EmulatorProfiles {
-            key: "dolphin".into(),
+            key: "duckstation".into(),
             executable: None,
             games: vec![],
         })
@@ -1221,5 +1221,89 @@ fn dropped_ryujinx_and_azahar_make_working_profiles() {
         "azahar",
         "Kid Icarus™: Uprising",
         &[&save, &extdata],
+    );
+}
+
+#[test]
+fn dropped_dolphin_and_cemu_make_working_profiles() {
+    use ss_emulators::dolphin::{gci_bytes, wii_banner_bytes};
+
+    let fixture = Fixture::new();
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            (
+                "APPDATA",
+                fixture.root.join("appdata").to_str().expect("utf-8"),
+            ),
+            ("HOME", fixture.root.join("home").to_str().expect("utf-8")),
+            (
+                "USERPROFILE",
+                fixture.root.join("home").to_str().expect("utf-8"),
+            ),
+        ]),
+    });
+    let write = |relative: &str, bytes: &[u8]| {
+        let path = fixture.root.join(relative);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(&path, bytes).expect("write");
+        path
+    };
+
+    // Dolphin portable (`portable.txt`, `User` next to the executable):
+    // the two memory card files of one GameCube game and its savestate are
+    // one profile; a Wii save folder is another.
+    let exe = write("emus/dolphin/Dolphin.exe", b"");
+    write("emus/dolphin/portable.txt", b"");
+    let card = "emus/dolphin/User/GC/USA/Card A";
+    let first = write(
+        &format!("{card}/01-GMSE-super_mario_sunshine.gci"),
+        &gci_bytes("GMSE", "01", "super_mario_sunshine"),
+    );
+    let second = write(
+        &format!("{card}/01-GMSE-super_mario_sunshine_2.gci"),
+        &gci_bytes("GMSE", "01", "super_mario_sunshine_2"),
+    );
+    let state = write("emus/dolphin/User/StateSaves/GMSE01.s01", b"state 1");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "dolphin",
+        "super mario sunshine",
+        &[&first, &second, &state],
+    );
+    let wii = "emus/dolphin/User/Wii/title/00010000/524d4750";
+    write(
+        &format!("{wii}/data/banner.bin"),
+        &wii_banner_bytes("Super Mario Galaxy", ""),
+    );
+    let wii_save = write(&format!("{wii}/data/GameData.bin"), b"star 120");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "dolphin",
+        "Super Mario Galaxy",
+        &[&wii_save],
+    );
+
+    // Cemu portable (`portable` next to the executable): the save folders
+    // of every Wii U account and `common` are one profile.
+    let exe = write("emus/cemu/Cemu.exe", b"");
+    let save = "emus/cemu/portable/mlc01/usr/save/00050000/10145d00/user";
+    write(
+        "emus/cemu/portable/mlc01/usr/title/00050000/10145d00/meta/meta.xml",
+        b"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<menu><longname_en type=\"string\">Super Mario 3D World</longname_en></menu>\n",
+    );
+    let account = write(&format!("{save}/80000001/save.dat"), b"world 8");
+    let common = write(&format!("{save}/common/options.dat"), b"options");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "cemu",
+        "Super Mario 3D World",
+        &[&account, &common],
     );
 }

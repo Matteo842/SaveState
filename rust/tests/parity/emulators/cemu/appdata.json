@@ -1,0 +1,47 @@
+{
+ "scans": [
+  {
+   "target": "emus/cemu/Cemu.exe",
+   "key": "cemu",
+   "games": [
+    {
+     "id": "0005000e",
+     "name": "0005000e",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Cemu/mlc01/usr/save/00050000/0005000e/user/80000001"
+     ]
+    },
+    {
+     "id": "10143500",
+     "name": "10143500",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Cemu/mlc01/usr/save/00050000/10143500/user/80000001"
+     ]
+    },
+    {
+     "id": "101c9500",
+     "name": "Breath of the Wild & More",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Cemu/mlc01/usr/save/00050000/101c9500/user/80000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/cemu/Cemu.exe",
+   "known": [
+    "supported",
+    "cemu"
+   ],
+   "detect": "cemu"
+  }
+ ]
+}

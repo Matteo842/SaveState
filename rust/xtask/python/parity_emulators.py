@@ -14,14 +14,16 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu; the finders of the other
   emulators are replaced by a recorder that returns nothing);
 - recognize: `is_known_emulator` and the key `detect_and_find_profiles`
   picks, with every finder replaced by the recorder.
 
 Each world runs with its own user folders (APPDATA, USERPROFILE, HOME,
 XDG_*) inside the world, and `platform.system()` answers the world's OS,
-so the Linux rules run on Windows too. Every path in a result has the
+so the Linux rules run on Windows too. While the 3.x Dolphin finder runs,
+`winreg` is a fake module that answers only the world's "registry"
+values: the real registry is never read. Every path in a result has the
 world's root replaced by <ROOT> and uses "/".
 
 Safety: the caller points LOCALAPPDATA, APPDATA, TEMP, HOME and the XDG
@@ -37,7 +39,7 @@ import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
 # Emulators whose real 3.x finder runs in the scans.
-PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar")
+PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu")
 USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA")
 
 
@@ -58,6 +60,49 @@ def rel(root, path):
     return path.replace("\\", "/")
 
 
+# Registry values of the current world: "HKCU\\<key>\\<value>" -> value.
+REGISTRY = {}
+
+
+def fake_winreg():
+    """A `winreg` stand-in that serves REGISTRY (HKEY_CURRENT_USER only)."""
+    import types
+
+    module = types.ModuleType("winreg")
+    module.HKEY_CURRENT_USER = "HKCU"
+    module.HKEY_LOCAL_MACHINE = "HKLM"
+
+    class Key:
+        def __init__(self, path):
+            self.path = path
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def Close(self):
+            pass
+
+    def open_key(hive, sub_key, *args, **kwargs):
+        path = f"{hive}\\{sub_key}"
+        if not any(name.startswith(path + "\\") for name in REGISTRY):
+            raise OSError(2, "fake registry: no such key", path)
+        return Key(path)
+
+    def query_value(key, name):
+        full = f"{key.path}\\{name}"
+        if full not in REGISTRY:
+            raise OSError(2, "fake registry: no such value", full)
+        value = REGISTRY[full]
+        return value, (4 if isinstance(value, int) else 1)
+
+    module.OpenKey = open_key
+    module.QueryValueEx = query_value
+    return module
+
+
 def set_world_env(world, root):
     for name in USER_VARS:
         os.environ.pop(name, None)
@@ -68,6 +113,9 @@ def set_world_env(world, root):
         os.environ["APPDATA"] = os.path.join(root, "appdata")
     for name, value in (world.get("env") or {}).items():
         os.environ[name] = native(root, value)
+    REGISTRY.clear()
+    for name, value in (world.get("registry") or {}).items():
+        REGISTRY[name] = native(root, value) if isinstance(value, str) else value
     system = "Linux" if world.get("os") == "linux" else "Windows"
     platform.system = lambda: system
 
@@ -97,6 +145,18 @@ def main():
             recorded.append(key)
             if not call_real:
                 return []
+            if key == "dolphin":
+                # 3.x Dolphin imports winreg inside its functions: it gets
+                # the fake while it runs (the .lnk reader keeps the real one).
+                real_winreg = sys.modules.get("winreg")
+                sys.modules["winreg"] = fake_winreg()
+                try:
+                    return real_finders[key](path)
+                finally:
+                    if real_winreg is None:
+                        sys.modules.pop("winreg", None)
+                    else:
+                        sys.modules["winreg"] = real_winreg
             return real_kyty(path) if key == "kyty-launcher" else real_finders[key](path)
         return finder
 

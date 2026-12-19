@@ -11,9 +11,12 @@
 //! - one file per emulator family ([`yuzu`]: yuzu and all its forks;
 //!   [`shadps4`]: PS4; [`kyty`]: PS5; [`ppsspp`]: PSP; [`rpcs3`]: PS3;
 //!   [`vita3k`]: PS Vita; [`ryujinx`]: Switch; [`citra`]: 3DS, Citra and
-//!   Azahar), which says only what is special about that family.
+//!   Azahar; [`dolphin`]: `GameCube` and Wii; [`cemu`]: Wii U), which says
+//!   only what is special about that family.
 
+pub mod cemu;
 pub mod citra;
+pub mod dolphin;
 pub mod kyty;
 pub mod ppsspp;
 pub mod probe;
@@ -46,11 +49,16 @@ pub struct EmuContext {
 }
 
 impl EmuContext {
-    /// The running system.
+    /// The running system. On Windows the registry values emulators need
+    /// are added to the variables (see [`toolbox::win_registry`]).
     pub fn from_process() -> Self {
+        #[cfg_attr(not(windows), allow(unused_mut))]
+        let mut environ = Environ::from_process();
+        #[cfg(windows)]
+        toolbox::win_registry::read_into(&mut environ);
         Self {
             os: Os::HOST,
-            environ: Environ::from_process(),
+            environ,
         }
     }
 }

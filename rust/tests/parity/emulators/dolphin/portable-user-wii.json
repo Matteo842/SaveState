@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/dolphin/Dolphin.exe",
+   "key": "dolphin",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

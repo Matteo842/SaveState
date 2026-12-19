@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/dolphin/Dolphin.exe",
+   "key": "dolphin",
+   "games": [
+    {
+     "id": "52534250",
+     "name": "52534250",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Dolphin Emulator/Wii/title/00010000/52534250"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

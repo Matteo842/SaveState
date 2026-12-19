@@ -1,0 +1,59 @@
+{
+ "scans": [
+  {
+   "target": "emus/dolphin/Dolphin.exe",
+   "key": "dolphin",
+   "games": [
+    {
+     "id": "GZLP",
+     "name": "gc zelda",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Dolphin Emulator/GC/EUR/Card A/01-GZLP-gc_zelda.gci",
+      "<ROOT>/appdata/Dolphin Emulator/StateSaves/GZLP01.s02"
+     ]
+    },
+    {
+     "id": "GMSE",
+     "name": "super mario sunshine",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Dolphin Emulator/GC/USA/Card A/01-GMSE-super_mario_sunshine.gci",
+      "<ROOT>/appdata/Dolphin Emulator/GC/USA/Card A/01-GMSE-super_mario_sunshine_b.gci",
+      "<ROOT>/appdata/Dolphin Emulator/GC/USA/Card B/01-GMSE-super_mario_sunshine_c.gci",
+      "<ROOT>/appdata/Dolphin Emulator/StateSaves/GMSE01.s01",
+      "<ROOT>/appdata/Dolphin Emulator/StateSaves/GMSE01.s01.dtm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/dolphin/Dolphin.exe",
+   "known": [
+    "supported",
+    "dolphin"
+   ],
+   "detect": "dolphin"
+  },
+  {
+   "path": "emus/slippi/Slippi Dolphin.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/dolphin/portable.txt",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "dolphin"
+  }
+ ]
+}

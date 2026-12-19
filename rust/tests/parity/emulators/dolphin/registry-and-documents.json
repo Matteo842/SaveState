@@ -1,0 +1,49 @@
+{
+ "scans": [
+  {
+   "target": "emus/dolphin/Dolphin.exe",
+   "key": "dolphin",
+   "games": [
+    {
+     "id": "534f5545",
+     "name": "534f5545",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/D/Docs/Dolphin Emulator/Wii/title/00010000/534f5545"
+     ]
+    },
+    {
+     "id": "524d4750",
+     "name": "Super Mario Galaxy",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Dolphin Emulator/Wii/title/00010000/524d4750",
+      "<ROOT>/D/Docs/Dolphin Emulator/Wii/title/00010000/524d4750"
+     ]
+    },
+    {
+     "id": "GZLJ",
+     "name": "gc zelda",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/G/Dolphin User/GC/JAP/Card A/01-GZLJ-gc_zelda.gci",
+      "<ROOT>/G/Dolphin User/StateSaves/GZLJ01.s01"
+     ]
+    },
+    {
+     "id": "GALE",
+     "name": "smash",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/Dolphin Emulator/GC/USA/Card A/01-GALE-smash.gci"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}
