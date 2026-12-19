@@ -20,6 +20,8 @@
 //!     { "file": "x/data/banner.bin", "wii_banner": ["Title", "Subtitle"] },
 //!     { "file": "x/banner.bin", "gc_banner": "Long name" },
 //!     { "file": "x/prefs.bin", "sameboy_prefs": "{ROOT}\\GB\\boot" },
+//!     { "file": "x/Mcd001.ps2", "ps2_card": "basic" },
+//!     { "file": "x/xbox_hdd.qcow2", "xemu_disk": "basic" },
 //!     { "dir": "appdata/citron" } ],
 //!   "registry": { "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/User" },
 //!   "drives": ["D"],
@@ -33,18 +35,61 @@
 //! relative to the root, a number a `DWORD`. `drives` gives the Windows
 //! drive roots (folders of the world; 3.x cannot be pointed at them, so
 //! only 4.0 tests use it). `{ROOT}` and
-//! `{ROOT_FWD}` (with `/`) in texts are the root folder.
+//! `{ROOT_FWD}` (with `/`) in texts are the root folder. `ps2_card` and
+//! `xemu_disk` copy a synthetic card of `rust/tests/fixtures/ps2mc/cards`
+//! or disk of `rust/tests/fixtures/xemu` (never real data).
 
-use std::fs;
+use std::fs::{self, File};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+use ss_model::EmulatorSave;
 use ss_sources::drop::{EmulatorProbe, EmulatorStatus};
 use ss_sources::lnk::build::{LnkSpec, lnk_bytes};
 use ss_sources::py::{Environ, Os};
 
 use crate::toolbox::{nacp, sfo};
 use crate::{EmuContext, EmulatorScan, Emulators};
+
+/// `rust/tests/fixtures`.
+fn fixtures_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
+}
+
+/// The synthetic PS2 memory card `name` (`basic`, `nested`, `empty`, ...)
+/// of `rust/tests/fixtures/ps2mc/cards/<name>.ps2.zip`.
+///
+/// # Errors
+/// No such card, or the zip cannot be read.
+pub fn ps2_card_bytes(name: &str) -> Result<Vec<u8>, String> {
+    let path = fixtures_dir().join(format!("ps2mc/cards/{name}.ps2.zip"));
+    let err = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
+    let mut zip =
+        zip::ZipArchive::new(File::open(&path).map_err(|e| err(&e))?).map_err(|e| err(&e))?;
+    let mut card = Vec::new();
+    zip.by_index(0)
+        .map_err(|e| err(&e))?
+        .read_to_end(&mut card)
+        .map_err(|e| err(&e))?;
+    Ok(card)
+}
+
+/// The synthetic xemu disk image `name` (`basic`, `basic-newer`, ...) of
+/// `rust/tests/fixtures/xemu/<name>.qcow2.gz`.
+///
+/// # Errors
+/// No such disk, or it cannot be unpacked.
+pub fn xemu_disk_bytes(name: &str) -> Result<Vec<u8>, String> {
+    let path = fixtures_dir().join(format!("xemu/{name}.qcow2.gz"));
+    let mut disk = Vec::new();
+    flate2::read::GzDecoder::new(
+        File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?,
+    )
+    .read_to_end(&mut disk)
+    .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(disk)
+}
 
 /// The Switch user folder used when a save names none.
 pub const DEFAULT_USER: &str = "97A1DAE861CD445AB9645267B3AB99BE";
@@ -127,6 +172,10 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                 crate::dolphin::gc_banner_bytes(name)
             } else if let Some(boot_roms) = text_of(item, "sameboy_prefs") {
                 crate::sameboy::prefs_bytes(&substitute(boot_roms, root))
+            } else if let Some(card) = text_of(item, "ps2_card") {
+                ps2_card_bytes(card)?
+            } else if let Some(disk) = text_of(item, "xemu_disk") {
+                xemu_disk_bytes(disk)?
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {
@@ -211,7 +260,7 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
             Some(EmulatorScan::Games(games)) => games
                 .iter()
                 .map(|g| {
-                    json!({
+                    let mut game = json!({
                         "id": g.id(),
                         "name": g.display_name(),
                         "title_id": g.title_id,
@@ -220,7 +269,13 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
                             .folders()
                             .map(|f| rel(root, &f.to_string_lossy()))
                             .collect::<Vec<_>>(),
-                    })
+                    });
+                    // The folder on the card (3.x `save_dir`), only for
+                    // PCSX2: the other results stay as they were.
+                    if let EmulatorSave::Pcsx2Memcard { save_dir, .. } = g.to_save() {
+                        game["save_dir"] = Value::from(save_dir);
+                    }
+                    game
                 })
                 .collect(),
             Some(EmulatorScan::NotPorted) | None => Vec::new(),

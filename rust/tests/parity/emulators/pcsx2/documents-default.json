@@ -1,0 +1,138 @@
+{
+ "scans": [
+  {
+   "target": "emus/pcsx2/pcsx2-qt.exe",
+   "key": "pcsx2",
+   "games": [
+    {
+     "id": "pcsx2_Copy_nestsave",
+     "name": "Nested save",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Copy.ps2"
+     ],
+     "save_dir": "NESTSAVE/"
+    },
+    {
+     "id": "pcsx2_Copy_plain",
+     "name": "PLAIN",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Copy.ps2"
+     ],
+     "save_dir": "PLAIN/"
+    },
+    {
+     "id": "pcsx2_Mcd001_baslus-20001save",
+     "name": "SaveState Test  Slot 1",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BASLUS-20001SAVE/"
+    },
+    {
+     "id": "pcsx2_Mcd001_besles-50002data",
+     "name": "FINAL TEST  データ〜その1",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BESLES-50002DATA/"
+    },
+    {
+     "id": "pcsx2_Mcd001_bislps-25003",
+     "name": "BISLPS-25003",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BISLPS-25003/"
+    },
+    {
+     "id": "pcsx2_Mcd001_badicon",
+     "name": "BADICON",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BADICON/"
+    },
+    {
+     "id": "pcsx2_Mcd001_badmagic",
+     "name": "BADMAGIC",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BADMAGIC/"
+    },
+    {
+     "id": "pcsx2_Mcd001_weirdtitle",
+     "name": "AB�CD� EF��@・〜 −¢�",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "WEIRDTITLE/"
+    },
+    {
+     "id": "pcsx2_Mcd001_longtitle",
+     "name": "AA� `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "LONGTITLE/"
+    },
+    {
+     "id": "pcsx2_Mcd002_nestsave",
+     "name": "Nested save",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd002.ps2"
+     ],
+     "save_dir": "NESTSAVE/"
+    },
+    {
+     "id": "pcsx2_Mcd002_plain",
+     "name": "PLAIN",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Mcd002.ps2"
+     ],
+     "save_dir": "PLAIN/"
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/pcsx2/pcsx2-qt.exe",
+   "known": [
+    "supported",
+    "pcsx2"
+   ],
+   "detect": "pcsx2"
+  },
+  {
+   "path": "emus/pcsx2",
+   "known": [
+    "supported",
+    "pcsx2"
+   ],
+   "detect": "pcsx2"
+  }
+ ]
+}

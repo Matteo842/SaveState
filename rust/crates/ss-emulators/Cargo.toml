@@ -11,10 +11,19 @@ publish.workspace = true
 [dependencies]
 # GameCube banner names in Shift-JIS (Japanese games) or Windows-1252.
 encoding_rs.workspace = true
+# Unpacks the xemu fixture disks (`.qcow2.gz`) in `fixture.rs`; same
+# features as `ss-xemu`.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 serde_json.workspace = true
 ss-model = { path = "../ss-model" }
+# The save folders on a PCSX2 memory card and their titles.
+ss-ps2mc = { path = "../ss-ps2mc" }
+# The titles on the xemu hard disk image.
+ss-xemu = { path = "../ss-xemu" }
 # The `EmulatorProbe` trait, `Environ`/`Os` and the `.lnk` reader.
 ss-sources = { path = "../ss-sources" }
+# Unpacks the PS2 fixture cards (`.ps2.zip`) in `fixture.rs`.
+zip.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # Dolphin's `User` folder and the real `Documents` folder, read only by

@@ -15,7 +15,8 @@ con la cartella dei salvataggi di ognuno.
   (PSP), **RPCS3** (PS3), **Vita3K** (PS Vita), **Ryujinx** (Switch),
   la famiglia **Citra** (Citra, Azahar: 3DS), **Dolphin** (GameCube e
   Wii), **Cemu** (Wii U), **mGBA** (GBA, Game Boy), **SameBoy** (Game
-  Boy) e **Snes9x** (SNES). Per gli altri
+  Boy), **Snes9x** (SNES), **PCSX2** (PS2), **xemu** (Xbox) e
+  **DuckStation** (PS1). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -28,15 +29,20 @@ con la cartella dei salvataggi di ognuno.
   banner del salvataggio; Wii U dal `meta.xml` del gioco o dall'elenco
   giochi di Cemu (`title_list_cache.xml`). Dolphin e Cemu non hanno
   database dei titoli nella 3.x (nessun `.pkl` da convertire). mGBA,
-  SameBoy e Snes9x: dal nome del file di salvataggio, pulito come la 3.x
-  (nessun `.pkl`).
+  SameBoy, Snes9x e DuckStation: dal nome del file, pulito come la 3.x
+  (nessun `.pkl`). PS2 dall'`icon.sys` del salvataggio sulla memory card
+  (letta con `ss-ps2mc`); Xbox dalla piccola tabella della 3.x
+  (`ss-xemu`), gli altri `Unknown (<id>)`: la 3.x non ha un elenco
+  completo dei titoli Xbox.
 
-**Stato:** fase 3. Confrontato con la 3.x su 96 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 114 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
-il lettore dei `.lnk`), `ss-model` (`EmulatorSave`), `serde_json` (solo per
-le fixture), `encoding_rs` (nomi giapponesi dei banner GameCube), su
+il lettore dei `.lnk`), `ss-model` (`EmulatorSave`), `ss-ps2mc` (le
+cartelle sulle memory card PS2), `ss-xemu` (i titoli sul disco xemu),
+`serde_json`, `zip` e `flate2` (solo per le fixture: card e dischi di
+prova compressi), `encoding_rs` (nomi giapponesi dei banner GameCube), su
 Windows `winreg` (vedi sotto). Nei test: `tempfile`.
 
 **Non fa:** non crea profili e non mostra finestre (lo fa la GUI con
@@ -73,6 +79,9 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/mgba.rs` | mGBA (GBA, Game Boy): `portable.ini`, `config.ini` (`savegamePath`, `lastDirectory`), ROM recenti di `qt.ini` |
 | `src/sameboy.rs` | SameBoy (Game Boy): `prefs.bin`, cartelle accanto alle ROM, le cartelle provate dalla 3.x |
 | `src/snes9x.rs` | Snes9x (SNES): `snes9x.conf` (`Dir:SRAM`, `SRAMDirectory`, `LastDirectory`), `Saves` |
+| `src/pcsx2.rs` | PCSX2 (PS2): cartella dati (`portable.ini`, Documenti, `~/.config`), `PCSX2.ini` (`MemoryCards`, slot), una cartella di una card = un gioco |
+| `src/xemu.rs` | xemu (Xbox): `xemu.toml` (`[sys.files] hdd_path`), un titolo del disco = un gioco |
+| `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), un file `.mcd` = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
@@ -83,6 +92,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
+| `src/toolbox/toml.rs` | file TOML (`config.toml` di shadPS4, `xemu.toml`) |
 | `src/toolbox/yaml.rs` | file YAML scritti da yaml-cpp (`vfs.yml` di RPCS3, `config.yml` di Vita3K) |
 | `src/toolbox/names.rs` | pulizia dei nomi (anche quella della 3.x per i file: `sanitize_profile_display_name`, e quella di SameBoy) |
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
@@ -90,6 +100,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `data/titles/ps4.tsv` | titoli PS4, stesso formato (generato) |
 | `data/titles/3ds.tsv` | titoli 3DS, stesso formato (generato) |
 | `tests/parity.rs` | confronto con la 3.x |
+| `tests/parity_cards.rs` | confronto con la 3.x per PCSX2, xemu e DuckStation (memory card e disco) |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -316,6 +327,47 @@ cartelle della 3.x: `Saves` accanto all'eseguibile, `%APPDATA%\Snes9x\Saves`,
 `~/.local/share/snes9x/Saves`, ... Ogni `.srm` è un gioco, nome pulito come
 la 3.x.
 
+### Dove cerca PCSX2
+
+Come PCSX2 (`EmuFolders`): la cartella dati è quella dell'eseguibile se
+accanto c'è `portable.ini` o `portable.txt`, altrimenti Windows
+`Documenti\PCSX2` (i Documenti veri, poi `~\Documents`), Linux
+`~/.config/PCSX2` e Flatpak `net.pcsx2.PCSX2`, macOS
+`~/Library/Application Support/PCSX2`. Dentro, `inis/PCSX2.ini`
+`[Folders] MemoryCards` (di solito `memcards`) e le card degli slot
+(`[MemoryCards] Slot1_Filename`, `Slot2_Filename`); PCSX2 1.6 scriveva
+`inis/PCSX2_ui.ini`. Anche `memcards` resta guardata (card rimaste lì) e
+una cartella trascinata con dentro le card (come la 3.x). Ogni cartella di
+salvataggio di ogni card `.ps2` è un gioco: nome dall'`icon.sys` come la
+3.x, etichetta = il file della card (`Mcd001.ps2`), quindi lo stesso
+salvataggio su due card è un gioco con due card tra cui scegliere. Il
+profilo salva **solo quella cartella** della card (`Pcsx2Memcard`, il
+gestore di `ss-engine`).
+
+### Dove cerca xemu
+
+Il disco (`xbox_hdd.qcow2`) è quello di `xemu.toml`, `[sys.files]
+hdd_path` (relativo = accanto a `xemu.toml`, come la 3.x). `xemu.toml`
+come lo cerca xemu: accanto all'eseguibile (portatile), poi
+`%APPDATA%\xemu\xemu`, Linux `~/.local/share/xemu/xemu`, Flatpak
+`app.xemu.xemu`, `~/.config/xemu/xemu` (dove guardava la 3.x), macOS
+`~/Library/Application Support/xemu/xemu`; vale il primo che esiste. Ogni
+titolo in `E:\UDATA` è un gioco; il profilo salva **solo quel titolo** del
+disco (`XemuTitle`, il gestore di `ss-engine`).
+
+### Dove cerca DuckStation
+
+Come DuckStation: la cartella dell'eseguibile se accanto c'è
+`portable.txt` o `settings.ini`, poi Windows `%LOCALAPPDATA%\DuckStation`
+(versioni nuove) e `Documenti\DuckStation`, Linux
+`~/.local/share/duckstation`, `~/.config/duckstation` e Flatpak
+`org.duckstation.DuckStation` (dati e config), macOS
+`~/Library/Application Support/DuckStation`. Dentro, `settings.ini`
+`[MemoryCards] Directory` (di solito `memcards`, che resta guardata) e le
+card degli slot tenute altrove (`Card1Path`, `Card2Path`). Ogni file `.mcd`
+è un gioco, copiato intero (come la 3.x: nessun gestore speciale); nome dal
+nome del file pulito come la 3.x.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -338,7 +390,9 @@ match emulators.find_profiles(&key, &target) {
 Per ogni `EmulatorGame`: `display_name()` (nome come nella 3.x),
 `game_name` (senza etichetta), `folder_label` (`Yuzu Folder`, ...),
 `title_id`, `save_folder`; `to_save()` dà l'`EmulatorSave` del nuovo
-profilo. La finestra di scelta fa come la 3.x
+profilo (file normali, o una cartella di una card PCSX2, o un titolo del
+disco xemu); `ss_emulators::profile_save(key, title_id, paths)` fa lo stesso
+dai valori che la pagina rimanda indietro. La finestra di scelta fa come la 3.x
 (`dialogs/emulator_selection_dialog.py`): stesso `title_id` con etichetta
 = un solo gioco con più cartelle, giochi in ordine di nome, cartelle dalla
 più recente ("Latest"). L'etichetta va tradotta: le chiavi `Yuzu Folder` e
@@ -445,6 +499,21 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
 - **Snes9x:** la 3.x non leggeva `snes9x.conf`: una cartella dei
   salvataggi spostata nelle impostazioni (o i salvataggi accanto alle ROM
   su Linux) non si trovava.
+- **PCSX2:** la 3.x cercava le card solo in `Documenti\PCSX2\memcards`
+  (o nella cartella dell'eseguibile) e leggeva chiavi che PCSX2 non scrive:
+  PCSX2 portatile, cartella delle card spostata nelle impostazioni, card
+  degli slot altrove e Flatpak non si trovavano. E il profilo creato dal
+  drop aveva `emulator: "pcsx2"`, mentre il backup di una sola cartella
+  scattava solo con `"PCSX2"`: la 3.x salvava e ripristinava **la card
+  intera** (ripristinare un gioco riportava indietro anche gli altri). Ora
+  il profilo salva solo la cartella del gioco. Id della lista diversi
+  (`<cartella>_<card>` invece di `pcsx2_<card>_<cartella>`).
+- **xemu:** come la 3.x (stesso disco, stessi titoli, stessi nomi).
+- **DuckStation:** la 3.x guardava solo `Documenti\DuckStation\memcards`
+  (su Linux la prima cartella trovata) e non leggeva `settings.ini`:
+  DuckStation portatile, `%LOCALAPPDATA%` (versioni nuove), cartella delle
+  card spostata, card degli slot altrove e la cartella dati del Flatpak non
+  si trovavano. Id della lista = nome del file senza `.mcd`.
 
 ## Database dei titoli
 
@@ -473,7 +542,9 @@ cargo xtask parity-emulators
 
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
-13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
+7 xemu, 5 DuckStation (card e dischi: copie delle fixture sintetiche di
+`ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/pcsx2/pcsx2-qt",
+   "key": "pcsx2",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/pcsx2/pcsx2-qt",
+   "known": [
+    "supported",
+    "pcsx2"
+   ],
+   "detect": "pcsx2"
+  }
+ ]
+}

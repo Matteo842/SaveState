@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/xemu/xemu.exe",
+   "key": "xemu",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xemu/xemu.exe",
+   "known": [
+    "supported",
+    "xemu"
+   ],
+   "detect": "xemu"
+  }
+ ]
+}

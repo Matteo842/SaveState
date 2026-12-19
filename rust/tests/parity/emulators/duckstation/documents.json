@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "key": "duckstation",
+   "games": [
+    {
+     "id": "duckstation_final_fantasy_vii__usa___disc_1__1",
+     "name": "Final Fantasy VII",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/DuckStation/memcards/Final Fantasy VII (USA) (Disc 1)_1.mcd"
+     ]
+    },
+    {
+     "id": "duckstation_shared_card_1",
+     "name": "shared card 1",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/DuckStation/memcards/shared_card_1.mcd"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "known": [
+    "supported",
+    "duckstation"
+   ],
+   "detect": "duckstation"
+  },
+  {
+   "path": "emus/duckstation",
+   "known": [
+    "supported",
+    "duckstation"
+   ],
+   "detect": "duckstation"
+  }
+ ]
+}

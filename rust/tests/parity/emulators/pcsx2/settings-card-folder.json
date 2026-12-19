@@ -1,0 +1,40 @@
+{
+ "scans": [
+  {
+   "target": "emus/pcsx2/pcsx2-qt.exe",
+   "key": "pcsx2",
+   "games": [
+    {
+     "id": "pcsx2_Old_nestsave",
+     "name": "Nested save",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Old.ps2"
+     ],
+     "save_dir": "NESTSAVE/"
+    },
+    {
+     "id": "pcsx2_Old_plain",
+     "name": "PLAIN",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PCSX2/memcards/Old.ps2"
+     ],
+     "save_dir": "PLAIN/"
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/pcsx2/pcsx2-qt.exe",
+   "known": [
+    "supported",
+    "pcsx2"
+   ],
+   "detect": "pcsx2"
+  }
+ ]
+}

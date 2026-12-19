@@ -1,0 +1,158 @@
+{
+ "about": "Synthetic PCSX2 folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_cards.rs. Format: ss_emulators::fixture; cards are copies of rust/tests/fixtures/ps2mc/cards. Data folder: portable.ini/portable.txt next to the exe, Windows Documents/PCSX2, Linux ~/.config/PCSX2 and Flatpak net.pcsx2.PCSX2; inis/PCSX2.ini [Folders] MemoryCards and [MemoryCards] Slot1_Filename/Slot2_Filename; every .ps2 of the card folder. A game = one save folder on one card.",
+ "worlds": [
+  {
+   "name": "documents-default",
+   "tree": [
+    {
+     "file": "home/Documents/PCSX2/memcards/Mcd001.ps2",
+     "ps2_card": "basic"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/Mcd002.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/Copy.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/Broken.ps2",
+     "text": "not a card"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/Folder.ps2/_pcsx2_superblock",
+     "text": "folder card"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/notes.txt",
+     "text": "x"
+    },
+    {
+     "file": "emus/pcsx2/pcsx2-qt.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/pcsx2/pcsx2-qt.exe"
+   ],
+   "recognize": [
+    "emus/pcsx2/pcsx2-qt.exe",
+    "emus/pcsx2"
+   ]
+  },
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/pcsx2/portable.ini",
+     "text": ""
+    },
+    {
+     "file": "emus/pcsx2/memcards/Mcd001.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "emus/pcsx2/pcsx2-qt.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/pcsx2/pcsx2-qt.exe"
+   ],
+   "recognize": [
+    "emus/pcsx2/pcsx2-qt.exe"
+   ]
+  },
+  {
+   "name": "settings-card-folder",
+   "tree": [
+    {
+     "file": "home/Documents/PCSX2/inis/PCSX2.ini",
+     "text": "[UI]\nSettingsVersion = 1\n\n[Folders]\nBios = bios\nMemoryCards = {ROOT}\\PS2 Cards\n\n[MemoryCards]\nSlot1_Enable = true\nSlot1_Filename = Mcd001.ps2\nSlot2_Enable = true\nSlot2_Filename = {ROOT}\\Other\\Slot2.ps2\n"
+    },
+    {
+     "file": "PS2 Cards/Mcd001.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "Other/Slot2.ps2",
+     "ps2_card": "basic"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/Mcd001.ps2",
+     "ps2_card": "empty"
+    },
+    {
+     "file": "home/Documents/PCSX2/memcards/Old.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "emus/pcsx2/pcsx2-qt.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/pcsx2/pcsx2-qt.exe"
+   ],
+   "recognize": [
+    "emus/pcsx2/pcsx2-qt.exe"
+   ]
+  },
+  {
+   "name": "dropped-card-folder",
+   "tree": [
+    {
+     "file": "PCSX2 cards/Mcd001.ps2",
+     "ps2_card": "nested"
+    }
+   ],
+   "scans": [
+    "PCSX2 cards"
+   ],
+   "recognize": [
+    "PCSX2 cards"
+   ]
+  },
+  {
+   "name": "linux-config",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.config/PCSX2/memcards/Mcd001.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "emus/pcsx2/pcsx2-qt",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/pcsx2/pcsx2-qt"
+   ],
+   "recognize": [
+    "emus/pcsx2/pcsx2-qt"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.var/app/net.pcsx2.PCSX2/config/PCSX2/memcards/Mcd001.ps2",
+     "ps2_card": "nested"
+    },
+    {
+     "file": "emus/pcsx2/pcsx2-qt",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/pcsx2/pcsx2-qt"
+   ],
+   "recognize": [
+    "emus/pcsx2/pcsx2-qt"
+   ]
+  }
+ ]
+}

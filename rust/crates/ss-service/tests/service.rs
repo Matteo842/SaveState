@@ -916,15 +916,15 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         }
     );
     assert_eq!(
-        drop("emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"),
+        drop("emus/flycast/flycast.exe"),
         DropView::Message {
             code: "emulatorNotPorted",
-            values: vec!["DuckStation".into()]
+            values: vec!["Flycast".into()]
         }
     );
     let refused = service
         .create_emulator_profiles(&EmulatorProfiles {
-            key: "duckstation".into(),
+            key: "flycast".into(),
             executable: None,
             games: vec![],
         })
@@ -1380,4 +1380,247 @@ fn dropped_mgba_sameboy_and_snes9x_make_working_profiles() {
         "Super Metroid",
         &[&srm],
     );
+}
+
+/// The `paths` of a saved profile.
+fn saved_paths(profile: &serde_json::Value) -> Vec<PathBuf> {
+    profile["paths"]
+        .as_array()
+        .expect("paths")
+        .iter()
+        .map(|p| PathBuf::from(p.as_str().expect("path")))
+        .collect()
+}
+
+/// The games listed on a dropped PCSX2 card, by save folder.
+fn pcsx2_folders(service: &AppService, emulators: &Emulators, exe: &Path) -> Vec<String> {
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator { games, .. } = service.identify_drop_with(&payload, None, emulators)
+    else {
+        panic!("expected the pcsx2 game list");
+    };
+    let mut folders: Vec<String> = games
+        .iter()
+        .flat_map(|row| row.options.iter().map(|o| o.title_id.clone()))
+        .collect();
+    folders.sort();
+    folders
+}
+
+/// Every file of the xemu title `title_id` on the disk image `image`.
+fn xemu_title_files(image: &[u8], title_id: &str) -> Vec<(String, Vec<u8>)> {
+    let mut files = Vec::new();
+    let prefix = format!("UDATA/{title_id}/");
+    let mut device = ss_xemu::Qcow2::open(image.to_vec()).expect("disk");
+    let volume = ss_xemu::fatx::Volume::open_partition(&mut device, "E").expect("partition");
+    volume
+        .walk(&mut device, None, "", 32, &mut |device, item| {
+            if let Some(rest) = item.path.strip_prefix(&prefix)
+                && !item.entry.is_directory()
+            {
+                files.push((rest.to_owned(), volume.read_file(device, &item.entry)?));
+            }
+            Ok(())
+        })
+        .expect("walk");
+    files
+}
+
+/// A fixture with user folders for the card and disk emulators.
+fn card_world() -> (Fixture, Emulators) {
+    let fixture = Fixture::new();
+    let home = fixture.root.join("home");
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            (
+                "APPDATA",
+                fixture.root.join("appdata").to_str().expect("utf-8"),
+            ),
+            ("HOME", home.to_str().expect("utf-8")),
+            ("USERPROFILE", home.to_str().expect("utf-8")),
+        ]),
+    });
+    (fixture, emulators)
+}
+
+fn write_file(fixture: &Fixture, relative: &str, bytes: &[u8]) -> PathBuf {
+    let path = fixture.root.join(relative);
+    fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    fs::write(&path, bytes).expect("write");
+    path
+}
+
+/// Drops `exe`, makes the profile of the game `title_id` and backs it up;
+/// returns the profile name and id.
+fn pick_and_back_up(
+    service: &AppService,
+    emulators: &Emulators,
+    exe: &Path,
+    key: &str,
+    title_id: &str,
+) -> (String, String) {
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator {
+        key: found_key,
+        executable,
+        games,
+    } = service.identify_drop_with(&payload, None, emulators)
+    else {
+        panic!("expected the {key} game list");
+    };
+    assert_eq!(found_key, key);
+    let option = games
+        .iter()
+        .flat_map(|row| &row.options)
+        .find(|o| o.title_id == title_id)
+        .unwrap_or_else(|| panic!("{title_id} not listed"))
+        .clone();
+    let request = EmulatorProfiles {
+        key: key.to_owned(),
+        executable,
+        games: vec![option.clone()],
+    };
+    let added = service.create_emulator_profiles(&request).expect("added");
+    assert_eq!((added.added.len(), added.skipped), (1, 0));
+    let name = format!("{key} - {}", option.name);
+    let profile = id(service, &name);
+    let report = service
+        .backup(
+            std::slice::from_ref(&profile),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    assert_eq!(report.results[0].status, OutcomeStatus::Done, "{name}");
+    (name, profile)
+}
+
+fn restore_latest(service: &AppService, profile: String) {
+    let report = service
+        .restore(
+            &RestoreRequest::Latest {
+                profiles: vec![profile],
+            },
+            &NoEvents,
+        )
+        .expect("restore");
+    assert_eq!(report.count(OutcomeStatus::Done), 1);
+}
+
+/// PCSX2 portable: the profile is one folder of the card. The card is then
+/// swapped for another one; the restore puts back only that folder, the
+/// other card's saves stay.
+#[test]
+fn dropped_pcsx2_makes_a_profile_of_one_card_folder() {
+    use ss_emulators::fixture::ps2_card_bytes;
+
+    let (fixture, emulators) = card_world();
+    let service = fixture.open();
+    let exe = write_file(&fixture, "emus/pcsx2/pcsx2-qt.exe", b"");
+    write_file(&fixture, "emus/pcsx2/portable.ini", b"");
+    let card = write_file(
+        &fixture,
+        "emus/pcsx2/memcards/Mcd001.ps2",
+        &ps2_card_bytes("basic").expect("card"),
+    );
+    let (name, profile) = pick_and_back_up(&service, &emulators, &exe, "pcsx2", "BASLUS-20001SAVE");
+    assert_eq!(name, "pcsx2 - SaveState Test  Slot 1");
+    let saved = &profiles_json(&fixture)["profiles"][&name];
+    assert_eq!(saved["emulator"], "PCSX2");
+    assert_eq!(saved["save_dir"], "BASLUS-20001SAVE");
+    assert_eq!(saved_paths(saved), std::slice::from_ref(&card));
+    fs::write(&card, ps2_card_bytes("nested").expect("card")).expect("swap");
+    assert_eq!(
+        pcsx2_folders(&service, &emulators, &exe),
+        ["NESTSAVE", "PLAIN"]
+    );
+    restore_latest(&service, profile);
+    assert_eq!(
+        pcsx2_folders(&service, &emulators, &exe),
+        ["BASLUS-20001SAVE", "NESTSAVE", "PLAIN"]
+    );
+}
+
+/// xemu portable: the profile is one title of the disk; the restore puts
+/// back that title only.
+#[test]
+fn dropped_xemu_makes_a_profile_of_one_disk_title() {
+    use ss_emulators::fixture::xemu_disk_bytes;
+
+    let (fixture, emulators) = card_world();
+    let service = fixture.open();
+    let exe = write_file(&fixture, "emus/xemu/xemu.exe", b"");
+    write_file(
+        &fixture,
+        "emus/xemu/xemu.toml",
+        b"[sys.files]\nhdd_path = 'xbox_hdd.qcow2'\n",
+    );
+    let basic = xemu_disk_bytes("basic").expect("disk");
+    let hdd = write_file(&fixture, "emus/xemu/xbox_hdd.qcow2", &basic);
+    let (name, profile) = pick_and_back_up(&service, &emulators, &exe, "xemu", "4c410015");
+    assert_eq!(name, "xemu - Mercenaries");
+    let saved = &profiles_json(&fixture)["profiles"][&name];
+    assert_eq!(saved["emulator"], "xemu");
+    assert_eq!(saved["title_id"], "4c410015");
+    assert_eq!(
+        saved["hdd_path"].as_str().map(PathBuf::from),
+        Some(hdd.clone())
+    );
+    assert_eq!(saved_paths(saved), std::slice::from_ref(&hdd));
+    let newer = xemu_disk_bytes("basic-newer").expect("disk");
+    assert_ne!(
+        xemu_title_files(&newer, "4c410015"),
+        xemu_title_files(&basic, "4c410015")
+    );
+    fs::write(&hdd, &newer).expect("swap");
+    restore_latest(&service, profile);
+    let after = fs::read(&hdd).expect("read");
+    assert_eq!(
+        xemu_title_files(&after, "4c410015"),
+        xemu_title_files(&basic, "4c410015")
+    );
+    assert_eq!(
+        xemu_title_files(&after, "4d530064"),
+        xemu_title_files(&newer, "4d530064"),
+        "the other game is not touched"
+    );
+}
+
+/// `DuckStation` (Documents): a card is a plain file, backed up whole.
+#[test]
+fn dropped_duckstation_makes_a_profile_of_one_card_file() {
+    let (fixture, emulators) = card_world();
+    let service = fixture.open();
+    let exe = write_file(
+        &fixture,
+        "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+        b"",
+    );
+    let mcd = write_file(
+        &fixture,
+        "home/Documents/DuckStation/memcards/Final Fantasy VII (USA)_1.mcd",
+        b"ff7 card",
+    );
+    let (name, profile) = pick_and_back_up(
+        &service,
+        &emulators,
+        &exe,
+        "duckstation",
+        "Final Fantasy VII (USA)_1",
+    );
+    assert_eq!(name, "duckstation - Final Fantasy VII");
+    let saved = &profiles_json(&fixture)["profiles"][&name];
+    assert_eq!(saved["emulator"], "duckstation");
+    assert_eq!(saved_paths(saved), std::slice::from_ref(&mcd));
+    fs::write(&mcd, "broken").expect("damage");
+    restore_latest(&service, profile);
+    assert_eq!(fs::read(&mcd).expect("read"), b"ff7 card");
 }

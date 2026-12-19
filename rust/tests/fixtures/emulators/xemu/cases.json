@@ -1,0 +1,178 @@
+{
+ "about": "Synthetic xemu folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_cards.rs. Format: ss_emulators::fixture; disks are copies of rust/tests/fixtures/xemu. xemu.toml next to the exe (portable), Windows %APPDATA%/xemu/xemu, Linux $XDG_DATA_HOME/xemu/xemu, Flatpak app.xemu.xemu, ~/.config/xemu/xemu (3.x); [sys.files] hdd_path as toml++ writes it (literal string), relative to xemu.toml. A game = one title in E:/UDATA.",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/xemu/xemu.toml",
+     "text": "[general]\nshow_welcome = false\n\n[sys.files]\nbootrom_path = '{ROOT}\\emus\\xemu\\mcpx_1.0.bin'\nhdd_path = '{ROOT}\\emus\\xemu\\xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "emus/xemu/xbox_hdd.qcow2",
+     "xemu_disk": "basic"
+    },
+    {
+     "file": "emus/xemu/xemu.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu.exe"
+   ],
+   "recognize": [
+    "emus/xemu/xemu.exe",
+    "emus/xemu"
+   ]
+  },
+  {
+   "name": "appdata-relative",
+   "tree": [
+    {
+     "file": "appdata/xemu/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = 'disks\\xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "appdata/xemu/xemu/disks/xbox_hdd.qcow2",
+     "xemu_disk": "halo-only"
+    },
+    {
+     "file": "emus/xemu/xemu.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu.exe"
+   ],
+   "recognize": [
+    "emus/xemu/xemu.exe"
+   ]
+  },
+  {
+   "name": "portable-wins",
+   "tree": [
+    {
+     "file": "emus/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = \"hdd.qcow2\"\n"
+    },
+    {
+     "file": "emus/xemu/hdd.qcow2",
+     "xemu_disk": "halo-only"
+    },
+    {
+     "file": "appdata/xemu/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = '{ROOT}\\appdata\\xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "appdata/xbox_hdd.qcow2",
+     "xemu_disk": "basic"
+    },
+    {
+     "file": "emus/xemu/xemu.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu.exe"
+   ],
+   "recognize": [
+    "emus/xemu/xemu.exe"
+   ]
+  },
+  {
+   "name": "unreadable-disk",
+   "tree": [
+    {
+     "file": "appdata/xemu/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = '{ROOT}\\appdata\\xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "appdata/xbox_hdd.qcow2",
+     "text": "not a disk"
+    },
+    {
+     "file": "emus/xemu/xemu.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu.exe"
+   ],
+   "recognize": [
+    "emus/xemu/xemu.exe"
+   ]
+  },
+  {
+   "name": "linux-xdg-data",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.local/share/xemu/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = 'xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "home/.local/share/xemu/xemu/xbox_hdd.qcow2",
+     "xemu_disk": "basic"
+    },
+    {
+     "file": "emus/xemu/xemu",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu"
+   ],
+   "recognize": [
+    "emus/xemu/xemu"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.var/app/app.xemu.xemu/data/xemu/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = 'xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "home/.var/app/app.xemu.xemu/data/xemu/xemu/xbox_hdd.qcow2",
+     "xemu_disk": "halo-only"
+    },
+    {
+     "file": "emus/xemu/xemu",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu"
+   ],
+   "recognize": [
+    "emus/xemu/xemu"
+   ]
+  },
+  {
+   "name": "linux-config",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.config/xemu/xemu/xemu.toml",
+     "text": "[sys.files]\nhdd_path = 'xbox_hdd.qcow2'\n"
+    },
+    {
+     "file": "home/.config/xemu/xemu/xbox_hdd.qcow2",
+     "xemu_disk": "halo-only"
+    },
+    {
+     "file": "emus/xemu/xemu",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/xemu/xemu"
+   ],
+   "recognize": [
+    "emus/xemu/xemu"
+   ]
+  }
+ ]
+}

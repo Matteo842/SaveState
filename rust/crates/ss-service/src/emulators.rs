@@ -14,9 +14,7 @@ use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ss_emulators::{EmulatorGame, EmulatorScan, Emulators};
-use ss_model::{
-    EmulatorKey, EmulatorSave, FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
-};
+use ss_model::{FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource};
 
 use crate::drop::{DropView, save_path};
 use crate::error::ServiceError;
@@ -219,7 +217,9 @@ impl AppService {
     ///
     /// # Errors
     /// An emulator that is not ported, a save folder that does not exist,
-    /// outside the sandbox, or the file cannot be saved.
+    /// outside the sandbox, a game that cannot be a save of the emulator
+    /// (a PCSX2 save without its folder name, an xemu title id that is not
+    /// 8 characters), or the file cannot be saved.
     pub fn create_emulator_profiles(
         &self,
         request: &EmulatorProfiles,
@@ -263,10 +263,12 @@ impl AppService {
                 name: name.clone(),
                 kind: ProfileKind::Saves(SaveProfile {
                     backup_folder: FolderName::from_profile_name(&name),
-                    source: SaveSource::Emulator(EmulatorSave::Plain {
-                        emulator: EmulatorKey::new(request.key.as_str()),
-                        paths,
-                    }),
+                    // Plain files, or one save inside a PCSX2 memory card
+                    // or the xemu disk (the emulator decides).
+                    source: SaveSource::Emulator(
+                        ss_emulators::profile_save(&request.key, &game.title_id, paths)
+                            .ok_or(ServiceError::InvalidValue("game"))?,
+                    ),
                     overrides: ss_model::Overrides::default(),
                     auto_backup: None,
                 }),

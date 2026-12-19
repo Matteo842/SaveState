@@ -12,14 +12,17 @@
 //!   [`shadps4`]: PS4; [`kyty`]: PS5; [`ppsspp`]: PSP; [`rpcs3`]: PS3;
 //!   [`vita3k`]: PS Vita; [`ryujinx`]: Switch; [`citra`]: 3DS, Citra and
 //!   Azahar; [`dolphin`]: `GameCube` and Wii; [`cemu`]: Wii U; [`mgba`]:
-//!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES), which says
-//!   only what is special about that family.
+//!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES; [`pcsx2`]:
+//!   PS2; [`xemu`]: Xbox; [`duckstation`]: PS1), which says only what is
+//!   special about that family.
 
 pub mod cemu;
 pub mod citra;
 pub mod dolphin;
+pub mod duckstation;
 pub mod kyty;
 pub mod mgba;
+pub mod pcsx2;
 pub mod ppsspp;
 pub mod probe;
 pub mod registry;
@@ -30,6 +33,7 @@ pub mod shadps4;
 pub mod snes9x;
 pub mod toolbox;
 pub mod vita3k;
+pub mod xemu;
 pub mod yuzu;
 
 #[doc(hidden)]
@@ -77,6 +81,29 @@ pub trait EmulatorAdapter: Sync {
     /// The games found. `exe_dir` is the folder of the dropped executable
     /// (or the dropped folder); `None` searches only the standard places.
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan;
+
+    /// What the profile of one of its games stores, from the game's
+    /// `title_id` and its paths as the list gave them (`save_folder`
+    /// first). Plain files and folders unless the save lives inside a
+    /// container file (PCSX2 memory card, xemu disk image). `None` when
+    /// the values cannot be a save of this emulator.
+    fn save(&self, title_id: &str, paths: Vec<PathBuf>) -> Option<EmulatorSave> {
+        let _ = title_id;
+        Some(EmulatorSave::Plain {
+            emulator: EmulatorKey::new(self.key()),
+            paths,
+        })
+    }
+}
+
+/// What the profile of a game of emulator `key` stores (see
+/// [`EmulatorAdapter::save`]). `None` for an emulator that is not ported
+/// or values that are not a save of it.
+pub fn profile_save(key: &str, title_id: &str, paths: Vec<PathBuf>) -> Option<EmulatorSave> {
+    if paths.is_empty() {
+        return None;
+    }
+    registry::info(key)?.adapter?.save(title_id, paths)
 }
 
 /// What an emulator search gives back.
@@ -93,7 +120,9 @@ pub enum EmulatorScan {
 pub struct EmulatorGame {
     /// Registry key of the emulator that was dropped.
     pub emulator: &'static str,
-    /// The game's id in the emulator (Switch: 16 hex digits, upper case).
+    /// The game's id in the emulator (Switch: 16 hex digits, upper case;
+    /// PCSX2: the save folder on the memory card; xemu: the Xbox title id,
+    /// 8 hex digits, lower case).
     pub title_id: String,
     /// The game name, without the folder label.
     pub game_name: String,
@@ -105,7 +134,8 @@ pub struct EmulatorGame {
     /// The label is part of the shown name (`Zelda (Yuzu Folder)`); false
     /// for the emulator's own folder in the Eden family (Matteo's choice).
     pub label_in_name: bool,
-    /// The save folder to back up.
+    /// The save folder to back up (or the save file; for PCSX2 and xemu the
+    /// memory card or disk image that holds the save).
     pub save_folder: PathBuf,
     /// More folders of the same save, backed up together with
     /// `save_folder` in one profile (PSP and PS3 games keep one folder per
@@ -133,13 +163,17 @@ impl EmulatorGame {
         }
     }
 
-    /// What the new profile stores: the save folders, backed up as plain
-    /// files.
+    /// What the new profile stores (see [`EmulatorAdapter::save`]): the
+    /// save folders as plain files, or the save inside a memory card or
+    /// disk image.
     pub fn to_save(&self) -> EmulatorSave {
-        EmulatorSave::Plain {
-            emulator: EmulatorKey::new(self.emulator),
-            paths: self.folders().cloned().collect(),
-        }
+        let paths: Vec<PathBuf> = self.folders().cloned().collect();
+        profile_save(self.emulator, &self.title_id, paths.clone()).unwrap_or_else(|| {
+            EmulatorSave::Plain {
+                emulator: EmulatorKey::new(self.emulator),
+                paths,
+            }
+        })
     }
 
     /// Every folder of the save: `save_folder`, then `extra_folders`.

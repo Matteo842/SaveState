@@ -1,0 +1,203 @@
+//! `DuckStation` (PS1).
+//!
+//! `DuckStation` keeps the PS1 memory cards as files (`.mcd`, 128 KB): a
+//! shared card per slot (`shared_card_1.mcd`) or one card per game
+//! (`<game>_1.mcd`). A game in the list is one card file, backed up whole
+//! as a plain file (3.x did the same; no card handler is needed).
+//!
+//! Where the cards are, as `DuckStation` decides (`EmuFolders`,
+//! `SetDataDirectory`):
+//! - the data folder: the executable's folder when `portable.txt` or
+//!   `settings.ini` is next to it; else Windows
+//!   `%LOCALAPPDATA%\DuckStation` (newer builds) and `Documents\DuckStation`
+//!   (older builds, still used when it exists; the real `Documents`, then
+//!   `~\Documents`), Linux `$XDG_DATA_HOME/duckstation` (default
+//!   `~/.local/share`, also the Flatpak `org.duckstation.DuckStation`) and
+//!   the config folders 3.x looked at, macOS
+//!   `~/Library/Application Support/DuckStation` (and 3.x's
+//!   `~/.config/duckstation`);
+//! - the card folder: `settings.ini` `[MemoryCards] Directory`, default
+//!   `memcards` (relative to the data folder); `memcards` is looked at
+//!   too when another folder is set (cards left there; 3.x looked only
+//!   there);
+//! - cards kept elsewhere: `[MemoryCards] Card1Path` and `Card2Path`
+//!   (relative to the card folder, or a full path).
+//!
+//! Every data folder that exists is looked at (3.x: only the first); a card
+//! name already listed from an earlier folder is skipped. Names: the file
+//! name cleaned as 3.x does (`sanitize_profile_display_name`).
+
+use std::path::{Path, PathBuf};
+
+use ss_sources::py::Os;
+
+use crate::toolbox::ini::Ini;
+use crate::toolbox::{names, places, rom_saves, saves, win_registry};
+use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
+
+/// The `DuckStation` adapter of the registry.
+pub struct DuckStation;
+
+pub static DUCKSTATION: DuckStation = DuckStation;
+
+/// Flathub id of `DuckStation`.
+const FLATPAK_ID: &str = "org.duckstation.DuckStation";
+/// Files next to the executable that make `DuckStation` portable.
+const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "settings.ini"];
+/// The settings file in the data folder.
+const SETTINGS: &str = "settings.ini";
+/// Memory card files.
+const CARD_EXTENSIONS: [&str; 1] = ["mcd"];
+/// The card folder when the settings name none.
+const DEFAULT_CARD_FOLDER: &str = "memcards";
+/// Cards of the two slots that may be kept outside the card folder.
+const CARD_KEYS: [&str; 2] = ["Card1Path", "Card2Path"];
+
+/// The data folders that exist, each real folder once, best first.
+fn data_roots(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Some(dir) = exe_dir
+        && PORTABLE_MARKERS.iter().any(|m| dir.join(m).is_file())
+    {
+        out.push(dir.to_path_buf());
+    }
+    let home = places::home(ctx);
+    match ctx.os {
+        Os::Windows => {
+            out.extend(
+                ctx.environ
+                    .get_non_empty("LOCALAPPDATA")
+                    .map(|l| Path::new(l).join("DuckStation")),
+            );
+            if let Some(documents) = win_registry::get(ctx, win_registry::DOCUMENTS)
+                .and_then(|v| places::path_from_config(ctx, &v))
+            {
+                out.push(documents.join("DuckStation"));
+            }
+            out.extend(home.map(|h| h.join("Documents").join("DuckStation")));
+        }
+        Os::Linux => out.extend(places::standard_data_dirs(
+            ctx,
+            "duckstation",
+            Some(FLATPAK_ID),
+        )),
+        Os::MacOs => {
+            if let Some(home) = home {
+                out.push(
+                    home.join("Library")
+                        .join("Application Support")
+                        .join("DuckStation"),
+                );
+                out.push(home.join(".config").join("duckstation"));
+            }
+        }
+    }
+    places::existing(out)
+}
+
+/// A path from the settings: a full path as it is, else relative to
+/// `base`. `None` when empty.
+fn setting_path(ctx: &EmuContext, base: &Path, value: &str) -> Option<PathBuf> {
+    let value = value.trim();
+    if value.is_empty() {
+        return None;
+    }
+    Some(
+        places::path_from_config(ctx, value)
+            .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/"))),
+    )
+}
+
+/// The card files: each card folder by name, then the slot cards kept
+/// elsewhere.
+fn card_files(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
+    let mut folders = Vec::new();
+    let mut slots = Vec::new();
+    for root in data_roots(exe_dir, ctx) {
+        let ini = Ini::read(&root.join(SETTINGS));
+        let default = root.join(DEFAULT_CARD_FOLDER);
+        let custom = ini
+            .as_ref()
+            .and_then(|ini| ini.get("MemoryCards", "Directory"))
+            .and_then(|v| setting_path(ctx, &root, v));
+        let folder = custom.clone().unwrap_or_else(|| default.clone());
+        if let Some(ini) = &ini {
+            slots.extend(
+                CARD_KEYS
+                    .iter()
+                    .filter_map(|key| ini.get("MemoryCards", key))
+                    .filter_map(|v| setting_path(ctx, &folder, v)),
+            );
+        }
+        folders.extend(custom);
+        folders.push(default);
+    }
+    let mut files: Vec<PathBuf> = places::existing(folders)
+        .iter()
+        .flat_map(|folder| saves::files_with_extensions(folder, &CARD_EXTENSIONS))
+        .collect();
+    files.extend(slots.into_iter().filter(|path| {
+        path.is_file()
+            && path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case(CARD_EXTENSIONS[0]))
+    }));
+    files
+}
+
+impl EmulatorAdapter for DuckStation {
+    fn key(&self) -> &'static str {
+        "duckstation"
+    }
+
+    fn display_name(&self) -> &'static str {
+        "DuckStation"
+    }
+
+    fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
+        rom_saves::games(
+            self.key(),
+            card_files(exe_dir, ctx),
+            names::sanitize_display_name,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ss_sources::py::Environ;
+
+    use super::*;
+    use crate::EmulatorGame;
+
+    #[test]
+    fn card_folder_and_slot_cards_from_the_settings() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let exe_dir = tmp.path().join("duckstation");
+        let cards = tmp.path().join("PS1 cards");
+        let other = tmp.path().join("other");
+        std::fs::create_dir_all(&cards).expect("mkdir");
+        std::fs::create_dir_all(&other).expect("mkdir");
+        std::fs::create_dir_all(&exe_dir).expect("mkdir");
+        std::fs::write(
+            exe_dir.join(SETTINGS),
+            format!(
+                "[MemoryCards]\nCard1Type = Shared\nDirectory = {}\nCard2Path = {}\n",
+                cards.display(),
+                other.join("Slot 2.mcd").display()
+            ),
+        )
+        .expect("write");
+        std::fs::write(cards.join("Final Fantasy VII (USA)_1.mcd"), b"").expect("write");
+        std::fs::write(other.join("Slot 2.mcd"), b"").expect("write");
+        let ctx = EmuContext {
+            os: Os::Windows,
+            environ: Environ::from_pairs([("USERPROFILE", "")]),
+        };
+        let EmulatorScan::Games(games) = DUCKSTATION.find(Some(&exe_dir), &ctx) else {
+            panic!("games");
+        };
+        let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
+        assert_eq!(names, ["Final Fantasy VII", "Slot 2"]);
+    }
+}

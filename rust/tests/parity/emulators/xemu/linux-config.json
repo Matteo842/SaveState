@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/xemu/xemu",
+   "key": "xemu",
+   "games": [
+    {
+     "id": "4d530064",
+     "name": "Halo 2",
+     "title_id": "4d530064",
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.config/xemu/xemu/xbox_hdd.qcow2"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/xemu/xemu",
+   "known": [
+    "supported",
+    "xemu"
+   ],
+   "detect": "xemu"
+  }
+ ]
+}

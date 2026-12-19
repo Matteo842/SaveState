@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "key": "duckstation",
+   "games": [
+    {
+     "id": "duckstation_shared_card_1",
+     "name": "shared card 1",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/DuckStation/memcards/shared_card_1.mcd"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "known": [
+    "supported",
+    "duckstation"
+   ],
+   "detect": "duckstation"
+  }
+ ]
+}

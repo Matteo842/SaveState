@@ -1,0 +1,40 @@
+{
+ "scans": [
+  {
+   "target": "PCSX2 cards",
+   "key": "pcsx2",
+   "games": [
+    {
+     "id": "pcsx2_Mcd001_nestsave",
+     "name": "Nested save",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/PCSX2 cards/Mcd001.ps2"
+     ],
+     "save_dir": "NESTSAVE/"
+    },
+    {
+     "id": "pcsx2_Mcd001_plain",
+     "name": "PLAIN",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/PCSX2 cards/Mcd001.ps2"
+     ],
+     "save_dir": "PLAIN/"
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "PCSX2 cards",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "pcsx2"
+  }
+ ]
+}

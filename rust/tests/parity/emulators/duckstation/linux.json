@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/duckstation/duckstation-qt",
+   "key": "duckstation",
+   "games": [
+    {
+     "id": "duckstation_tekken_3__usa__1",
+     "name": "Tekken 3",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.var/app/org.duckstation.DuckStation/config/duckstation/memcards/Tekken 3 (USA)_1.mcd"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/duckstation/duckstation-qt",
+   "known": [
+    "supported",
+    "duckstation"
+   ],
+   "detect": "duckstation"
+  }
+ ]
+}

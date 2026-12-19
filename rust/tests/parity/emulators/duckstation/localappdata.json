@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "key": "duckstation",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "known": [
+    "supported",
+    "duckstation"
+   ],
+   "detect": "duckstation"
+  }
+ ]
+}

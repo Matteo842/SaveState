@@ -1,0 +1,141 @@
+{
+ "about": "Synthetic DuckStation folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_cards.rs. Format: ss_emulators::fixture. Data folder: portable.txt or settings.ini next to the exe, Windows %LOCALAPPDATA%/DuckStation and Documents/DuckStation, Linux ~/.local/share/duckstation, ~/.config/duckstation and Flatpak org.duckstation.DuckStation; settings.ini [MemoryCards] Directory, Card1Path/Card2Path. A game = one .mcd card file, backed up whole.",
+ "worlds": [
+  {
+   "name": "documents",
+   "tree": [
+    {
+     "file": "home/Documents/DuckStation/memcards/shared_card_1.mcd",
+     "text": "card 1"
+    },
+    {
+     "file": "home/Documents/DuckStation/memcards/Final Fantasy VII (USA) (Disc 1)_1.mcd",
+     "text": "ff7"
+    },
+    {
+     "file": "home/Documents/DuckStation/memcards/notes.txt",
+     "text": "x"
+    },
+    {
+     "file": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ],
+   "recognize": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+    "emus/duckstation"
+   ]
+  },
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/duckstation/portable.txt",
+     "text": ""
+    },
+    {
+     "file": "emus/duckstation/memcards/shared_card_1.mcd",
+     "text": "portable card"
+    },
+    {
+     "file": "home/Documents/DuckStation/memcards/shared_card_2.mcd",
+     "text": "documents card"
+    },
+    {
+     "file": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ],
+   "recognize": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ]
+  },
+  {
+   "name": "localappdata",
+   "env": {
+    "LOCALAPPDATA": "localappdata"
+   },
+   "tree": [
+    {
+     "file": "localappdata/DuckStation/memcards/Crash Bandicoot (USA)_1.mcd",
+     "text": "crash"
+    },
+    {
+     "file": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ],
+   "recognize": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ]
+  },
+  {
+   "name": "settings-card-folder",
+   "tree": [
+    {
+     "file": "home/Documents/DuckStation/settings.ini",
+     "text": "[Main]\nSettingsVersion = 3\n\n[MemoryCards]\nCard1Type = PerGameTitle\nCard2Type = Shared\nDirectory = {ROOT}\\PS1 Cards\nCard2Path = {ROOT}\\Elsewhere\\slot 2.mcd\n"
+    },
+    {
+     "file": "PS1 Cards/Spyro the Dragon (USA)_1.mcd",
+     "text": "spyro"
+    },
+    {
+     "file": "Elsewhere/slot 2.mcd",
+     "text": "slot 2"
+    },
+    {
+     "file": "home/Documents/DuckStation/memcards/shared_card_1.mcd",
+     "text": "left behind"
+    },
+    {
+     "file": "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ],
+   "recognize": [
+    "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.local/share/duckstation/memcards/shared_card_1.mcd",
+     "text": "linux"
+    },
+    {
+     "file": "home/.var/app/org.duckstation.DuckStation/config/duckstation/memcards/Tekken 3 (USA)_1.mcd",
+     "text": "flatpak config"
+    },
+    {
+     "file": "home/.var/app/org.duckstation.DuckStation/data/duckstation/memcards/Metal Gear Solid (USA)_1.mcd",
+     "text": "flatpak data"
+    },
+    {
+     "file": "emus/duckstation/duckstation-qt",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/duckstation/duckstation-qt"
+   ],
+   "recognize": [
+    "emus/duckstation/duckstation-qt"
+   ]
+  }
+ ]
+}

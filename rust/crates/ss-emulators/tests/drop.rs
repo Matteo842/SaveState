@@ -51,7 +51,7 @@ fn dropped_eden_exe_lists_its_games() {
     assert_eq!(games[0].display_name(), "Super Mario Odyssey™");
     assert_eq!(games[0].save_folder, save);
     assert_eq!(
-        emulators.find_profiles("duckstation", &exe_text),
+        emulators.find_profiles("flycast", &exe_text),
         EmulatorScan::NotPorted
     );
 }

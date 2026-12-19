@@ -82,7 +82,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "Dolphin",
         adapter: Some(&crate::dolphin::DOLPHIN),
     },
-    entry("duckstation", "DuckStation"),
+    EmulatorInfo {
+        key: "duckstation",
+        display_name: "DuckStation",
+        adapter: Some(&crate::duckstation::DUCKSTATION),
+    },
     EmulatorInfo {
         key: "mgba",
         display_name: "mGBA",
@@ -112,7 +116,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         adapter: Some(&crate::sameboy::SAMEBOY),
     },
     entry("xenia", "Xenia"),
-    entry("pcsx2", "PCSX2"),
+    EmulatorInfo {
+        key: "pcsx2",
+        display_name: "PCSX2",
+        adapter: Some(&crate::pcsx2::PCSX2),
+    },
     entry("gopher64", "Gopher64"),
     EmulatorInfo {
         key: "vita3k",
@@ -124,7 +132,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
     entry("ymir", "Ymir"),
     entry("ares", "ares"),
     entry("retroarch", "RetroArch"),
-    entry("xemu", "xemu"),
+    EmulatorInfo {
+        key: "xemu",
+        display_name: "xemu",
+        adapter: Some(&crate::xemu::XEMU),
+    },
     entry("xbased", "xbased"),
     EmulatorInfo {
         key: "kyty",

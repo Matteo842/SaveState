@@ -236,3 +236,14 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   "nessun gioco". Da rifare: la stessa domanda nella finestra (per SameBoy
   la 3.x usava anche una cartella delle ROM scritta nelle sue
   impostazioni, `sameboy_rom_dir`, che la 4.0 non ha ancora).
+- xemu: i giochi Xbox hanno un nome solo per i 6 titoli della tabella
+  della 3.x (Halo 2, Mercenaries, ...), gli altri `Unknown (4d530064)`,
+  come la 3.x (che non distribuisce `xbox_title_id_map`). Possibile
+  miglioria: un database dei titoli Xbox (come Switch, PS4, 3DS), da
+  `emulator_utils/build_xbox_title_db.py` (database di xemu `xdb`).
+- PCSX2: un gioco presente su due card (o due card con lo stesso nome in
+  due cartelle) mostra come "cartella" il nome della card (`Mcd001.ps2`,
+  `Mcd001.ps2 (memcards)`), non tradotto. DuckStation: due card dello
+  stesso gioco (`Gioco (USA)_1.mcd`, `_2.mcd`) hanno lo stesso nome, e
+  la seconda viene saltata come "già presente" (come la 3.x). Possibile
+  miglioria: card dello stesso gioco nello stesso profilo.

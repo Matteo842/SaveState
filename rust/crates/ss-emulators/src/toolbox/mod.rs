@@ -15,6 +15,7 @@
 //! - [`nacp`]: Switch `control.nacp` (game name of a Switch title);
 //! - [`sfo`]: `PlayStation` `PARAM.SFO` (game title of PSP, PS3, Vita saves);
 //! - [`yaml`]: YAML files written by yaml-cpp (RPCS3, `Vita3K` settings);
+//! - [`toml`]: TOML files (shadPS4 `config.toml`, xemu `xemu.toml`);
 //! - [`names`]: cleaning names before they are shown;
 //! - [`rom_saves`]: one save file per game named after the ROM (mGBA,
 //!   `SameBoy`, Snes9x).
@@ -28,6 +29,7 @@ pub mod rom_saves;
 pub mod saves;
 pub mod sfo;
 pub mod titles;
+pub mod toml;
 pub mod win_registry;
 pub mod xml;
 pub mod yaml;

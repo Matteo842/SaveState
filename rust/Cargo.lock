@@ -3104,11 +3104,15 @@ name = "ss-emulators"
 version = "4.0.0-alpha.0"
 dependencies = [
  "encoding_rs",
+ "flate2",
  "serde_json",
  "ss-model",
+ "ss-ps2mc",
  "ss-sources",
+ "ss-xemu",
  "tempfile",
  "winreg",
+ "zip",
 ]
 
 [[package]]
@@ -3166,6 +3170,7 @@ dependencies = [
  "ss-model",
  "ss-sources",
  "ss-store",
+ "ss-xemu",
  "tempfile",
  "thiserror 2.0.21",
 ]

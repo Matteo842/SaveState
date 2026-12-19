@@ -20,7 +20,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use crate::toolbox::{names, places, saves, titles};
+use crate::toolbox::{names, places, saves, titles, toml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The shadPS4 adapter of the registry.
@@ -102,7 +102,7 @@ fn add_titles(dir: &Path, games: &mut Vec<EmulatorGame>, seen: &mut HashSet<Path
 /// up to v0.20), when set.
 fn save_data_setting(user_dir: &Path, ctx: &EmuContext) -> Option<PathBuf> {
     let text = std::fs::read_to_string(user_dir.join("config.toml")).ok()?;
-    let value = toml_string(&text, "GUI", "saveDataPath")?;
+    let value = toml::string(&text, "GUI", "saveDataPath")?;
     places::path_from_config(ctx, &value)
 }
 
@@ -113,63 +113,6 @@ fn home_setting(user_dir: &Path, ctx: &EmuContext) -> Option<PathBuf> {
     let json: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
     let value = json.get("General")?.get("home_dir")?.as_str()?;
     places::path_from_config(ctx, value)
-}
-
-/// The string `key` of table `table` in a TOML file, as toml11 writes it
-/// (`key = "C:\\Games"` or a literal `'C:\Games'`). Only what shadPS4
-/// writes is read; move this to the toolbox when a second emulator
-/// (Xenia) needs TOML.
-fn toml_string(text: &str, table: &str, key: &str) -> Option<String> {
-    let mut in_table = false;
-    for line in text.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            in_table = line.trim_start_matches('[').trim_end_matches(']').trim() == table;
-            continue;
-        }
-        if !in_table {
-            continue;
-        }
-        let Some((name, value)) = line.split_once('=') else {
-            continue;
-        };
-        if name.trim().trim_matches('"') != key {
-            continue;
-        }
-        return toml_value(value.trim());
-    }
-    None
-}
-
-/// A TOML basic (`"..."`, with escapes) or literal (`'...'`) string.
-fn toml_value(value: &str) -> Option<String> {
-    if let Some(rest) = value.strip_prefix('\'') {
-        return rest.split_once('\'').map(|(text, _)| text.to_owned());
-    }
-    let mut chars = value.strip_prefix('"')?.chars();
-    let mut out = String::new();
-    loop {
-        match chars.next()? {
-            '"' => return Some(out),
-            '\\' => match chars.next()? {
-                'n' => out.push('\n'),
-                't' => out.push('\t'),
-                'r' => out.push('\r'),
-                'b' => out.push('\u{8}'),
-                'f' => out.push('\u{c}'),
-                'e' => out.push('\u{1b}'),
-                'u' => out.push(hex_char(&mut chars, 4)?),
-                'U' => out.push(hex_char(&mut chars, 8)?),
-                other => out.push(other),
-            },
-            c => out.push(c),
-        }
-    }
-}
-
-fn hex_char(chars: &mut std::str::Chars<'_>, digits: usize) -> Option<char> {
-    let hex: String = chars.by_ref().take(digits).collect();
-    char::from_u32(u32::from_str_radix(&hex, 16).ok()?)
 }
 
 impl EmulatorAdapter for ShadPs4 {
@@ -282,11 +225,11 @@ mod tests {
     fn toml_strings_as_toml11_writes_them() {
         let text = "[GUI]\nsaveDataPath = \"C:\\\\Users\\\\Matt\\u00e8o\"\nother = 'x'\n";
         assert_eq!(
-            toml_string(text, "GUI", "saveDataPath").as_deref(),
+            toml::string(text, "GUI", "saveDataPath").as_deref(),
             Some("C:\\Users\\Mattèo")
         );
-        assert_eq!(toml_string(text, "GUI", "other").as_deref(), Some("x"));
-        assert_eq!(toml_string(text, "General", "saveDataPath"), None);
+        assert_eq!(toml::string(text, "GUI", "other").as_deref(), Some("x"));
+        assert_eq!(toml::string(text, "General", "saveDataPath"), None);
     }
 
     #[test]

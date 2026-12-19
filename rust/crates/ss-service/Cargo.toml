@@ -22,6 +22,8 @@ ss-store = { path = "../ss-store" }
 thiserror.workspace = true
 
 [dev-dependencies]
+# Reads the titles of the xemu test disk after a restore.
+ss-xemu = { path = "../ss-xemu" }
 tempfile.workspace = true
 
 [lints]
