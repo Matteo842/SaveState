@@ -1,0 +1,40 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": [
+    {
+     "id": "mednafen_nights into dreams (usa).e464f52dcb978889c8a485db2b255f49",
+     "name": "NiGHTS into Dreams",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/NiGHTS into Dreams (USA).e464f52dcb978889c8a485db2b255f49.bkr"
+     ]
+    },
+    {
+     "id": "mednafen_panzer dragoon saga (europe) (disc 1).e42810f4e86fb91c891256db2e7d67de",
+     "name": "Panzer Dragoon Saga",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Panzer Dragoon Saga (Europe) (Disc 1).e42810f4e86fb91c891256db2e7d67de.bcr",
+      "<ROOT>/emus/mednafen/sav/Panzer Dragoon Saga (Europe) (Disc 1).e42810f4e86fb91c891256db2e7d67de.bkr",
+      "<ROOT>/emus/mednafen/sav/Panzer Dragoon Saga (Europe) (Disc 1).e42810f4e86fb91c891256db2e7d67de.smpc"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

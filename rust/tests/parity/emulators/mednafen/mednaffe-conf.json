@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/frontend/mednaffe.exe",
+   "key": "mednaffe",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/frontend/mednaffe.exe",
+   "known": [
+    "supported",
+    "mednaffe"
+   ],
+   "detect": "mednaffe"
+  }
+ ]
+}

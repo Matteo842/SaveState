@@ -1,0 +1,56 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": [
+    {
+     "id": "mednafen_final fantasy vii (usa) (disc 1).9e3728144b3ccc5f985c5b0b60bc0aa6.0",
+     "name": "Final Fantasy VII",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Final Fantasy VII (USA) (Disc 1).9e3728144b3ccc5f985c5b0b60bc0aa6.0.mcr"
+     ]
+    },
+    {
+     "id": "mednafen_final fantasy vii (usa) (disc 2).7bbae28d8f5b087fa72f26006b647229.0",
+     "name": "Final Fantasy VII",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Final Fantasy VII (USA) (Disc 2).7bbae28d8f5b087fa72f26006b647229.0.mcr"
+     ]
+    },
+    {
+     "id": "mednafen_tetris.735eb38ed298bafa7ebea9eaf184a68d",
+     "name": "Tetris",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Tetris.735eb38ed298bafa7ebea9eaf184a68d.sav"
+     ]
+    },
+    {
+     "id": "mednafen_tetris.bb18f07aa79873c47259340b73a2e698",
+     "name": "Tetris",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Tetris.bb18f07aa79873c47259340b73a2e698.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

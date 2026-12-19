@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": [
+    {
+     "id": "mednafen_sonic the hedgehog (usa, europe).bb5459bf19132d4dc1340654c17331df",
+     "name": "Sonic the Hedgehog",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/My Saves/Mednafen/Sonic the Hedgehog (USA, Europe).bb5459bf19132d4dc1340654c17331df.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

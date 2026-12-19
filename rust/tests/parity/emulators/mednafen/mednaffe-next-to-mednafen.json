@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/medn-1.32/mednaffe.exe",
+   "key": "mednaffe",
+   "games": [
+    {
+     "id": "mednafen_crash bandicoot (usa).dcaa9fd4f23aaf0c29f540becf35b46f.0",
+     "name": "Crash Bandicoot",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/medn-1.32/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.0.mcr"
+     ]
+    },
+    {
+     "id": "mednafen_metroid (usa).ad7c407f3ef75bb9a32ee1e75d3660b2",
+     "name": "Metroid",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/medn-1.32/sav/Metroid (USA).ad7c407f3ef75bb9a32ee1e75d3660b2.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/medn-1.32/mednaffe.exe",
+   "known": [
+    "supported",
+    "mednaffe"
+   ],
+   "detect": "mednaffe"
+  }
+ ]
+}

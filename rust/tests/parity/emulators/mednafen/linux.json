@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "usr/bin/mednafen",
+   "key": "mednafen",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "usr/bin/mednafen",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

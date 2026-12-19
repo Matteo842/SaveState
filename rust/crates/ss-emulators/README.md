@@ -17,7 +17,10 @@ con la cartella dei salvataggi di ognuno.
   Wii), **Cemu** (Wii U), **mGBA** (GBA, Game Boy), **SameBoy** (Game
   Boy), **Snes9x** (SNES), **PCSX2** (PS2), **xemu** (Xbox),
   **DuckStation** (PS1), la famiglia **Xenia** (Xenia, Xenia Canary:
-  Xbox 360) e **gopher64** (Nintendo 64). Per gli altri
+  Xbox 360), **gopher64** (Nintendo 64) e **Mednafen** con la sua finestra
+  **Mednaffe** (molte console: PS1, Saturn, PC Engine, Game Boy, GBA,
+  NES, SNES, Mega Drive, ...). Per
+  gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -38,9 +41,10 @@ con la cartella dei salvataggi di ognuno.
   convertiti dalla 3.x), poi dal file di intestazione del salvataggio
   (Xenia Canary ci scrive il nome del gioco). Nintendo 64 (gopher64): il
   nome che gopher64 mette nel file (quello scritto nella ROM, in
-  maiuscolo), senza il codice della ROM.
+  maiuscolo), senza il codice della ROM. Mednafen: dal nome del file della
+  ROM, pulito come la 3.x, senza il codice che Mednafen aggiunge.
 
-**Stato:** fase 3. Confrontato con la 3.x su 130 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 143 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -89,6 +93,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), un file `.mcd` = un gioco |
 | `src/xenia.rs` | Xenia e Xenia Canary (Xbox 360): la tabella `VARIANTS` (file delle impostazioni di ognuno), cartella dati (`portable.txt`, Documenti, `~/.local/share`), `[Storage] content_root`, profili Xbox, `Headers` |
 | `src/gopher64.rs` | gopher64 (Nintendo 64): cartella dati (`portable.txt`, `%APPDATA%`, `~/.local/share`, Flatpak), tutti i file `<nome>-<codice>.eep/.sra/.fla/.mpk/.img/.romsave` di una ROM = un gioco |
+| `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
@@ -111,6 +116,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_cards.rs` | confronto con la 3.x per PCSX2, xemu e DuckStation (memory card e disco) |
 | `tests/parity_xenia.rs` | confronto con la 3.x per Xenia e Xenia Canary |
 | `tests/parity_gopher64.rs` | confronto con la 3.x per gopher64 |
+| `tests/parity_mednafen.rs` | confronto con la 3.x per Mednafen e Mednaffe |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -427,6 +433,53 @@ stesso nome (due versioni di un gioco) sono due giochi:
 `SUPER MARIO 64 (8F19CAF2)`, con l'inizio del codice. I savestate
 (`states`) non si salvano, come nella 3.x.
 
+### Dove cerca Mednafen
+
+Come Mednafen stesso (sorgente 1.32.1: `src/drivers/main.cpp`
+`GetBaseDirectory` e `LoadSettings`, `src/general.cpp` `MDFN_MakeFName`).
+La cartella base è quella della variabile `MEDNAFEN_HOME` se c'è,
+altrimenti `$HOME/.mednafen` (anche su Windows, se `HOME` c'è), altrimenti
+su Windows la cartella di `mednafen.exe`. La cartella dell'eseguibile
+trascinato si guarda sempre (come la 3.x).
+
+Nella cartella base le impostazioni sono in `mednafen.cfg`; se manca o è
+della 0.8.x (prima riga con `;VERSION 0.`) Mednafen legge
+`mednafen-09x.cfg`. Una riga per impostazione, `nome valore`: il valore è
+il resto della riga così com'è (niente virgolette, niente commenti in fondo;
+le righe che iniziano con `;` o `#` sono commenti). `filesys.path_sav`
+(di solito `sav`) è la cartella dei salvataggi: relativa = dentro la
+cartella base, vuota = la cartella base stessa. Si leggono anche i file di
+override che Mednafen legge all'avvio di un gioco: `<sistema>.cfg` nella
+cartella base (`psx.cfg`, `ss.cfg`, ...) e `pgconfig/<gioco>.<sistema>.cfg`
+(cartella `filesys.path_pgconfig`). Se la cartella delle impostazioni non
+esiste, come la 3.x anche quella dell'altro file e `sav`.
+
+I salvataggi si chiamano `<nome della ROM>.<codice MD5 del gioco>.<tipo>`
+(senza codice se quel file c'era già): `.sav` (quasi tutte le console),
+`.0.mcr`/`.1.mcr` (memory card PS1), `.bkr`/`.bcr`/`.smpc` (Saturn),
+`.srm`/`.rtc` (SNES), `.eep` (GBA), `.flash` (Neo Geo Pocket,
+WonderSwan), `.fds` (Famicom Disk System), `.fxb` (PC-FX), `.mg0`... (PC
+Engine), `.0.afd.gz` (Apple II) e pochi altri. Un gioco = tutti i file con
+lo stesso `<nome>.<codice>` (le due memory card, la RAM interna e la
+cartuccia del Saturn); un file senza codice va col gioco dello stesso nome
+se ce n'è uno solo. Nome mostrato = il nome della ROM pulito come la 3.x
+(`Final Fantasy VII (USA)` → `Final Fantasy VII`); se due giochi hanno lo
+stesso nome pulito si mostra il nome intero della ROM (`(Disc 1)`,
+`(Disc 2)`), e se anche quello è uguale (due copie diverse della stessa
+ROM) l'inizio del codice: `Tetris (735eb38e)`. Savestate (`mcs`), filmati
+e le copie che Mednafen fa da solo (`b`) non si salvano, come nella 3.x.
+Un `filesys.fname_sav` cambiato a mano con cartelle o `%d` (accanto alla
+ROM) non si segue.
+
+**Mednaffe** (la finestra per Mednafen, `src/medprocess.c` e
+`src/mainwindow.c`) avvia Mednafen, quindi i salvataggi sono quelli di
+Mednafen (nella 3.x stesso cercatore). Su Windows usa il `mednafen.exe`
+accanto a sé, altrimenti la cartella scelta dall'utente, scritta in
+`mednaffe.conf` accanto a `mednaffe.exe` (`[GUI] MedBaseDir`, formato
+GKeyFile con `\\` per `\`). Su Linux usa `mednafen` del `PATH`, quindi
+`~/.mednafen` o `MEDNAFEN_HOME` come sopra (il Flatpak vede la cartella
+home vera). I profili si chiamano `mednaffe - <gioco>`, come nella 3.x.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -598,6 +651,22 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   versioni dello stesso gioco avevano lo stesso nome (un profilo si
   perdeva): ora il nome ha l'inizio del codice. Non mostra più i file che
   gopher64 non scrive (`desktop.ini`, copie `.bak`, note).
+- **Mednafen:** la 3.x guardava solo accanto all'eseguibile: con
+  `MEDNAFEN_HOME`, su Linux (`~/.mednafen`, l'eseguibile è in `/usr/bin`)
+  o con `HOME` su Windows non trovava niente; non leggeva i file di
+  override (`psx.cfg`, `pgconfig`). Leggeva le impostazioni a modo suo
+  (tagliava a `;`/`#`, toglieva le virgolette, espandeva `%VAR%` e `~`):
+  ora come Mednafen. Toglieva solo l'ultima estensione, quindi le due
+  memory card PS1 di un gioco erano due righe con lo stesso nome (una
+  sola diventava profilo, l'altra card si perdeva) e senza parentesi nel
+  nome restavano codice e numero (`Tekken 3.f0469bd9….0`): ora un profilo
+  per gioco col nome pulito. Due giochi con lo stesso nome pulito (i dischi
+  di un gioco, due copie della ROM) erano due righe uguali: ora si
+  distinguono. Non mostra più i file che Mednafen non scrive come
+  salvataggi (`desktop.ini`, note, savestate). Id della lista = nome del
+  salvataggio (`<ROM>.<codice>`) invece di `mednafen_<nome in minuscolo>`.
+  Mednaffe: ora legge anche la cartella di Mednafen in `mednaffe.conf`
+  (la 3.x guardava solo accanto a `mednaffe.exe`).
 
 ## Database dei titoli
 
@@ -627,7 +696,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64 (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

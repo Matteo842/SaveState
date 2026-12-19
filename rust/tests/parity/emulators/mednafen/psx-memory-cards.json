@@ -1,0 +1,56 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": [
+    {
+     "id": "mednafen_crash bandicoot (usa).dcaa9fd4f23aaf0c29f540becf35b46f.0",
+     "name": "Crash Bandicoot",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.0.mcr"
+     ]
+    },
+    {
+     "id": "mednafen_crash bandicoot (usa).dcaa9fd4f23aaf0c29f540becf35b46f.1",
+     "name": "Crash Bandicoot",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.1.mcr"
+     ]
+    },
+    {
+     "id": "mednafen_tekken 3.f0469bd9863874c02e1e9a7e43255959.0",
+     "name": "Tekken 3.f0469bd9863874c02e1e9a7e43255959.0",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Tekken 3.f0469bd9863874c02e1e9a7e43255959.0.mcr"
+     ]
+    },
+    {
+     "id": "mednafen_tekken 3.f0469bd9863874c02e1e9a7e43255959.1",
+     "name": "Tekken 3.f0469bd9863874c02e1e9a7e43255959.1",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Tekken 3.f0469bd9863874c02e1e9a7e43255959.1.mcr"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

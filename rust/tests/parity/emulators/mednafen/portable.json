@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": [
+    {
+     "id": "mednafen_legend of zelda, the (usa).6006cd7b11193da30f24257bda8a2088",
+     "name": "Legend of Zelda, The",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Legend of Zelda, The (USA).6006cd7b11193da30f24257bda8a2088.sav"
+     ]
+    },
+    {
+     "id": "mednafen_metroid (usa).ad7c407f3ef75bb9a32ee1e75d3660b2",
+     "name": "Metroid",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Metroid (USA).ad7c407f3ef75bb9a32ee1e75d3660b2.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  },
+  {
+   "path": "emus/mednafen",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

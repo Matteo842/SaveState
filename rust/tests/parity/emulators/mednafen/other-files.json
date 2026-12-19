@@ -1,0 +1,48 @@
+{
+ "scans": [
+  {
+   "target": "emus/mednafen/mednafen.exe",
+   "key": "mednafen",
+   "games": [
+    {
+     "id": "mednafen_desktop",
+     "name": "desktop",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/desktop.ini"
+     ]
+    },
+    {
+     "id": "mednafen_notes",
+     "name": "notes",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/notes.txt"
+     ]
+    },
+    {
+     "id": "mednafen_super mario world (usa).de2f15d014d40b93578d255e6221fd60",
+     "name": "Super Mario World",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/mednafen/sav/Super Mario World (USA).de2f15d014d40b93578d255e6221fd60.mcs",
+      "<ROOT>/emus/mednafen/sav/Super Mario World (USA).de2f15d014d40b93578d255e6221fd60.srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mednafen/mednafen.exe",
+   "known": [
+    "supported",
+    "mednafen"
+   ],
+   "detect": "mednafen"
+  }
+ ]
+}

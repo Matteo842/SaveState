@@ -1708,3 +1708,75 @@ fn dropped_gopher64_makes_a_profile_of_every_save_file_of_a_game() {
     let saved = &profiles_json(&fixture)["profiles"]["gopher64 - MARIOKART64"];
     assert_eq!(saved_paths(saved), [eep, mpk]);
 }
+
+/// Mednafen next to its executable (`sav`): one profile per game with
+/// both PS1 memory cards (`.0.mcr`, `.1.mcr`); both come back on restore.
+/// Save states and other files stay out.
+#[test]
+fn dropped_mednafen_makes_a_profile_of_every_save_file_of_a_game() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/mednafen/mednafen.exe", b"");
+    write_file(
+        &fixture,
+        "emus/mednafen/mednafen.cfg",
+        b";VERSION 1.32.1\nfilesys.path_sav sav\n",
+    );
+    let hash = "dcaa9fd4f23aaf0c29f540becf35b46f";
+    let save_dir = "emus/mednafen/sav";
+    let card0 = write_file(
+        &fixture,
+        &format!("{save_dir}/Crash Bandicoot (USA).{hash}.0.mcr"),
+        b"card one",
+    );
+    let card1 = write_file(
+        &fixture,
+        &format!("{save_dir}/Crash Bandicoot (USA).{hash}.1.mcr"),
+        b"card two",
+    );
+    write_file(
+        &fixture,
+        &format!("emus/mednafen/mcs/Crash Bandicoot (USA).{hash}.mc0"),
+        b"state",
+    );
+    write_file(&fixture, &format!("{save_dir}/desktop.ini"), b"");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "mednafen",
+        "Crash Bandicoot",
+        &[&card0, &card1],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["mednafen - Crash Bandicoot"];
+    assert_eq!(saved_paths(saved), [card0, card1]);
+}
+
+/// Mednaffe (the window for Mednafen) in its own folder, with the folder
+/// of `mednafen.exe` in its `mednaffe.conf`: Mednafen's saves, profile
+/// named after Mednaffe as in 3.x. Windows only: Mednaffe keeps that
+/// folder only there.
+#[cfg(windows)]
+#[test]
+fn dropped_mednaffe_lists_the_saves_of_its_mednafen() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/frontend/mednaffe.exe", b"");
+    let emu = fixture.root.join("emus/medn-1.32");
+    write_file(&fixture, "emus/medn-1.32/mednafen.exe", b"");
+    write_file(
+        &fixture,
+        "emus/frontend/mednaffe.conf",
+        format!(
+            "[GUI]\nMedBaseDir={}\n",
+            emu.display().to_string().replace('\\', "\\\\")
+        )
+        .as_bytes(),
+    );
+    let save = write_file(
+        &fixture,
+        "emus/medn-1.32/sav/Metroid (USA).ad7c407f3ef75bb9a32ee1e75d3660b2.sav",
+        b"energy tanks",
+    );
+    emulator_round(&fixture, &emulators, &exe, "mednaffe", "Metroid", &[&save]);
+    let saved = &profiles_json(&fixture)["profiles"]["mednaffe - Metroid"];
+    assert_eq!(saved_paths(saved), [save]);
+}

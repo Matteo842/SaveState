@@ -1,0 +1,373 @@
+{
+ "about": "Synthetic Mednafen folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_mednafen.rs. Format: ss_emulators::fixture. Mednafen 1.32.1 (src/drivers/main.cpp GetBaseDirectory, LoadSettings; src/general.cpp MDFN_MakeFName): base folder = MEDNAFEN_HOME, else $HOME/.mednafen (Windows too when HOME is set), else the folder of mednafen.exe on Windows; settings mednafen.cfg (mednafen-09x.cfg when it is missing or 0.8.x), overrides <base>/<system>.cfg and pgconfig/<game>.<system>.cfg; saves in filesys.path_sav (default sav, relative to the base folder) as <ROM>.<x> when it exists, else <ROM>.<MD5 of the game, 32 hex lower>.<x>; <x> per system (sav, 0.mcr, bkr, bcr, smpc, srm, eep, ...). The hashes here are MD5 of short words, not of ROMs. 3.x looked only at the folder of the dropped executable (mednafen.cfg / mednafen-09x.cfg filesys.path_sav, else sav), one profile per file name without its last extension. Mednaffe (github.com/AmatCoder/mednaffe src/medprocess.c, src/mainwindow.c): on Windows mednafen.exe next to mednaffe.exe, else [GUI] MedBaseDir of mednaffe.conf (GKeyFile, \\\\ for a backslash) next to mednaffe.exe; 3.x used the Mednafen finder on the folder of mednaffe.exe.",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/mednafen/sav/Metroid (USA).ad7c407f3ef75bb9a32ee1e75d3660b2.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Legend of Zelda, The (USA).6006cd7b11193da30f24257bda8a2088.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.cfg",
+     "text": ";VERSION 1.32.1\n\n;Path to directory for save games and nonvolatile memory.\nfilesys.path_sav sav\n"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe",
+    "emus/mednafen"
+   ]
+  },
+  {
+   "name": "psx-memory-cards",
+   "tree": [
+    {
+     "file": "emus/mednafen/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.1.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Tekken 3.f0469bd9863874c02e1e9a7e43255959.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Tekken 3.f0469bd9863874c02e1e9a7e43255959.1.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "saturn-many-files",
+   "tree": [
+    {
+     "file": "emus/mednafen/sav/Panzer Dragoon Saga (Europe) (Disc 1).e42810f4e86fb91c891256db2e7d67de.bkr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Panzer Dragoon Saga (Europe) (Disc 1).e42810f4e86fb91c891256db2e7d67de.bcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Panzer Dragoon Saga (Europe) (Disc 1).e42810f4e86fb91c891256db2e7d67de.smpc",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/NiGHTS into Dreams (USA).e464f52dcb978889c8a485db2b255f49.bkr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "config-absolute-path",
+   "tree": [
+    {
+     "file": "emus/mednafen/mednafen.cfg",
+     "text": ";VERSION 1.32.1\n\n;Path to directory for save games and nonvolatile memory.\nfilesys.path_sav {ROOT}\\My Saves\\Mednafen\n"
+    },
+    {
+     "file": "My Saves/Mednafen/Sonic the Hedgehog (USA, Europe).bb5459bf19132d4dc1340654c17331df.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Gradius (Japan).32735caf86588f81306488cf515dfa9d.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "config-relative-path",
+   "tree": [
+    {
+     "file": "emus/mednafen/mednafen.cfg",
+     "text": ";VERSION 1.32.1\n\n;Path to directory for save games and nonvolatile memory.\nfilesys.path_sav saves\n"
+    },
+    {
+     "file": "emus/mednafen/saves/Bomberman '93 (USA).9b05f329dc9db43d94f6c42edeacad70.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "old-config-09x",
+   "tree": [
+    {
+     "file": "emus/mednafen/mednafen-09x.cfg",
+     "text": ";VERSION 0.9.48\nfilesys.path_sav old-saves\n"
+    },
+    {
+     "file": "emus/mednafen/old-saves/Castlevania (USA).413cfaf1b9027320c607480e4fb65732.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "other-files",
+   "tree": [
+    {
+     "file": "emus/mednafen/sav/Super Mario World (USA).de2f15d014d40b93578d255e6221fd60.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Super Mario World (USA).de2f15d014d40b93578d255e6221fd60.mcs",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/desktop.ini",
+     "text": "[.ShellClassInfo]"
+    },
+    {
+     "file": "emus/mednafen/sav/notes.txt",
+     "text": "my notes"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "two-dumps",
+   "tree": [
+    {
+     "file": "emus/mednafen/sav/Tetris.735eb38ed298bafa7ebea9eaf184a68d.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Tetris.bb18f07aa79873c47259340b73a2e698.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Final Fantasy VII (USA) (Disc 1).9e3728144b3ccc5f985c5b0b60bc0aa6.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Final Fantasy VII (USA) (Disc 2).7bbae28d8f5b087fa72f26006b647229.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "mednafen-home",
+   "env": {
+    "MEDNAFEN_HOME": "medhome"
+   },
+   "tree": [
+    {
+     "file": "medhome/sav/Pokemon - Emerald Version (USA).00bfc8c729f5d4d529a412b12c58ddd2.sav",
+     "text": "x"
+    },
+    {
+     "file": "medhome/sav/Pokemon - Emerald Version (USA).00bfc8c729f5d4d529a412b12c58ddd2.eep",
+     "text": "x"
+    },
+    {
+     "file": "medhome/mednafen.cfg",
+     "text": ";VERSION 1.32.1\n\n;Path to directory for save games and nonvolatile memory.\nfilesys.path_sav sav\n"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "system-override",
+   "tree": [
+    {
+     "file": "emus/mednafen/psx.cfg",
+     "text": "filesys.path_sav sav-psx\n"
+    },
+    {
+     "file": "emus/mednafen/sav-psx/Ridge Racer (USA).56c97903eddc9534396c7249d2e5aa1f.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/sav/Metroid (USA).ad7c407f3ef75bb9a32ee1e75d3660b2.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mednafen/mednafen.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mednafen/mednafen.exe"
+   ],
+   "recognize": [
+    "emus/mednafen/mednafen.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.mednafen/sav/Sonic the Hedgehog (USA, Europe).bb5459bf19132d4dc1340654c17331df.sav",
+     "text": "x"
+    },
+    {
+     "file": "home/.mednafen/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "home/.mednafen/mednafen.cfg",
+     "text": ";VERSION 1.32.1\n\n;Path to directory for save games and nonvolatile memory.\nfilesys.path_sav sav\n"
+    },
+    {
+     "file": "usr/bin/mednafen",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "usr/bin/mednafen"
+   ],
+   "recognize": [
+    "usr/bin/mednafen"
+   ]
+  },
+  {
+   "name": "mednaffe-next-to-mednafen",
+   "tree": [
+    {
+     "file": "emus/medn-1.32/sav/Metroid (USA).ad7c407f3ef75bb9a32ee1e75d3660b2.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/medn-1.32/sav/Crash Bandicoot (USA).dcaa9fd4f23aaf0c29f540becf35b46f.0.mcr",
+     "text": "x"
+    },
+    {
+     "file": "emus/medn-1.32/mednafen.cfg",
+     "text": ";VERSION 1.32.1\nfilesys.path_sav sav\n"
+    },
+    {
+     "file": "emus/medn-1.32/mednafen.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/medn-1.32/mednaffe.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/medn-1.32/mednaffe.exe"
+   ],
+   "recognize": [
+    "emus/medn-1.32/mednaffe.exe"
+   ]
+  },
+  {
+   "name": "mednaffe-conf",
+   "tree": [
+    {
+     "file": "emus/medn-1.32/sav/Sonic the Hedgehog (USA, Europe).bb5459bf19132d4dc1340654c17331df.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/medn-1.32/mednafen.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/frontend/mednaffe.conf",
+     "text": "[GUI]\nWidth=800\nHeight=600\nMedBaseDir={ROOT_FWD}/emus/medn-1.32\n"
+    },
+    {
+     "file": "emus/frontend/mednaffe.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/frontend/mednaffe.exe"
+   ],
+   "recognize": [
+    "emus/frontend/mednaffe.exe"
+   ]
+  }
+ ]
+}

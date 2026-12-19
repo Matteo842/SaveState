@@ -135,8 +135,16 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "Vita3K",
         adapter: Some(&crate::vita3k::VITA3K),
     },
-    entry("mednafen", "Mednafen"),
-    entry("mednaffe", "Mednaffe"),
+    EmulatorInfo {
+        key: "mednafen",
+        display_name: "Mednafen",
+        adapter: Some(&crate::mednafen::MEDNAFEN),
+    },
+    EmulatorInfo {
+        key: "mednaffe",
+        display_name: "Mednaffe",
+        adapter: Some(&crate::mednafen::MEDNAFFE),
+    },
     entry("ymir", "Ymir"),
     entry("ares", "ares"),
     entry("retroarch", "RetroArch"),
