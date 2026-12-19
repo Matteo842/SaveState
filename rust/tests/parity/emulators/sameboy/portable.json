@@ -1,0 +1,37 @@
+{
+ "scans": [
+  {
+   "target": "emus/sameboy/sameboy.exe",
+   "key": "sameboy",
+   "games": [
+    {
+     "id": "Pokemon Red (En,Fr,De)",
+     "name": "Pokemon Red",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/sameboy/Pokemon Red (En,Fr,De).sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/sameboy/sameboy.exe",
+   "known": [
+    "supported",
+    "sameboy"
+   ],
+   "detect": "sameboy"
+  },
+  {
+   "path": "emus/sameboy",
+   "known": [
+    "supported",
+    "sameboy"
+   ],
+   "detect": "sameboy"
+  }
+ ]
+}

@@ -1307,3 +1307,77 @@ fn dropped_dolphin_and_cemu_make_working_profiles() {
         &[&account, &common],
     );
 }
+
+#[test]
+fn dropped_mgba_sameboy_and_snes9x_make_working_profiles() {
+    let fixture = Fixture::new();
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            (
+                "APPDATA",
+                fixture.root.join("appdata").to_str().expect("utf-8"),
+            ),
+            ("HOME", fixture.root.join("home").to_str().expect("utf-8")),
+            (
+                "USERPROFILE",
+                fixture.root.join("home").to_str().expect("utf-8"),
+            ),
+        ]),
+    });
+    let write = |relative: &str, bytes: &[u8]| {
+        let path = fixture.root.join(relative);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(&path, bytes).expect("write");
+        path
+    };
+
+    // mGBA portable (`portable.ini`): the save folder chosen in
+    // `config.ini`; one `.sav` file is the whole save.
+    let exe = write("emus/mgba/mGBA.exe", b"");
+    write("emus/mgba/portable.ini", b"");
+    let battery = fixture.root.join("emus/mgba/battery");
+    write(
+        "emus/mgba/config.ini",
+        format!("[ports.qt]\nsavegamePath={}\n", battery.display()).as_bytes(),
+    );
+    let sav = write(
+        "emus/mgba/battery/Pokemon - Emerald Version (USA, Europe).sav",
+        b"badges 8",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "mgba",
+        "Pokemon - Emerald Version",
+        &[&sav],
+    );
+
+    // SameBoy: saves next to the ROMs in the executable's folder; the
+    // `.sav` and `.srm` of one game are one profile.
+    let exe = write("emus/sameboy/sameboy.exe", b"");
+    write("emus/sameboy/ROMs/Zelda DX.gbc", b"rom");
+    let sav = write("emus/sameboy/ROMs/Zelda DX.sav", b"hearts 14");
+    let srm = write("emus/sameboy/ROMs/Zelda DX.srm", b"hearts 13");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "sameboy",
+        "Zelda DX",
+        &[&sav, &srm],
+    );
+
+    // Snes9x: `Saves` next to the executable (the default `Dir:SRAM`).
+    let exe = write("emus/snes9x/snes9x-x64.exe", b"");
+    let srm = write("emus/snes9x/Saves/Super_Metroid (USA).srm", b"energy 99");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "snes9x",
+        "Super Metroid",
+        &[&srm],
+    );
+}

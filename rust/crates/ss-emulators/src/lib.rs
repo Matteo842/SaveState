@@ -11,19 +11,23 @@
 //! - one file per emulator family ([`yuzu`]: yuzu and all its forks;
 //!   [`shadps4`]: PS4; [`kyty`]: PS5; [`ppsspp`]: PSP; [`rpcs3`]: PS3;
 //!   [`vita3k`]: PS Vita; [`ryujinx`]: Switch; [`citra`]: 3DS, Citra and
-//!   Azahar; [`dolphin`]: `GameCube` and Wii; [`cemu`]: Wii U), which says
+//!   Azahar; [`dolphin`]: `GameCube` and Wii; [`cemu`]: Wii U; [`mgba`]:
+//!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES), which says
 //!   only what is special about that family.
 
 pub mod cemu;
 pub mod citra;
 pub mod dolphin;
 pub mod kyty;
+pub mod mgba;
 pub mod ppsspp;
 pub mod probe;
 pub mod registry;
 pub mod rpcs3;
 pub mod ryujinx;
+pub mod sameboy;
 pub mod shadps4;
+pub mod snes9x;
 pub mod toolbox;
 pub mod vita3k;
 pub mod yuzu;

@@ -1,0 +1,158 @@
+{
+ "about": "Synthetic mGBA folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Settings folder: next to the exe with `portable.ini`, %APPDATA%/mGBA, Linux ~/.config/mgba and Flatpak io.mgba.mGBA. Save folders: config.ini [ports.qt] savegamePath, qt.ini [mru] recent ROMs, [ports.qt] lastDirectory, `saves`. One `.sav` per game.",
+ "worlds": [
+  {
+   "name": "appdata-default",
+   "tree": [
+    {
+     "file": "appdata/mGBA/saves/Pokemon - Emerald Version (USA, Europe).sav",
+     "text": "x"
+    },
+    {
+     "file": "appdata/mGBA/saves/Golden_Sun.sav",
+     "text": "x"
+    },
+    {
+     "file": "appdata/mGBA/saves/notes.txt",
+     "text": "x"
+    },
+    {
+     "file": "emus/mgba/mGBA.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mgba/mGBA.exe"
+   ],
+   "recognize": [
+    "emus/mgba/mGBA.exe",
+    "emus/mgba"
+   ]
+  },
+  {
+   "name": "savegame-path",
+   "tree": [
+    {
+     "file": "appdata/mGBA/config.ini",
+     "text": "[ports.qt]\nsavegamePath={ROOT}\\GBA Saves\nlastDirectory={ROOT}\\roms\\gba\\Zelda.gba\n"
+    },
+    {
+     "file": "GBA Saves/Metroid Fusion (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "roms/gba/Zelda.gba",
+     "text": "x"
+    },
+    {
+     "file": "roms/gba/Zelda.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mgba/mGBA.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mgba/mGBA.exe"
+   ],
+   "recognize": [
+    "emus/mgba/mGBA.exe"
+   ]
+  },
+  {
+   "name": "recent-roms",
+   "tree": [
+    {
+     "file": "appdata/mGBA/qt.ini",
+     "text": "[mru]\n0={ROOT_FWD}/handheld/Kirby - Nightmare in Dream Land.gba\n1={ROOT_FWD}/gone/Gone.gba\n"
+    },
+    {
+     "file": "handheld/Kirby - Nightmare in Dream Land.gba",
+     "text": "x"
+    },
+    {
+     "file": "handheld/Kirby - Nightmare in Dream Land.sav",
+     "text": "x"
+    },
+    {
+     "file": "appdata/mGBA/saves/Advance Wars.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mgba/mGBA.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mgba/mGBA.exe"
+   ],
+   "recognize": [
+    "emus/mgba/mGBA.exe"
+   ]
+  },
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/mgba/portable.ini",
+     "text": ""
+    },
+    {
+     "file": "emus/mgba/config.ini",
+     "text": "[ports.qt]\nsavegamePath={ROOT}\\emus\\mgba\\battery\n"
+    },
+    {
+     "file": "emus/mgba/battery/Mario Kart - Super Circuit.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mgba/mGBA.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mgba/mGBA.exe"
+   ],
+   "recognize": [
+    "emus/mgba/mGBA.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.config/mgba/config.ini",
+     "text": "[ports.qt]\nlastDirectory={ROOT_FWD}/home/GBA/Fire Emblem.gba\n"
+    },
+    {
+     "file": "home/GBA/Fire Emblem.gba",
+     "text": "x"
+    },
+    {
+     "file": "home/GBA/Fire Emblem.sav",
+     "text": "x"
+    },
+    {
+     "file": "home/.var/app/io.mgba.mGBA/config/mgba/config.ini",
+     "text": "[ports.qt]\nsavegamePath={ROOT_FWD}/home/flatpak saves\n"
+    },
+    {
+     "file": "home/flatpak saves/Minish Cap.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/mgba/mgba-qt",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/mgba/mgba-qt"
+   ],
+   "recognize": [
+    "emus/mgba/mgba-qt"
+   ]
+  }
+ ]
+}

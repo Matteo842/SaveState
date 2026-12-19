@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/mgba/mGBA.exe",
+   "key": "mgba",
+   "games": [
+    {
+     "id": "Advance Wars",
+     "name": "Advance Wars",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/mGBA/saves/Advance Wars.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mgba/mGBA.exe",
+   "known": [
+    "supported",
+    "mgba"
+   ],
+   "detect": "mgba"
+  }
+ ]
+}

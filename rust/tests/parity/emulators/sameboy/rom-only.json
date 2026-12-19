@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/sameboy/sameboy.exe",
+   "key": "sameboy",
+   "games": [
+    {
+     "id": "Wario Land",
+     "name": "Wario Land",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/sameboy/Wario Land.gb"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/sameboy/sameboy.exe",
+   "known": [
+    "supported",
+    "sameboy"
+   ],
+   "detect": "sameboy"
+  }
+ ]
+}

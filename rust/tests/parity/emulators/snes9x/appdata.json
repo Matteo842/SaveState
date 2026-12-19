@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/s9x/snes9x.exe",
+   "key": "snes9x",
+   "games": [
+    {
+     "id": "Donkey Kong Country",
+     "name": "Donkey Kong Country",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Snes9x/Saves/Donkey Kong Country.srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/s9x/snes9x.exe",
+   "known": [
+    "supported",
+    "snes9x"
+   ],
+   "detect": "snes9x"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "scans": [
+  {
+   "target": "emus/mgba/mGBA.exe",
+   "key": "mgba",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mgba/mGBA.exe",
+   "known": [
+    "supported",
+    "mgba"
+   ],
+   "detect": "mgba"
+  }
+ ]
+}

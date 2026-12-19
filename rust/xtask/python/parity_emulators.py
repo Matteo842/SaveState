@@ -14,7 +14,7 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy; the finders of the other
   emulators are replaced by a recorder that returns nothing);
 - recognize: `is_known_emulator` and the key `detect_and_find_profiles`
   picks, with every finder replaced by the recorder.
@@ -23,7 +23,10 @@ Each world runs with its own user folders (APPDATA, USERPROFILE, HOME,
 XDG_*) inside the world, and `platform.system()` answers the world's OS,
 so the Linux rules run on Windows too. While the 3.x Dolphin finder runs,
 `winreg` is a fake module that answers only the world's "registry"
-values: the real registry is never read. Every path in a result has the
+values: the real registry is never read. While the 3.x SameBoy finder
+runs (it guesses folders on every drive C: to Z:), folder checks outside
+the world answer "missing" and SaveState's own settings are empty, so no
+real disk or real setting reaches a result. Every path in a result has the
 world's root replaced by <ROOT> and uses "/".
 
 Safety: the caller points LOCALAPPDATA, APPDATA, TEMP, HOME and the XDG
@@ -39,7 +42,7 @@ import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
 # Emulators whose real 3.x finder runs in the scans.
-PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu")
+PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy")
 USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA")
 
 
@@ -60,8 +63,34 @@ def rel(root, path):
     return path.replace("\\", "/")
 
 
+# The root folder of the world being run.
+CURRENT_ROOT = [None]
 # Registry values of the current world: "HKCU\\<key>\\<value>" -> value.
 REGISTRY = {}
+
+
+def in_world_only(root):
+    """Patches the os.path checks so that paths outside `root` look
+    missing; returns a function that undoes it."""
+    real = {name: getattr(os.path, name) for name in ("isdir", "isfile", "exists")}
+
+    def guard(check):
+        def patched(path):
+            try:
+                if not inside(path, root):
+                    return False
+            except (TypeError, ValueError):
+                return False
+            return check(path)
+        return patched
+
+    for name, check in real.items():
+        setattr(os.path, name, guard(check))
+
+    def undo():
+        for name, check in real.items():
+            setattr(os.path, name, check)
+    return undo
 
 
 def fake_winreg():
@@ -157,6 +186,16 @@ def main():
                         sys.modules.pop("winreg", None)
                     else:
                         sys.modules["winreg"] = real_winreg
+            if key == "sameboy":
+                from emulator_utils import sameboy_manager
+                real_settings = sameboy_manager.load_settings
+                sameboy_manager.load_settings = lambda: ({}, False)
+                undo = in_world_only(CURRENT_ROOT[0])
+                try:
+                    return real_finders[key](path)
+                finally:
+                    undo()
+                    sameboy_manager.load_settings = real_settings
             return real_kyty(path) if key == "kyty-launcher" else real_finders[key](path)
         return finder
 
@@ -181,6 +220,7 @@ def main():
         if not inside(root, sandbox):
             sys.exit(f"world {name} is outside the sandbox")
         set_world_env(world, root)
+        CURRENT_ROOT[:] = [root]
         try:
             scans = []
             use_finders(True)

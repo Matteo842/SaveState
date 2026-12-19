@@ -156,6 +156,30 @@ pub fn path_from_config(ctx: &EmuContext, value: &str) -> Option<PathBuf> {
     absolute.then(|| PathBuf::from(text))
 }
 
+/// The variable of the context that lists the drives of a Windows system,
+/// separated by `;` (`C:\;D:\`). Filled by
+/// [`EmuContext::from_process`](crate::EmuContext::from_process) only for
+/// the real user folders (see [`super::win_registry::read_into`]); tests and
+/// parity worlds give their own folders as drives, so the real disks are
+/// never looked at by them.
+pub const DRIVES_VAR: &str = "system:drives";
+
+/// The drive roots of a Windows system (3.x: every letter `C:` to `Z:`
+/// that exists), from [`DRIVES_VAR`]. Empty elsewhere and when unknown.
+pub fn windows_drives(ctx: &EmuContext) -> Vec<PathBuf> {
+    if ctx.os != Os::Windows {
+        return Vec::new();
+    }
+    ctx.environ
+        .get_non_empty(DRIVES_VAR)
+        .map_or_else(Vec::new, |list| {
+            list.split(';')
+                .filter(|d| !d.is_empty())
+                .map(PathBuf::from)
+                .collect()
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use ss_sources::py::Environ;

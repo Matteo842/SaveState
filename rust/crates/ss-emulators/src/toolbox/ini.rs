@@ -4,7 +4,10 @@
 //! no escaping: the value is the text after the first `=`, white space
 //! trimmed and one pair of surrounding quotes removed. Section and key
 //! names ignore case; a key written twice keeps the last value; a UTF-8 BOM
-//! at the start is skipped.
+//! at the start is skipped. mGBA's `config.ini` (`src/util/configuration.c`:
+//! `key=value` lines written with no escaping, read back with inih, `;` and
+//! `#` comments) reads the same way; its keys before any section are in the
+//! section `""`.
 
 use std::path::Path;
 
@@ -48,15 +51,16 @@ impl Ini {
                 }
                 continue;
             }
-            // Lines before the first section, comments and raw lines
-            // (`$`, `+`, `*`: cheat codes) are not settings.
-            let Some(section) = &section else { continue };
-            if line.is_empty() || line.starts_with(['#', '$', '+', '*']) {
+            // Comments and raw lines (`$`, `+`, `*`: Dolphin cheat codes)
+            // are not settings. Keys before the first section belong to
+            // the section `""` (mGBA's root keys; Dolphin never asks for it).
+            let section = section.as_deref().unwrap_or("");
+            if line.is_empty() || line.starts_with(['#', ';', '$', '+', '*']) {
                 continue;
             }
             if let Some((key, value)) = line.split_once('=') {
                 entries.push((
-                    section.clone(),
+                    section.to_owned(),
                     strip(key).to_owned(),
                     strip_quotes(strip(value)).to_owned(),
                 ));
@@ -91,5 +95,6 @@ mod tests {
         assert_eq!(ini.get("Core", "SlotA"), Some("1"));
         assert_eq!(ini.get("Core", "$Cheat"), None);
         assert_eq!(ini.get("General", "Orphan"), None);
+        assert_eq!(ini.get("", "Orphan"), Some("1"));
     }
 }

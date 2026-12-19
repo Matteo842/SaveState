@@ -14,6 +14,69 @@ pub fn fallback_name(id: &str) -> String {
     format!("Game ({id})")
 }
 
+/// The 3.x `sanitize_profile_display_name` (`common/utils.py`), kept
+/// identical (what the user sees as the game name of a save file named
+/// after its ROM): cut at the first bracket (`Game (Europe) (Rev A)`),
+/// drop a trailing hash after a dot (`.980e42e38c995`), `_` and `·` become
+/// spaces, white space collapsed, separators trimmed at the ends; the
+/// original (trimmed) when nothing is left.
+pub fn sanitize_display_name(name: &str) -> String {
+    let cut = name.find(['(', '[', '{']).unwrap_or(name.len());
+    let mut cleaned = &name[..cut];
+    if let Some(dot) = cleaned.rfind('.') {
+        let tail = &cleaned[dot + 1..];
+        if tail.len() >= 6 && tail.bytes().all(|b| b.is_ascii_hexdigit()) {
+            cleaned = &cleaned[..dot];
+        }
+    }
+    let spaced = cleaned.replace(['_', '·'], " ");
+    let mut collapsed = String::new();
+    let mut in_space = false;
+    for c in spaced.chars() {
+        if c.is_whitespace() {
+            if !in_space {
+                collapsed.push(' ');
+            }
+            in_space = true;
+        } else {
+            collapsed.push(c);
+            in_space = false;
+        }
+    }
+    let trimmed = collapsed.trim_matches(|c| " .-_/\\—–:;".contains(c));
+    if trimmed.is_empty() {
+        name.trim().to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+/// The 3.x `SameBoy` name rule, kept identical: a trailing list of language
+/// codes (`Pokemon - Yellow Version (En,Fr,De)`) and the spaces before it
+/// are removed (3.x regex `\s*\([A-Za-z]{2}(?:,[A-Za-z]{2})+\)$`), the rest
+/// trimmed; the name as it is when nothing would be left.
+pub fn strip_language_list(name: &str) -> String {
+    let mut kept = name;
+    if let Some(inner) = name.strip_suffix(')')
+        && let Some(open) = inner.rfind('(')
+    {
+        let codes: Vec<&str> = inner[open + 1..].split(',').collect();
+        if codes.len() >= 2
+            && codes
+                .iter()
+                .all(|c| c.len() == 2 && c.bytes().all(|b| b.is_ascii_alphabetic()))
+        {
+            kept = name[..open].trim_end();
+        }
+    }
+    let kept = kept.trim();
+    if kept.is_empty() {
+        name.to_owned()
+    } else {
+        kept.to_owned()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -33,5 +96,43 @@ mod tests {
             clean_title("Creature in the Well \n◎謎の古代遺跡◎"),
             "Creature in the Well ◎謎の古代遺跡◎"
         );
+    }
+
+    #[test]
+    fn display_names_like_3x() {
+        // Expected values computed with 3.x `sanitize_profile_display_name`.
+        let cases = [
+            (
+                "Pokemon - Emerald Version (USA, Europe)",
+                "Pokemon - Emerald Version",
+            ),
+            ("Super_Metroid [!]", "Super Metroid"),
+            ("Zelda.980e42e38c995", "Zelda"),
+            ("Final Fantasy III (USA) (Rev 1)", "Final Fantasy III"),
+            ("  Mario·Kart  ", "Mario Kart"),
+            ("(USA)", "(USA)"),
+            ("Game.v1", "Game.v1"),
+            ("Chrono  Trigger -", "Chrono Trigger"),
+        ];
+        for (raw, shown) in cases {
+            assert_eq!(sanitize_display_name(raw), shown, "{raw}");
+        }
+    }
+
+    #[test]
+    fn sameboy_names_like_3x() {
+        let cases = [
+            (
+                "Pokemon - Yellow Version (En,Fr,De)",
+                "Pokemon - Yellow Version",
+            ),
+            ("Tetris (World) (Rev A)", "Tetris (World) (Rev A)"),
+            ("Kirby (En)", "Kirby (En)"),
+            ("  Wario Land  ", "Wario Land"),
+            ("(En,Fr)", "(En,Fr)"),
+        ];
+        for (raw, shown) in cases {
+            assert_eq!(strip_language_list(raw), shown, "{raw}");
+        }
     }
 }

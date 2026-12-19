@@ -68,6 +68,101 @@ pub fn find_file(root: &Path, file_name: &str) -> Option<PathBuf> {
         .find_map(|(_, dir)| find_file(&dir, file_name))
 }
 
+/// True when `path` has one of `extensions` (without the dot, compared
+/// without case: `GAME.SAV` is a save on Windows, where 3.x's `glob` matched
+/// it too).
+fn has_extension(path: &Path, extensions: &[&str]) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)))
+}
+
+/// The files of `dir` (not its sub-folders) with one of `extensions`,
+/// sorted by name. Empty when `dir` cannot be read.
+pub fn files_with_extensions(dir: &Path, extensions: &[&str]) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| has_extension(path, extensions) && path.is_file())
+        .collect();
+    out.sort();
+    out
+}
+
+/// How far [`files_with_extensions_below`] looks: never the whole disk
+/// (a config file may point at a drive root, and 3.x's unbounded
+/// `os.walk` there could take minutes).
+#[derive(Debug, Clone, Copy)]
+pub struct WalkLimit {
+    /// Folder levels below the start folder (1 = its sub-folders).
+    pub depth: usize,
+    /// Folders read at most, the start folder included.
+    pub folders: usize,
+}
+
+/// The files with one of `extensions` in `dir` and in its sub-folders up
+/// to `limit`, level by level (the files of `dir` first), each folder in
+/// name order.
+pub fn files_with_extensions_below(
+    dir: &Path,
+    extensions: &[&str],
+    limit: WalkLimit,
+) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut level = vec![dir.to_path_buf()];
+    let mut read = 0;
+    for depth in 0..=limit.depth {
+        let mut next = Vec::new();
+        for folder in level {
+            if read >= limit.folders {
+                return out;
+            }
+            read += 1;
+            out.extend(files_with_extensions(&folder, extensions));
+            if depth < limit.depth {
+                next.extend(subdirs(&folder).into_iter().map(|(_, path)| path));
+            }
+        }
+        level = next;
+    }
+    out
+}
+
+/// Save files grouped into games, for emulators that keep one file per
+/// game named after the ROM (`Pokemon Red.sav`): files with the same name
+/// before the extension in the same folder (`Game.sav` and `Game.srm`)
+/// are one game; a name already taken by an earlier folder is skipped
+/// (the first folder wins, as for the other emulators); the same file
+/// reached twice is listed once. Returns `(name, files)` in the order
+/// first seen.
+pub fn group_by_stem(files: impl IntoIterator<Item = PathBuf>) -> Vec<(String, Vec<PathBuf>)> {
+    let mut groups: Vec<(String, PathBuf, Vec<PathBuf>)> = Vec::new();
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for file in files {
+        let key = super::places::same_folder_key(&file);
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        let Some(stem) = file.file_stem().map(|s| s.to_string_lossy().into_owned()) else {
+            continue;
+        };
+        let parent = super::places::same_folder_key(file.parent().unwrap_or(Path::new("")));
+        match groups.iter_mut().find(|(name, _, _)| *name == stem) {
+            Some((_, folder, list)) if *folder == parent => list.push(file),
+            Some(_) => {}
+            None => groups.push((stem, parent, vec![file])),
+        }
+    }
+    groups
+        .into_iter()
+        .map(|(name, _, files)| (name, files))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,5 +221,70 @@ mod tests {
             Some(tmp.path().join("c").join("d").join("control.nacp"))
         );
         assert_eq!(find_file(tmp.path(), "missing"), None);
+    }
+
+    #[test]
+    fn save_files_by_extension_and_bounded_walk() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        for name in [
+            "b.sav",
+            "A.SAV",
+            "c.gba",
+            "sub/d.sav",
+            "sub/deep/e.sav",
+            "sub/deep/x/f.sav",
+        ] {
+            let path = tmp.path().join(name);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+            std::fs::write(path, b"x").expect("write");
+        }
+        let names = |files: Vec<PathBuf>| -> Vec<String> {
+            files
+                .iter()
+                .map(|f| f.file_name().expect("name").to_string_lossy().into_owned())
+                .collect()
+        };
+        assert_eq!(
+            names(files_with_extensions(tmp.path(), &["sav"])),
+            ["A.SAV", "b.sav"]
+        );
+        let limit = WalkLimit {
+            depth: 2,
+            folders: 100,
+        };
+        assert_eq!(
+            names(files_with_extensions_below(tmp.path(), &["sav"], limit)),
+            ["A.SAV", "b.sav", "d.sav", "e.sav"]
+        );
+        let tight = WalkLimit {
+            depth: 5,
+            folders: 2,
+        };
+        assert_eq!(
+            names(files_with_extensions_below(tmp.path(), &["sav"], tight)),
+            ["A.SAV", "b.sav", "d.sav"]
+        );
+    }
+
+    #[test]
+    fn save_files_grouped_by_name() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let a = tmp.path().join("a");
+        let b = tmp.path().join("b");
+        let files = [
+            a.join("Game.sav"),
+            a.join("Game.srm"),
+            a.join("Other.sav"),
+            b.join("Game.sav"),
+            a.join("Game.sav"),
+        ];
+        let groups = group_by_stem(files.clone());
+        assert_eq!(
+            groups,
+            [
+                ("Game".to_owned(), vec![files[0].clone(), files[1].clone()]),
+                ("Other".to_owned(), vec![files[2].clone()]),
+            ]
+        );
     }
 }

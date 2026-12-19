@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/snes9x/snes9x-gtk",
+   "key": "snes9x",
+   "games": [
+    {
+     "id": "Star Fox",
+     "name": "Star Fox",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.local/share/snes9x/Saves/Star Fox.srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/snes9x/snes9x-gtk",
+   "known": [
+    "supported",
+    "snes9x"
+   ],
+   "detect": "snes9x"
+  }
+ ]
+}

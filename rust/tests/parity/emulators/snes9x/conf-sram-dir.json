@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/snes9x/snes9x-x64.exe",
+   "key": "snes9x",
+   "games": [
+    {
+     "id": "Secret of Mana",
+     "name": "Secret of Mana",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/snes9x/Saves/Secret of Mana.srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/snes9x/snes9x-x64.exe",
+   "known": [
+    "supported",
+    "snes9x"
+   ],
+   "detect": "snes9x"
+  }
+ ]
+}

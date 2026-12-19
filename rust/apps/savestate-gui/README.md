@@ -231,3 +231,8 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   `524d4750`), Cemu il codice (`101c9500`). Possibile miglioria: il nome
   del gioco scritto dentro il file `.gci` ("Super Mario Sunshine") e lo
   stesso formato `Game (…)` degli altri emulatori.
+- mGBA, Snes9x (e melonDS): quando non trova salvataggi la 3.x chiedeva
+  all'utente la cartella delle ROM e cercava lì; la 4.0 per ora mostra
+  "nessun gioco". Da rifare: la stessa domanda nella finestra (per SameBoy
+  la 3.x usava anche una cartella delle ROM scritta nelle sue
+  impostazioni, `sameboy_rom_dir`, che la 4.0 non ha ancora).

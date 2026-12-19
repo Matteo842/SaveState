@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/mgba/mGBA.exe",
+   "key": "mgba",
+   "games": [
+    {
+     "id": "Zelda",
+     "name": "Zelda",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/roms/gba/Zelda.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mgba/mGBA.exe",
+   "known": [
+    "supported",
+    "mgba"
+   ],
+   "detect": "mgba"
+  }
+ ]
+}

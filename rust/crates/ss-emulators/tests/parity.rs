@@ -1208,3 +1208,147 @@ fn differs_from_3x_cemu_only_real_save_folders() {
     assert_eq!(ids(&old, 1), ["10143500"]);
     assert_eq!(ids(&new, 1), Vec::<String>::new());
 }
+
+#[test]
+fn mgba_same_as_3x() {
+    same_and_all_checked(
+        "mgba",
+        &["appdata-default"],
+        &["savegame-path", "recent-roms", "portable", "linux"],
+    );
+}
+
+/// 3.x looked in one folder only, and found the save folder chosen in the
+/// settings under a key mGBA never writes (`savedir`; mGBA writes
+/// `[ports.qt] savegamePath`, `src/core/config.c`). 4.0 reads every folder
+/// mGBA's settings point at: the chosen save folder, the folders of the
+/// recent ROMs (`qt.ini`, `[mru]`: saves sit next to the ROM by default),
+/// the last ROM folder (3.x) and `saves` (3.x); and the portable copy
+/// (`portable.ini` next to the executable) and Flatpak settings, which
+/// 3.x never read.
+#[test]
+fn differs_from_3x_mgba_every_folder_of_the_settings() {
+    check_in(
+        "mgba",
+        "savegame-path",
+        &extra(&["GBA Saves/Metroid Fusion (USA).sav"]),
+    );
+    check_in(
+        "mgba",
+        "recent-roms",
+        &extra(&["handheld/Kirby - Nightmare in Dream Land.sav"]),
+    );
+    check_in(
+        "mgba",
+        "portable",
+        &extra(&["emus/mgba/battery/Mario Kart - Super Circuit.sav"]),
+    );
+    check_in(
+        "mgba",
+        "linux",
+        &extra(&["home/flatpak saves/Minish Cap.sav"]),
+    );
+    let (_, new) = run("mgba", "savegame-path");
+    let names: Vec<&str> = new["scans"][0]["games"]
+        .as_array()
+        .expect("games")
+        .iter()
+        .map(|g| g["name"].as_str().expect("name"))
+        .collect();
+    assert!(names.contains(&"Metroid Fusion"), "{names:?}");
+}
+
+#[test]
+fn snes9x_same_as_3x() {
+    same_and_all_checked(
+        "snes9x",
+        &["portable-saves", "appdata"],
+        &["conf-sram-dir", "linux-gtk", "linux-flatpak"],
+    );
+}
+
+/// 3.x never read Snes9x's settings file: a battery save folder moved in
+/// the settings (Windows `snes9x.conf` next to the executable,
+/// `[Settings\Win\Files] Dir:SRAM`; Linux `[Files] SRAMDirectory`) was not
+/// found, nor saves next to the ROMs when that folder is empty (Linux:
+/// `[Files] LastDirectory`, the last ROM folder). The 3.x folders are
+/// still looked at.
+#[test]
+fn differs_from_3x_snes9x_settings_file() {
+    check_in(
+        "snes9x",
+        "conf-sram-dir",
+        &extra(&["SNES Battery/EarthBound.srm"]),
+    );
+    check_in(
+        "snes9x",
+        "linux-gtk",
+        &extra(&["home/snes roms/F-Zero.srm"]),
+    );
+    check_in(
+        "snes9x",
+        "linux-flatpak",
+        &extra(&["home/sram/Kirby Super Star.srm"]),
+    );
+}
+
+#[test]
+fn sameboy_same_as_3x() {
+    same_and_all_checked(
+        "sameboy",
+        &["portable", "exe-subfolder"],
+        &["rom-only", "prefs-bootrom", "documents-guess", "linux"],
+    );
+}
+
+/// 3.x stopped at the first folder with saves; 4.0 lists the saves of
+/// every folder it looks at (here `Documents\ROMs\GB` and
+/// `%APPDATA%\SameBoy\Saves`). On Linux `SameBoy` keeps `prefs.bin` in
+/// `~/.local/share/SameBoy` (`SDL_GetPrefPath`); 3.x read it only from
+/// `~/.config/sameboy`, so the boot ROM folder (with its saves) was missed.
+#[test]
+fn differs_from_3x_sameboy_every_folder() {
+    check_in(
+        "sameboy",
+        "documents-guess",
+        &extra(&["appdata/SameBoy/Saves/Mega Man.sav"]),
+    );
+    check_in(
+        "sameboy",
+        "linux",
+        &extra(&["home/handheld/boot roms/Link's Awakening.sav"]),
+    );
+}
+
+/// A `.sav` and a `.srm` of the same game in one folder were two 3.x
+/// entries with the same id (only one could become a profile). 4.0 makes
+/// them one profile with both files.
+#[test]
+fn differs_from_3x_sameboy_one_profile_per_game() {
+    let sav = "<ROOT>/GB ROMs/Zelda DX.sav".to_owned();
+    let srm = "<ROOT>/GB ROMs/Zelda DX.srm".to_owned();
+    check_in(
+        "sameboy",
+        "prefs-bootrom",
+        &[Expected {
+            more_paths: vec![(sav.clone(), vec![sav, srm.clone()])],
+            merged: vec![srm],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// With no save anywhere, 3.x made "profiles" of the ROM files
+/// (`Wario Land.gb`): the backup copied the game, not a save, and the
+/// restore wrote the ROM back. 4.0 lists only save files.
+#[test]
+fn differs_from_3x_sameboy_no_rom_profiles() {
+    let (old, new) = run("sameboy", "rom-only");
+    assert_eq!(
+        old["scans"][0]["games"][0]["paths"],
+        serde_json::json!(["<ROOT>/emus/sameboy/Wario Land.gb"])
+    );
+    assert_eq!(new["scans"][0]["games"], serde_json::json!([]));
+    assert_eq!(new["scans"][0]["key"], old["scans"][0]["key"]);
+    assert_eq!(new["recognize"], old["recognize"]);
+}

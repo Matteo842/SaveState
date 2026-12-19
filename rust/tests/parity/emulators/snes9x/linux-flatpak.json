@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/snes9x/snes9x-gtk",
+   "key": "snes9x",
+   "games": [
+    {
+     "id": "Super Mario World",
+     "name": "Super Mario World",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.var/app/com.snes9x.Snes9x/data/snes9x/Saves/Super Mario World.srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/snes9x/snes9x-gtk",
+   "known": [
+    "supported",
+    "snes9x"
+   ],
+   "detect": "snes9x"
+  }
+ ]
+}

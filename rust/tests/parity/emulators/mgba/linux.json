@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/mgba/mgba-qt",
+   "key": "mgba",
+   "games": [
+    {
+     "id": "Fire Emblem",
+     "name": "Fire Emblem",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/GBA/Fire Emblem.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mgba/mgba-qt",
+   "known": [
+    "supported",
+    "mgba"
+   ],
+   "detect": "mgba"
+  }
+ ]
+}

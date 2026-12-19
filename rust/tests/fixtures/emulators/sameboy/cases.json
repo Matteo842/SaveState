@@ -1,0 +1,165 @@
+{
+ "about": "Synthetic SameBoy folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. SameBoy saves next to the ROM (`.sav`); folders from prefs.bin (boot ROM folder; next to the exe, %APPDATA%/SameBoy, Linux ~/.local/share/SameBoy and 3.x ~/.config/sameboy), the exe folder and its ROMs/Saves/... sub-folders, the 3.x guesses (Documents/ROMs/GB, %APPDATA%/SameBoy/Saves, ...). Drive guesses are 4.0 unit tests only (3.x cannot be pointed at fake drives).",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/sameboy/Pokemon Red (En,Fr,De).sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/Pokemon Red (En,Fr,De).gb",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/sameboy.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/sameboy/sameboy.exe"
+   ],
+   "recognize": [
+    "emus/sameboy/sameboy.exe",
+    "emus/sameboy"
+   ]
+  },
+  {
+   "name": "exe-subfolder",
+   "tree": [
+    {
+     "file": "emus/sameboy/Tetris.gb",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/ROMs/Tetris.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/sameboy.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/sameboy/sameboy.exe"
+   ],
+   "recognize": [
+    "emus/sameboy/sameboy.exe"
+   ]
+  },
+  {
+   "name": "rom-only",
+   "tree": [
+    {
+     "file": "emus/sameboy/Wario Land.gb",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/sameboy.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/sameboy/sameboy.exe"
+   ],
+   "recognize": [
+    "emus/sameboy/sameboy.exe"
+   ]
+  },
+  {
+   "name": "prefs-bootrom",
+   "tree": [
+    {
+     "file": "appdata/SameBoy/prefs.bin",
+     "sameboy_prefs": "{ROOT}\\GB ROMs"
+    },
+    {
+     "file": "GB ROMs/dmg_boot.bin",
+     "text": "x"
+    },
+    {
+     "file": "GB ROMs/Zelda DX.gbc",
+     "text": "x"
+    },
+    {
+     "file": "GB ROMs/Zelda DX.sav",
+     "text": "x"
+    },
+    {
+     "file": "GB ROMs/Zelda DX.srm",
+     "text": "x"
+    },
+    {
+     "file": "GB ROMs/Kirby (En,Ja).sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/sameboy.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/sameboy/sameboy.exe"
+   ],
+   "recognize": [
+    "emus/sameboy/sameboy.exe"
+   ]
+  },
+  {
+   "name": "documents-guess",
+   "tree": [
+    {
+     "file": "home/Documents/ROMs/GB/Metroid II.sav",
+     "text": "x"
+    },
+    {
+     "file": "appdata/SameBoy/Saves/Mega Man.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/sameboy.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/sameboy/sameboy.exe"
+   ],
+   "recognize": [
+    "emus/sameboy/sameboy.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.local/share/SameBoy/prefs.bin",
+     "sameboy_prefs": "{ROOT_FWD}/home/handheld/boot roms"
+    },
+    {
+     "file": "home/handheld/boot roms/cgb_boot.bin",
+     "text": "x"
+    },
+    {
+     "file": "home/handheld/boot roms/Link's Awakening.sav",
+     "text": "x"
+    },
+    {
+     "file": "home/ROMs/GB/Dr. Mario.sav",
+     "text": "x"
+    },
+    {
+     "file": "emus/sameboy/sameboy",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/sameboy/sameboy"
+   ],
+   "recognize": [
+    "emus/sameboy/sameboy"
+   ]
+  }
+ ]
+}

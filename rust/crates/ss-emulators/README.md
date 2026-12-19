@@ -14,7 +14,8 @@ con la cartella dei salvataggi di ognuno.
   Eglantine, Lichii), **shadPS4** (PS4), **KytyPS5** (PS5), **PPSSPP**
   (PSP), **RPCS3** (PS3), **Vita3K** (PS Vita), **Ryujinx** (Switch),
   la famiglia **Citra** (Citra, Azahar: 3DS), **Dolphin** (GameCube e
-  Wii) e **Cemu** (Wii U). Per gli altri
+  Wii), **Cemu** (Wii U), **mGBA** (GBA, Game Boy), **SameBoy** (Game
+  Boy) e **Snes9x** (SNES). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -26,9 +27,11 @@ con la cartella dei salvataggi di ognuno.
   3.x); GameCube dal nome del file `.gci` o dal `banner.bin`, Wii dal
   banner del salvataggio; Wii U dal `meta.xml` del gioco o dall'elenco
   giochi di Cemu (`title_list_cache.xml`). Dolphin e Cemu non hanno
-  database dei titoli nella 3.x (nessun `.pkl` da convertire).
+  database dei titoli nella 3.x (nessun `.pkl` da convertire). mGBA,
+  SameBoy e Snes9x: dal nome del file di salvataggio, pulito come la 3.x
+  (nessun `.pkl`).
 
-**Stato:** fase 3. Confrontato con la 3.x su 80 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 96 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -67,17 +70,21 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/citra.rs` | Citra e Azahar (3DS): la tabella `MEMBERS` (cartelle di ognuno), `user` portatile, `sdmc`, `qt-config.ini` |
 | `src/dolphin.rs` | Dolphin (GameCube, Wii): cartelle `User`, registro, `Dolphin.ini`, memory card `.gci`, banner, savestate |
 | `src/cemu.rs` | Cemu (Wii U): `portable`, `settings.xml`, `mlc01`, account e `common`, `meta.xml`, `title_list_cache.xml` |
+| `src/mgba.rs` | mGBA (GBA, Game Boy): `portable.ini`, `config.ini` (`savegamePath`, `lastDirectory`), ROM recenti di `qt.ini` |
+| `src/sameboy.rs` | SameBoy (Game Boy): `prefs.bin`, cartelle accanto alle ROM, le cartelle provate dalla 3.x |
+| `src/snes9x.rs` | Snes9x (SNES): `snes9x.conf` (`Dir:SRAM`, `SRAMDirectory`, `LastDirectory`), `Saves` |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/ini.rs` | file INI semplici come li scrive Dolphin (`Dolphin.ini`) |
 | `src/toolbox/xml.rs` | piccoli file XML (`settings.xml` di Cemu, `meta.xml` Wii U) |
 | `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
-| `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati) |
+| `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati), file per estensione, ricerca nelle sottocartelle con un limite |
+| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
 | `src/toolbox/yaml.rs` | file YAML scritti da yaml-cpp (`vfs.yml` di RPCS3, `config.yml` di Vita3K) |
-| `src/toolbox/names.rs` | pulizia dei nomi |
+| `src/toolbox/names.rs` | pulizia dei nomi (anche quella della 3.x per i file: `sanitize_profile_display_name`, e quella di SameBoy) |
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
 | `data/titles/switch.tsv` | titoli Switch: `ID<TAB>nome`, ordinati (generato, non toccare a mano) |
 | `data/titles/ps4.tsv` | titoli PS4, stesso formato (generato) |
@@ -264,6 +271,49 @@ solo profilo. Nome dal `meta.xml` del gioco installato, poi da quello del
 salvataggio, da `title.txt` (3.x), dall'elenco giochi di Cemu
 (`title_list_cache.xml`), altrimenti il codice.
 
+### Dove cerca mGBA
+
+mGBA scrive il salvataggio accanto alla ROM (`Pokemon Emerald.gba` →
+`Pokemon Emerald.sav`) o nella cartella scelta nelle impostazioni. Le
+impostazioni, come mGBA stesso (`src/core/config.c`): la cartella
+dell'eseguibile se c'è `portable.ini`, poi `%APPDATA%\mGBA` (Linux
+`~/.config/mgba` e Flatpak `io.mgba.mGBA`; macOS `~/.config/mgba` e quella
+della 3.x). Lì dentro: `config.ini` `[ports.qt] savegamePath` (la cartella
+scelta), le ROM recenti di `qt.ini` (`[mru]`: le loro cartelle),
+`config.ini` `[ports.qt] lastDirectory` (l'ultima cartella aperta, 3.x) e
+`saves` (3.x). Ogni `.sav` di queste cartelle è un gioco; nome dal nome
+del file, pulito come la 3.x (`Pokemon - Emerald Version (USA, Europe)` →
+`Pokemon - Emerald Version`).
+
+### Dove cerca SameBoy
+
+SameBoy scrive il salvataggio accanto alla ROM (`Tetris.gb` →
+`Tetris.sav`) e non ha una cartella dei salvataggi né l'elenco delle ROM
+recenti. Il suo `prefs.bin` (accanto all'eseguibile, `%APPDATA%\SameBoy`,
+Linux `~/.local/share/SameBoy` e `~/.config/sameboy` della 3.x) contiene
+solo la cartella delle boot ROM, che molti tengono con le ROM: si guarda
+quella. Poi la cartella dell'eseguibile e le sue `ROMs`, `Saves`, `GB`, ...,
+e le cartelle che provava la 3.x (`Documenti\ROMs\GB`, `Download`,
+`Desktop`, su Windows anche ogni disco `D:\ROMs\GB`, `D:\Emulators\SameBoy`,
+...; `%APPDATA%\SameBoy\Saves`): un elenco fisso di cartelle di cui si
+controlla solo se esistono, nessuna ricerca nel disco. In ogni cartella i
+`.sav` e `.srm`; se non ce ne sono, quelli delle sottocartelle fino a 3
+livelli (al massimo 2000 cartelle). Il `.sav` e il `.srm` dello stesso gioco
+nella stessa cartella sono un solo profilo. I dischi si leggono solo con
+le cartelle vere dell'utente (come il registro): nella sandbox della GUI no.
+
+### Dove cerca Snes9x
+
+Snes9x scrive `<nome della ROM>.srm` nella sua cartella dei salvataggi.
+Windows (`win32/wconfig.cpp`): `snes9x.conf` accanto all'eseguibile,
+`[Settings\Win\Files] Dir:SRAM` (di solito `.\Saves`, accanto
+all'eseguibile). Linux (`gtk_config.cpp`): `~/.config/snes9x/snes9x.conf` e
+Flatpak `com.snes9x.Snes9x`, `[Files] SRAMDirectory` (vuoto = accanto alla
+ROM, quindi anche `[Files] LastDirectory`, l'ultima cartella di ROM). Poi le
+cartelle della 3.x: `Saves` accanto all'eseguibile, `%APPDATA%\Snes9x\Saves`,
+`~/.local/share/snes9x/Saves`, ... Ogni `.srm` è un gioco, nome pulito come
+la 3.x.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -380,6 +430,20 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   mostrano più le cartelle che Cemu non legge (una copia `101c9500 copia`,
   `usr/save/common`).
 
+- **mGBA:** la 3.x guardava una cartella sola e cercava la cartella dei
+  salvataggi sotto un nome che mGBA non scrive (`savedir`; quello vero è
+  `savegamePath`), quindi non la trovava mai. Ora tutte le cartelle delle
+  impostazioni, anche le ROM recenti, la copia portatile e Flatpak.
+- **SameBoy:** la 3.x si fermava alla prima cartella con salvataggi; su
+  Linux leggeva `prefs.bin` nel posto sbagliato; il `.sav` e il `.srm` di
+  un gioco erano due righe con lo stesso id (solo una diventava profilo);
+  la ricerca nelle sottocartelle non aveva limiti (su un disco intero poteva
+  durare minuti). E senza salvataggi faceva "profili" dei file ROM (il
+  backup copiava il gioco, non un salvataggio): ora no.
+- **Snes9x:** la 3.x non leggeva `snes9x.conf`: una cartella dei
+  salvataggi spostata nelle impostazioni (o i salvataggi accanto alle ROM
+  su Linux) non si trovava.
+
 ## Database dei titoli
 
 `cargo xtask convert-title-maps` legge `emulator_utils/switch_game_map.pkl`
@@ -407,7 +471,7 @@ cargo xtask parity-emulators
 
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
-13 Citra/Azahar, 6 Dolphin, 9 Cemu; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

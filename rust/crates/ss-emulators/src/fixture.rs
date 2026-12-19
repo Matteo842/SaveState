@@ -19,8 +19,10 @@
 //!     { "file": "x/01-GMSE-a.gci", "gci": ["GMSE", "01", "a"] },
 //!     { "file": "x/data/banner.bin", "wii_banner": ["Title", "Subtitle"] },
 //!     { "file": "x/banner.bin", "gc_banner": "Long name" },
+//!     { "file": "x/prefs.bin", "sameboy_prefs": "{ROOT}\\GB\\boot" },
 //!     { "dir": "appdata/citron" } ],
 //!   "registry": { "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/User" },
+//!   "drives": ["D"],
 //!   "scans": ["emus/yuzu/yuzu.exe"],
 //!   "recognize": ["emus/yuzu/yuzu.exe"] }
 //! ```
@@ -28,7 +30,9 @@
 //! = `appdata`, `USERPROFILE` and `HOME` = `home`; Linux worlds get `HOME`
 //! = `home` and no XDG variable unless `env` sets one. `registry` gives
 //! Windows registry values (see `toolbox::win_registry`): text is a path
-//! relative to the root, a number a `DWORD`. `{ROOT}` and
+//! relative to the root, a number a `DWORD`. `drives` gives the Windows
+//! drive roots (folders of the world; 3.x cannot be pointed at them, so
+//! only 4.0 tests use it). `{ROOT}` and
 //! `{ROOT_FWD}` (with `/`) in texts are the root folder.
 
 use std::fs;
@@ -121,6 +125,8 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                 crate::dolphin::wii_banner_bytes(part(0), part(1))
             } else if let Some(name) = text_of(item, "gc_banner") {
                 crate::dolphin::gc_banner_bytes(name)
+            } else if let Some(boot_roms) = text_of(item, "sameboy_prefs") {
+                crate::sameboy::prefs_bytes(&substitute(boot_roms, root))
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {
@@ -165,6 +171,14 @@ pub fn context(world: &Value, root: &Path) -> EmuContext {
             };
             environ.set(&crate::toolbox::win_registry::env_name(name), &text);
         }
+    }
+    if let Some(drives) = world.get("drives").and_then(Value::as_array) {
+        let roots: Vec<String> = drives
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|rel| native(root, rel).to_string_lossy().into_owned())
+            .collect();
+        environ.set(crate::toolbox::places::DRIVES_VAR, &roots.join(";"));
     }
     EmuContext { os, environ }
 }

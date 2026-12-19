@@ -1,0 +1,47 @@
+{
+ "scans": [
+  {
+   "target": "emus/sameboy/sameboy.exe",
+   "key": "sameboy",
+   "games": [
+    {
+     "id": "Kirby (En,Ja)",
+     "name": "Kirby",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/GB ROMs/Kirby (En,Ja).sav"
+     ]
+    },
+    {
+     "id": "Zelda DX",
+     "name": "Zelda DX",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/GB ROMs/Zelda DX.sav"
+     ]
+    },
+    {
+     "id": "Zelda DX",
+     "name": "Zelda DX",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/GB ROMs/Zelda DX.srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/sameboy/sameboy.exe",
+   "known": [
+    "supported",
+    "sameboy"
+   ],
+   "detect": "sameboy"
+  }
+ ]
+}

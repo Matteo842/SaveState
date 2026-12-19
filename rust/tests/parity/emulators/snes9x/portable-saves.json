@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/snes9x/snes9x-x64.exe",
+   "key": "snes9x",
+   "games": [
+    {
+     "id": "Chrono_Trigger",
+     "name": "Chrono Trigger",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/snes9x/Saves/Chrono_Trigger.srm"
+     ]
+    },
+    {
+     "id": "Super Metroid (Japan, USA) (En,Ja)",
+     "name": "Super Metroid",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/snes9x/Saves/Super Metroid (Japan, USA) (En,Ja).srm"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/snes9x/snes9x-x64.exe",
+   "known": [
+    "supported",
+    "snes9x"
+   ],
+   "detect": "snes9x"
+  },
+  {
+   "path": "emus/snes9x",
+   "known": [
+    "supported",
+    "snes9x"
+   ],
+   "detect": "snes9x"
+  }
+ ]
+}

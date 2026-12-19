@@ -73,8 +73,10 @@ fn expand(ctx: &EmuContext, text: &str) -> String {
     out
 }
 
-/// Puts the real registry values into `environ`, when its `APPDATA` is
-/// the user's real roaming folder (`Shell Folders\AppData`).
+/// Puts the real registry values (and the drive letters,
+/// [`places::DRIVES_VAR`](crate::toolbox::places::DRIVES_VAR)) into
+/// `environ`, when its `APPDATA` is the user's real roaming folder
+/// (`Shell Folders\AppData`).
 #[cfg(windows)]
 pub fn read_into(environ: &mut ss_sources::py::Environ) {
     use ::winreg::RegKey;
@@ -93,6 +95,12 @@ pub fn read_into(environ: &mut ss_sources::py::Environ) {
         (Some(env), Some(real)) if same(env, real) => {}
         _ => return,
     }
+    // The drives that exist (3.x SameBoy looks for ROM folders on each).
+    let drives: Vec<String> = ('C'..='Z')
+        .map(|letter| format!("{letter}:\\"))
+        .filter(|root| std::path::Path::new(root).exists())
+        .collect();
+    environ.set(crate::toolbox::places::DRIVES_VAR, &drives.join(";"));
     for value in VALUES {
         let Some((key, name)) = value
             .strip_prefix(r"HKCU\")

@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/sameboy/sameboy",
+   "key": "sameboy",
+   "games": [
+    {
+     "id": "Dr. Mario",
+     "name": "Dr. Mario",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/ROMs/GB/Dr. Mario.sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/sameboy/sameboy",
+   "known": [
+    "supported",
+    "sameboy"
+   ],
+   "detect": "sameboy"
+  }
+ ]
+}

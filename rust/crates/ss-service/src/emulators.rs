@@ -178,7 +178,17 @@ fn game_view(game: &EmulatorGame) -> EmulatorGameView {
 }
 
 /// 3.x `_latest_save_time`: the newest change of any file in the folder.
+/// A save that is one file (mGBA `.sav`, Dolphin `.gci`) gives its own
+/// time.
 fn latest_save_time(folder: &Path) -> Option<i64> {
+    if folder.is_file() {
+        let modified = fs::metadata(folder).and_then(|meta| meta.modified()).ok()?;
+        return Some(
+            modified
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(i64::MAX)),
+        );
+    }
     let mut latest: Option<i64> = None;
     let mut pending: Vec<PathBuf> = vec![folder.to_path_buf()];
     while let Some(dir) = pending.pop() {

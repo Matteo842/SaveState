@@ -1,0 +1,139 @@
+{
+ "about": "Synthetic Snes9x folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Windows: snes9x.conf next to the exe ([Settings\\Win\\Files] Dir:SRAM, default .\\Saves), Saves/saves next to the exe, %APPDATA%/Snes9x/Saves. Linux GTK: ~/.config/snes9x/snes9x.conf ([Files] SRAMDirectory, LastDirectory), ~/.local/share/snes9x/Saves, Flatpak com.snes9x.Snes9x. One `.srm` per game.",
+ "worlds": [
+  {
+   "name": "portable-saves",
+   "tree": [
+    {
+     "file": "emus/snes9x/Saves/Super Metroid (Japan, USA) (En,Ja).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/Saves/Chrono_Trigger.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/Saves/Chrono_Trigger.000",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/snes9x-x64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/snes9x/snes9x-x64.exe"
+   ],
+   "recognize": [
+    "emus/snes9x/snes9x-x64.exe",
+    "emus/snes9x"
+   ]
+  },
+  {
+   "name": "conf-sram-dir",
+   "tree": [
+    {
+     "file": "emus/snes9x/snes9x.conf",
+     "text": "# Config file output by snes9x\n\n[Settings\\Win\\Files]\nDir:Roms                         = .\\Roms  # directory where the Open ROM dialog will start\nDir:SRAM                         = {ROOT}\\SNES Battery  # directory where battery saves (SRAM) are stored\n"
+    },
+    {
+     "file": "SNES Battery/EarthBound.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/Saves/Secret of Mana.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/snes9x-x64.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/snes9x/snes9x-x64.exe"
+   ],
+   "recognize": [
+    "emus/snes9x/snes9x-x64.exe"
+   ]
+  },
+  {
+   "name": "appdata",
+   "tree": [
+    {
+     "file": "appdata/Snes9x/Saves/Donkey Kong Country.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/s9x/snes9x.exe",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/s9x/snes9x.exe"
+   ],
+   "recognize": [
+    "emus/s9x/snes9x.exe"
+   ]
+  },
+  {
+   "name": "linux-gtk",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.config/snes9x/snes9x.conf",
+     "text": "# Config file output by snes9x\n\n[Files]\nLastDirectory      = {ROOT_FWD}/home/snes roms\nSRAMDirectory      = \n"
+    },
+    {
+     "file": "home/snes roms/F-Zero.sfc",
+     "text": "x"
+    },
+    {
+     "file": "home/snes roms/F-Zero.srm",
+     "text": "x"
+    },
+    {
+     "file": "home/.local/share/snes9x/Saves/Star Fox.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/snes9x-gtk",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/snes9x/snes9x-gtk"
+   ],
+   "recognize": [
+    "emus/snes9x/snes9x-gtk"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "home/.var/app/com.snes9x.Snes9x/data/snes9x/Saves/Super Mario World.srm",
+     "text": "x"
+    },
+    {
+     "file": "home/.var/app/com.snes9x.Snes9x/config/snes9x/snes9x.conf",
+     "text": "[Files]\nSRAMDirectory      = {ROOT_FWD}/home/sram\n"
+    },
+    {
+     "file": "home/sram/Kirby Super Star.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/snes9x/snes9x-gtk",
+     "text": ""
+    }
+   ],
+   "scans": [
+    "emus/snes9x/snes9x-gtk"
+   ],
+   "recognize": [
+    "emus/snes9x/snes9x-gtk"
+   ]
+  }
+ ]
+}

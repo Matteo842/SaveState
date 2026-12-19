@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/mgba/mGBA.exe",
+   "key": "mgba",
+   "games": [
+    {
+     "id": "Golden_Sun",
+     "name": "Golden Sun",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/mGBA/saves/Golden_Sun.sav"
+     ]
+    },
+    {
+     "id": "Pokemon - Emerald Version (USA, Europe)",
+     "name": "Pokemon - Emerald Version",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/mGBA/saves/Pokemon - Emerald Version (USA, Europe).sav"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/mgba/mGBA.exe",
+   "known": [
+    "supported",
+    "mgba"
+   ],
+   "detect": "mgba"
+  },
+  {
+   "path": "emus/mgba",
+   "known": [
+    "supported",
+    "mgba"
+   ],
+   "detect": "mgba"
+  }
+ ]
+}

@@ -83,8 +83,16 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         adapter: Some(&crate::dolphin::DOLPHIN),
     },
     entry("duckstation", "DuckStation"),
-    entry("mgba", "mGBA"),
-    entry("snes9x", "Snes9x"),
+    EmulatorInfo {
+        key: "mgba",
+        display_name: "mGBA",
+        adapter: Some(&crate::mgba::MGBA),
+    },
+    EmulatorInfo {
+        key: "snes9x",
+        display_name: "Snes9x",
+        adapter: Some(&crate::snes9x::SNES9X),
+    },
     entry("desmume", "DeSmuME"),
     entry("melonds", "melonDS"),
     EmulatorInfo {
@@ -98,7 +106,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "ShadPS4",
         adapter: Some(&crate::shadps4::SHADPS4),
     },
-    entry("sameboy", "SameBoy"),
+    EmulatorInfo {
+        key: "sameboy",
+        display_name: "SameBoy",
+        adapter: Some(&crate::sameboy::SAMEBOY),
+    },
     entry("xenia", "Xenia"),
     entry("pcsx2", "PCSX2"),
     entry("gopher64", "Gopher64"),
