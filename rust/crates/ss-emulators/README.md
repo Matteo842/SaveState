@@ -506,7 +506,8 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   drop aveva `emulator: "pcsx2"`, mentre il backup di una sola cartella
   scattava solo con `"PCSX2"`: la 3.x salvava e ripristinava **la card
   intera** (ripristinare un gioco riportava indietro anche gli altri). Ora
-  il profilo salva solo la cartella del gioco. Id della lista diversi
+  il profilo salva solo la cartella del gioco (decisione di Matteo,
+  2026-12-19). Id della lista diversi
   (`<cartella>_<card>` invece di `pcsx2_<card>_<cartella>`).
 - **xemu:** come la 3.x (stesso disco, stessi titoli, stessi nomi).
 - **DuckStation:** la 3.x guardava solo `Documenti\DuckStation\memcards`
