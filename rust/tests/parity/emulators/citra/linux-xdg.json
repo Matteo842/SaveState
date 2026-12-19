@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/apps/citra-qt",
+   "key": "citra",
+   "games": [
+    {
+     "id": "0004000000030100",
+     "name": "Kid Icarus™: Uprising",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.local/share/citra-emu/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

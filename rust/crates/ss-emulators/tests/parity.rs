@@ -1,5 +1,5 @@
 //! Comparison with 3.x on the synthetic emulator folders (yuzu family,
-//! shadPS4, `KytyPS5`, PPSSPP, RPCS3, `Vita3K`).
+//! shadPS4, `KytyPS5`, PPSSPP, RPCS3, `Vita3K`, Ryujinx, Citra/Azahar).
 //!
 //! `cargo xtask parity-emulators` ran the real 3.x code on the worlds of
 //! `rust/tests/fixtures/emulators/<family>/cases.json` and saved what it
@@ -70,7 +70,14 @@ struct Expected {
     renamed: Vec<(String, &'static str)>,
     /// Save folder → every folder 4.0 backs up with it (3.x kept fewer).
     more_paths: Vec<(String, Vec<String>)>,
+    /// 3.x save folders that 4.0 backs up inside another game entry (see
+    /// `more_paths`) instead of as an entry of their own.
+    merged: Vec<String>,
 }
+
+/// Families whose 4.0 id is the game's title id where 3.x used the save
+/// folder name (see `differs_from_3x_ryujinx_id_is_the_title_id`).
+const ID_IS_TITLE_ID: [&str; 1] = ["ryujinx"];
 
 fn by_path(games: &Value) -> BTreeMap<String, Value> {
     games
@@ -125,17 +132,56 @@ fn check_in(family: &str, name: &str, expected: &[Expected]) {
         let old_games = by_path(&o["games"]);
         let mut new_games = by_path(&n["games"]);
         for (path, old_game) in &old_games {
+            if exp.merged.contains(path) {
+                assert!(
+                    n["games"].as_array().expect("games").iter().any(|g| {
+                        g["paths"]
+                            .as_array()
+                            .expect("paths")
+                            .iter()
+                            .any(|p| p == path)
+                    }),
+                    "{name} {target}: merged {path} is not backed up"
+                );
+                continue;
+            }
             let new_game = new_games
                 .remove(path)
                 .unwrap_or_else(|| panic!("{name} {target}: 4.0 misses the 3.x save {path}"));
             let mut want = old_game.clone();
             if old_game["title_id"].is_null() && old_game["label"].is_null() {
-                // shadPS4 and KytyPS5 in 3.x: no `title_id`, no `label`
-                // (see `differs_from_3x_sony_games_have_a_title_id`).
-                assert_eq!(new_game["title_id"], new_game["id"], "{name}: {path}");
-                assert_eq!(new_game["label"], "", "{name}: {path}");
+                let label = new_game["label"].as_str().expect("label");
+                if label.is_empty() {
+                    // shadPS4, KytyPS5, Citra, Ryujinx in 3.x: no
+                    // `title_id`, no `label` (see
+                    // `differs_from_3x_sony_games_have_a_title_id`).
+                    assert_eq!(new_game["title_id"], new_game["id"], "{name}: {path}");
+                } else {
+                    // A save from another emulator's folder: 4.0 adds the
+                    // label (see `differs_from_3x_citra_other_folders`).
+                    assert_eq!(new_game["title_id"], old_game["id"], "{name}: {path}");
+                    assert_eq!(
+                        new_game["id"],
+                        format!(
+                            "{}_{}",
+                            old_game["id"].as_str().expect("id"),
+                            label.replace(' ', "_")
+                        ),
+                        "{name}: {path}"
+                    );
+                    want["id"] = new_game["id"].clone();
+                }
                 want["title_id"] = new_game["title_id"].clone();
                 want["label"] = new_game["label"].clone();
+            }
+            if ID_IS_TITLE_ID.contains(&family) {
+                let id = new_game["id"].as_str().expect("id");
+                assert!(
+                    id == old_game["id"] || ss_emulators::toolbox::saves::is_hex_id(id, 16),
+                    "{name}: {path}"
+                );
+                want["id"] = new_game["id"].clone();
+                want["title_id"] = new_game["title_id"].clone();
             }
             if let Some((_, renamed)) = exp.renamed.iter().find(|(p, _)| p == path) {
                 want["name"] = Value::from(*renamed);
@@ -683,5 +729,232 @@ fn differs_from_3x_vita3k_moved_in_settings_and_homebrew() {
         "vita3k",
         "moved-in-settings-and-homebrew",
         &extra(&[&format!("{base}/PCSB00001"), &format!("{base}/VITASHELL")]),
+    );
+}
+
+// ---- Ryujinx (Switch) ----
+
+const RYU: &str = "<ROOT>/appdata/Ryujinx/bis/user/save";
+
+#[test]
+fn ryujinx_same_as_3x() {
+    same_and_all_checked(
+        "ryujinx",
+        &[
+            "appdata",
+            "no-index",
+            "bis-next-to-exe",
+            "linux-config",
+            "recognition",
+        ],
+        &[
+            "names",
+            "portable-dir",
+            "two-users",
+            "linux-ryubing-flatpak",
+        ],
+    );
+}
+
+/// 3.x used the save folder name (`0000000000000001`, a counter given by
+/// the emulator) as the id; 4.0 uses the game's title id, read from the
+/// save index, so all the saves of one game are one entry. Saves missing
+/// from the index keep the folder name.
+#[test]
+fn differs_from_3x_ryujinx_id_is_the_title_id() {
+    let (old, new) = run("ryujinx", "appdata");
+    assert_eq!(old["scans"][0]["games"][0]["id"], "0000000000000001");
+    assert_eq!(new["scans"][0]["games"][0]["id"], "0100000000010000");
+    assert_eq!(new["scans"][0]["games"][0]["title_id"], "0100000000010000");
+    let (_, new) = run("ryujinx", "no-index");
+    assert_eq!(new["scans"][0]["games"][0]["id"], "0000000000000001");
+}
+
+/// Without Ryujinx's `metadata.json` 3.x showed `Game (Title ID: …)`, and
+/// `Invalid Metadata (…)` when the file was damaged; 4.0 takes the name
+/// from the Switch title database then (as for yuzu). Unknown titles keep
+/// the 3.x text.
+#[test]
+fn differs_from_3x_ryujinx_names_from_the_title_database() {
+    check_in(
+        "ryujinx",
+        "names",
+        &[Expected {
+            renamed: vec![
+                (format!("{RYU}/0000000000000001"), "Super Mario Odyssey™"),
+                (
+                    format!("{RYU}/0000000000000004"),
+                    "Super Smash Bros. Ultimate",
+                ),
+            ],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// Ryujinx's portable mode is a `portable` folder next to the executable
+/// (`AppDataManager.cs`); 3.x saw that folder but then looked for `bis`
+/// next to the executable, found nothing and did not look at `AppData`
+/// either. 4.0 reads the portable folder and `AppData`.
+#[test]
+fn differs_from_3x_ryujinx_portable_folder() {
+    check_in(
+        "ryujinx",
+        "portable-dir",
+        &extra(&[
+            "emus/ryujinx/portable/bis/user/save/0000000000000001",
+            "appdata/Ryujinx/bis/user/save/0000000000000001",
+        ]),
+    );
+}
+
+/// Two saves of one game (two Switch users) were two 3.x entries with the
+/// same name, and only one could become a profile; 4.0 backs up both in
+/// one profile.
+#[test]
+fn differs_from_3x_ryujinx_saves_of_one_game_are_one_profile() {
+    check_in(
+        "ryujinx",
+        "two-users",
+        &[Expected {
+            more_paths: vec![(
+                format!("{RYU}/0000000000000001"),
+                vec![
+                    format!("{RYU}/0000000000000001"),
+                    format!("{RYU}/0000000000000003"),
+                ],
+            )],
+            merged: vec![format!("{RYU}/0000000000000003")],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// Ryubing's Flatpak (`io.github.ryubing.Ryujinx`) keeps the data in its
+/// own folder; 3.x knew only the old Ryujinx Flatpak.
+#[test]
+fn differs_from_3x_ryujinx_ryubing_flatpak() {
+    check_in(
+        "ryujinx",
+        "linux-ryubing-flatpak",
+        &extra(&[
+            "home/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/bis/user/save/0000000000000001",
+        ]),
+    );
+}
+
+// ---- Citra, Azahar (3DS) ----
+
+const Z32: &str = "00000000000000000000000000000000";
+
+/// The save folder of a fixture 3DS save.
+fn n3ds(sdmc: &str, low: &str) -> String {
+    format!("{sdmc}/Nintendo 3DS/{Z32}/{Z32}/title/00040000/{low}/data/00000001")
+}
+
+#[test]
+fn citra_same_as_3x() {
+    same_and_all_checked(
+        "citra",
+        &[
+            "citra-appdata",
+            "azahar-appdata",
+            "data-folder-only",
+            "linux-xdg",
+            "recognition",
+        ],
+        &[
+            "azahar-and-citra",
+            "azahar-reads-citra-folder",
+            "empty-azahar-folder",
+            "portable-user",
+            "custom-sdmc",
+            "names",
+            "linux-azahar-flatpak",
+        ],
+    );
+}
+
+/// 3.x read one data folder for both emulators: Azahar's if it existed,
+/// else Citra's. So a dropped Citra showed Azahar's saves, never its own,
+/// and Azahar never showed what was left in Citra's folder. 4.0 reads the
+/// emulator's own folder first, then the others of the family (Azahar
+/// copies Citra's and `Lime3DS`'s data on first start); saves from another
+/// emulator's folder say so in the name (`… (Citra Folder)`, as the yuzu
+/// family does), so the same game in two folders is two clear choices.
+#[test]
+fn differs_from_3x_citra_other_folders() {
+    let mk7_azahar = format!("<ROOT>/{}", n3ds("appdata/Azahar/sdmc", "00030700"));
+    let icarus_citra = n3ds("appdata/Citra/sdmc", "00030100");
+    check_in(
+        "citra",
+        "azahar-and-citra",
+        &[
+            Expected {
+                extra: vec![format!("<ROOT>/{icarus_citra}")],
+                ..Expected::default()
+            },
+            Expected {
+                extra: vec![format!("<ROOT>/{icarus_citra}")],
+                renamed: vec![(mk7_azahar, "Mario Kart™ 7 (Azahar Folder)")],
+                ..Expected::default()
+            },
+        ],
+    );
+    check_in(
+        "citra",
+        "azahar-reads-citra-folder",
+        &[Expected {
+            renamed: vec![(
+                format!("<ROOT>/{icarus_citra}"),
+                "Kid Icarus™: Uprising (Citra Folder)",
+            )],
+            ..Expected::default()
+        }],
+    );
+    // An Azahar folder without saves hid Citra's saves in 3.x.
+    check_in("citra", "empty-azahar-folder", &extra(&[&icarus_citra]));
+}
+
+/// Portable Citra and Azahar keep everything in `user` next to the
+/// executable; the SD card can be moved in the settings
+/// (`use_custom_storage`, `sdmc_directory`, read as Qt writes it:
+/// `Matt\xe8o`). 3.x read neither; Linux Flatpak Azahar was not known.
+#[test]
+fn differs_from_3x_citra_portable_custom_and_flatpak() {
+    check_in(
+        "citra",
+        "portable-user",
+        &extra(&[&n3ds("emus/azahar/user/sdmc", "00030700")]),
+    );
+    check_in(
+        "citra",
+        "custom-sdmc",
+        &extra(&[&n3ds("E/Mattèo 3DS", "00030700")]),
+    );
+    check_in(
+        "citra",
+        "linux-azahar-flatpak",
+        &extra(&[&n3ds(
+            "home/.var/app/org.azahar_emu.Azahar/data/azahar-emu/sdmc",
+            "00030700",
+        )]),
+    );
+}
+
+/// 990 names of the 3DS database are on two lines; 4.0 shows one line
+/// (as for Switch).
+#[test]
+fn differs_from_3x_citra_multi_line_names() {
+    check_in(
+        "citra",
+        "names",
+        &[Expected {
+            renamed: vec![(
+                format!("<ROOT>/{}", n3ds("appdata/Citra/sdmc", "00033500")),
+                "The Legend of Zelda™: Ocarina of Time™ 3D",
+            )],
+            ..Expected::default()
+        }],
     );
 }

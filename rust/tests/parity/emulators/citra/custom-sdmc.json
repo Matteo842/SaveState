@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/azahar/azahar.exe",
+   "key": "azahar",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

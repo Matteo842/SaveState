@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/ryujinx/Ryujinx.exe",
+   "key": "ryujinx",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

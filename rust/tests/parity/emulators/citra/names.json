@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/citra/citra-qt.exe",
+   "key": "citra",
+   "games": [
+    {
+     "id": "0004000000033500",
+     "name": "The Legend of Zelda™:\nOcarina of Time™ 3D",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00033500/data/00000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

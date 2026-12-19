@@ -12,16 +12,19 @@ con la cartella dei salvataggi di ognuno.
   `kyty_emulator.exe` accanto.
 - **Giochi e salvataggi: per ora la famiglia yuzu** (yuzu, Citron, Eden,
   Eglantine, Lichii), **shadPS4** (PS4), **KytyPS5** (PS5), **PPSSPP**
-  (PSP), **RPCS3** (PS3) e **Vita3K** (PS Vita). Per gli altri
+  (PSP), **RPCS3** (PS3), **Vita3K** (PS Vita), **Ryujinx** (Switch) e
+  la famiglia **Citra** (Citra, Azahar: 3DS). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
   dalla 3.x) o dal file `control.nacp`; PS4 dal database PS4 (2.915
   titoli); PS5 dal `param.json` del gioco installato o dal `param.bin` del
   salvataggio; PSP, PS3 e Vita dal `PARAM.SFO` (del salvataggio o, per
-  Vita, del gioco installato).
+  Vita, del gioco installato); Ryujinx dal suo `metadata.json`, poi dal
+  database Switch; 3DS dal database 3DS (3.512 titoli, convertiti dalla
+  3.x).
 
-**Stato:** fase 3. Confrontato con la 3.x su 43 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 64 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -49,6 +52,8 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/ppsspp.rs` | PPSSPP (PSP): `memstick`, `installed.txt`, Documenti |
 | `src/rpcs3.rs` | RPCS3 (PS3): `dev_hdd0`, `vfs.yml`, utenti PS3 |
 | `src/vita3k.rs` | Vita3K (PS Vita): `portable/fs`, `config.yml` (`pref-path`), `ux0` |
+| `src/ryujinx.rs` | Ryujinx (Switch): cartella `portable`, `bis/user/save`, indice `imkvdb.arc`, `metadata.json` |
+| `src/citra.rs` | Citra e Azahar (3DS): la tabella `MEMBERS` (cartelle di ognuno), `user` portatile, `sdmc`, `qt-config.ini` |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati) |
@@ -60,6 +65,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
 | `data/titles/switch.tsv` | titoli Switch: `ID<TAB>nome`, ordinati (generato, non toccare a mano) |
 | `data/titles/ps4.tsv` | titoli PS4, stesso formato (generato) |
+| `data/titles/3ds.tsv` | titoli 3DS, stesso formato (generato) |
 | `tests/parity.rs` | confronto con la 3.x |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
@@ -151,6 +157,41 @@ Flatpak); dalla 3.x anche `ux0` accanto all'eseguibile e
 Nome dal `param.sfo` del gioco installato (`ux0/app/<codice>`), poi da
 quello del salvataggio, altrimenti `Game (<codice>)` come la 3.x.
 
+### Dove cerca Ryujinx
+
+Come Ryujinx stesso (`AppDataManager.cs`): la cartella `portable` accanto
+all'eseguibile (Ryujinx portatile), la cartella dell'eseguibile se c'è
+`bis` (dalla 3.x), poi `%APPDATA%\Ryujinx` (Linux `~/.config/Ryujinx` e
+Flatpak di Ryujinx e di Ryubing; macOS come la 3.x). Si guardano tutte;
+un gioco presente in due posti si prende dal primo. Salvataggi in
+`bis/user/save/<numero>`; di quale gioco sono lo dice l'indice
+`bis/system/save/8000000000000000/0/imkvdb.arc`. Tutti i salvataggi di un
+gioco (uno per utente Switch) sono **un solo profilo**. Nome da
+`games/<id>/gui/metadata.json`, poi dal database Switch, altrimenti i
+testi della 3.x. Ryubing e `ryujinx-ldn` usano lo stesso `Ryujinx.exe` e
+le stesse cartelle; restano nell'elenco dei "non supportati" come nella
+3.x quando il nome del file è il loro.
+
+### Dove cerca la famiglia Citra
+
+Per ogni emulatore, in ordine: la cartella `user` accanto all'eseguibile
+(portatile), poi le cartelle standard dei suoi nomi, la propria per prima:
+
+| Emulatore | Cartelle |
+|---|---|
+| Citra | Citra, Azahar, Lime3DS |
+| Azahar | Azahar, Lime3DS, Citra |
+
+Windows `%APPDATA%\<Nome>`, Linux `~/.local/share/<nome>-emu` (le
+impostazioni in `~/.config/<nome>-emu`) e Flatpak, macOS `~/Library/Application
+Support/<Nome>`; poi la scheda SD scelta nelle impostazioni
+(`qt-config.ini`, `[Data Storage] use_custom_storage`, `sdmc_directory`).
+Salvataggi in
+`sdmc/Nintendo 3DS/<id>/<id>/title/00040000/<codice>/data/00000001`. Quelli
+della cartella di un altro emulatore hanno l'etichetta nel nome
+(`Kid Icarus™: Uprising (Citra Folder)`), quelli della propria no (come la
+3.x).
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -227,6 +268,22 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
 - **Vita3K:** cerca anche `portable/fs` (Vita3K portatile di oggi) e la
   cartella scelta nelle impostazioni; legge anche i salvataggi homebrew
   (`VITASHELL`), non solo `PCS…`/`NPS…`/`VCV…`.
+- **Ryujinx:** il Ryujinx portatile vero (cartella `portable`) ora si
+  trova: la 3.x la vedeva ma poi cercava `bis` nel posto sbagliato e non
+  guardava più nemmeno `%APPDATA%`. L'id del profilo è il codice del gioco
+  (letto dall'indice) e non il numero della cartella; i salvataggi di più
+  utenti dello stesso gioco sono un solo profilo (nella 3.x erano due righe
+  con lo stesso nome e solo una diventava profilo). Senza `metadata.json`
+  (o con il file rovinato) il nome viene dal database Switch invece di
+  `Game (Title ID: …)` / `Invalid Metadata (…)`. Anche il Flatpak di
+  Ryubing.
+- **Citra e Azahar:** la 3.x leggeva una sola cartella per tutti e due:
+  quella di Azahar se esisteva, altrimenti quella di Citra. Così Citra
+  mostrava i salvataggi di Azahar e mai i suoi, e una cartella Azahar
+  vuota nascondeva tutto. Ora ognuno legge la propria per prima, poi
+  quelle degli altri (con l'etichetta). Nuovi anche: `user` portatile,
+  scheda SD spostata nelle impostazioni, Azahar e Lime3DS su Linux e
+  Flatpak. Nomi su due righe (990 titoli) diventano una riga.
 - **`PARAM.SFO`:** letto di qualunque versione (la 3.x solo la 1.1); un
   nome su due righe diventa una riga.
 - **PS4 e PS5:** ogni gioco ha anche il `title_id` (uguale all'`id`); la
@@ -236,9 +293,10 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
 
 `cargo xtask convert-title-maps` legge `emulator_utils/switch_game_map.pkl`
 e `ps4_game_map.pkl` della 3.x (decodificati con lo stesso codice Python
-della 3.x) e scrive `data/titles/switch.tsv` e `ps4.tsv`, poi lo rilegge e controlla che ogni titolo della
+della 3.x) e scrive `data/titles/switch.tsv` e `ps4.tsv` (e
+`citra_titles_map.pkl` in `3ds.tsv`), poi lo rilegge e controlla che ogni titolo della
 3.x dia lo stesso nome. Va rilanciato solo se il `.pkl` cambia. I file
-(1,1 MB + 120 KB) sono dentro il programma così come sono; i documenti
+(1,1 MB + 120 KB + 170 KB) sono dentro il programma così come sono; i documenti
 prevedevano anche una compressione zstd, rinviata a quando ci saranno le
 altre mappe (Citra, Xenia).
 
@@ -257,7 +315,8 @@ cargo xtask parity-emulators
 ```
 
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
-(15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+(15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
+12 Citra/Azahar; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

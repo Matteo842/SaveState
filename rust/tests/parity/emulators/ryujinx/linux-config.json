@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/apps/Ryujinx.AppImage",
+   "key": "ryujinx",
+   "games": [
+    {
+     "id": "0000000000000001",
+     "name": "Game (Title ID: 01FFFFFFFFFFF000)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.config/Ryujinx/bis/user/save/0000000000000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

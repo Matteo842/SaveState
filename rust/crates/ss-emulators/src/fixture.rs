@@ -15,6 +15,7 @@
 //!     { "file": "x/sce_sys/param.bin", "param_bin": "Kyty save title" },
 //!     { "file": "x/PARAM.SFO", "sfo": { "TITLE": "PSP game" } },
 //!     { "file": "Desktop/yuzu.lnk", "lnk": "emus/yuzu/yuzu.exe" },
+//!     { "file": "x/imkvdb.arc", "imkvdb": [["0000000000000001", "0100000000010000"]] },
 //!     { "dir": "appdata/citron" } ],
 //!   "scans": ["emus/yuzu/yuzu.exe"],
 //!   "recognize": ["emus/yuzu/yuzu.exe"] }
@@ -92,6 +93,20 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                     .filter_map(|(k, v)| Some((k.as_str(), v.as_str()?)))
                     .collect();
                 sfo::build(&values)
+            } else if let Some(pairs) = item.get("imkvdb").and_then(Value::as_array) {
+                // Ryujinx save index: [save data id, program id] in hex.
+                let hex = |v: &Value| v.as_str().and_then(|t| u64::from_str_radix(t, 16).ok());
+                let entries = pairs
+                    .iter()
+                    .map(|pair| {
+                        Some(crate::ryujinx::IndexEntry {
+                            save_id: hex(pair.get(0)?)?,
+                            program_id: hex(pair.get(1)?)?,
+                        })
+                    })
+                    .collect::<Option<Vec<_>>>()
+                    .ok_or("imkvdb entries are [save id, program id] in hex")?;
+                crate::ryujinx::index_bytes(&entries)
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {

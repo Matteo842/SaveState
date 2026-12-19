@@ -15,7 +15,7 @@ resta l'app vera finché la 4.0 non fa tutto.
 | `crates/ss-ps2mc` | memory card PS2 di PCSX2: elenco, export e sostituzione di un salvataggio | fase 2 fatta; gestore `Pcsx2Memcard` in `ss-engine` |
 | `crates/ss-xemu` | disco di xemu (QCOW2 + FATX): elenco dei giochi, backup e ripristino di un solo gioco | fase 2 fatta; gestore `XemuTitle` in `ss-engine` |
 | `crates/ss-sources` | da quello che si trascina al gioco: `.lnk`, `.url`, `.desktop`, cartelle, Steam, Heroic, Playnite | fase 3: fatto, non ancora usato dalla GUI |
-| `crates/ss-emulators` | emulatori: riconoscimento (tutti i 32 della 3.x), cassetta degli attrezzi comune, giochi e salvataggi | fase 3: yuzu e fork (Eden, Eglantine, Lichii, Citron), shadPS4 (PS4), KytyPS5 (PS5), PPSSPP (PSP), RPCS3 (PS3) e Vita3K (PS Vita) fatti, usato dalla GUI |
+| `crates/ss-emulators` | emulatori: riconoscimento (tutti i 32 della 3.x), cassetta degli attrezzi comune, giochi e salvataggi | fase 3: yuzu e fork (Eden, Eglantine, Lichii, Citron), shadPS4 (PS4), KytyPS5 (PS5), PPSSPP (PSP), RPCS3 (PS3), Vita3K (PS Vita), Ryujinx (Switch), Citra e Azahar (3DS) fatti, usato dalla GUI |
 | `apps/savestate-cli` | programma a riga di comando | fase 1 fatta: `list`, `backup`, `restore`, `export-json`, `doctor` |
 | `crates/ss-service` | l'unica porta d'ingresso della GUI: righe della Home, backup, ripristino, blocchi, sandbox | passo 1-2 della GUI fatti |
 | `apps/savestate-gui` | la finestra 4.0 (Tauri 2 + React): Home come la 3.4, backup e ripristino; per ora solo su una sandbox | passo 1-2 fatti; resto disattivato |

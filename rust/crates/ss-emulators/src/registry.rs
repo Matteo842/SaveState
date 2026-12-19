@@ -17,7 +17,7 @@
 use std::path::Path;
 
 use crate::EmulatorAdapter;
-use crate::yuzu;
+use crate::{citra, yuzu};
 
 /// One emulator of the registry.
 pub struct EmulatorInfo {
@@ -45,6 +45,14 @@ const fn ported(member: &'static yuzu::Member) -> EmulatorInfo {
     }
 }
 
+const fn ported_citra(member: &'static citra::Member) -> EmulatorInfo {
+    EmulatorInfo {
+        key: member.key,
+        display_name: member.display_name,
+        adapter: Some(member),
+    }
+}
+
 /// 3.x `EMULATORS`, in its order (the order of [`detect_key`]).
 pub static EMULATORS: [EmulatorInfo; 32] = [
     EmulatorInfo {
@@ -62,9 +70,13 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "PPSSPP",
         adapter: Some(&crate::ppsspp::PPSSPP),
     },
-    entry("citra", "Citra"),
-    entry("azahar", "Azahar"),
-    entry("ryujinx", "Ryujinx"),
+    ported_citra(&citra::MEMBERS[0]),
+    ported_citra(&citra::MEMBERS[1]),
+    EmulatorInfo {
+        key: "ryujinx",
+        display_name: "Ryujinx",
+        adapter: Some(&crate::ryujinx::RYUJINX),
+    },
     entry("dolphin", "Dolphin"),
     entry("duckstation", "DuckStation"),
     entry("mgba", "mGBA"),

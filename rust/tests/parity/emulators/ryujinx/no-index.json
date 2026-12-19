@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/ryujinx/Ryujinx.exe",
+   "key": "ryujinx",
+   "games": [
+    {
+     "id": "0000000000000001",
+     "name": "Game Data (Save ID: 0000000000000001)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Ryujinx/bis/user/save/0000000000000001"
+     ]
+    },
+    {
+     "id": "00000000000000AB",
+     "name": "Game Data (Save ID: 00000000000000AB)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Ryujinx/bis/user/save/00000000000000AB"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

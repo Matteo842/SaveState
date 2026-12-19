@@ -106,6 +106,13 @@ pub fn ps4() -> &'static TitleDb {
     DB.get_or_init(|| TitleDb::parse(include_str!("../../data/titles/ps4.tsv")))
 }
 
+/// 3DS titles (3.x `citra_titles_map.pkl`): Citra and Azahar. Ids are the
+/// full 16-digit title ids (`0004000000030100`).
+pub fn n3ds() -> &'static TitleDb {
+    static DB: OnceLock<TitleDb> = OnceLock::new();
+    DB.get_or_init(|| TitleDb::parse(include_str!("../../data/titles/3ds.tsv")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,6 +157,16 @@ mod tests {
                 && id
                     .bytes()
                     .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_lowercase())
+        }));
+    }
+
+    #[test]
+    fn n3ds_database_is_built_in() {
+        let db = n3ds();
+        assert_eq!(db.len(), 3_512);
+        assert_eq!(db.get("0004000000030100"), Some("Kid Icarus™: Uprising"));
+        assert!(db.iter().all(|(id, _)| {
+            id.len() == 16 && id.starts_with("00040000") && crate::toolbox::saves::is_hex_id(id, 16)
         }));
     }
 }

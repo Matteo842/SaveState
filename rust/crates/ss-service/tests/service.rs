@@ -916,15 +916,15 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         }
     );
     assert_eq!(
-        drop("emus/citra/citra-qt.exe"),
+        drop("emus/dolphin/Dolphin.exe"),
         DropView::Message {
             code: "emulatorNotPorted",
-            values: vec!["Citra".into()]
+            values: vec!["Dolphin".into()]
         }
     );
     let refused = service
         .create_emulator_profiles(&EmulatorProfiles {
-            key: "citra".into(),
+            key: "dolphin".into(),
             executable: None,
             games: vec![],
         })
@@ -1141,5 +1141,81 @@ fn dropped_ppsspp_rpcs3_and_vita3k_make_working_profiles() {
         "vita3k",
         "Fixture Vita",
         &[&vita],
+    );
+}
+
+#[test]
+fn dropped_ryujinx_and_azahar_make_working_profiles() {
+    use ss_emulators::ryujinx::{IndexEntry, index_bytes};
+
+    let fixture = Fixture::new();
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            (
+                "APPDATA",
+                fixture.root.join("appdata").to_str().expect("utf-8"),
+            ),
+            ("HOME", fixture.root.join("home").to_str().expect("utf-8")),
+        ]),
+    });
+    let write = |relative: &str, bytes: &[u8]| {
+        let path = fixture.root.join(relative);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(&path, bytes).expect("write");
+        path
+    };
+
+    // Ryujinx portable: the saves of two Switch users of one game (found
+    // through the save index) are one profile.
+    let exe = write("emus/ryujinx/Ryujinx.exe", b"");
+    let data = "emus/ryujinx/portable";
+    let mario = 0x0100_0000_0001_0000;
+    write(
+        &format!("{data}/bis/system/save/8000000000000000/0/imkvdb.arc"),
+        &index_bytes(&[
+            IndexEntry {
+                save_id: 1,
+                program_id: mario,
+            },
+            IndexEntry {
+                save_id: 2,
+                program_id: mario,
+            },
+        ]),
+    );
+    let first = write(
+        &format!("{data}/bis/user/save/0000000000000001/0/slot"),
+        b"user 1",
+    );
+    let second = write(
+        &format!("{data}/bis/user/save/0000000000000002/0/slot"),
+        b"user 2",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "ryujinx",
+        "Super Mario Odyssey™",
+        &[&first, &second],
+    );
+
+    // Azahar portable (`user` next to the executable).
+    let exe = write("emus/azahar/azahar.exe", b"");
+    let zeros = "00000000000000000000000000000000";
+    let save = write(
+        &format!(
+            "emus/azahar/user/sdmc/Nintendo 3DS/{zeros}/{zeros}/title/00040000/00030100/data/00000001/main"
+        ),
+        b"chapter 9",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "azahar",
+        "Kid Icarus™: Uprising",
+        &[&save],
     );
 }

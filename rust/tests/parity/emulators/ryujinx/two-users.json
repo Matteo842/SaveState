@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/ryujinx/Ryujinx.exe",
+   "key": "ryujinx",
+   "games": [
+    {
+     "id": "0000000000000001",
+     "name": "Game (Title ID: 01FFFFFFFFFFF000)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Ryujinx/bis/user/save/0000000000000001"
+     ]
+    },
+    {
+     "id": "0000000000000002",
+     "name": "Game (Title ID: 01FFFFFFFFFFE000)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Ryujinx/bis/user/save/0000000000000002"
+     ]
+    },
+    {
+     "id": "0000000000000003",
+     "name": "Game (Title ID: 01FFFFFFFFFFF000)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Ryujinx/bis/user/save/0000000000000003"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

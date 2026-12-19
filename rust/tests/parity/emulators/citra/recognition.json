@@ -1,0 +1,53 @@
+{
+ "scans": [],
+ "recognize": [
+  {
+   "path": "emus/citra/citra-qt.exe",
+   "known": [
+    "supported",
+    "citra"
+   ],
+   "detect": "citra"
+  },
+  {
+   "path": "emus/azahar/azahar.exe",
+   "known": [
+    "supported",
+    "azahar"
+   ],
+   "detect": "azahar"
+  },
+  {
+   "path": "emus/Lime3DS/lime3ds-gui.exe",
+   "known": [
+    "unsupported",
+    "lime3ds"
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/azahar/citra.exe",
+   "known": [
+    "supported",
+    "citra"
+   ],
+   "detect": "azahar"
+  },
+  {
+   "path": "emus/Citra Nightly/citra-qt.exe",
+   "known": [
+    "supported",
+    "citra"
+   ],
+   "detect": "citra"
+  },
+  {
+   "path": "Desktop/Azahar.lnk",
+   "known": [
+    "supported",
+    "azahar"
+   ],
+   "detect": "azahar"
+  }
+ ]
+}

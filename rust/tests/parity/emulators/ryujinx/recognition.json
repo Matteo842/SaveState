@@ -1,0 +1,53 @@
+{
+ "scans": [],
+ "recognize": [
+  {
+   "path": "emus/ryujinx/Ryujinx.exe",
+   "known": [
+    "supported",
+    "ryujinx"
+   ],
+   "detect": "ryujinx"
+  },
+  {
+   "path": "emus/Ryubing/Ryujinx.exe",
+   "known": [
+    "supported",
+    "ryujinx"
+   ],
+   "detect": "ryujinx"
+  },
+  {
+   "path": "emus/x/ryujinx-ldn.exe",
+   "known": [
+    "supported",
+    "ryujinx"
+   ],
+   "detect": "ryujinx"
+  },
+  {
+   "path": "emus/x/Ryubing.exe",
+   "known": [
+    "unsupported",
+    "ryubing"
+   ],
+   "detect": null
+  },
+  {
+   "path": "emus/x/ryujinx_1.2.exe",
+   "known": [
+    "supported",
+    "ryujinx"
+   ],
+   "detect": "ryujinx"
+  },
+  {
+   "path": "Desktop/Ryujinx.lnk",
+   "known": [
+    "supported",
+    "ryujinx"
+   ],
+   "detect": "ryujinx"
+  }
+ ]
+}

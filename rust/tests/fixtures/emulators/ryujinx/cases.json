@@ -1,0 +1,105 @@
+{
+ "about": "Synthetic Ryujinx folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture (`imkvdb`: the save index, [save data id, program id] in hex). Data folder: `portable` next to the exe (Ryujinx portable mode), the exe folder when it holds `bis` (3.x), %APPDATA%/Ryujinx, Linux $XDG_CONFIG_HOME/Ryujinx and Flatpak (org.ryujinx.Ryujinx, io.github.ryubing.Ryujinx). Saves in `bis/user/save/<save data id>`, game from `bis/system/save/8000000000000000/0/imkvdb.arc`, name from `games/<title id>/gui/metadata.json`.",
+ "worlds": [
+  {
+   "name": "appdata",
+   "tree": [
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000002/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "0100000000010000"], ["0000000000000002", "01006A800016E000"]]},
+    {"file": "appdata/Ryujinx/games/0100000000010000/gui/metadata.json", "text": "{\n  \"title\": \"Super Mario Odyssey\",\n  \"favorite\": false,\n  \"timespan_played\": \"00:10:00\"\n}"},
+    {"file": "appdata/Ryujinx/games/01006a800016e000/gui/metadata.json", "text": "{\"title\":\"Super Smash Bros. Ultimate\",\"favorite\":true}"},
+    {"file": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "scans": ["emus/ryujinx/Ryujinx.exe"],
+   "recognize": ["emus/ryujinx/Ryujinx.exe"]
+  },
+  {
+   "name": "names",
+   "tree": [
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000002/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000003/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000004/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "0100000000010000"], ["0000000000000002", "01FFFFFFFFFFF000"], ["0000000000000004", "01006A800016E000"]]},
+    {"file": "appdata/Ryujinx/games/01006a800016e000/gui/metadata.json", "text": "{oops"},
+    {"file": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "scans": ["emus/ryujinx/Ryujinx.exe"]
+  },
+  {
+   "name": "no-index",
+   "tree": [
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/00000000000000AB/0/save.bin", "text": "x"},
+    {"dir": "appdata/Ryujinx/bis/user/save/notes"},
+    {"file": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "scans": ["emus/ryujinx/Ryujinx.exe"]
+  },
+  {
+   "name": "portable-dir",
+   "tree": [
+    {"file": "emus/ryujinx/portable/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "emus/ryujinx/portable/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "0100000000010000"]]},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "01006A800016E000"]]},
+    {"file": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "scans": ["emus/ryujinx/Ryujinx.exe"]
+  },
+  {
+   "name": "bis-next-to-exe",
+   "tree": [
+    {"file": "emus/ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "emus/ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "01FFFFFFFFFFF000"]]},
+    {"file": "emus/ryujinx/portable.ini"},
+    {"file": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "scans": ["emus/ryujinx/Ryujinx.exe"]
+  },
+  {
+   "name": "two-users",
+   "tree": [
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000002/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/user/save/0000000000000003/0/save.bin", "text": "x"},
+    {"file": "appdata/Ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "01FFFFFFFFFFF000"], ["0000000000000002", "01FFFFFFFFFFE000"], ["0000000000000003", "01FFFFFFFFFFF000"]]},
+    {"file": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "scans": ["emus/ryujinx/Ryujinx.exe"]
+  },
+  {
+   "name": "linux-config",
+   "os": "linux",
+   "tree": [
+    {"file": "home/.config/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "home/.config/Ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "01FFFFFFFFFFF000"]]},
+    {"file": "emus/apps/Ryujinx.AppImage"}
+   ],
+   "scans": ["emus/apps/Ryujinx.AppImage"]
+  },
+  {
+   "name": "linux-ryubing-flatpak",
+   "os": "linux",
+   "tree": [
+    {"file": "home/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/bis/user/save/0000000000000001/0/save.bin", "text": "x"},
+    {"file": "home/.var/app/io.github.ryubing.Ryujinx/config/Ryujinx/bis/system/save/8000000000000000/0/imkvdb.arc", "imkvdb": [["0000000000000001", "0100000000010000"]]},
+    {"file": "emus/apps/Ryujinx.AppImage"}
+   ],
+   "scans": ["emus/apps/Ryujinx.AppImage"]
+  },
+  {
+   "name": "recognition",
+   "tree": [
+    {"file": "emus/ryujinx/Ryujinx.exe"},
+    {"file": "emus/Ryubing/Ryujinx.exe"},
+    {"file": "emus/x/ryujinx-ldn.exe"},
+    {"file": "emus/x/Ryubing.exe"},
+    {"file": "emus/x/ryujinx_1.2.exe"},
+    {"file": "Desktop/Ryujinx.lnk", "lnk": "emus/ryujinx/Ryujinx.exe"}
+   ],
+   "recognize": ["emus/ryujinx/Ryujinx.exe", "emus/Ryubing/Ryujinx.exe", "emus/x/ryujinx-ldn.exe", "emus/x/Ryubing.exe", "emus/x/ryujinx_1.2.exe", "Desktop/Ryujinx.lnk"]
+  }
+ ]
+}

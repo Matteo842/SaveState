@@ -219,3 +219,9 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   dice quante cartelle ha un gioco PSP/PS3 (vanno tutte nel profilo).
   Possibile miglioria: stesso formato per tutti e "3 cartelle" accanto al
   nome.
+- Ryujinx senza nome mostra `Game (Title ID: 0100…)` o `Game Data (Save
+  ID: 0000…)`, Citra/Azahar il codice intero (`0004000000099999`), come la
+  3.x. Le etichette `Citra Folder`, `Azahar Folder`, `Lime3DS Folder`
+  (salvataggio trovato nella cartella di un altro emulatore della
+  famiglia) sono in inglese come quelle di Eden. Possibile miglioria:
+  stesso formato `Game (…)` per tutti ed etichette tradotte.

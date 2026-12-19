@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/citra/citra-qt.exe",
+   "key": "citra",
+   "games": [
+    {
+     "id": "0004000000030100",
+     "name": "Kid Icarus™: Uprising",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001"
+     ]
+    },
+    {
+     "id": "0004000000099999",
+     "name": "0004000000099999",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00099999/data/00000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/citra/citra-qt.exe",
+   "known": [
+    "supported",
+    "citra"
+   ],
+   "detect": "citra"
+  }
+ ]
+}

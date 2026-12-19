@@ -1,0 +1,115 @@
+{
+ "about": "Synthetic Citra/Azahar folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Data folder: `user` next to the exe (portable), %APPDATA%/Azahar, /Citra, /Lime3DS; Linux $XDG_DATA_HOME/<name>-emu and Flatpak; SD card moved in `config/qt-config.ini` (use_custom_storage, sdmc_directory). Saves in `sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<low id>/data/00000001`.",
+ "worlds": [
+  {
+   "name": "citra-appdata",
+   "tree": [
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001/main", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00099999/data/00000001/main", "text": "x"},
+    {"dir": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/notes/data"},
+    {"file": "emus/citra/citra-qt.exe"}
+   ],
+   "scans": ["emus/citra/citra-qt.exe"],
+   "recognize": ["emus/citra/citra-qt.exe"]
+  },
+  {
+   "name": "azahar-appdata",
+   "tree": [
+    {"file": "appdata/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},
+    {"file": "emus/azahar/azahar.exe"}
+   ],
+   "scans": ["emus/azahar/azahar.exe"],
+   "recognize": ["emus/azahar/azahar.exe"]
+  },
+  {
+   "name": "azahar-and-citra",
+   "tree": [
+    {"file": "appdata/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001/main", "text": "x"},
+    {"file": "emus/azahar/azahar.exe"},
+    {"file": "emus/citra/citra-qt.exe"}
+   ],
+   "scans": ["emus/azahar/azahar.exe", "emus/citra/citra-qt.exe"]
+  },
+  {
+   "name": "azahar-reads-citra-folder",
+   "tree": [
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001/main", "text": "x"},
+    {"file": "emus/azahar/azahar.exe"}
+   ],
+   "scans": ["emus/azahar/azahar.exe"]
+  },
+  {
+   "name": "empty-azahar-folder",
+   "tree": [
+    {"dir": "appdata/Azahar/config"},
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001/main", "text": "x"},
+    {"file": "emus/citra/citra-qt.exe"}
+   ],
+   "scans": ["emus/citra/citra-qt.exe"]
+  },
+  {
+   "name": "portable-user",
+   "tree": [
+    {"file": "emus/azahar/user/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},
+    {"file": "emus/azahar/azahar.exe"}
+   ],
+   "scans": ["emus/azahar/azahar.exe"]
+  },
+  {
+   "name": "custom-sdmc",
+   "tree": [
+    {"file": "appdata/Azahar/config/qt-config.ini", "text": "[Data%20Storage]\nuse_custom_storage\\default=false\nuse_custom_storage=true\nsdmc_directory={ROOT_FWD}/E/Matt\\xe8o 3DS/\n"},
+    {"file": "E/Mattèo 3DS/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},
+    {"file": "emus/azahar/azahar.exe"}
+   ],
+   "scans": ["emus/azahar/azahar.exe"]
+  },
+  {
+   "name": "data-folder-only",
+   "tree": [
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/main", "text": "x"},
+    {"file": "emus/citra/citra-qt.exe"}
+   ],
+   "scans": ["emus/citra/citra-qt.exe"]
+  },
+  {
+   "name": "names",
+   "tree": [
+    {"file": "appdata/Citra/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00033500/data/00000001/main", "text": "x"},
+    {"file": "emus/citra/citra-qt.exe"}
+   ],
+   "scans": ["emus/citra/citra-qt.exe"]
+  },
+  {
+   "name": "linux-xdg",
+   "os": "linux",
+   "tree": [
+    {"file": "home/.local/share/citra-emu/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030100/data/00000001/main", "text": "x"},
+    {"file": "emus/apps/citra-qt"}
+   ],
+   "scans": ["emus/apps/citra-qt"]
+  },
+  {
+   "name": "linux-azahar-flatpak",
+   "os": "linux",
+   "tree": [
+    {"file": "home/.var/app/org.azahar_emu.Azahar/data/azahar-emu/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},
+    {"file": "emus/apps/azahar.AppImage"}
+   ],
+   "scans": ["emus/apps/azahar.AppImage"]
+  },
+  {
+   "name": "recognition",
+   "tree": [
+    {"file": "emus/citra/citra-qt.exe"},
+    {"file": "emus/azahar/azahar.exe"},
+    {"file": "emus/Lime3DS/lime3ds-gui.exe"},
+    {"file": "emus/azahar/citra.exe"},
+    {"file": "emus/Citra Nightly/citra-qt.exe"},
+    {"file": "Desktop/Azahar.lnk", "lnk": "emus/azahar/azahar.exe"}
+   ],
+   "recognize": ["emus/citra/citra-qt.exe", "emus/azahar/azahar.exe", "emus/Lime3DS/lime3ds-gui.exe", "emus/azahar/citra.exe", "emus/Citra Nightly/citra-qt.exe", "Desktop/Azahar.lnk"]
+  }
+ ]
+}

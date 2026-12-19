@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/azahar/azahar.exe",
+   "key": "azahar",
+   "games": [
+    {
+     "id": "0004000000030700",
+     "name": "Mario Kart™ 7",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Azahar/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/azahar/azahar.exe",
+   "known": [
+    "supported",
+    "azahar"
+   ],
+   "detect": "azahar"
+  }
+ ]
+}
