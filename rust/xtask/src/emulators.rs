@@ -21,7 +21,7 @@ use std::process::Command;
 use serde_json::Value;
 
 /// Families with fixtures (`rust/tests/fixtures/emulators/<family>/`).
-const FAMILIES: [&str; 3] = ["yuzu", "shadps4", "kyty"];
+const FAMILIES: [&str; 6] = ["yuzu", "shadps4", "kyty", "ppsspp", "rpcs3", "vita3k"];
 
 pub struct Options {
     python: String,

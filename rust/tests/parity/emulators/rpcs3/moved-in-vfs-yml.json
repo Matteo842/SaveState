@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/rpcs3/rpcs3.exe",
+   "key": "rpcs3",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

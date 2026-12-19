@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/apps/Vita3K-x86_64.AppImage",
+   "key": "vita3k",
+   "games": [
+    {
+     "id": "PCSB00001",
+     "name": "Game (PCSB00001)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.local/share/Vita3K/Vita3K/ux0/user/00/savedata/PCSB00001"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

@@ -1,0 +1,37 @@
+{
+ "scans": [
+  {
+   "target": "emus/ppsspp/PPSSPPWindows64.exe",
+   "key": "ppsspp",
+   "games": [
+    {
+     "id": "ULES00001",
+     "name": "ULES00001",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PPSSPP/PSP/SAVEDATA/ULES00001DATA00"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/ppsspp/PPSSPPWindows64.exe",
+   "known": [
+    "supported",
+    "ppsspp"
+   ],
+   "detect": "ppsspp"
+  },
+  {
+   "path": "emus/ppsspp/memstick",
+   "known": [
+    "supported",
+    "ppsspp"
+   ],
+   "detect": "ppsspp"
+  }
+ ]
+}

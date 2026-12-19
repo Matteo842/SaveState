@@ -1,5 +1,5 @@
 //! Comparison with 3.x on the synthetic emulator folders (yuzu family,
-//! shadPS4, `KytyPS5`).
+//! shadPS4, `KytyPS5`, PPSSPP, RPCS3, `Vita3K`).
 //!
 //! `cargo xtask parity-emulators` ran the real 3.x code on the worlds of
 //! `rust/tests/fixtures/emulators/<family>/cases.json` and saved what it
@@ -68,6 +68,8 @@ struct Expected {
     extra: Vec<String>,
     /// Save folder → the name 4.0 shows instead of the 3.x one.
     renamed: Vec<(String, &'static str)>,
+    /// Save folder → every folder 4.0 backs up with it (3.x kept fewer).
+    more_paths: Vec<(String, Vec<String>)>,
 }
 
 fn by_path(games: &Value) -> BTreeMap<String, Value> {
@@ -137,6 +139,9 @@ fn check_in(family: &str, name: &str, expected: &[Expected]) {
             }
             if let Some((_, renamed)) = exp.renamed.iter().find(|(p, _)| p == path) {
                 want["name"] = Value::from(*renamed);
+            }
+            if let Some((_, paths)) = exp.more_paths.iter().find(|(p, _)| p == path) {
+                want["paths"] = Value::from(paths.clone());
             }
             assert_eq!(new_game, want, "{name} {target}: {path}");
         }
@@ -502,5 +507,181 @@ fn differs_from_3x_kyty_ini_next_to_the_launcher() {
             )],
             ..Expected::default()
         }],
+    );
+}
+
+// ---- PPSSPP (PSP), RPCS3 (PS3), Vita3K (PS Vita) ----
+
+/// Checks that every world of `family` is in `same` or `differs`, and
+/// that the `same` worlds match 3.x exactly.
+fn same_and_all_checked(family: &str, same: &[&str], differs: &[&str]) {
+    for name in same {
+        check_in(family, name, &[]);
+    }
+    for world in worlds(family) {
+        let name = world["name"].as_str().expect("name");
+        assert!(
+            same.contains(&name) || differs.contains(&name),
+            "{family} world {name} is not checked"
+        );
+    }
+}
+
+fn extra(paths: &[&str]) -> Vec<Expected> {
+    vec![Expected {
+        extra: paths.iter().map(|p| format!("<ROOT>/{p}")).collect(),
+        ..Expected::default()
+    }]
+}
+
+const PSP: &str = "home/Documents/PPSSPP/PSP/SAVEDATA";
+const PSP_PORTABLE: &str = "emus/ppsspp/memstick/PSP/SAVEDATA";
+
+#[test]
+fn ppsspp_same_as_3x() {
+    same_and_all_checked(
+        "ppsspp",
+        &["documents", "linux-flatpak"],
+        &["portable", "other-save-names", "installed-txt"],
+    );
+}
+
+/// 3.x gave the finder the folder of the executable but checked for a
+/// file, so the portable `memstick` was never read. 4.0 reads it (the
+/// Documents save 3.x showed is still there).
+#[test]
+fn differs_from_3x_ppsspp_portable_memstick() {
+    let portable = format!("{PSP_PORTABLE}/ULUS10041DATA00");
+    let exp = extra(&[&portable, &format!("{PSP_PORTABLE}/NPUH10117DATA00")]);
+    let (_, new) = run("ppsspp", "portable");
+    let racer = new["scans"][0]["games"]
+        .as_array()
+        .expect("games")
+        .iter()
+        .find(|g| g["id"] == "ULUS10041")
+        .expect("racer")
+        .clone();
+    assert_eq!(racer["name"], "Fixture Racer");
+    assert_eq!(
+        racer["paths"],
+        serde_json::json!([
+            format!("<ROOT>/{portable}"),
+            format!("<ROOT>/{PSP_PORTABLE}/ULUS10041PROFILE00")
+        ])
+    );
+    check_in("ppsspp", "portable", &exp);
+}
+
+/// 3.x read only folders ending in `DATA00` or `PROFILE00`; PSP games
+/// name their save folders freely (`SYSTEM`, `GAMEDATA`, ...). 4.0 reads
+/// every folder that starts with a game id.
+#[test]
+fn differs_from_3x_ppsspp_other_save_names() {
+    check_in(
+        "ppsspp",
+        "other-save-names",
+        &extra(&[
+            &format!("{PSP}/ULJM05001SYSTEM"),
+            &format!("{PSP}/NPJH50465GAMEDATA"),
+        ]),
+    );
+}
+
+/// The memory stick folder chosen in PPSSPP's settings is written in
+/// `installed.txt` next to the executable; 3.x did not read it.
+#[test]
+fn differs_from_3x_ppsspp_installed_txt() {
+    check_in(
+        "ppsspp",
+        "installed-txt",
+        &extra(&["E/Mattèo PSP/PSP/SAVEDATA/ULUS10041DATA00"]),
+    );
+}
+
+const PS3: &str = "emus/rpcs3/dev_hdd0/home";
+
+#[test]
+fn rpcs3_same_as_3x() {
+    same_and_all_checked(
+        "rpcs3",
+        &["portable", "appdata", "linux-xdg"],
+        &["several-slots", "two-users", "moved-in-vfs-yml"],
+    );
+}
+
+/// A PS3 game keeps one folder per save slot. 3.x kept only the first
+/// folder of each game, so the other slots were never backed up. 4.0 puts
+/// all of them in the same profile (as 3.x PPSSPP did).
+#[test]
+fn differs_from_3x_rpcs3_every_slot_is_backed_up() {
+    let base = format!("<ROOT>/{PS3}/00000001/savedata");
+    check_in(
+        "rpcs3",
+        "several-slots",
+        &[Expected {
+            more_paths: vec![(
+                format!("{base}/BLUS30443-SAVE00"),
+                ["SAVE00", "SAVE01", "SYS"]
+                    .iter()
+                    .map(|s| format!("{base}/BLUS30443-{s}"))
+                    .collect(),
+            )],
+            ..Expected::default()
+        }],
+    );
+}
+
+/// 3.x read only the first PS3 user with saves (`00000001`); 4.0 reads
+/// every user.
+#[test]
+fn differs_from_3x_rpcs3_two_users() {
+    check_in(
+        "rpcs3",
+        "two-users",
+        &extra(&[&format!("{PS3}/00000002/savedata/NPUB30001-GAME")]),
+    );
+}
+
+/// RPCS3 can move its hard disk (`config/vfs.yml`, `/dev_hdd0/`); 3.x
+/// did not read it.
+#[test]
+fn differs_from_3x_rpcs3_moved_in_vfs_yml() {
+    check_in(
+        "rpcs3",
+        "moved-in-vfs-yml",
+        &extra(&["D/PS3 hdd/home/00000001/savedata/BLUS30443-SAVE00"]),
+    );
+}
+
+#[test]
+fn vita3k_same_as_3x() {
+    same_and_all_checked(
+        "vita3k",
+        &["appdata", "old-ux0-next-to-exe", "linux-xdg"],
+        &["portable-fs", "moved-in-settings-and-homebrew"],
+    );
+}
+
+/// Portable `Vita3K` keeps everything in `portable/fs` next to the
+/// executable; 3.x did not look there.
+#[test]
+fn differs_from_3x_vita3k_portable_fs() {
+    check_in(
+        "vita3k",
+        "portable-fs",
+        &extra(&["emus/vita3k/portable/fs/ux0/user/00/savedata/PCSB00001"]),
+    );
+}
+
+/// The `Vita3K` storage folder chosen in the settings (`config.yml`,
+/// `pref-path`) is read; homebrew saves (`VITASHELL`, not `PCS…`/`NPS…`)
+/// are listed. 3.x did neither.
+#[test]
+fn differs_from_3x_vita3k_moved_in_settings_and_homebrew() {
+    let base = "E/Mattèo Vita/ux0/user/00/savedata";
+    check_in(
+        "vita3k",
+        "moved-in-settings-and-homebrew",
+        &extra(&[&format!("{base}/PCSB00001"), &format!("{base}/VITASHELL")]),
     );
 }

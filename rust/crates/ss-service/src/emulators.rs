@@ -42,6 +42,10 @@ pub struct EmulatorGameView {
     /// Which data folder the save comes from (`Yuzu Folder`, ...).
     pub label: String,
     pub save_path: String,
+    /// More folders of the same save, backed up in the same profile (PSP
+    /// and PS3 games keep one folder per save slot). Usually empty.
+    #[serde(default)]
+    pub extra_paths: Vec<String>,
     /// The folder above the save (the Switch user), to tell apart two
     /// saves of the same game in the same data folder.
     #[serde(default)]
@@ -163,8 +167,13 @@ fn game_view(game: &EmulatorGame) -> EmulatorGameView {
         title_id: game.title_id.clone(),
         label: game.folder_label.clone(),
         save_path: game.save_folder.display().to_string(),
+        extra_paths: game
+            .extra_folders
+            .iter()
+            .map(|folder| folder.display().to_string())
+            .collect(),
         user,
-        last_saved: latest_save_time(&game.save_folder),
+        last_saved: game.folders().filter_map(|f| latest_save_time(f)).max(),
     }
 }
 
@@ -228,7 +237,10 @@ impl AppService {
                 skipped += 1;
                 continue;
             }
-            let path = save_path(&game.save_path)?;
+            let paths = std::iter::once(&game.save_path)
+                .chain(&game.extra_paths)
+                .map(|path| save_path(path))
+                .collect::<Result<Vec<_>, _>>()?;
             let mut extra = Map::new();
             extra.insert(GAME_ID.into(), Value::String(game.id.clone()));
             extra.insert(TITLE_ID.into(), Value::String(game.title_id.clone()));
@@ -243,7 +255,7 @@ impl AppService {
                     backup_folder: FolderName::from_profile_name(&name),
                     source: SaveSource::Emulator(EmulatorSave::Plain {
                         emulator: EmulatorKey::new(request.key.as_str()),
-                        paths: vec![path],
+                        paths,
                     }),
                     overrides: ss_model::Overrides::default(),
                     auto_backup: None,

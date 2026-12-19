@@ -11,15 +11,17 @@ con la cartella dei salvataggi di ognuno.
   Azahar controllato per primo, `launcher.exe` di KytyPS5 solo con
   `kyty_emulator.exe` accanto.
 - **Giochi e salvataggi: per ora la famiglia yuzu** (yuzu, Citron, Eden,
-  Eglantine, Lichii), **shadPS4** (PS4) e **KytyPS5** (PS5). Per gli altri
+  Eglantine, Lichii), **shadPS4** (PS4), **KytyPS5** (PS5), **PPSSPP**
+  (PSP), **RPCS3** (PS3) e **Vita3K** (PS Vita). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
   dalla 3.x) o dal file `control.nacp`; PS4 dal database PS4 (2.915
   titoli); PS5 dal `param.json` del gioco installato o dal `param.bin` del
-  salvataggio.
+  salvataggio; PSP, PS3 e Vita dal `PARAM.SFO` (del salvataggio o, per
+  Vita, del gioco installato).
 
-**Stato:** fase 3. Confrontato con la 3.x su 27 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 43 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -44,11 +46,16 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/yuzu.rs` | yuzu e tutti i fork: la tabella `MEMBERS` (cartelle di ognuno) e la ricerca |
 | `src/shadps4.rs` | shadPS4 (PS4): cartella `user`, i due schemi delle cartelle, impostazioni `config.toml`/`config.json` |
 | `src/kyty.rs` | KytyPS5 (PS5): `_SaveData`, `Kyty.ini`, `param.json`, `param.bin` |
+| `src/ppsspp.rs` | PPSSPP (PSP): `memstick`, `installed.txt`, Documenti |
+| `src/rpcs3.rs` | RPCS3 (PS3): `dev_hdd0`, `vfs.yml`, utenti PS3 |
+| `src/vita3k.rs` | Vita3K (PS Vita): `portable/fs`, `config.yml` (`pref-path`), `ux0` |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
+| `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
+| `src/toolbox/yaml.rs` | file YAML scritti da yaml-cpp (`vfs.yml` di RPCS3, `config.yml` di Vita3K) |
 | `src/toolbox/names.rs` | pulizia dei nomi |
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
 | `data/titles/switch.tsv` | titoli Switch: `ID<TAB>nome`, ordinati (generato, non toccare a mano) |
@@ -112,6 +119,37 @@ i salvataggi del gioco insieme). Nome, in ordine: gioco installato
 game_dirs`), titolo del salvataggio in `param.bin` senza "Save Data 1",
 il codice. `Kyty.ini` accanto al launcher, accanto all'emulatore, poi
 `%PROGRAMDATA%\Kyty` (Linux `~/.config/Kyty`).
+
+### Dove cerca PPSSPP
+
+Come PPSSPP stesso (`Core/System.cpp`): su Windows, se accanto
+all'eseguibile c'è `installed.txt`, la cartella scritta lì (scelta nelle
+impostazioni; vuoto = `Documenti\PPSSPP`), poi `memstick` accanto
+all'eseguibile (portatile), poi `Documenti\PPSSPP`. Linux
+`~/.config/ppsspp` e Flatpak, macOS come la 3.x. Dentro, `PSP/SAVEDATA`.
+Si guardano tutte; un gioco presente in due posti si prende dal primo.
+Le cartelle di un gioco (`ULUS10041DATA00`, `ULUS10041PROFILE00`, ...)
+sono **un solo profilo con tutte le cartelle**, come nella 3.x; nome dal
+`TITLE` del `PARAM.SFO`, altrimenti il codice.
+
+### Dove cerca RPCS3
+
+La cartella dell'eseguibile (RPCS3 su Windows tiene tutto lì), poi
+`%APPDATA%\rpcs3` (dalla 3.x), Linux `~/.config/rpcs3` e Flatpak. Il disco
+PS3 è `dev_hdd0`, spostabile con `config/vfs.yml`. Salvataggi in
+`dev_hdd0/home/<utente>/savedata/<codice>-<slot>`, tutti gli utenti. Gli
+slot di un gioco (`BLUS30443-SAVE00`, `BLUS30443-SYS`) sono un solo
+profilo; servono il `PARAM.SFO` (nome dal `TITLE`, altrimenti il codice).
+
+### Dove cerca Vita3K
+
+Come Vita3K stesso (`app_init.cpp`): la cartella scelta nelle impostazioni
+(`config.yml`, `pref-path`), `portable/fs` accanto all'eseguibile,
+`%APPDATA%\Vita3K\Vita3K` (Linux `~/.local/share/Vita3K/Vita3K` e
+Flatpak); dalla 3.x anche `ux0` accanto all'eseguibile e
+`%LOCALAPPDATA%\Vita3K\Vita3K`. Salvataggi in `ux0/user/00/savedata/<codice>`.
+Nome dal `param.sfo` del gioco installato (`ux0/app/<codice>`), poi da
+quello del salvataggio, altrimenti `Game (<codice>)` come la 3.x.
 
 ## Cosa chiama la GUI
 
@@ -179,6 +217,18 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
 - **KytyPS5:** `Kyty.ini` si cerca anche nella cartella trascinata (il
   launcher in una sottocartella dell'emulatore): la 3.x non lo trovava e
   mostrava il titolo del salvataggio al posto del nome del gioco.
+- **PPSSPP:** la 3.x non guardava mai la cartella `memstick` portatile
+  (riceveva la cartella dell'eseguibile ma controllava che fosse un file);
+  leggeva solo cartelle che finiscono in `DATA00`/`PROFILE00` (i giochi
+  PSP usano anche `SYSTEM`, `GAMEDATA`, ...); non leggeva `installed.txt`.
+- **RPCS3:** la 3.x teneva solo il primo slot di ogni gioco (gli altri non
+  finivano mai nel backup) e solo il primo utente PS3; non leggeva
+  `vfs.yml`. Ora tutti gli slot nello stesso profilo, tutti gli utenti.
+- **Vita3K:** cerca anche `portable/fs` (Vita3K portatile di oggi) e la
+  cartella scelta nelle impostazioni; legge anche i salvataggi homebrew
+  (`VITASHELL`), non solo `PCS…`/`NPS…`/`VCV…`.
+- **`PARAM.SFO`:** letto di qualunque versione (la 3.x solo la 1.1); un
+  nome su due righe diventa una riga.
 - **PS4 e PS5:** ogni gioco ha anche il `title_id` (uguale all'`id`); la
   3.x non lo scriveva nel profilo.
 
@@ -207,7 +257,7 @@ cargo xtask parity-emulators
 ```
 
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
-(15 yuzu, 7 shadPS4, 5 KytyPS5; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+(15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K; yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/ppsspp/PPSSPPWindows64.exe",
+   "key": "ppsspp",
+   "games": [
+    {
+     "id": "ULUS10041",
+     "name": "ULUS10041",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

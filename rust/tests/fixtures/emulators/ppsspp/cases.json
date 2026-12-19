@@ -1,0 +1,56 @@
+{
+ "about": "Synthetic PPSSPP folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Memory stick: `memstick` next to the exe (portable), the folder in `installed.txt` next to the exe (empty: Documents/PPSSPP), Documents/PPSSPP; Linux $XDG_CONFIG_HOME/ppsspp and Flatpak org.ppsspp.PPSSPP. Saves in `PSP/SAVEDATA/<game id><save name>`, PARAM.SFO TITLE = game name.",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    { "file": "emus/ppsspp/memstick/PSP/SAVEDATA/ULUS10041DATA00/DATA.BIN", "text": "x" },
+    { "file": "emus/ppsspp/memstick/PSP/SAVEDATA/ULUS10041DATA00/PARAM.SFO", "sfo": { "TITLE": "Fixture Racer", "SAVEDATA_TITLE": "Slot 1" } },
+    { "file": "emus/ppsspp/memstick/PSP/SAVEDATA/ULUS10041PROFILE00/DATA.BIN", "text": "x" },
+    { "file": "emus/ppsspp/memstick/PSP/SAVEDATA/NPUH10117DATA00/DATA.BIN", "text": "x" },
+    { "dir": "emus/ppsspp/memstick/PSP/SAVEDATA/notes" },
+    { "file": "home/Documents/PPSSPP/PSP/SAVEDATA/ULES00001DATA00/DATA.BIN", "text": "x" },
+    { "file": "emus/ppsspp/PPSSPPWindows64.exe" }
+   ],
+   "scans": ["emus/ppsspp/PPSSPPWindows64.exe"],
+   "recognize": ["emus/ppsspp/PPSSPPWindows64.exe", "emus/ppsspp/memstick"]
+  },
+  {
+   "name": "documents",
+   "tree": [
+    { "file": "home/Documents/PPSSPP/PSP/SAVEDATA/ULES00001PROFILE00/DATA.BIN", "text": "x" },
+    { "file": "home/Documents/PPSSPP/PSP/SAVEDATA/ULES00001PROFILE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Tactics" } },
+    { "file": "emus/ppsspp/PPSSPPWindows64.exe" }
+   ],
+   "scans": ["emus/ppsspp/PPSSPPWindows64.exe"]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "tree": [
+    { "file": "home/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SAVEDATA/ULUS10041DATA00/PARAM.SFO", "sfo": { "TITLE": "Fixture Racer" } },
+    { "file": "emus/apps/PPSSPP-x86_64.AppImage" }
+   ],
+   "scans": ["emus/apps/PPSSPP-x86_64.AppImage"]
+  },
+  {
+   "name": "other-save-names",
+   "tree": [
+    { "file": "home/Documents/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00/DATA.BIN", "text": "x" },
+    { "file": "home/Documents/PPSSPP/PSP/SAVEDATA/ULJM05001SYSTEM/DATA.BIN", "text": "x" },
+    { "file": "home/Documents/PPSSPP/PSP/SAVEDATA/NPJH50465GAMEDATA/PARAM.SFO", "sfo": { "TITLE": "Fixture Idol" } },
+    { "file": "emus/ppsspp/PPSSPPWindows64.exe" }
+   ],
+   "scans": ["emus/ppsspp/PPSSPPWindows64.exe"]
+  },
+  {
+   "name": "installed-txt",
+   "tree": [
+    { "file": "emus/ppsspp/installed.txt", "text": "{ROOT}\\E\\Mattèo PSP\n" },
+    { "file": "E/Mattèo PSP/PSP/SAVEDATA/ULUS10041DATA00/PARAM.SFO", "sfo": { "TITLE": "Fixture Racer" } },
+    { "file": "emus/ppsspp/PPSSPPWindows64.exe" }
+   ],
+   "scans": ["emus/ppsspp/PPSSPPWindows64.exe"]
+  }
+ ]
+}

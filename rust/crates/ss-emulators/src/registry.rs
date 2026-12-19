@@ -47,13 +47,21 @@ const fn ported(member: &'static yuzu::Member) -> EmulatorInfo {
 
 /// 3.x `EMULATORS`, in its order (the order of [`detect_key`]).
 pub static EMULATORS: [EmulatorInfo; 32] = [
-    entry("rpcs3", "RPCS3"),
+    EmulatorInfo {
+        key: "rpcs3",
+        display_name: "RPCS3",
+        adapter: Some(&crate::rpcs3::RPCS3),
+    },
     ported(&yuzu::MEMBERS[0]),
     ported(&yuzu::MEMBERS[1]),
     ported(&yuzu::MEMBERS[2]),
     ported(&yuzu::MEMBERS[3]),
     ported(&yuzu::MEMBERS[4]),
-    entry("ppsspp", "PPSSPP"),
+    EmulatorInfo {
+        key: "ppsspp",
+        display_name: "PPSSPP",
+        adapter: Some(&crate::ppsspp::PPSSPP),
+    },
     entry("citra", "Citra"),
     entry("azahar", "Azahar"),
     entry("ryujinx", "Ryujinx"),
@@ -74,7 +82,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
     entry("xenia", "Xenia"),
     entry("pcsx2", "PCSX2"),
     entry("gopher64", "Gopher64"),
-    entry("vita3k", "Vita3K"),
+    EmulatorInfo {
+        key: "vita3k",
+        display_name: "Vita3K",
+        adapter: Some(&crate::vita3k::VITA3K),
+    },
     entry("mednafen", "Mednafen"),
     entry("mednaffe", "Mednaffe"),
     entry("ymir", "Ymir"),

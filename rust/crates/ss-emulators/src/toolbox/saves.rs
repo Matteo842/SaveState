@@ -39,6 +39,23 @@ pub fn is_sony_title_id(name: &str) -> bool {
         && bytes[4..].iter().all(u8::is_ascii_digit)
 }
 
+/// The sub-folders of `dir` whose name starts with a `PlayStation` title id
+/// (`ULUS10041DATA00`, `BLUS30443-SAVE00`: PSP and PS3 keep one folder per
+/// save slot), grouped by that id; ids and folders in name order.
+pub fn folders_by_title_id(dir: &Path) -> Vec<(String, Vec<PathBuf>)> {
+    let mut groups: Vec<(String, Vec<PathBuf>)> = Vec::new();
+    for (name, path) in subdirs(dir) {
+        let Some(id) = name.get(..9).filter(|id| is_sony_title_id(id)) else {
+            continue;
+        };
+        match groups.iter_mut().find(|(known, _)| known == id) {
+            Some((_, folders)) => folders.push(path),
+            None => groups.push((id.to_owned(), vec![path])),
+        }
+    }
+    groups
+}
+
 /// The first file called `file_name` under `root` (depth first, folders
 /// in name order), like 3.x's `os.walk` search but in a fixed order.
 pub fn find_file(root: &Path, file_name: &str) -> Option<PathBuf> {
@@ -71,6 +88,27 @@ mod tests {
         assert!(!is_sony_title_id("CUSA0001"));
         assert!(!is_sony_title_id("UNKNOWN"));
         assert!(!is_sony_title_id("CUSA00001A"));
+    }
+
+    #[test]
+    fn folders_grouped_by_title_id() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        for name in [
+            "ULUS10041PROFILE00",
+            "ULUS10041DATA00",
+            "ULUS1004",
+            "NPUB30001-SAVE",
+            "x",
+        ] {
+            std::fs::create_dir_all(tmp.path().join(name)).expect("mkdir");
+        }
+        let groups = folders_by_title_id(tmp.path());
+        let ids: Vec<(&str, usize)> = groups
+            .iter()
+            .map(|(id, f)| (id.as_str(), f.len()))
+            .collect();
+        assert_eq!(ids, [("NPUB30001", 1), ("ULUS10041", 2)]);
+        assert!(groups[1].1[0].ends_with("ULUS10041DATA00"));
     }
 
     #[test]

@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/ppsspp/PPSSPPWindows64.exe",
+   "key": "ppsspp",
+   "games": [
+    {
+     "id": "ULES00001",
+     "name": "Fixture Tactics",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Documents/PPSSPP/PSP/SAVEDATA/ULES00001PROFILE00"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

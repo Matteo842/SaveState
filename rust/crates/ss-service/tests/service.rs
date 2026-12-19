@@ -916,15 +916,15 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         }
     );
     assert_eq!(
-        drop("emus/rpcs3/rpcs3.exe"),
+        drop("emus/citra/citra-qt.exe"),
         DropView::Message {
             code: "emulatorNotPorted",
-            values: vec!["RPCS3".into()]
+            values: vec!["Citra".into()]
         }
     );
     let refused = service
         .create_emulator_profiles(&EmulatorProfiles {
-            key: "rpcs3".into(),
+            key: "citra".into(),
             executable: None,
             games: vec![],
         })
@@ -933,14 +933,15 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
 }
 
 /// Drops `exe`, picks the game called `game`, makes its profile and backs
-/// it up and restores it; `file` is a file of the save to damage.
+/// it up and restores it; `files` are files of the save to damage, one per
+/// save folder (all in the one profile).
 fn emulator_round(
     fixture: &Fixture,
     emulators: &Emulators,
     exe: &Path,
     key: &str,
     game: &str,
-    file: &Path,
+    files: &[&Path],
 ) {
     let service = fixture.open();
     let payload = DropPayload {
@@ -973,6 +974,7 @@ fn emulator_round(
     let saved = &profiles_json(fixture)["profiles"][&profile_name];
     assert_eq!(saved["emulator"], key);
     assert_eq!(saved["id"], saved["title_id"]);
+    assert_eq!(saved["paths"].as_array().map(Vec::len), Some(files.len()));
     let profile = id(&service, &profile_name);
     let report = service
         .backup(
@@ -983,8 +985,10 @@ fn emulator_round(
         )
         .expect("backup");
     assert_eq!(report.results[0].status, OutcomeStatus::Done);
-    let original = fs::read(file).expect("read");
-    fs::write(file, "broken").expect("damage");
+    let originals: Vec<Vec<u8>> = files.iter().map(|f| fs::read(f).expect("read")).collect();
+    for file in files {
+        fs::write(file, "broken").expect("damage");
+    }
     let report = service
         .restore(
             &RestoreRequest::Latest {
@@ -994,7 +998,9 @@ fn emulator_round(
         )
         .expect("restore");
     assert_eq!(report.count(OutcomeStatus::Done), 1);
-    assert_eq!(fs::read(file).expect("read"), original);
+    for (file, original) in files.iter().zip(originals) {
+        assert_eq!(fs::read(file).expect("read"), original);
+    }
 }
 
 #[test]
@@ -1029,7 +1035,7 @@ fn dropped_shadps4_and_kyty_make_working_profiles() {
         &exe,
         "shadps4",
         "inFAMOUS Second Son",
-        &sdata,
+        &[&sdata],
     );
 
     // KytyPS5 dropped through its launcher: name from the save title.
@@ -1043,5 +1049,97 @@ fn dropped_shadps4_and_kyty_make_working_profiles() {
         "emus/k5/_SaveData/PPSA00002/sce_sdmemory/1/memory.dat",
         b"loop 7",
     );
-    emulator_round(&fixture, &emulators, &launcher, "kyty", "Returnal", &memory);
+    emulator_round(
+        &fixture,
+        &emulators,
+        &launcher,
+        "kyty",
+        "Returnal",
+        &[&memory],
+    );
+}
+
+#[test]
+fn dropped_ppsspp_rpcs3_and_vita3k_make_working_profiles() {
+    use ss_emulators::toolbox::sfo;
+
+    let fixture = Fixture::new();
+    let emulators = Emulators::new(EmuContext {
+        os: Os::HOST,
+        environ: Environ::from_pairs([
+            (
+                "APPDATA",
+                fixture.root.join("appdata").to_str().expect("utf-8"),
+            ),
+            ("HOME", fixture.root.join("home").to_str().expect("utf-8")),
+        ]),
+    });
+    let write = |relative: &str, bytes: &[u8]| {
+        let path = fixture.root.join(relative);
+        fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        fs::write(&path, bytes).expect("write");
+        path
+    };
+
+    // PPSSPP portable: one game with two save folders is one profile that
+    // backs up and restores both.
+    let exe = write("emus/ppsspp/PPSSPPWindows64.exe", b"");
+    let psp = "emus/ppsspp/memstick/PSP/SAVEDATA";
+    write(
+        &format!("{psp}/ULUS10041DATA00/PARAM.SFO"),
+        &sfo::build(&[("TITLE", "Fixture Racer")]),
+    );
+    let data = write(&format!("{psp}/ULUS10041DATA00/DATA.BIN"), b"lap 1");
+    let options = write(&format!("{psp}/ULUS10041PROFILE00/DATA.BIN"), b"options");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "ppsspp",
+        "Fixture Racer",
+        &[&data, &options],
+    );
+
+    // RPCS3: two save slots of one PS3 game.
+    let exe = write("emus/rpcs3/rpcs3.exe", b"");
+    let ps3 = "emus/rpcs3/dev_hdd0/home/00000001/savedata";
+    let mut slots = Vec::new();
+    for slot in ["SAVE00", "SYS"] {
+        write(
+            &format!("{ps3}/BLUS30443-{slot}/PARAM.SFO"),
+            &sfo::build(&[("TITLE", "Fixture Souls")]),
+        );
+        slots.push(write(
+            &format!("{ps3}/BLUS30443-{slot}/USR-DATA"),
+            slot.as_bytes(),
+        ));
+    }
+    let slot_refs: Vec<&Path> = slots.iter().map(PathBuf::as_path).collect();
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "rpcs3",
+        "Fixture Souls",
+        &slot_refs,
+    );
+
+    // Vita3K portable: name from the installed game.
+    let exe = write("emus/vita3k/Vita3K.exe", b"");
+    write(
+        "emus/vita3k/portable/fs/ux0/app/PCSB00001/sce_sys/param.sfo",
+        &sfo::build(&[("STITLE", "Vita"), ("TITLE", "Fixture Vita")]),
+    );
+    let vita = write(
+        "emus/vita3k/portable/fs/ux0/user/00/savedata/PCSB00001/sdslot.dat",
+        b"chapter 3",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "vita3k",
+        "Fixture Vita",
+        &[&vita],
+    );
 }

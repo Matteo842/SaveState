@@ -213,4 +213,9 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   mostra due righe con lo stesso nome (la 3.x ne mostrava una e perdeva
   l'altra), e la seconda non diventa profilo perché il nome è già usato.
   Possibile miglioria: raggrupparle come le cartelle di yuzu ("utente 1",
-  "utente 2").
+  "utente 2"). Lo stesso vale per RPCS3 con due utenti PS3.
+- PSP e PS3 senza nome nel `PARAM.SFO` mostrano il codice (`ULUS10041`),
+  Vita mostra `Game (PCSB00001)`, come la 3.x. La finestra di scelta non
+  dice quante cartelle ha un gioco PSP/PS3 (vanno tutte nel profilo).
+  Possibile miglioria: stesso formato per tutti e "3 cartelle" accanto al
+  nome.

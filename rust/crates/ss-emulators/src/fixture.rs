@@ -13,6 +13,7 @@
 //!     { "file": "appdata/yuzu/config/qt-config.ini", "text": "...{ROOT_FWD}..." },
 //!     { "file": "x/control.nacp", "nacp": ["Fixture Quest"] },
 //!     { "file": "x/sce_sys/param.bin", "param_bin": "Kyty save title" },
+//!     { "file": "x/PARAM.SFO", "sfo": { "TITLE": "PSP game" } },
 //!     { "file": "Desktop/yuzu.lnk", "lnk": "emus/yuzu/yuzu.exe" },
 //!     { "dir": "appdata/citron" } ],
 //!   "scans": ["emus/yuzu/yuzu.exe"],
@@ -31,7 +32,8 @@ use ss_sources::drop::{EmulatorProbe, EmulatorStatus};
 use ss_sources::lnk::build::{LnkSpec, lnk_bytes};
 use ss_sources::py::{Environ, Os};
 
-use crate::{EmuContext, EmulatorScan, Emulators, toolbox::nacp};
+use crate::toolbox::{nacp, sfo};
+use crate::{EmuContext, EmulatorScan, Emulators};
 
 /// The Switch user folder used when a save names none.
 pub const DEFAULT_USER: &str = "97A1DAE861CD445AB9645267B3AB99BE";
@@ -84,6 +86,12 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                 nacp::build(&names, "SaveState fixtures")
             } else if let Some(title) = text_of(item, "param_bin") {
                 crate::kyty::param_bin(title)
+            } else if let Some(values) = item.get("sfo").and_then(Value::as_object) {
+                let values: Vec<(&str, &str)> = values
+                    .iter()
+                    .filter_map(|(k, v)| Some((k.as_str(), v.as_str()?)))
+                    .collect();
+                sfo::build(&values)
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {
@@ -156,7 +164,10 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
                         "name": g.display_name(),
                         "title_id": g.title_id,
                         "label": g.folder_label,
-                        "paths": [rel(root, &g.save_folder.to_string_lossy())],
+                        "paths": g
+                            .folders()
+                            .map(|f| rel(root, &f.to_string_lossy()))
+                            .collect::<Vec<_>>(),
                     })
                 })
                 .collect(),

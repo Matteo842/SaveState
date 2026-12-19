@@ -93,6 +93,7 @@ fn add_titles(dir: &Path, games: &mut Vec<EmulatorGame>, seen: &mut HashSet<Path
             folder_label: String::new(),
             label_in_name: false,
             save_folder,
+            extra_folders: Vec::new(),
         });
     }
 }

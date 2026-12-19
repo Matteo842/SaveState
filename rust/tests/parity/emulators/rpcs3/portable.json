@@ -1,0 +1,46 @@
+{
+ "scans": [
+  {
+   "target": "emus/rpcs3/rpcs3.exe",
+   "key": "rpcs3",
+   "games": [
+    {
+     "id": "BLUS30443",
+     "name": "Fixture Souls",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00"
+     ]
+    },
+    {
+     "id": "NPUB30001",
+     "name": "NPUB30001",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/rpcs3/dev_hdd0/home/00000001/savedata/NPUB30001-GAME"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/rpcs3/rpcs3.exe",
+   "known": [
+    "supported",
+    "rpcs3"
+   ],
+   "detect": "rpcs3"
+  },
+  {
+   "path": "emus/rpcs3/dev_hdd0",
+   "known": [
+    "supported",
+    "rpcs3"
+   ],
+   "detect": "rpcs3"
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/apps/PPSSPP-x86_64.AppImage",
+   "key": "ppsspp",
+   "games": [
+    {
+     "id": "ULUS10041",
+     "name": "Fixture Racer",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SAVEDATA/ULUS10041DATA00"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

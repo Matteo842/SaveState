@@ -1,0 +1,62 @@
+{
+ "about": "Synthetic RPCS3 folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Data folder: next to the exe (Windows), %APPDATA%/rpcs3 (kept from 3.x), $XDG_CONFIG_HOME/rpcs3; `dev_hdd0` moved by `config/vfs.yml`. Saves in `dev_hdd0/home/<8-digit user>/savedata/<game id>-<slot>` with PARAM.SFO (TITLE = game name).",
+ "worlds": [
+  {
+   "name": "portable",
+   "tree": [
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls", "SUB_TITLE": "Slot 1" } },
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/NPUB30001-GAME/PARAM.SFO", "sfo": { "SUB_TITLE": "no title" } },
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLES00001-NOSFO/DATA.BIN", "text": "x" },
+    { "dir": "emus/rpcs3/dev_hdd0/home/00000001/savedata/notes" },
+    { "file": "emus/rpcs3/rpcs3.exe" }
+   ],
+   "scans": ["emus/rpcs3/rpcs3.exe"],
+   "recognize": ["emus/rpcs3/rpcs3.exe", "emus/rpcs3/dev_hdd0"]
+  },
+  {
+   "name": "appdata",
+   "tree": [
+    { "file": "appdata/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/rpcs3/rpcs3.exe" }
+   ],
+   "scans": ["emus/rpcs3/rpcs3.exe"]
+  },
+  {
+   "name": "linux-xdg",
+   "os": "linux",
+   "tree": [
+    { "file": "home/.config/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/apps/rpcs3-v0.0.30-x86_64.AppImage" }
+   ],
+   "scans": ["emus/apps/rpcs3-v0.0.30-x86_64.AppImage"]
+  },
+  {
+   "name": "several-slots",
+   "tree": [
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE01/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SYS/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/rpcs3/rpcs3.exe" }
+   ],
+   "scans": ["emus/rpcs3/rpcs3.exe"]
+  },
+  {
+   "name": "two-users",
+   "tree": [
+    { "file": "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/rpcs3/dev_hdd0/home/00000002/savedata/NPUB30001-GAME/PARAM.SFO", "sfo": { "TITLE": "Fixture Net" } },
+    { "file": "emus/rpcs3/rpcs3.exe" }
+   ],
+   "scans": ["emus/rpcs3/rpcs3.exe"]
+  },
+  {
+   "name": "moved-in-vfs-yml",
+   "tree": [
+    { "file": "emus/rpcs3/config/vfs.yml", "text": "$(EmulatorDir): \"\"\n/dev_hdd0/: {ROOT_FWD}/D/PS3 hdd/\n/dev_hdd1/: $(EmulatorDir)dev_hdd1/\n" },
+    { "file": "D/PS3 hdd/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
+    { "file": "emus/rpcs3/rpcs3.exe" }
+   ],
+   "scans": ["emus/rpcs3/rpcs3.exe"]
+  }
+ ]
+}

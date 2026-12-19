@@ -79,6 +79,7 @@ impl Kyty {
                     folder_label: String::new(),
                     label_in_name: false,
                     save_folder,
+                    extra_folders: Vec::new(),
                 }
             })
             .collect()

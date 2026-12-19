@@ -1,0 +1,47 @@
+{
+ "scans": [
+  {
+   "target": "emus/vita3k/Vita3K.exe",
+   "key": "vita3k",
+   "games": [
+    {
+     "id": "PCSE00002",
+     "name": "Fixture Short",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Vita3K/Vita3K/ux0/user/00/savedata/PCSE00002"
+     ]
+    },
+    {
+     "id": "PCSB00001",
+     "name": "Fixture Vita",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Vita3K/Vita3K/ux0/user/00/savedata/PCSB00001"
+     ]
+    },
+    {
+     "id": "PCSA00003",
+     "name": "Game (PCSA00003)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/Vita3K/Vita3K/ux0/user/00/savedata/PCSA00003"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/vita3k/Vita3K.exe",
+   "known": [
+    "supported",
+    "vita3k"
+   ],
+   "detect": "vita3k"
+  }
+ ]
+}

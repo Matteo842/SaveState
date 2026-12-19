@@ -156,6 +156,8 @@ export interface EmulatorGameView {
   /** Data folder of the save (`Yuzu Folder`, ...), in English. */
   label: string;
   savePath: string;
+  /** More folders of the same save, backed up in the same profile (PSP/PS3 save slots). */
+  extraPaths?: string[];
   /** The folder above the save (Switch user). */
   user: string;
   /** Newest file change, seconds since 1970; null = no files. */

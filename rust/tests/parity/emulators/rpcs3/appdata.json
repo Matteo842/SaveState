@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/rpcs3/rpcs3.exe",
+   "key": "rpcs3",
+   "games": [
+    {
+     "id": "BLUS30443",
+     "name": "Fixture Souls",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

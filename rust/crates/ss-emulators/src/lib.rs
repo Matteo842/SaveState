@@ -9,14 +9,18 @@
 //! - [`toolbox`]: what every emulator needs, written once (data folders,
 //!   config files, save folders, title names, Switch `control.nacp`);
 //! - one file per emulator family ([`yuzu`]: yuzu and all its forks;
-//!   [`shadps4`]: PS4; [`kyty`]: PS5), which says only what is special
-//!   about that family.
+//!   [`shadps4`]: PS4; [`kyty`]: PS5; [`ppsspp`]: PSP; [`rpcs3`]: PS3;
+//!   [`vita3k`]: PS Vita), which says only what is special about that
+//!   family.
 
 pub mod kyty;
+pub mod ppsspp;
 pub mod probe;
 pub mod registry;
+pub mod rpcs3;
 pub mod shadps4;
 pub mod toolbox;
+pub mod vita3k;
 pub mod yuzu;
 
 #[doc(hidden)]
@@ -89,6 +93,10 @@ pub struct EmulatorGame {
     pub label_in_name: bool,
     /// The save folder to back up.
     pub save_folder: PathBuf,
+    /// More folders of the same save, backed up together with
+    /// `save_folder` in one profile (PSP and PS3 games keep one folder per
+    /// save slot: `ULUS10041DATA00`, `ULUS10041PROFILE00`). Usually empty.
+    pub extra_folders: Vec<PathBuf>,
 }
 
 impl EmulatorGame {
@@ -111,12 +119,17 @@ impl EmulatorGame {
         }
     }
 
-    /// What the new profile stores: the save folder, backed up as plain
+    /// What the new profile stores: the save folders, backed up as plain
     /// files.
     pub fn to_save(&self) -> EmulatorSave {
         EmulatorSave::Plain {
             emulator: EmulatorKey::new(self.emulator),
-            paths: vec![self.save_folder.clone()],
+            paths: self.folders().cloned().collect(),
         }
+    }
+
+    /// Every folder of the save: `save_folder`, then `extra_folders`.
+    pub fn folders(&self) -> impl Iterator<Item = &PathBuf> {
+        std::iter::once(&self.save_folder).chain(&self.extra_folders)
     }
 }

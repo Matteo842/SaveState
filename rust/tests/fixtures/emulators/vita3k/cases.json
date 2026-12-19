@@ -1,0 +1,55 @@
+{
+ "about": "Synthetic Vita3K folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity.rs. Format: ss_emulators::fixture. Vita file system: `pref-path` of config.yml, `portable/fs` next to the exe, %APPDATA%/Vita3K/Vita3K, $XDG_DATA_HOME/Vita3K/Vita3K; kept from 3.x: `ux0` next to the exe. Saves in `ux0/user/00/savedata/<title id>`; name from `ux0/app/<id>/sce_sys/param.sfo` (TITLE, else STITLE), else the save's `sce_sys/param.sfo`, else `Game (<id>)`.",
+ "worlds": [
+  {
+   "name": "appdata",
+   "tree": [
+    { "file": "appdata/Vita3K/Vita3K/ux0/user/00/savedata/PCSB00001/data.bin", "text": "x" },
+    { "file": "appdata/Vita3K/Vita3K/ux0/app/PCSB00001/sce_sys/param.sfo", "sfo": { "STITLE": "Short", "TITLE": "Fixture Vita", "TITLE_ID": "PCSB00001" } },
+    { "file": "appdata/Vita3K/Vita3K/ux0/user/00/savedata/PCSE00002/sce_sys/param.sfo", "sfo": { "STITLE": "Fixture Short" } },
+    { "file": "appdata/Vita3K/Vita3K/ux0/user/00/savedata/PCSA00003/data.bin", "text": "x" },
+    { "dir": "appdata/Vita3K/Vita3K/ux0/user/00/savedata/notes" },
+    { "file": "emus/vita3k/Vita3K.exe" }
+   ],
+   "scans": ["emus/vita3k/Vita3K.exe"],
+   "recognize": ["emus/vita3k/Vita3K.exe"]
+  },
+  {
+   "name": "old-ux0-next-to-exe",
+   "tree": [
+    { "dir": "appdata/Vita3K/Vita3K" },
+    { "file": "emus/vita3k/ux0/user/00/savedata/PCSB00001/data.bin", "text": "x" },
+    { "file": "emus/vita3k/Vita3K.exe" }
+   ],
+   "scans": ["emus/vita3k/Vita3K.exe"]
+  },
+  {
+   "name": "linux-xdg",
+   "os": "linux",
+   "tree": [
+    { "file": "home/.local/share/Vita3K/Vita3K/ux0/user/00/savedata/PCSB00001/data.bin", "text": "x" },
+    { "file": "emus/apps/Vita3K-x86_64.AppImage" }
+   ],
+   "scans": ["emus/apps/Vita3K-x86_64.AppImage"]
+  },
+  {
+   "name": "portable-fs",
+   "tree": [
+    { "file": "emus/vita3k/portable/fs/ux0/user/00/savedata/PCSB00001/data.bin", "text": "x" },
+    { "file": "emus/vita3k/portable/fs/ux0/app/PCSB00001/sce_sys/param.sfo", "sfo": { "TITLE": "Fixture Vita" } },
+    { "file": "emus/vita3k/Vita3K.exe" }
+   ],
+   "scans": ["emus/vita3k/Vita3K.exe"]
+  },
+  {
+   "name": "moved-in-settings-and-homebrew",
+   "tree": [
+    { "file": "emus/vita3k/config.yml", "text": "gdb-port: 2159\npref-path: {ROOT_FWD}/E/Mattèo Vita/\nshow-gui: true\n" },
+    { "file": "E/Mattèo Vita/ux0/user/00/savedata/PCSB00001/data.bin", "text": "x" },
+    { "file": "E/Mattèo Vita/ux0/user/00/savedata/VITASHELL/data.bin", "text": "x" },
+    { "file": "emus/vita3k/Vita3K.exe" }
+   ],
+   "scans": ["emus/vita3k/Vita3K.exe"]
+  }
+ ]
+}

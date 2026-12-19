@@ -165,6 +165,7 @@ impl Member {
                         folder_label: label.clone(),
                         label_in_name,
                         save_folder,
+                        extra_folders: Vec::new(),
                     });
                 }
             }

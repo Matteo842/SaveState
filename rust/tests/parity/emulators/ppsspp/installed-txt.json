@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/ppsspp/PPSSPPWindows64.exe",
+   "key": "ppsspp",
+   "games": []
+  }
+ ],
+ "recognize": []
+}
