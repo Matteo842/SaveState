@@ -301,6 +301,8 @@ controlla solo se esistono, nessuna ricerca nel disco. In ogni cartella i
 livelli (al massimo 2000 cartelle). Il `.sav` e il `.srm` dello stesso gioco
 nella stessa cartella sono un solo profilo. I dischi si leggono solo con
 le cartelle vere dell'utente (come il registro): nella sandbox della GUI no.
+Senza salvataggi la 3.x proponeva i file ROM come profili (il backup copiava
+il gioco): tolti per decisione di Matteo (2026-12-19).
 
 ### Dove cerca Snes9x
 
