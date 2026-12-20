@@ -3127,6 +3127,7 @@ dependencies = [
  "ss-archive",
  "ss-model",
  "ss-ps2mc",
+ "ss-saturn-bup",
  "ss-store",
  "ss-xemu",
  "tempfile",
@@ -3153,6 +3154,17 @@ dependencies = [
  "sha2",
  "thiserror 2.0.21",
  "unicode-normalization",
+ "zip",
+]
+
+[[package]]
+name = "ss-saturn-bup"
+version = "4.0.0-alpha.0"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "ss-ps2mc",
+ "thiserror 2.0.21",
  "zip",
 ]
 
@@ -4685,8 +4697,11 @@ dependencies = [
  "ss-archive",
  "ss-detect",
  "ss-emulators",
+ "ss-engine",
  "ss-model",
  "ss-sources",
+ "ss-store",
+ "zip",
 ]
 
 [[package]]

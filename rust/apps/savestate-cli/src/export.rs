@@ -4,7 +4,7 @@
 //! same files.
 
 use serde_json::{Map, Value, json};
-use ss_engine::{MissingHandler, SaveHandler};
+use ss_engine::SaveHandler;
 use ss_model::{EmulatorSave, Profile, ProfileSet, SaveSource, Settings, effective_settings};
 use ss_store::{ConfigStore, LocationKind, LockedBackups, read_locked_backups};
 
@@ -117,7 +117,8 @@ fn saves_fields(
         Ok(SaveHandler::Generic { .. }) => "generic",
         Ok(SaveHandler::Pcsx2Memcard { .. }) => "pcsx2-memcard",
         Ok(SaveHandler::XemuTitle { .. }) => "xemu-title",
-        Err(MissingHandler::YmirBup) => "ymir-bup",
+        Ok(SaveHandler::YmirBup { .. }) => "ymir-bup",
+        Err(missing) => missing.as_str(),
     };
     entry.insert("handler".into(), handler.into());
     let effective = effective_settings(set, profile, global);

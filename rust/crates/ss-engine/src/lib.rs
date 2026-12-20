@@ -21,6 +21,7 @@ mod pcsx2;
 mod restore;
 mod select;
 mod xemu;
+mod ymir;
 
 pub use backup::{
     BackupDone, BackupJob, BackupOptions, BackupPlan, JobOutcome, MissingPaths, Rotation, Trigger,
@@ -37,3 +38,4 @@ pub use restore::{
 };
 pub use select::Skipped;
 pub use xemu::{XemuError, XemuRestore};
+pub use ymir::{YmirError, YmirRestore};

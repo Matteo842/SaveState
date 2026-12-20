@@ -18,10 +18,10 @@ controlli, poi l'esecuzione.
 **Stato:** fase 1 fatta con il gestore Generic (cartelle e file normali).
 Fase 2: gestore della memory card PS2 fatto (`src/pcsx2.rs`, card in
 `ss-ps2mc`) e gestore del disco xemu fatto (`src/xemu.rs`, disco in
-`ss-xemu`). La RAM di backup Saturn arriva dopo: per ora quei profili
-vengono saltati con il motivo.
+`ss-xemu`) e gestore della RAM di backup Saturn di Ymir fatto
+(`src/ymir.rs`, formato in `ss-saturn-bup`).
 
-**Dipende da:** `ss-model`, `ss-store`, `ss-archive`, `ss-ps2mc`, `ss-xemu`, più `fs4`
+**Dipende da:** `ss-model`, `ss-store`, `ss-archive`, `ss-ps2mc`, `ss-xemu`, `ss-saturn-bup`, più `fs4`
 (spazio libero sul disco), `jiff` (data e ora locali), `zip` e `sha2`
 (lettura dei backup PCSX2), `serde_json`, `thiserror`. Nei test: `tempfile`,
 `flate2` (apre i dischi xemu di prova).
@@ -34,9 +34,10 @@ vengono saltati con il motivo.
 |---|---|
 | `src/context.rs` | `AppContext`: impostazioni, profili, backup bloccati, orologio e disco |
 | `src/select.rs` | dai profili scelti ai profili con salvataggi (un gruppo vale per i suoi membri) |
-| `src/handler.rs` | quale gestore usa un profilo (Generic, memory card PCSX2 o disco xemu) |
+| `src/handler.rs` | quale gestore usa un profilo (Generic, memory card PCSX2, disco xemu o RAM di backup Saturn) |
 | `src/pcsx2.rs` | gestore della memory card PCSX2: backup e ripristino di una sola cartella di salvataggio |
 | `src/xemu.rs` | gestore del disco xemu: backup e ripristino di un solo gioco (Title ID) |
+| `src/ymir.rs` | gestore di Ymir: backup e ripristino di un solo salvataggio della RAM di backup Saturn |
 | `src/checks.rs` | controlli comuni: cartella dei backup, spazio libero, percorsi mancanti |
 | `src/backup.rs` | piano del backup, esecuzione, rotazione |
 | `src/restore.rs` | elenco dei backup di un profilo, piano del ripristino, esecuzione |
@@ -46,6 +47,7 @@ vengono saltati con il motivo.
 | `tests/context.rs` | lettura di `locked_backups.json` accanto alle impostazioni |
 | `tests/pcsx2.rs` | memory card PCSX2: ogni punto di partenza, zip della 3.x, card piena o rovinata |
 | `tests/xemu.rs` | disco xemu: ogni punto di partenza, zip della 3.x, gioco sbagliato, disco in sola lettura, ripristino fallito |
+| `tests/ymir.rs` | Ymir: ogni punto di partenza, zip della 3.x e della 4.0 nei due sensi, salvataggio sbagliato, RAM piena o rovinata |
 
 ## Il contesto
 
@@ -64,7 +66,7 @@ gruppo) si salva una volta sola.
 
 Controlli per ogni profilo, in quest'ordine:
 
-1. **gestore**: i profili degli emulatori speciali aspettano la fase 2;
+1. **gestore**: Generic, o quello dell'emulatore (PCSX2, xemu, Ymir);
 2. **percorsi mancanti**: tutti elencati, non solo il primo;
 3. **cartella dei backup**: nessun percorso dentro la cartella dei backup, e
    la cartella dei backup dentro nessun percorso;
@@ -117,6 +119,25 @@ Durante l'esecuzione:
 - **Dimensione massima:** si misura quello che finisce nello zip (il file
   XBSV), non il disco intero. La 3.x per xemu saltava questo controllo.
 
+## RAM di backup Saturn (Ymir)
+
+- **Backup:** lo zip contiene `<salvataggio>.bup` (formato "Vmem", quello
+  che esporta Ymir), come la 3.x: stessi byte del file della 3.x. La 3.x
+  ripristina i backup della 4.0 e il contrario (provato con la 3.x vera da
+  `cargo xtask parity-bup`). Il file `bup-int.bin` viene solo letto.
+- **Ripristino:** il salvataggio viene scritto nella RAM in memoria,
+  riletto e controllato (gli altri salvataggi e ogni byte fuori dai suoi
+  blocchi uguali a prima), poi il file nuovo sostituisce il vecchio in un
+  colpo solo. Se manca spazio, o la RAM ha salvataggi rovinati, il
+  ripristino viene rifiutato prima di chiedere e il file non cambia.
+- **Backup di un altro salvataggio:** rifiutato (la 3.x importava il primo
+  `.bup` dello zip, qualunque fosse).
+- **Zip con il file intero** (profilo salvato come file normali): si prende
+  solo il salvataggio del profilo, gli altri restano come sono adesso.
+- **Ymir aperto:** Ymir tiene il file aperto e lo scrive mentre si gioca;
+  va chiuso prima del ripristino. La 3.x non lo controlla; su Windows la
+  sostituzione finale fallisce e il file resta com'era.
+
 ## Differenze volute dalla 3.x
 
 Ognuna ha un test con il nome che inizia per `differs_from_3x_`.
@@ -150,6 +171,10 @@ Ognuna ha un test con il nome che inizia per `differs_from_3x_`.
 - **Card piena.** Il ripristino viene provato in memoria prima di chiedere:
   se il salvataggio non ci sta, il profilo si ferma e la card non cambia (la
   3.x scriveva un file troncato e diceva "riuscito").
+- **Ymir, salvataggio di un altro gioco nello zip.** La 3.x lo importava
+  nella RAM del profilo; qui il ripristino viene rifiutato. Le differenze
+  del formato (la 3.x che scrive sopra gli altri salvataggi, i commenti
+  giapponesi, le RAM "interleaved") sono in `ss-saturn-bup`.
 
 ## Comandi
 

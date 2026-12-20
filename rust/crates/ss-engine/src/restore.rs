@@ -17,6 +17,7 @@ use crate::handler::SaveHandler;
 use crate::pcsx2::Pcsx2Restore;
 use crate::select::{Skipped, select};
 use crate::xemu::XemuRestore;
+use crate::ymir::YmirRestore;
 
 /// A backup of a profile, as the restore window lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,14 +70,16 @@ pub struct ProfileRestore {
 }
 
 /// What a restore does, by handler: files and folders replaced by
-/// `ss_archive`, one save folder written into a PS2 memory card, or one
-/// title written into the xemu disk.
+/// `ss_archive`, one save folder written into a PS2 memory card, one
+/// title written into the xemu disk, or one save written into a Saturn
+/// backup RAM.
 #[derive(Debug)]
 #[allow(clippy::large_enum_variant)] // One per profile restored, never in bulk.
 pub enum RestoreJob {
     Files(RestorePlan),
     Pcsx2(Pcsx2Restore),
     Xemu(XemuRestore),
+    Ymir(YmirRestore),
 }
 
 /// One path a restore changes, as the GUI shows it before asking.
@@ -95,6 +98,7 @@ impl RestoreJob {
             Self::Files(plan) => plan.archive_path(),
             Self::Pcsx2(job) => job.archive_path(),
             Self::Xemu(job) => job.archive_path(),
+            Self::Ymir(job) => job.archive_path(),
         }
     }
 
@@ -104,6 +108,7 @@ impl RestoreJob {
             Self::Files(plan) => plan.files(),
             Self::Pcsx2(job) => job.files(),
             Self::Xemu(job) => job.files(),
+            Self::Ymir(job) => job.files(),
         }
     }
 
@@ -113,6 +118,7 @@ impl RestoreJob {
             Self::Files(plan) => plan.bytes(),
             Self::Pcsx2(job) => job.bytes(),
             Self::Xemu(job) => job.bytes(),
+            Self::Ymir(job) => job.bytes(),
         }
     }
 
@@ -136,6 +142,12 @@ impl RestoreJob {
             }],
             Self::Xemu(job) => vec![Destination {
                 path: job.hdd().to_path_buf(),
+                files: job.files(),
+                bytes: job.bytes(),
+                replaced: true,
+            }],
+            Self::Ymir(job) => vec![Destination {
+                path: job.backup_ram().to_path_buf(),
                 files: job.files(),
                 bytes: job.bytes(),
                 replaced: true,
@@ -200,6 +212,7 @@ pub fn run_restore(
         RestoreJob::Files(plan) => restore(plan, observer).map_err(RestoreFailure::Archive),
         RestoreJob::Pcsx2(job) => crate::pcsx2::run_restore(job, observer),
         RestoreJob::Xemu(job) => crate::xemu::run_restore(job, observer),
+        RestoreJob::Ymir(job) => crate::ymir::run_restore(job, observer),
     }
 }
 
@@ -249,6 +262,14 @@ fn plan_for(
             let job = crate::xemu::plan_restore(hdd, title_id, archive)?;
             let name = job.archive_profile().map(str::to_owned);
             (RestoreJob::Xemu(job), name)
+        }
+        SaveHandler::YmirBup {
+            backup_ram,
+            save_id,
+        } => {
+            let job = crate::ymir::plan_restore(backup_ram, save_id, archive)?;
+            let name = job.archive_profile().map(str::to_owned);
+            (RestoreJob::Ymir(job), name)
         }
     };
     let warnings = archive_profile

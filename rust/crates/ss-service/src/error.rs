@@ -141,6 +141,7 @@ pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
         ProfileError::Restore(_) => "restore",
         ProfileError::Card { .. } => "card",
         ProfileError::Xemu(_) => "xemu",
+        ProfileError::Ymir(_) => "ymir",
     }
 }
 

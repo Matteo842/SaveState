@@ -14,8 +14,12 @@ serde_json.workspace = true
 ss-archive = { path = "../crates/ss-archive" }
 ss-detect = { path = "../crates/ss-detect" }
 ss-emulators = { path = "../crates/ss-emulators" }
+# parity-bup: a 4.0 Ymir backup for the 3.x restore.
+ss-engine = { path = "../crates/ss-engine" }
 ss-model = { path = "../crates/ss-model" }
 ss-sources = { path = "../crates/ss-sources" }
+ss-store = { path = "../crates/ss-store" }
+zip.workspace = true
 
 [lints]
 workspace = true

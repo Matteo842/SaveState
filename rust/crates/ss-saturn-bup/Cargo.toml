@@ -1,0 +1,22 @@
+[package]
+name = "ss-saturn-bup"
+description = "Saturn backup RAM images (Ymir): list, export and import one save"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The Shift-JIS decoder of the 3.x names (same table as Python's codec).
+ss-ps2mc = { path = "../ss-ps2mc" }
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

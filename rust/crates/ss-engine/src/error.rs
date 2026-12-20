@@ -10,6 +10,7 @@ use ss_ps2mc::CardError;
 
 use crate::handler::MissingHandler;
 use crate::xemu::XemuError;
+use crate::ymir::YmirError;
 
 /// The backup folder of the settings cannot be used.
 #[derive(Debug, thiserror::Error)]
@@ -114,6 +115,9 @@ pub enum ProfileError {
     /// The xemu disk or the xemu backup cannot be used, or xemu is running.
     #[error(transparent)]
     Xemu(XemuError),
+    /// The Saturn backup RAM or the Ymir backup cannot be used.
+    #[error(transparent)]
+    Ymir(YmirError),
 }
 
 /// Why a restore that was planned did not happen. Every case leaves the
@@ -142,4 +146,9 @@ pub enum RestoreFailure {
     /// the disk code says whether the disk was put back as it was.
     #[error(transparent)]
     Xemu(XemuError),
+    /// The save could not be written into the backup RAM (it changed
+    /// since the plan and the save no longer fits, or it is now damaged);
+    /// the old file is still there, whole.
+    #[error(transparent)]
+    Ymir(YmirError),
 }

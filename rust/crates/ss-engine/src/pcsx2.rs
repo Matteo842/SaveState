@@ -341,13 +341,13 @@ fn card_problem(card: &Path, problem: Problem) -> ProfileError {
 }
 
 /// The files of a backup (folders and the manifest left out) and its
-/// manifest.
-struct ArchiveContents {
-    manifest: Option<Manifest>,
-    entries: Vec<(String, Vec<u8>)>,
+/// manifest. Also read by the Ymir handler.
+pub(crate) struct ArchiveContents {
+    pub(crate) manifest: Option<Manifest>,
+    pub(crate) entries: Vec<(String, Vec<u8>)>,
 }
 
-fn read_archive(archive: &Path) -> Result<ArchiveContents, RestoreError> {
+pub(crate) fn read_archive(archive: &Path) -> Result<ArchiveContents, RestoreError> {
     let file = File::open(archive).map_err(|source| RestoreError::Open {
         path: archive.to_path_buf(),
         source,

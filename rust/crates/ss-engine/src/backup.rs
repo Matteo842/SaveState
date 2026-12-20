@@ -183,6 +183,19 @@ fn plan_job(
         SaveHandler::XemuTitle { hdd, title_id } => {
             return crate::xemu::plan_backup_job(ctx, backup_folder, profile, saves, hdd, title_id);
         }
+        SaveHandler::YmirBup {
+            backup_ram,
+            save_id,
+        } => {
+            return crate::ymir::plan_backup_job(
+                ctx,
+                backup_folder,
+                profile,
+                saves,
+                backup_ram,
+                save_id,
+            );
+        }
     };
 
     let missing = missing_paths(paths);
@@ -326,6 +339,10 @@ fn run_job(
         SaveHandler::XemuTitle { hdd, title_id } => {
             crate::xemu::write_backup(&request, hdd, title_id, observer)?
         }
+        SaveHandler::YmirBup {
+            backup_ram,
+            save_id,
+        } => crate::ymir::write_backup(&request, backup_ram, save_id, observer)?,
     };
     let rotation = match &ctx.locked {
         LockedBackups::Unreadable(reason) => Rotation::SkippedLocksUnreadable(reason.clone()),

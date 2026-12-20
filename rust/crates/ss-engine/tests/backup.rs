@@ -10,10 +10,11 @@ use std::time::{Duration, SystemTime};
 use common::{FakeDisk, World};
 use ss_archive::{ArchiveError, NoObserver, Observer, UnreadablePolicy};
 use ss_engine::{
-    BackupFolderError, BackupOptions, FREE_SPACE_MARGIN, JobOutcome, MissingHandler, MissingPaths,
-    PlanError, ProfileError, Rotation, SaveHandler, Trigger, plan_backup, run_backup,
+    BackupFolderError, BackupOptions, FREE_SPACE_MARGIN, JobOutcome, MissingPaths, PlanError,
+    ProfileError, Rotation, SaveHandler, Trigger, YmirError, plan_backup, run_backup,
 };
 use ss_model::{EmulatorKey, EmulatorSave, SaveSource, SizeLimit};
+use ss_saturn_bup::BupError;
 use ss_store::LockedBackups;
 
 const ALL_TRIGGERS: [Trigger; 8] = [
@@ -361,8 +362,10 @@ fn free_space_must_cover_the_saves_plus_two_gigabytes() {
     assert_eq!(plan(&world).jobs.len(), 1);
 }
 
+/// Plain emulator saves use the Generic handler; a Ymir profile uses its
+/// own, which reads the file as a Saturn backup RAM (`tests/ymir.rs`).
 #[test]
-fn emulator_profiles_use_the_generic_handler_or_wait_for_phase_2() {
+fn emulator_profiles_use_their_handler() {
     let mut world = World::new();
     let save = world.save("Emu/save.srm", "progress");
     let snes = world.add_source(
@@ -388,8 +391,11 @@ fn emulator_profiles_use_the_generic_handler_or_wait_for_phase_2() {
     .unwrap();
     assert_eq!(plan.jobs[0].profile_name, "Plain");
     assert!(matches!(
-        plan.skipped[0].problem,
-        ProfileError::HandlerMissing(MissingHandler::YmirBup)
+        &plan.skipped[0].problem,
+        ProfileError::Ymir(YmirError::BackupRam {
+            source: BupError::UnknownSize(8),
+            ..
+        })
     ));
 }
 

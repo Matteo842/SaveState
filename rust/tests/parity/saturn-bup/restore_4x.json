@@ -1,0 +1,111 @@
+{
+  "members": [
+    "NIGHTS_DATA.bup",
+    "savestate/manifest.json"
+  ],
+  "cases": {
+    "into-fragmented": {
+      "image": "fragmented",
+      "ok": true,
+      "sha256": "47e5d07db02a6698ac2e7134525494af7a1f8d91e9ddf486d3918966b0043803",
+      "listing": [
+        {
+          "filename": "DDDD_SAVE",
+          "comment": "FOURTH",
+          "size": 1500
+        },
+        {
+          "filename": "NIGHTS_DATA",
+          "comment": "DREAMS_123",
+          "size": 2000
+        },
+        {
+          "filename": "BBBB_SAVE",
+          "comment": "SECOND",
+          "size": 900
+        },
+        {
+          "filename": "CCCC_SAVE",
+          "comment": "THIRD",
+          "size": 300
+        }
+      ],
+      "extract": {
+        "DDDD_SAVE": {
+          "ok": true,
+          "sha256": "90071e9c81a0c3f26636640050ac32f8ed7584a199c16efcd66ee551d0d0fb4a",
+          "size": 1020
+        },
+        "NIGHTS_DATA": {
+          "ok": true,
+          "sha256": "2f13ab8d79aa35eda57d375cf200ddaad477e94d68e9aa7f9c739b8247d62045",
+          "size": 2064
+        },
+        "BBBB_SAVE": {
+          "ok": true,
+          "sha256": "42050513f16ea9abf01c673449d54a90b04fb9af18f2525388245fbbcc40d094",
+          "size": 962
+        },
+        "CCCC_SAVE": {
+          "ok": true,
+          "sha256": "495c58210afcd436284191195b7236de137bbba994724a9dcbf371c699c61166",
+          "size": 364
+        }
+      }
+    },
+    "into-basic": {
+      "image": "basic",
+      "ok": true,
+      "sha256": "0bc33c2604beebd8970f669cb055c85c84d1221a957249cb9f773086ec599314",
+      "listing": [
+        {
+          "filename": "SEGARALLY_0",
+          "comment": "RECORDS",
+          "size": 120
+        },
+        {
+          "filename": "NIGHTS_DATA",
+          "comment": "DREAMS_123",
+          "size": 2000
+        },
+        {
+          "filename": "SONIC_R_01",
+          "comment": "TIME TRIAL",
+          "size": 28
+        },
+        {
+          "filename": "VF2_OPTION",
+          "comment": "",
+          "size": 0
+        }
+      ],
+      "extract": {
+        "SEGARALLY_0": {
+          "ok": true,
+          "sha256": "54dfcd83e181397b28d94fcd070ba361aee57f5feb540aab6feef3b1db2ecab1",
+          "size": 184
+        },
+        "NIGHTS_DATA": {
+          "ok": true,
+          "sha256": "2f13ab8d79aa35eda57d375cf200ddaad477e94d68e9aa7f9c739b8247d62045",
+          "size": 2064
+        },
+        "SONIC_R_01": {
+          "ok": true,
+          "sha256": "f31b0cff6b6a70271f3044634cbcf771e1b132101503664cc4d07add822eda31",
+          "size": 92
+        },
+        "VF2_OPTION": {
+          "ok": true,
+          "sha256": "664150daba495a51a1ca7a1382f968f43e251913187f9156c1fc279baf292520",
+          "size": 64
+        }
+      }
+    }
+  },
+  "about": "Written by `cargo xtask parity-bup` from the Python 3.x. Do not edit.",
+  "python": {
+    "version": "3.13.3",
+    "platform": "win32"
+  }
+}

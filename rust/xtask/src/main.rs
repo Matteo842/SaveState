@@ -3,6 +3,7 @@
 //! Run from `rust/` with `cargo xtask <task>` (alias in `.cargo/config.toml`).
 
 mod archive;
+mod bup;
 mod detect;
 mod emulators;
 mod parity;
@@ -25,6 +26,10 @@ Tasks:
                   cards inside a sandbox; same options as parity-export.
   parity-xemu     Run the 3.x xemu code (xemu_lab) on synthetic xemu disks
                   inside a sandbox; same options as parity-export.
+  parity-bup      Run the 3.x Saturn backup RAM code (ymir_manager) on
+                  synthetic backup RAM images inside a sandbox, and the 3.x
+                  restore on a 4.0 Ymir backup; same options as
+                  parity-export.
   parity-sources  Run the 3.x drop and launcher code (shortcuts, Steam,
                   Heroic, Playnite) on fixture trees inside a sandbox; same
                   options as parity-export. --real-folder <folder>: compare
@@ -60,6 +65,7 @@ fn main() -> ExitCode {
         Some("parity-export") => parity::Options::parse(&args[1..]).and_then(|o| parity::run(&o)),
         Some("parity-ps2mc") => ps2mc::Options::parse(&args[1..]).and_then(|o| ps2mc::run(&o)),
         Some("parity-xemu") => xemu::Options::parse(&args[1..]).and_then(|o| xemu::run(&o)),
+        Some("parity-bup") => bup::Options::parse(&args[1..]).and_then(|o| bup::run(&o)),
         Some("parity-sources") => {
             sources::Options::parse(&args[1..]).and_then(|o| sources::run(&o))
         }

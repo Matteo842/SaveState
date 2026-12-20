@@ -1,6 +1,6 @@
 //! How the saves of a profile are read and written back: the Generic
 //! handler (plain files and folders) and one handler per emulator image
-//! (PS2 memory card, xemu disk; Saturn backup RAM still to come).
+//! (PS2 memory card, xemu disk, Saturn backup RAM of Ymir).
 //!
 //! An enum and not a trait object: the list of handlers is fixed and known,
 //! and a `match` shows every case in one place.
@@ -19,19 +19,23 @@ pub enum SaveHandler {
     /// The saves of one title inside the xemu hard disk (`.qcow2`): only
     /// that title is backed up and restored (`xemu.rs`).
     XemuTitle { hdd: PathBuf, title_id: String },
+    /// One save inside a Saturn backup RAM file of Ymir: only that save
+    /// is backed up and restored (`ymir.rs`).
+    YmirBup {
+        backup_ram: PathBuf,
+        save_id: String,
+    },
 }
 
-/// A profile kind whose handler is not written yet.
+/// A profile kind whose handler is not written yet. Every kind has one
+/// now; the type stays so a later kind can wait for its handler.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MissingHandler {
-    YmirBup,
-}
+#[allow(clippy::empty_enums)]
+pub enum MissingHandler {}
 
 impl MissingHandler {
     pub fn as_str(self) -> &'static str {
-        match self {
-            Self::YmirBup => "Ymir backup RAM",
-        }
+        match self {}
     }
 }
 
@@ -52,7 +56,13 @@ impl SaveHandler {
                     save_dir: save_dir.clone(),
                 })
             }
-            SaveSource::Emulator(EmulatorSave::YmirBup { .. }) => Err(MissingHandler::YmirBup),
+            SaveSource::Emulator(EmulatorSave::YmirBup {
+                backup_ram,
+                save_id,
+            }) => Ok(Self::YmirBup {
+                backup_ram: backup_ram.clone(),
+                save_id: save_id.clone(),
+            }),
             SaveSource::Emulator(EmulatorSave::XemuTitle { hdd, title_id }) => {
                 Ok(Self::XemuTitle {
                     hdd: hdd.clone(),
@@ -68,6 +78,7 @@ impl SaveHandler {
             Self::Generic { paths } => paths,
             Self::Pcsx2Memcard { card, .. } => std::slice::from_ref(card),
             Self::XemuTitle { hdd, .. } => std::slice::from_ref(hdd),
+            Self::YmirBup { backup_ram, .. } => std::slice::from_ref(backup_ram),
         }
     }
 }
