@@ -789,8 +789,10 @@ fn a_dropped_yuzu_lists_its_games_and_makes_working_profiles() {
     let odyssey_yuzu = switch_save(&appdata, "yuzu", "0100000000010000", Some("odyssey"));
     let odyssey_citron = switch_save(&appdata, "citron", "0100000000010000", None);
     let other = switch_save(&appdata, "yuzu", "01000000000ABCDE", Some("other"));
+    // The folders above are the Windows layout (`%APPDATA%\yuzu`): search as
+    // on Windows on every host, Linux yuzu reads `~/.local/share/yuzu`.
     let emulators = Emulators::new(EmuContext {
-        os: Os::HOST,
+        os: Os::Windows,
         environ: Environ::from_pairs([
             ("APPDATA", appdata.to_str().expect("utf-8")),
             (
@@ -805,14 +807,15 @@ fn a_dropped_yuzu_lists_its_games_and_makes_working_profiles() {
         items: vec![DroppedItem::Local(exe.display().to_string())],
     };
 
+    let view = service.identify_drop_with(&payload, None, &emulators);
     let DropView::Emulator {
         key,
         executable,
         games,
         ..
-    } = service.identify_drop_with(&payload, None, &emulators)
+    } = view.clone()
     else {
-        panic!("expected the emulator game list");
+        panic!("expected the emulator game list, got {view:?}");
     };
     assert_eq!(key, "yuzu");
     assert_eq!(executable, Some(exe.display().to_string()));
@@ -957,14 +960,15 @@ fn emulator_round(
         text: None,
         items: vec![DroppedItem::Local(exe.display().to_string())],
     };
+    let view = service.identify_drop_with(&payload, None, emulators);
     let DropView::Emulator {
         key: found_key,
         executable,
         games,
         ..
-    } = service.identify_drop_with(&payload, None, emulators)
+    } = view.clone()
     else {
-        panic!("expected the {key} game list");
+        panic!("expected the {key} game list, got {view:?}");
     };
     assert_eq!(found_key, key);
     let row = games
@@ -1477,14 +1481,15 @@ fn pick_and_back_up(
         text: None,
         items: vec![DroppedItem::Local(exe.display().to_string())],
     };
+    let view = service.identify_drop_with(&payload, None, emulators);
     let DropView::Emulator {
         key: found_key,
         executable,
         games,
         ..
-    } = service.identify_drop_with(&payload, None, emulators)
+    } = view.clone()
     else {
-        panic!("expected the {key} game list");
+        panic!("expected the {key} game list, got {view:?}");
     };
     assert_eq!(found_key, key);
     let option = games
@@ -1724,9 +1729,16 @@ fn dropped_duckstation_makes_a_profile_of_one_card_file() {
         "emus/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
         b"",
     );
+    // Windows DuckStation (older builds) uses `Documents\DuckStation`, Linux
+    // DuckStation `~/.local/share/duckstation`.
+    let data = if cfg!(windows) {
+        "home/Documents/DuckStation"
+    } else {
+        "home/.local/share/duckstation"
+    };
     let mcd = write_file(
         &fixture,
-        "home/Documents/DuckStation/memcards/Final Fantasy VII (USA)_1.mcd",
+        &format!("{data}/memcards/Final Fantasy VII (USA)_1.mcd"),
         b"ff7 card",
     );
     let (name, profile) = pick_and_back_up(
@@ -2334,9 +2346,16 @@ fn dropped_flycast_makes_a_profile_of_the_arcade_saves_of_a_rom() {
     let (fixture, emulators) = card_world();
     let exe = write_file(&fixture, "emus/flycast/flycast.exe", b"");
     let arcade = fixture.root.join("Arcade saves");
+    // Windows Flycast keeps `emu.cfg` next to the exe, Linux Flycast in
+    // `~/.config/flycast`.
+    let config = if cfg!(windows) {
+        "emus/flycast/emu.cfg"
+    } else {
+        "home/.config/flycast/emu.cfg"
+    };
     write_file(
         &fixture,
-        "emus/flycast/emu.cfg",
+        config,
         format!("[config]\nDreamcast.SavePath = {}\n", arcade.display()).as_bytes(),
     );
     let eeprom = write_file(&fixture, "Arcade saves/mvsc2.zip.eeprom", b"settings");
