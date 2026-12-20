@@ -4,6 +4,7 @@
 //! Exit codes: 0 = done, 1 = something failed or was skipped, 2 = wrong usage.
 
 mod args;
+mod auto_backup;
 mod backup;
 mod cloud;
 mod config;
@@ -49,10 +50,15 @@ Commands:
   cloud delete <folder>      delete a cloud folder; --yes to really delete
   cloud link <folder>        bind a backup folder to --profile <name> or --new <name>
       --save-path <path>     the save folder of the profile (repeatable)
+  auto-backup run            automatic backups and cloud sync timing until Ctrl+C
+                             (the profiles' \"Automatic Backup\" settings, as in the GUI)
+  auto-backup status         what would run when; nothing is run
+      --json                 as JSON
 
 Options:
   --config-dir <folder>      use this configuration folder
-  --sandbox <folder>         cloud: refuse writes outside this folder, keep passwords in memory
+  --sandbox <folder>         cloud, auto-backup: refuse writes outside this folder,
+                             keep passwords in memory
   --help, --version
 
 Put -- before a profile name that starts with -.";
@@ -75,6 +81,7 @@ fn main() -> ExitCode {
             Ok(true)
         }
         Command::Cloud(cloud) => cloud::run(args.config_dir, args.sandbox, cloud),
+        Command::AutoBackup(action) => auto_backup::run(args.config_dir, args.sandbox, action),
         command => config::open(args.config_dir).and_then(|store| match command {
             Command::List { profile } => list::run(&store, profile.as_deref()),
             Command::Backup {
@@ -95,7 +102,9 @@ fn main() -> ExitCode {
                 doctor::run(&store);
                 Ok(true)
             }
-            Command::Help | Command::Version | Command::Cloud(_) => Ok(true),
+            Command::Help | Command::Version | Command::Cloud(_) | Command::AutoBackup(_) => {
+                Ok(true)
+            }
         }),
     };
     match result {

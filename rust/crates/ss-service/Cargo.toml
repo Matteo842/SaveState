@@ -18,6 +18,8 @@ ss-detect = { path = "../ss-detect" }
 ss-emulators = { path = "../ss-emulators" }
 ss-engine = { path = "../ss-engine" }
 ss-model = { path = "../ss-model" }
+ss-platform = { path = "../ss-platform" }
+ss-scheduler = { path = "../ss-scheduler" }
 ss-sources = { path = "../ss-sources" }
 ss-store = { path = "../ss-store" }
 thiserror.workspace = true

@@ -15,6 +15,9 @@ serde_json.workspace = true
 rpassword = "7"
 # Opens the Google sign-in page in the system browser.
 open = "5"
+# Ctrl+C stops `auto-backup run` after the current job (a second Ctrl+C
+# quits at once).
+ctrlc = "3"
 ss-archive = { path = "../../crates/ss-archive" }
 ss-cloud = { path = "../../crates/ss-cloud" }
 ss-engine = { path = "../../crates/ss-engine" }

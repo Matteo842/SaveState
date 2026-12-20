@@ -1,0 +1,27 @@
+[package]
+name = "ss-scheduler"
+description = "Automatic backups (interval, on change, on game close), quiet check, file watcher, cloud sync timing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff.workspace = true
+serde = { workspace = true, features = ["derive"] }
+ss-archive = { path = "../ss-archive" }
+ss-model = { path = "../ss-model" }
+ss-platform = { path = "../ss-platform" }
+# File system events (ReadDirectoryChangesW on Windows, inotify on Linux):
+# a change ends the quiet wait at once, and a folder with no event since
+# the last look is not walked again.
+notify = { version = "9", default-features = false }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

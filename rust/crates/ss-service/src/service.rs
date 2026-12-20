@@ -17,6 +17,7 @@ use ss_engine::{
 use ss_model::{Profile, ProfileId, ProfileKind};
 use ss_store::{ConfigLocation, ConfigStore, Env, FileStatus, LocationKind};
 
+use crate::auto_backup::ConfigStamps;
 use crate::error::{ServiceError, profile_code, profile_details};
 use crate::events::{EventSink, JobKind, ProgressObserver, ServiceEvent};
 use crate::guard::{Sandbox, check};
@@ -69,6 +70,10 @@ pub struct AppService {
     /// Google endpoints and client; `None` = the real Google with the
     /// client of this build (see [`AppService::with_google_setup`]).
     pub(crate) google: Mutex<Option<ss_cloud::google::GoogleSetup>>,
+    /// Used when the configuration is read again ([`AppService::reload_if_changed`]).
+    default_backup_dir: PathBuf,
+    /// Size and time of the configuration files when they were read.
+    config_stamps: Mutex<ConfigStamps>,
 }
 
 impl AppService {
@@ -87,6 +92,7 @@ impl AppService {
         let env = Env::from_system(config.config_dir);
         let location = ConfigLocation::resolve(&env)?;
         check(sandbox.as_ref(), &location.dir)?;
+        let stamps = ConfigStamps::read(&location.dir);
         let store = ConfigStore::open(location, &env.default_backup_dir);
         Ok(Self {
             store: Mutex::new(store),
@@ -95,7 +101,30 @@ impl AppService {
             cancel: Arc::new(AtomicBool::new(false)),
             secrets: Mutex::new(None),
             google: Mutex::new(None),
+            default_backup_dir: env.default_backup_dir,
+            config_stamps: Mutex::new(stamps),
         })
+    }
+
+    /// Reads `settings.json` and `game_save_profiles.json` again when
+    /// another program (the GUI, 3.x) changed them. Returns whether they
+    /// were read again. A long-running command line (automatic backup)
+    /// calls this.
+    pub fn reload_if_changed(&self) -> bool {
+        let dir = self.config_dir();
+        let stamps = ConfigStamps::read(&dir);
+        let mut last = self
+            .config_stamps
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if *last == stamps {
+            return false;
+        }
+        let location = self.store().location().clone();
+        let fresh = ConfigStore::open(location, &self.default_backup_dir);
+        *self.store() = fresh;
+        *last = stamps;
+        true
     }
 
     pub(crate) fn store(&self) -> MutexGuard<'_, ConfigStore> {
@@ -419,7 +448,51 @@ impl AppService {
                 UnreadablePolicy::Fail
             },
         };
-        let plan = plan_backup(&ctx, &ids, trigger, options)?;
+        self.run_backup_plan(&ctx, &ids, trigger, options, sink)
+    }
+
+    /// One automatic backup (`ss-scheduler`): the same plan and run as
+    /// every other trigger, with the default choices (stop at missing paths
+    /// or unreadable files: an incomplete backup would push a complete one
+    /// out of the rotation). Unlike the Backup button it never creates the
+    /// backup folder: nobody is there to notice a backup going to the wrong
+    /// disk.
+    ///
+    /// # Errors
+    /// Busy, unknown profile, no backup folder, outside the sandbox.
+    pub fn auto_backup(
+        &self,
+        profile: ProfileId,
+        sink: &dyn EventSink,
+    ) -> Result<JobReport, ServiceError> {
+        let _job = self.start_job()?;
+        let ctx = self.context();
+        let root = &ctx.settings.backup_base_dir;
+        check(self.sandbox.as_ref(), root)?;
+        if !root.is_dir() {
+            return Err(ServiceError::BackupFolderMissing(root.clone()));
+        }
+        if ctx.profiles.get(profile).is_none() {
+            return Err(ServiceError::UnknownProfile(profile.to_string()));
+        }
+        self.run_backup_plan(
+            &ctx,
+            &[profile],
+            Trigger::AutoBackup,
+            BackupOptions::default(),
+            sink,
+        )
+    }
+
+    fn run_backup_plan(
+        &self,
+        ctx: &AppContext,
+        ids: &[ProfileId],
+        trigger: Trigger,
+        options: BackupOptions,
+        sink: &dyn EventSink,
+    ) -> Result<JobReport, ServiceError> {
+        let plan = plan_backup(ctx, ids, trigger, options)?;
         sink.emit(ServiceEvent::JobStarted {
             kind: JobKind::Backup,
             profiles: plan
@@ -432,11 +505,11 @@ impl AppService {
 
         let mut results: Vec<ProfileOutcome> = plan.skipped.iter().map(skipped_outcome).collect();
         let mut observer = ProgressObserver::new(JobKind::Backup, sink, self.cancel.clone());
-        let outcomes = run_backup(&ctx, &plan, &mut observer);
+        let outcomes = run_backup(ctx, &plan, &mut observer);
         let cancelled = self.cancel.load(Ordering::Relaxed);
         for (outcome, job) in outcomes.into_iter().zip(&plan.jobs) {
             let ok = outcome.result.is_ok();
-            let mut result = backup_outcome(&ctx, outcome);
+            let mut result = backup_outcome(ctx, outcome);
             if ok {
                 result.max_backups = Some(job.settings.max_backups);
             }

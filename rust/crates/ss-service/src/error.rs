@@ -70,6 +70,15 @@ pub enum ServiceError {
     /// A cloud folder cannot be linked to the profile.
     #[error(transparent)]
     CloudLink(#[from] ss_cloud::link::LinkError),
+    /// An automatic backup found no backup folder (a drive not plugged in,
+    /// a share not mounted). It never creates it: on an unmounted Linux
+    /// drive that would fill the system disk.
+    #[error("the backup folder {0} does not exist")]
+    BackupFolderMissing(PathBuf),
+    /// Another automatic backup already runs on this configuration (the
+    /// GUI or another command line).
+    #[error("automatic backup already runs for this configuration ({0})")]
+    AutoBackupRunning(PathBuf),
 }
 
 /// What the GUI receives when a command fails.
@@ -108,6 +117,8 @@ impl ServiceError {
             Self::Cloud(error) => error.code(),
             Self::CloudSettings(_) => "cloudSettings",
             Self::CloudLink(_) => "cloudLink",
+            Self::BackupFolderMissing(_) => "backupFolderMissing",
+            Self::AutoBackupRunning(_) => "autoBackupRunning",
         }
     }
 
@@ -118,7 +129,8 @@ impl ServiceError {
             Self::ProfileExists(name) | Self::InvalidProfileName(name) => vec![name.clone()],
             Self::PathIsRoot(path)
             | Self::PathNotFound(path)
-            | Self::PathInsideBackupFolder(path) => vec![path.display().to_string()],
+            | Self::PathInsideBackupFolder(path)
+            | Self::BackupFolderMissing(path) => vec![path.display().to_string()],
             _ => Vec::new(),
         };
         ErrorView {

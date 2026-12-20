@@ -14,6 +14,7 @@
 //! Like the crates below, results carry data, not user text: the GUI picks
 //! the translated words from the codes (`ErrorView::code`).
 
+mod auto_backup;
 mod cloud;
 mod detect;
 mod drop;
@@ -26,6 +27,7 @@ mod library;
 mod service;
 mod views;
 
+pub use auto_backup::{AUTO_BACKUP_LOCK_FILE_NAME, AutoBackupLock, ServiceHost};
 pub use cloud::{
     CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
 };
@@ -43,6 +45,10 @@ pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
 pub use library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
+/// The scheduler types the GUI and the command line need.
+pub use ss_scheduler::{
+    NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal, StatusView, SyncKind, Trigger,
+};
 pub use views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
     ProfileRow, RestorePlanView, RestorePreview, TargetView,

@@ -40,6 +40,16 @@ pub enum Command {
     ExportJson,
     Doctor,
     Cloud(CloudCommand),
+    AutoBackup(AutoBackupCommand),
+}
+
+/// `auto-backup <action>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoBackupCommand {
+    /// Runs automatic backup and the cloud sync timing until Ctrl+C.
+    Run,
+    /// What would run when; `json`: as JSON.
+    Status { json: bool },
 }
 
 /// `cloud <action>`.
@@ -156,17 +166,20 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     }
 
     let is_cloud = words.first().map(String::as_str) == Some("cloud");
+    let is_auto = words.first().map(String::as_str) == Some("auto-backup");
     if !is_cloud && let Some((option, _)) = values.first() {
         return Err(format!("{option} goes with cloud only"));
     }
-    if !is_cloud && sandbox.is_some() {
-        return Err("--sandbox goes with cloud only".to_owned());
+    if !is_cloud && !is_auto && sandbox.is_some() {
+        return Err("--sandbox goes with cloud and auto-backup only".to_owned());
+    }
+    if (is_cloud || is_auto) && archive.is_some() {
+        return Err("--archive goes with restore only".to_owned());
     }
     let mut command = if is_cloud {
-        if archive.is_some() {
-            return Err("--archive goes with restore only".to_owned());
-        }
         Command::Cloud(cloud(&words[1..], &flags, values)?)
+    } else if is_auto {
+        Command::AutoBackup(auto_backup(&words[1..], &flags)?)
     } else {
         command(words, &flags, archive.is_some())?
     };
@@ -284,6 +297,30 @@ fn cloud(
             })
         }
         other => Err(format!("unknown cloud action: {other}")),
+    }
+}
+
+/// `auto-backup run` or `auto-backup status [--json]`.
+fn auto_backup(words: &[String], flags: &[String]) -> Result<AutoBackupCommand, String> {
+    let (action, rest) = match words.split_first() {
+        Some((action, rest)) => (action.as_str(), rest),
+        None => return Err("auto-backup needs an action: run, status".to_owned()),
+    };
+    if let Some(extra) = rest.first() {
+        return Err(format!("unknown argument: {extra}"));
+    }
+    match action {
+        "run" => {
+            allow(flags, &[])?;
+            Ok(AutoBackupCommand::Run)
+        }
+        "status" => {
+            allow(flags, &["--json"])?;
+            Ok(AutoBackupCommand::Status {
+                json: has(flags, "--json"),
+            })
+        }
+        other => Err(format!("unknown auto-backup action: {other}")),
     }
 }
 
@@ -595,8 +632,28 @@ mod tests {
             &["list", "--set", "a=b"],
             &["list", "--sandbox", "box"],
             &["cloud", "configure", "ftp", "--set", "novalue"],
+            &["auto-backup"],
+            &["auto-backup", "start"],
+            &["auto-backup", "run", "--json"],
+            &["auto-backup", "status", "extra"],
+            &["auto-backup", "run", "--set", "a=b"],
+            &["auto-backup", "run", "--archive", "x.zip"],
         ] {
             assert!(parse_words(words).is_err(), "{words:?}");
         }
+    }
+
+    #[test]
+    fn auto_backup_actions() {
+        assert_eq!(
+            command(&["auto-backup", "run"]),
+            Command::AutoBackup(AutoBackupCommand::Run)
+        );
+        assert_eq!(
+            command(&["auto-backup", "status", "--json"]),
+            Command::AutoBackup(AutoBackupCommand::Status { json: true })
+        );
+        let args = parse_words(&["--sandbox", "box", "auto-backup", "status"]).unwrap();
+        assert_eq!(args.sandbox, Some(PathBuf::from("box")));
     }
 }

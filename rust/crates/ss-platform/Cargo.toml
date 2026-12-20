@@ -1,0 +1,22 @@
+[package]
+name = "ss-platform"
+description = "Operating system services: for now only the list of running processes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+# Windows: the process list from the system (Toolhelp/NtQuerySystemInformation)
+# without unsafe code of ours. Only the "system" part of the crate.
+[target.'cfg(windows)'.dependencies]
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
