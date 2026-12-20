@@ -76,9 +76,11 @@ interface Props {
   emulator: string;
   games: EmulatorGameGroup[];
   onDone: (picked: EmulatorGameView[] | null) => void;
+  /** The emulator can save next to the ROMs: a button to choose the ROM folder (`current`: the one read). */
+  romFolder?: { current: string | null; change: () => void };
 }
 
-export function EmulatorGameSelectionDialog({ emulator, games, onDone }: Props) {
+export function EmulatorGameSelectionDialog({ emulator, games, onDone, romFolder }: Props) {
   // Game page: selected rows (indexes into games), and the row shift-clicks start from.
   const [selected, setSelected] = useState<number[]>(games.length > 0 ? [0] : []);
   const [anchor, setAnchor] = useState(0);
@@ -274,6 +276,15 @@ export function EmulatorGameSelectionDialog({ emulator, games, onDone }: Props) 
         </>
       )}
       <div className="dialog-buttons">
+        {romFolder && (
+          <button
+            type="button"
+            title={romFolder.current ? tr("ROM folder: {0}", romFolder.current) : undefined}
+            onClick={romFolder.change}
+          >
+            {tr("Change ROM Folder...")}
+          </button>
+        )}
         <button type="button" className="save-button" disabled={!okEnabled} onClick={accept}>
           {okText}
         </button>

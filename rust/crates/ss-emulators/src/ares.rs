@@ -51,8 +51,8 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{bml, names, places};
-use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
+use crate::toolbox::{bml, names, places, rom_folder};
+use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, RomSaves, Roms};
 
 /// The ares adapter of the registry.
 pub struct Ares;
@@ -165,6 +165,16 @@ pub const SAVE_ENDINGS: [&str; 30] = [
 /// How many of [`SAVE_ENDINGS`] are saves (the last one, `.dip`, is
 /// listed only so that `Game.dip` is not read as `Game.dip` + nothing).
 const SAVES: usize = SAVE_ENDINGS.len() - 1;
+
+/// How many of [`SAVE_ENDINGS`] ares itself writes next to a ROM, without
+/// `.wav` (tapes): in a ROM folder only these are read, since a folder of
+/// ROMs may hold any `.wav`, `.bak`, ... of other programs.
+const WRITTEN_NEXT_TO_ROMS: usize = 19;
+
+/// A save ares writes next to the ROM (`Zelda (USA).ram`).
+fn rom_folder_save_stem(name: &str) -> Option<&str> {
+    rom_folder::strip_ending(name, &SAVE_ENDINGS[..WRITTEN_NEXT_TO_ROMS])
+}
 
 /// The folders `settings.bml` is looked for in, best first (see the
 /// module notes; 3.x also looked in `%APPDATA%\ares` and
@@ -378,6 +388,16 @@ impl EmulatorAdapter for Ares {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         Self::find_games(exe_dir, ctx)
+    }
+
+    /// `<ROM name><ending>` next to the ROM; ares runs ROMs of many
+    /// systems, so every such file is kept.
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        Some(RomSaves {
+            save_stem: rom_folder_save_stem,
+            roms: Roms::Any,
+            name: names::sanitize_display_name,
+        })
     }
 }
 

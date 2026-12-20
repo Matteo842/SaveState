@@ -39,6 +39,15 @@ corrispondente.
   `<emulatore> - <gioco>`; un nome già usato viene saltato. Nessun gioco:
   il messaggio della 3.x "Nessun profilo di gioco trovato". Gli altri
   emulatori: "Emulatore riconosciuto" + "Non implementato".
+- Cartella delle ROM: mGBA, SameBoy, Snes9x, melonDS, ares e RetroArch
+  possono salvare accanto alle ROM. Se non si trova niente, la finestra
+  chiede "<emulatore> - Cartella ROM" (con il consiglio per ares e
+  RetroArch su come scegliere una cartella dei salvataggi), poi il
+  selettore di cartelle. La cartella si legge fuori dalla finestra (2
+  livelli di sottocartelle al massimo, vedi `ss-emulators`); se ha dei
+  salvataggi si ricorda e al trascinamento dopo non si chiede più. Niente
+  trovato: la domanda torna col percorso. Nell'elenco dei giochi
+  "Cambia cartella ROM..." ne sceglie un'altra.
 - Nuovo profilo (passo 4): nome, poi percorso dei salvataggi, come la
   3.x (`NewProfileDialog`). Il pulsante "Seleziona da mondo Minecraft" si
   vede ma è disattivato: Minecraft non è ancora portato.
@@ -238,13 +247,14 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   `524d4750`), Cemu il codice (`101c9500`). Possibile miglioria: il nome
   del gioco scritto dentro il file `.gci` ("Super Mario Sunshine") e lo
   stesso formato `Game (…)` degli altri emulatori.
-- mGBA, Snes9x (e melonDS): quando non trova salvataggi la 3.x chiedeva
-  all'utente la cartella delle ROM e cercava lì; la 4.0 per ora mostra
-  "nessun gioco" (melonDS: anche quando salva accanto alle ROM e le sue
-  impostazioni non ricordano nessuna ROM con salvataggio, risposta
-  `emulatorSavesNextToRoms` mostrata come "nessun gioco"). Da rifare: la stessa domanda nella finestra (per SameBoy
-  la 3.x usava anche una cartella delle ROM scritta nelle sue
-  impostazioni, `sameboy_rom_dir`, che la 4.0 non ha ancora).
+- Cartella delle ROM (mGBA, SameBoy, Snes9x, melonDS, ares, RetroArch):
+  oggi è un messaggio con i pulsanti "Scegli cartella ROM..." / "Annulla"
+  e poi il selettore di cartelle del sistema; nell'elenco dei giochi c'è
+  "Cambia cartella ROM..." (la cartella letta nel suggerimento al
+  passaggio del mouse). Possibili migliorie: il selettore che parte dalla
+  cartella che l'emulatore ricorda (melonDS `LastROMFolder`, mGBA
+  `lastDirectory`), la cartella letta scritta sotto l'elenco invece che
+  nel suggerimento, e un modo per dimenticarla dalle impostazioni.
 - xemu: i giochi Xbox hanno un nome solo per i 6 titoli della tabella
   della 3.x (Halo 2, Mercenaries, ...), gli altri `Unknown (4d530064)`,
   come la 3.x (che non distribuisce `xbox_title_id_map`). Possibile

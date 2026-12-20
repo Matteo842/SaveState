@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "Caminho de salvamento manual para '{0}'",
   "Save Path for '{0}'": "Caminho de salvamento para '{0}'",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "Agora digite o caminho COMPLETO dos saves do perfil:\n'{0}'",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - Saves ao lado dos jogos",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "O RetroArch foi detectado, mas está configurado para gravar os saves ao lado dos jogos.\n\nO SaveState não procura nas pastas dos jogos, por isso não consegue encontrar esses saves.\n\nPara ativar a integração com o SaveState:\n1. Abra o RetroArch\n2. Vá em Settings → Saving\n3. Desative 'Save File: Write to Content Directory'\n4. Arraste e solte o RetroArch no SaveState novamente\n\nOs novos saves irão então para a pasta de saves do RetroArch. Os que já estão ao lado dos jogos ficam lá até você movê-los."
+  "ROM folder: {0}": "Pasta de ROMs: {0}",
+  "Change ROM Folder...": "Alterar pasta de ROMs...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "Dica: você também pode definir uma pasta de saves no ares (Settings → Paths → Saves). Assim o SaveState encontra os saves sem uma pasta de ROMs.",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "Dica: você também pode desativar 'Save File: Write to Content Directory' no RetroArch (Settings → Saving). Assim os novos saves vão para a pasta de saves do RetroArch, que o SaveState encontra sozinho.",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "Não foram encontrados saves de {0} nesta pasta de ROMs:\n{1}\n\nEscolher outra pasta de ROMs?",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "O {0} salva seus jogos ao lado dos arquivos ROM, e o SaveState nunca procura nos seus discos por conta própria.\n\nEscolha a pasta que contém suas ROMs: o SaveState lê essa pasta e até dois níveis de subpastas, e se lembra dela para a próxima vez.",
+  "{0} - ROM Folder": "{0} - Pasta de ROMs",
+  "Choose ROM Folder...": "Escolher pasta de ROMs...",
+  "Select {0} ROMs Folder": "Selecionar a pasta de ROMs do {0}"
 }

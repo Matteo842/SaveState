@@ -14,7 +14,7 @@ use ss_service::{
     AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView,
     EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest, JobReport,
     NewProfile, ProfileEdit, ProfileEditView, ProfileRow, RestorePreview, RestoreRequest,
-    ServiceEvent, SettingsEdit, SettingsView,
+    RomFolderRequest, ServiceEvent, SettingsEdit, SettingsView,
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -368,6 +368,22 @@ pub async fn create_emulator_profiles(
     blocking(move || {
         service
             .create_emulator_profiles(&request)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// The ROM folder chosen for an emulator that saves next to the ROMs: its
+/// saves there (read off the UI thread), or the question again.
+#[tauri::command]
+pub async fn emulator_rom_folder(
+    request: RomFolderRequest,
+    state: State<'_, AppState>,
+) -> Answer<DropView> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .emulator_rom_folder(&request)
             .map_err(|error| error.view())
     })
     .await

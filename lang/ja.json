@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "'{0}' のセーブパスを手動で指定",
   "Save Path for '{0}'": "'{0}' のセーブパス",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "次に、プロファイルのセーブデータの完全なパスを入力してください:\n'{0}'",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - セーブがゲームの隣にあります",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "RetroArch が検出されましたが、セーブファイルをゲームの隣に書き込む設定になっています。\n\nSaveState はゲームのフォルダーを検索しないため、これらのセーブを見つけられません。\n\nSaveState との連携を有効にするには:\n1. RetroArch を開く\n2. Settings → Saving に移動\n3. 'Save File: Write to Content Directory' をオフにする\n4. RetroArch をもう一度 SaveState にドラッグ＆ドロップ\n\n以降の新しいセーブは RetroArch のセーブフォルダーに保存されます。すでにゲームの隣にあるセーブは、移動するまでそこに残ります。"
+  "ROM folder: {0}": "ROM フォルダー: {0}",
+  "Change ROM Folder...": "ROM フォルダーを変更...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "ヒント: ares でセーブフォルダーを設定することもできます (Settings → Paths → Saves)。そうすると SaveState は ROM フォルダーなしでセーブデータを見つけます。",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "ヒント: RetroArch で 'Save File: Write to Content Directory' をオフにすることもできます (Settings → Saving)。そうすると新しいセーブデータは RetroArch のセーブフォルダーに保存され、SaveState が自動で見つけます。",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "この ROM フォルダーに {0} のセーブデータは見つかりませんでした:\n{1}\n\n別の ROM フォルダーを選びますか?",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} はセーブデータを ROM ファイルの隣に保存します。SaveState が自分からディスクを検索することはありません。\n\nROM が入っているフォルダーを選んでください。SaveState はそのフォルダーと最大 2 階層までのサブフォルダーを読み込み、次回のために記憶します。",
+  "{0} - ROM Folder": "{0} - ROM フォルダー",
+  "Choose ROM Folder...": "ROM フォルダーを選ぶ...",
+  "Select {0} ROMs Folder": "{0} の ROM フォルダーを選択"
 }

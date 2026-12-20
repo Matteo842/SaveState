@@ -27,8 +27,8 @@ use ss_sources::py::Os;
 
 use crate::toolbox::ini::Ini;
 use crate::toolbox::qt_ini::QtIni;
-use crate::toolbox::{names, places, rom_saves, saves};
-use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
+use crate::toolbox::{names, places, rom_folder, rom_saves, saves};
+use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The mGBA adapter of the registry.
 pub struct Mgba;
@@ -107,7 +107,19 @@ impl Mgba {
         out
     }
 
-    /// The games found for mGBA.
+    /// True when the settings in `config_dir` name a save folder (mGBA
+    /// then writes every save there, not next to the ROMs).
+    fn save_folder_set(config_dir: &Path) -> bool {
+        Ini::read(&config_dir.join("config.ini")).is_some_and(|config| {
+            config
+                .get(PORT, "savegamePath")
+                .or_else(|| config.get("", "savegamePath"))
+                .is_some_and(|value| !value.trim().is_empty())
+        })
+    }
+
+    /// The games found for mGBA. None found while the saves go next to
+    /// the ROMs (no save folder set): [`EmulatorScan::SavesNextToRoms`].
     pub fn find_games(exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         let configs = places::existing(Self::config_dirs(exe_dir, ctx));
         let folders = places::existing(
@@ -118,8 +130,24 @@ impl Mgba {
         let files = folders
             .iter()
             .flat_map(|folder| saves::files_with_extensions(folder, &["sav"]));
-        rom_saves::games(MGBA.key(), files, names::sanitize_display_name)
+        let scan = rom_saves::games(MGBA.key(), files, names::sanitize_display_name);
+        match scan {
+            EmulatorScan::Games(games)
+                if games.is_empty() && !configs.iter().any(|c| Self::save_folder_set(c)) =>
+            {
+                EmulatorScan::SavesNextToRoms
+            }
+            scan => scan,
+        }
     }
+}
+
+/// The ROMs mGBA runs (`src/core/core.c`, `_filters`; plus the archives
+/// its builds open).
+const ROMS: [&str; 9] = ["gba", "agb", "gb", "gbc", "cgb", "sgb", "mb", "zip", "7z"];
+
+fn save_stem(name: &str) -> Option<&str> {
+    rom_folder::strip_ending(name, &[".sav"])
 }
 
 impl EmulatorAdapter for Mgba {
@@ -133,6 +161,15 @@ impl EmulatorAdapter for Mgba {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         Self::find_games(exe_dir, ctx)
+    }
+
+    /// `<ROM name>.sav` next to the ROM.
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        Some(RomSaves {
+            save_stem,
+            roms: Roms::Extensions(&ROMS),
+            name: names::sanitize_display_name,
+        })
     }
 }
 
@@ -237,5 +274,27 @@ mod tests {
         write(&chosen.join("Golden Sun.sav"), "a");
         let games = shown(&Mgba::find_games(None, &windows(root)));
         assert_eq!(games, [("Golden Sun".into(), "Golden Sun".into(), 1)]);
+    }
+
+    #[test]
+    fn nothing_found_next_to_the_roms_asks_for_the_rom_folder() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = tmp.path();
+        // No settings: mGBA saves next to the ROMs.
+        assert_eq!(
+            Mgba::find_games(None, &windows(root)),
+            EmulatorScan::SavesNextToRoms
+        );
+        // A save folder is set and empty: nothing to ask, no games.
+        let chosen = root.join("GBA Saves");
+        fs::create_dir_all(&chosen).expect("mkdir");
+        write(
+            &root.join("appdata").join("mGBA").join("config.ini"),
+            &format!("[ports.qt]\nsavegamePath={}\n", chosen.display()),
+        );
+        assert_eq!(
+            Mgba::find_games(None, &windows(root)),
+            EmulatorScan::Games(Vec::new())
+        );
     }
 }

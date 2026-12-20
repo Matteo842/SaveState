@@ -66,8 +66,8 @@ use ss_model::{EmulatorKey, EmulatorSave};
 use ss_ps2mc::MemoryCard;
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves};
-use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
+use crate::toolbox::{names, places, rom_folder, saves};
+use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, RomSaves, Roms};
 
 /// The `RetroArch` adapter of the registry.
 pub struct RetroArch;
@@ -788,6 +788,22 @@ impl EmulatorAdapter for RetroArch {
             label.to_owned()
         })
     }
+
+    /// `<ROM name>.srm` (and `.rtc`) next to the ROM, or in a core folder
+    /// beside it when saves are sorted by core. `RetroArch` runs ROMs of
+    /// every kind, so every such file is kept.
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        Some(RomSaves {
+            save_stem: rom_folder_save_stem,
+            roms: Roms::Any,
+            name: names::strip_language_list,
+        })
+    }
+}
+
+/// A save `RetroArch` writes next to the ROM (`save.c`: `.srm`, `.rtc`).
+fn rom_folder_save_stem(name: &str) -> Option<&str> {
+    rom_folder::strip_ending(name, &[".srm", ".rtc"])
 }
 
 #[cfg(test)]

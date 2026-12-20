@@ -10,7 +10,15 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import type { DropArgs, DropView, EmulatorGameGroup, EmulatorGameView, ErrorView, GameRequest } from "../api/types";
+import type {
+  DropArgs,
+  DropView,
+  EmulatorDropView,
+  EmulatorGameView,
+  ErrorView,
+  GameRequest,
+  RomFolderView,
+} from "../api/types";
 import { asErrorView } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions, yesNo } from "../dialogs/Dialog";
@@ -367,51 +375,6 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
       });
       return;
     }
-    case "emulatorSavesNextToRoms":
-      if (a === "melonds") {
-        // melonDS saves next to the ROMs and remembers none of them: the
-        // "no games" message until the ROM folder question exists.
-        await showDropMessage("emulatorNoGames", values, deps);
-        return;
-      }
-      if (a === "retroarch") {
-        // RetroArch set to write saves next to the games (new in 4.0: 3.x
-        // showed the old files of the saves folder instead).
-        await ask({
-          title: tr("RetroArch - Saves Stored Next to Games"),
-          text: tr(
-            "RetroArch was detected, but it is set to write save files next to your games.\n\n" +
-              "SaveState does not search game folders, so it cannot find these saves.\n\n" +
-              "To enable SaveState integration:\n" +
-              "1. Open RetroArch\n" +
-              "2. Go to Settings → Saving\n" +
-              "3. Turn off 'Save File: Write to Content Directory'\n" +
-              "4. Drag & drop RetroArch into SaveState again\n\n" +
-              "New saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.",
-          ),
-          icon: "warning",
-        });
-        return;
-      }
-      // ares without a saves folder writes the saves next to the ROMs,
-      // which are never scanned: the 3.x message asks to set the folder.
-      await ask({
-        title: tr("ares - Save Path Not Configured"),
-        text: tr(
-          "ares was detected, but no custom save path is configured.\n\n" +
-            "When no custom path is set, ares stores saves alongside your ROM files, " +
-            "making automatic detection impossible.\n\n" +
-            "To enable SaveState integration:\n" +
-            "1. Open ares\n" +
-            "2. Go to Settings → Paths → Saves\n" +
-            "3. Click 'Assign' and choose a dedicated folder\n" +
-            "4. Drag & drop ares into SaveState again\n\n" +
-            "After setting a custom path, ares will organize saves by system " +
-            "and SaveState will be able to detect them automatically.",
-        ),
-        icon: "warning",
-      });
-      return;
     case "emulatorNotPorted":
       // Recognized, its games are not read by 4.0 yet.
       setStatus(tr("Not Implemented"));
@@ -561,12 +524,28 @@ async function addDroppedGame(
 }
 
 /** A dropped emulator: its game list, then one profile per picked game (3.x `_add_emulator_profiles`). */
-async function addEmulatorGames(key: string, executable: string | null, games: EmulatorGameGroup[], deps: DropDeps) {
+async function addEmulatorGames(view: EmulatorDropView, overlay: (text: string | null) => void, deps: DropDeps) {
   const { service, setStatus } = deps;
-  const picked = await deps.showDialog<EmulatorGameView[] | null>((done) => (
-    <EmulatorGameSelectionDialog emulator={key} games={games} onDone={done} />
+  const { key, executable, games } = view;
+  const picked = await deps.showDialog<EmulatorGameView[] | null | "romFolder">((done) => (
+    <EmulatorGameSelectionDialog
+      emulator={key}
+      games={games}
+      onDone={done}
+      romFolder={view.asksRomFolder ? { current: view.romFolder, change: () => done("romFolder") } : undefined}
+    />
   ));
   if (picked === null) return;
+  if (picked === "romFolder") {
+    // "Change ROM Folder...": straight to the folder picker.
+    await chooseRomFolder(
+      { kind: "romFolder", key, name: view.name, executable, target: view.target, searched: view.romFolder },
+      overlay,
+      deps,
+      true,
+    );
+    return;
+  }
   let result;
   try {
     // The profile name has the folder label as the user sees it (3.x).
@@ -592,6 +571,96 @@ async function addEmulatorGames(key: string, executable: string | null, games: E
   deps.addLog(status);
 }
 
+/** How to stop saving next to the ROMs in the emulator itself (kept from the 4.0 ares and RetroArch messages). */
+function romFolderTip(key: string): string | null {
+  if (key === "ares") {
+    return tr("Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.");
+  }
+  if (key === "retroarch") {
+    return tr(
+      "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.",
+    );
+  }
+  return null;
+}
+
+/**
+ * An emulator that saves next to the ROMs, none found: ask for the ROM
+ * folder (new in 4.0: one question with the tip, then the folder picker),
+ * read it, and show its games; with no saves there, ask again. `direct`:
+ * open the picker without the question ("Change ROM Folder...").
+ */
+async function chooseRomFolder(
+  first: RomFolderView,
+  overlay: (text: string | null) => void,
+  deps: DropDeps,
+  direct = false,
+) {
+  const { service, ask, setStatus } = deps;
+  let view = first;
+  let skipQuestion = direct;
+  for (;;) {
+    if (!skipQuestion) {
+      const lines = view.searched
+        ? [tr("No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?", view.name, view.searched)]
+        : [
+            tr(
+              "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\n" +
+                "Choose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.",
+              view.name,
+            ),
+          ];
+      const tip = romFolderTip(view.key);
+      if (tip) lines.push(tip);
+      const answer = await ask({
+        title: tr("{0} - ROM Folder", view.name),
+        text: lines.join("\n\n"),
+        icon: view.searched ? "warning" : "question",
+        buttons: [
+          { id: "ok", label: tr("Choose ROM Folder..."), isDefault: true },
+          { id: "cancel", label: tr("Cancel"), reject: true },
+        ],
+      });
+      if (answer !== "ok") {
+        setStatus(tr("Profile creation cancelled."));
+        return;
+      }
+    }
+    skipQuestion = false;
+    const folder = await service.pickFolder(tr("Select {0} ROMs Folder", view.name), view.searched).catch(() => null);
+    if (!folder) {
+      setStatus(tr("Profile creation cancelled."));
+      return;
+    }
+    setStatus(tr("Searching..."));
+    overlay(tr("Searching..."));
+    let next: DropView;
+    try {
+      next = await service.emulatorRomFolder({ key: view.key, target: view.target, folder }).finally(() => overlay(null));
+    } catch (error) {
+      const problem = asErrorView(error);
+      if (problem.code === "pathNotFound") {
+        await ask({ title: tr("Path Error"), text: tr("The specified path does not exist:\n'{0}'", problem.details[0] ?? folder), icon: "warning" });
+      } else {
+        deps.addLog(`rom folder: ${problem.message}`);
+        await ask({ title: tr("Error"), text: problem.message, icon: "critical" });
+      }
+      return;
+    }
+    setStatus(tr("Path search completed."));
+    if (next.kind === "romFolder") {
+      view = next;
+      continue;
+    }
+    if (next.kind === "emulator") {
+      await addEmulatorGames(next, overlay, deps);
+      return;
+    }
+    if (next.kind === "message") await showDropMessage(next.code, next.values, deps);
+    return;
+  }
+}
+
 /** One drop, from what was dropped to the message or the new profile. */
 export async function handleDrop(drop: DropArgs, overlay: (text: string | null) => void, deps: DropDeps) {
   let view: DropView;
@@ -612,7 +681,12 @@ export async function handleDrop(drop: DropArgs, overlay: (text: string | null) 
   }
   if (view.kind === "emulator") {
     overlay(null);
-    await addEmulatorGames(view.key, view.executable, view.games, deps);
+    await addEmulatorGames(view, overlay, deps);
+    return;
+  }
+  if (view.kind === "romFolder") {
+    overlay(null);
+    await chooseRomFolder(view, overlay, deps);
     return;
   }
   await addDroppedGame(view.request, view.existing, overlay, deps);

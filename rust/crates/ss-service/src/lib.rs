@@ -31,7 +31,9 @@ pub use edit::{
     AutoBackupView, LANGUAGE_CHOICES, OverridesView, ProfileEdit, ProfileEditView, SettingsEdit,
     SettingsView,
 };
-pub use emulators::{EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded};
+pub use emulators::{
+    EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, RomFolderRequest,
+};
 pub use error::{ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};

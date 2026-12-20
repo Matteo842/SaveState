@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "Ruta de guardado manual para '{0}'",
   "Save Path for '{0}'": "Ruta de guardado para '{0}'",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "Ahora introduce la ruta COMPLETA de los guardados del perfil:\n'{0}'",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - Partidas guardadas junto a los juegos",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "Se ha detectado RetroArch, pero está configurado para escribir las partidas guardadas junto a los juegos.\n\nSaveState no busca en las carpetas de los juegos, así que no puede encontrar estas partidas.\n\nPara activar la integración con SaveState:\n1. Abre RetroArch\n2. Ve a Settings → Saving\n3. Desactiva 'Save File: Write to Content Directory'\n4. Arrastra y suelta RetroArch en SaveState de nuevo\n\nLas nuevas partidas irán entonces a la carpeta de partidas guardadas de RetroArch. Las que ya están junto a los juegos se quedan allí hasta que las muevas."
+  "ROM folder: {0}": "Carpeta de ROM: {0}",
+  "Change ROM Folder...": "Cambiar carpeta de ROM...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "Consejo: también puedes establecer una carpeta de partidas guardadas en ares (Settings → Paths → Saves). SaveState encontrará entonces las partidas sin una carpeta de ROM.",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "Consejo: también puedes desactivar 'Save File: Write to Content Directory' en RetroArch (Settings → Saving). Las nuevas partidas irán entonces a la carpeta de partidas de RetroArch, que SaveState encuentra por sí solo.",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "No se encontraron partidas guardadas de {0} en esta carpeta de ROM:\n{1}\n\n¿Elegir otra carpeta de ROM?",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} guarda tus partidas junto a los archivos ROM, y SaveState nunca busca en tus discos por su cuenta.\n\nElige la carpeta que contiene tus ROM: SaveState la lee junto con hasta dos niveles de subcarpetas, y la recuerda para la próxima vez.",
+  "{0} - ROM Folder": "{0} - Carpeta de ROM",
+  "Choose ROM Folder...": "Elegir carpeta de ROM...",
+  "Select {0} ROMs Folder": "Seleccionar la carpeta de ROM de {0}"
 }

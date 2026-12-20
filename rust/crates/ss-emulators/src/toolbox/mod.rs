@@ -20,6 +20,8 @@
 //! - [`names`]: cleaning names before they are shown;
 //! - [`rom_saves`]: one save file per game named after the ROM (mGBA,
 //!   `SameBoy`, Snes9x);
+//! - [`rom_folder`]: a ROM folder the user chose, read within firm limits,
+//!   and the saves each emulator writes next to its ROMs;
 //! - [`vmu`]: Dreamcast VMU images (the files on them and their
 //!   descriptions: Flycast).
 
@@ -29,6 +31,7 @@ pub mod nacp;
 pub mod names;
 pub mod places;
 pub mod qt_ini;
+pub mod rom_folder;
 pub mod rom_saves;
 pub mod saves;
 pub mod sfo;

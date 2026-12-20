@@ -19,7 +19,11 @@ Drop: cosa è stato trascinato (con `ss-sources`), ricerca dei salvataggi
 (con `ss-detect`, percorsi accorciati come la 3.x e controllo "con
 salvataggi") e nuovo profilo con il controllo del percorso.
 Emulatori (con `ss-emulators`): elenco dei giochi di un emulatore
-trascinato, raggruppati come la 3.x, e i profili dei giochi scelti.
+trascinato, raggruppati come la 3.x, e i profili dei giochi scelti. Per
+gli emulatori che salvano accanto alle ROM (mGBA, SameBoy, Snes9x,
+melonDS, ares, RetroArch): la domanda "dov'è la cartella delle ROM?"
+(`DropView::RomFolder`), la lettura della cartella scelta
+(`emulator_rom_folder`) e la cartella ricordata per ogni emulatore.
 Modifica profilo (nome, percorso, impostazioni proprie) e impostazioni
 (cartella dei backup, limiti, compressione, controllo dello spazio,
 percorsi accorciati, lingua).
@@ -55,7 +59,7 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
-| `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`) |
+| `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`) |
 | `src/edit.rs` | modifica profilo e impostazioni: i valori da mostrare e il salvataggio |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
@@ -103,8 +107,19 @@ motore per ora sono in inglese.
   Super Mario Odyssey™ (Cartella Yuzu)`), con l'etichetta della cartella
   tradotta come la mostrava la 3.x; i campi `emulator`, `id`, `title_id`,
   `label` ed `emulator_executable` sono quelli della 3.x. Un nome già
-  usato si salta (come la 3.x). Per ora solo la famiglia yuzu; gli altri
-  emulatori rispondono `emulatorNotPorted`.
+  usato si salta (come la 3.x). Tutti i 32 emulatori della 3.x sono
+  portati; una chiave sconosciuta risponde `emulatorNotPorted`.
+- **Cartella delle ROM ricordata** (test
+  `differs_from_3x_rom_folders_are_remembered_in_custom_paths`): quando la
+  cartella scelta ha dei salvataggi, si scrive in `settings.json` nel posto
+  della 3.x, `custom_paths` → `<chiave>_rom_dir` (`mgba_rom_dir`,
+  `melonds_rom_dir`, ...; per SameBoy proprio il `sameboy_rom_dir` che la
+  3.x leggeva). Le altre voci di `custom_paths` restano. Al trascinamento
+  dopo la cartella si legge di nuovo senza chiedere, insieme ai giochi
+  trovati dalle impostazioni dell'emulatore. La 3.x leggeva solo
+  `sameboy_rom_dir`, come ultima scelta, e non lo scriveva mai; le altre
+  cartelle scelte le dimenticava. Una cartella senza salvataggi non si
+  ricorda: la domanda torna, con il percorso dove non si è trovato niente.
 - **Ripristino da uno zip sfuso** (senza un profilo): il motore non lo fa
   ancora, quindi nemmeno il servizio.
 

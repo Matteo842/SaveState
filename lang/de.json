@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "Manueller Speicherpfad für '{0}'",
   "Save Path for '{0}'": "Speicherpfad für '{0}'",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "Geben Sie jetzt den VOLLSTÄNDIGEN Pfad für die Spielstände des Profils ein:\n'{0}'",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - Spielstände neben den Spielen",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "RetroArch wurde erkannt, ist aber so eingestellt, dass Spielstände neben den Spielen gespeichert werden.\n\nSaveState durchsucht keine Spieleordner und kann diese Spielstände daher nicht finden.\n\nSo aktivierst du die SaveState-Integration:\n1. Öffne RetroArch\n2. Gehe zu Settings → Saving\n3. Schalte 'Save File: Write to Content Directory' aus\n4. Ziehe RetroArch erneut in SaveState\n\nNeue Spielstände landen dann im Speicherordner von RetroArch. Spielstände, die schon neben den Spielen liegen, bleiben dort, bis du sie verschiebst."
+  "ROM folder: {0}": "ROM-Ordner: {0}",
+  "Change ROM Folder...": "ROM-Ordner ändern...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "Tipp: Sie können in ares auch einen Spielstand-Ordner festlegen (Settings → Paths → Saves). SaveState findet die Spielstände dann ohne ROM-Ordner.",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "Tipp: Sie können in RetroArch auch 'Save File: Write to Content Directory' ausschalten (Settings → Saving). Neue Spielstände landen dann im Spielstand-Ordner von RetroArch, den SaveState selbst findet.",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "In diesem ROM-Ordner wurden keine Spielstände von {0} gefunden:\n{1}\n\nEinen anderen ROM-Ordner wählen?",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} speichert Ihre Spiele neben den ROM-Dateien, und SaveState durchsucht Ihre Laufwerke nie von selbst.\n\nWählen Sie den Ordner mit Ihren ROMs: SaveState liest ihn und bis zu zwei Ebenen von Unterordnern und merkt ihn sich für das nächste Mal.",
+  "{0} - ROM Folder": "{0} - ROM-Ordner",
+  "Choose ROM Folder...": "ROM-Ordner wählen...",
+  "Select {0} ROMs Folder": "ROM-Ordner von {0} auswählen"
 }

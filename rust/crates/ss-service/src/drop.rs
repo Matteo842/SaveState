@@ -24,7 +24,7 @@ use ss_sources::names::sanitize_profile_name;
 use ss_sources::py::{Environ, Os};
 use ss_sources::steam::installed_games_for;
 
-use crate::emulators::{EmulatorGameGroup, emulator_view};
+use crate::emulators::EmulatorGameGroup;
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::service::AppService;
@@ -80,11 +80,30 @@ pub enum DropView {
     },
     /// A supported emulator with games: the game selection dialog, then
     /// `create_emulator_profiles`. `key` is the emulator (`yuzu`, ...),
-    /// `executable` the dropped program when it exists.
+    /// `name` its name (`melonDS`), `executable` the dropped program when
+    /// it exists, `target` what was
+    /// dropped. `asks_rom_folder`: the emulator can write saves next to
+    /// the ROMs, so the dialog offers to choose the ROM folder
+    /// (`emulator_rom_folder`); `rom_folder` is the one that was read.
     Emulator {
         key: String,
+        name: String,
         executable: Option<String>,
         games: Vec<EmulatorGameGroup>,
+        target: String,
+        asks_rom_folder: bool,
+        rom_folder: Option<String>,
+    },
+    /// An emulator that writes its saves next to the ROMs, and none were
+    /// found: ask the user for the ROM folder, then `emulator_rom_folder`.
+    /// `name` is the emulator's name; `searched` the ROM folder just read
+    /// (remembered or chosen) where no save was found.
+    RomFolder {
+        key: String,
+        name: String,
+        executable: Option<String>,
+        target: String,
+        searched: Option<String>,
     },
 }
 
@@ -134,7 +153,9 @@ impl AppService {
             os: Os::HOST,
         };
         match handle_drop(payload, &ctx) {
-            DropOutcome::Emulator { key, target, .. } => emulator_view(emulators, key, &target),
+            DropOutcome::Emulator { key, target, .. } => {
+                self.emulator_view(emulators, key, &target)
+            }
             DropOutcome::Detect(request) => {
                 let existing = self
                     .context()

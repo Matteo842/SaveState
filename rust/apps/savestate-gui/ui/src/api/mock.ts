@@ -260,7 +260,22 @@ export function mockService(): Service {
       const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
       // A dropped yuzu-family program: its games (as the ss-service test).
       const emulator = /(yuzu|citron|eden|eglantine|lichii)/i.exec(name)?.[1].toLowerCase();
-      if (emulator) return { kind: "emulator", key: emulator, executable: file, games: mockEmulatorGames() };
+      if (emulator) {
+        return {
+          kind: "emulator",
+          key: emulator,
+          name: emulator,
+          executable: file,
+          games: mockEmulatorGames(),
+          target: file,
+          asksRomFolder: false,
+          romFolder: null,
+        };
+      }
+      // A dropped melonDS: the ROM folder question (no saves found).
+      if (/melonds/i.test(name)) {
+        return { kind: "romFolder", key: "melonds", name: "melonDS", executable: file, target: file, searched: null };
+      }
       const existing = PROFILES.some((profile) => profile.name === name) ? "profile" : null;
       return {
         kind: "game",
@@ -286,6 +301,18 @@ export function mockService(): Service {
       if (!name) throw { code: "invalidProfileName", message: "invalid name", details: [typed.trim()] };
       if (PROFILES.some((row) => row.name === name)) throw { code: "profileExists", message: "exists", details: [name] };
       return name;
+    },
+    // The mock ROM folder has no melonDS saves: the question comes back.
+    emulatorRomFolder: async (request) => {
+      await sleep(300);
+      return {
+        kind: "romFolder",
+        key: request.key,
+        name: "melonDS",
+        executable: request.target,
+        target: request.target,
+        searched: request.folder,
+      };
     },
     createEmulatorProfiles: async (request) => {
       const added: string[] = [];

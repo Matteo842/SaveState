@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "Путь к сохранениям вручную для '{0}'",
   "Save Path for '{0}'": "Путь к сохранениям для '{0}'",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "Теперь введите ПОЛНЫЙ путь к сохранениям профиля:\n'{0}'",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - сохранения рядом с играми",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "RetroArch обнаружен, но он настроен записывать сохранения рядом с играми.\n\nSaveState не ищет в папках с играми, поэтому не может найти эти сохранения.\n\nЧтобы включить интеграцию с SaveState:\n1. Откройте RetroArch\n2. Перейдите в Settings → Saving\n3. Выключите 'Save File: Write to Content Directory'\n4. Снова перетащите RetroArch в SaveState\n\nНовые сохранения будут попадать в папку сохранений RetroArch. Сохранения, которые уже лежат рядом с играми, останутся там, пока вы их не перенесёте."
+  "ROM folder: {0}": "Папка ROM: {0}",
+  "Change ROM Folder...": "Изменить папку ROM...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "Совет: в ares также можно задать папку сохранений (Settings → Paths → Saves). Тогда SaveState найдёт сохранения без папки ROM.",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "Совет: в RetroArch также можно отключить 'Save File: Write to Content Directory' (Settings → Saving). Тогда новые сохранения будут попадать в папку сохранений RetroArch, которую SaveState находит сам.",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "В этой папке ROM не найдено сохранений {0}:\n{1}\n\nВыбрать другую папку ROM?",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} хранит сохранения рядом с файлами ROM, а SaveState никогда сам не ищет по вашим дискам.\n\nВыберите папку с вашими ROM: SaveState прочитает её и не более двух уровней вложенных папок и запомнит её на следующий раз.",
+  "{0} - ROM Folder": "{0} — папка ROM",
+  "Choose ROM Folder...": "Выбрать папку ROM...",
+  "Select {0} ROMs Folder": "Выберите папку ROM для {0}"
 }

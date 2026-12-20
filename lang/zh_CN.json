@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "手动设置 '{0}' 的存档路径",
   "Save Path for '{0}'": "“{0}” 的存档路径",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "现在请输入此配置文件存档的完整路径：\n“{0}”",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - 存档保存在游戏旁边",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "已检测到 RetroArch，但它被设置为把存档写在游戏文件旁边。\n\nSaveState 不会搜索游戏文件夹，因此无法找到这些存档。\n\n要启用 SaveState 集成：\n1. 打开 RetroArch\n2. 前往 Settings → Saving\n3. 关闭 'Save File: Write to Content Directory'\n4. 再次将 RetroArch 拖放到 SaveState\n\n之后新的存档会保存到 RetroArch 的存档文件夹。已经在游戏旁边的存档会留在原处，直到你移动它们。"
+  "ROM folder: {0}": "ROM 文件夹：{0}",
+  "Change ROM Folder...": "更改 ROM 文件夹...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "提示：你也可以在 ares 中设置存档文件夹（Settings → Paths → Saves），这样 SaveState 无需 ROM 文件夹就能找到存档。",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "提示：你也可以在 RetroArch 中关闭 'Save File: Write to Content Directory'（Settings → Saving），之后新的存档会保存到 RetroArch 的存档文件夹，SaveState 会自动找到它。",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "在此 ROM 文件夹中未找到 {0} 的存档：\n{1}\n\n要选择另一个 ROM 文件夹吗？",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} 会把存档保存在 ROM 文件旁边，而 SaveState 从不自行搜索你的磁盘。\n\n请选择存放 ROM 的文件夹：SaveState 会读取该文件夹及最多两层子文件夹，并记住它以便下次使用。",
+  "{0} - ROM Folder": "{0} - ROM 文件夹",
+  "Choose ROM Folder...": "选择 ROM 文件夹...",
+  "Select {0} ROMs Folder": "选择 {0} 的 ROM 文件夹"
 }

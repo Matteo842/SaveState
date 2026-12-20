@@ -10,8 +10,8 @@ use serde_json::json;
 use ss_emulators::{EmuContext, Emulators};
 use ss_service::{
     AppService, BackupChoices, Detection, DropView, EmulatorProfiles, EventSink, GameRequest,
-    JobKind, NewProfile, NoEvents, OutcomeStatus, RestoreRequest, SANDBOX_MARKER_FILE_NAME,
-    ServiceConfig, ServiceError, ServiceEvent,
+    JobKind, NewProfile, NoEvents, OutcomeStatus, RestoreRequest, RomFolderRequest,
+    SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError, ServiceEvent,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
 use ss_sources::py::{Environ, Os};
@@ -809,6 +809,7 @@ fn a_dropped_yuzu_lists_its_games_and_makes_working_profiles() {
         key,
         executable,
         games,
+        ..
     } = service.identify_drop_with(&payload, None, &emulators)
     else {
         panic!("expected the emulator game list");
@@ -916,12 +917,16 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         }
     );
     // melonDS without settings saves next to the ROMs, which are never
-    // scanned: the page says so.
+    // looked for: the page asks for the ROM folder.
+    let exe = fixture.root.join("emus/melonds/melonDS.exe");
     assert_eq!(
         drop("emus/melonds/melonDS.exe"),
-        DropView::Message {
-            code: "emulatorSavesNextToRoms",
-            values: vec!["melonds".into()]
+        DropView::RomFolder {
+            key: "melonds".into(),
+            name: "melonDS".into(),
+            executable: Some(exe.display().to_string()),
+            target: exe.display().to_string(),
+            searched: None,
         }
     );
     // Every emulator of the registry is ported: a key that is not in it
@@ -956,6 +961,7 @@ fn emulator_round(
         key: found_key,
         executable,
         games,
+        ..
     } = service.identify_drop_with(&payload, None, emulators)
     else {
         panic!("expected the {key} game list");
@@ -1475,6 +1481,7 @@ fn pick_and_back_up(
         key: found_key,
         executable,
         games,
+        ..
     } = service.identify_drop_with(&payload, None, emulators)
     else {
         panic!("expected the {key} game list");
@@ -2108,9 +2115,10 @@ fn dropped_ares_makes_a_profile_of_every_save_file_of_a_game() {
 }
 
 /// ares without a saves folder writes the saves next to the ROMs, which
-/// are never searched: the page asks to set the folder in ares (3.x).
+/// are never looked for: the page asks for the ROM folder (and says how to
+/// set a saves folder in ares, as 3.x did).
 #[test]
-fn dropped_ares_without_a_saves_folder_asks_to_set_one() {
+fn dropped_ares_without_a_saves_folder_asks_for_the_rom_folder() {
     let (fixture, emulators) = card_world();
     let exe = write_file(&fixture, "emus/ares/ares.exe", b"");
     write_file(
@@ -2125,11 +2133,15 @@ fn dropped_ares_without_a_saves_folder_asks_to_set_one() {
         text: None,
         items: vec![DroppedItem::Local(exe.display().to_string())],
     };
+    let target = exe.display().to_string();
     assert_eq!(
         service.identify_drop_with(&payload, None, &emulators),
-        DropView::Message {
-            code: "emulatorSavesNextToRoms",
-            values: vec!["ares".into()]
+        DropView::RomFolder {
+            key: "ares".into(),
+            name: "ares".into(),
+            executable: Some(target.clone()),
+            target,
+            searched: None,
         }
     );
 }
@@ -2182,6 +2194,7 @@ fn dropped_retroarch_makes_a_profile_per_core_game() {
         key,
         executable,
         games,
+        ..
     } = service.identify_drop_with(&payload, None, &emulators)
     else {
         panic!("expected the RetroArch game list");
@@ -2234,9 +2247,10 @@ fn dropped_retroarch_makes_a_profile_per_core_game() {
 }
 
 /// `RetroArch` set to write saves next to the games: the ROM folders are
-/// never searched, the page asks to change the setting.
+/// never looked for, the page asks for the ROM folder (and says how to
+/// change the setting).
 #[test]
-fn dropped_retroarch_saving_next_to_the_games_asks_to_change_it() {
+fn dropped_retroarch_saving_next_to_the_games_asks_for_the_rom_folder() {
     let (fixture, emulators) = card_world();
     let exe = write_file(&fixture, "emus/RetroArch-Win64/retroarch.exe", b"");
     write_file(
@@ -2251,13 +2265,10 @@ fn dropped_retroarch_saving_next_to_the_games_asks_to_change_it() {
         text: None,
         items: vec![DroppedItem::Local(exe.display().to_string())],
     };
-    assert_eq!(
+    assert!(matches!(
         service.identify_drop_with(&payload, None, &emulators),
-        DropView::Message {
-            code: "emulatorSavesNextToRoms",
-            values: vec!["retroarch".into()]
-        }
-    );
+        DropView::RomFolder { key, searched: None, .. } if key == "retroarch"
+    ));
 }
 
 /// Flycast (Dreamcast) with its `data` folder next to the executable: a
@@ -2342,4 +2353,177 @@ fn dropped_flycast_makes_a_profile_of_the_arcade_saves_of_a_rom() {
     let saved = &profiles_json(&fixture)["profiles"]["flycast - mvsc2"];
     assert_eq!(saved_paths(saved), [eeprom, nvmem]);
     assert_eq!(saved["id"], "mvsc2.zip");
+}
+
+fn settings_json(fixture: &Fixture) -> serde_json::Value {
+    let text = fs::read_to_string(fixture.config().join("settings.json")).expect("read");
+    serde_json::from_str(&text).expect("json")
+}
+
+fn rom_folder(key: &str, target: &Path, folder: &Path) -> RomFolderRequest {
+    RomFolderRequest {
+        key: key.into(),
+        target: target.display().to_string(),
+        folder: folder.display().to_string(),
+    }
+}
+
+/// ares saving next to the ROMs: the user chooses the ROM folder, its
+/// saves are listed and the folder is remembered, so the next drop lists
+/// them without asking; the profile backs up the save next to the ROM.
+#[test]
+fn a_chosen_rom_folder_lists_its_saves_and_is_remembered() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/ares/ares.exe", b"");
+    write_file(
+        &fixture,
+        "emus/ares/settings.bml",
+        b"Paths\n  Home\n  Saves\n  Screenshots\n",
+    );
+    write_file(&fixture, "ROMs/GB/Tetris.gb", b"rom");
+    let ram = write_file(&fixture, "ROMs/GB/Tetris.ram", b"save");
+    write_file(&fixture, "ROMs/GB/Tetris.bs1", b"state");
+    let roms = fixture.root.join("ROMs");
+    let service = fixture.open();
+
+    let view = service
+        .emulator_rom_folder_with(&rom_folder("ares", &exe, &roms), &emulators)
+        .expect("read");
+    let DropView::Emulator {
+        key,
+        games,
+        asks_rom_folder,
+        rom_folder: shown,
+        ..
+    } = view
+    else {
+        panic!("expected the game list: {view:?}");
+    };
+    assert_eq!(key, "ares");
+    assert!(asks_rom_folder);
+    assert_eq!(shown, Some(roms.display().to_string()));
+    assert_eq!(games.len(), 1);
+    assert_eq!(games[0].name, "Tetris");
+    assert_eq!(PathBuf::from(&games[0].options[0].save_path), ram);
+    assert_eq!(games[0].options[0].extra_paths, Vec::<String>::new());
+
+    // Remembered in the 3.x place, the other settings kept.
+    let settings = settings_json(&fixture);
+    assert_eq!(
+        settings["custom_paths"]["ares_rom_dir"],
+        roms.display().to_string()
+    );
+    assert_eq!(settings["theme"], "dark");
+
+    // The next drop reads the remembered folder without asking.
+    let (name, profile) = pick_and_back_up(&service, &emulators, &exe, "ares", "Tetris");
+    assert_eq!(name, "ares - Tetris");
+    let saved = &profiles_json(&fixture)["profiles"]["ares - Tetris"];
+    assert_eq!(saved_paths(saved), std::slice::from_ref(&ram));
+    fs::write(&ram, b"lost").expect("write");
+    restore_latest(&service, profile);
+    assert_eq!(fs::read(&ram).expect("read"), b"save");
+}
+
+/// A ROM folder without saves of the emulator: the question comes back,
+/// saying where nothing was found; the folder is not remembered. Wrong
+/// folders and emulators are refused.
+#[test]
+fn a_rom_folder_without_saves_asks_again_and_is_not_remembered() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/melonDS/melonDS.exe", b"");
+    write_file(&fixture, "Empty/readme.txt", b"x");
+    let empty = fixture.root.join("Empty");
+    let service = fixture.open();
+    let view = service
+        .emulator_rom_folder_with(&rom_folder("melonds", &exe, &empty), &emulators)
+        .expect("read");
+    assert_eq!(
+        view,
+        DropView::RomFolder {
+            key: "melonds".into(),
+            name: "melonDS".into(),
+            executable: Some(exe.display().to_string()),
+            target: exe.display().to_string(),
+            searched: Some(empty.display().to_string()),
+        }
+    );
+    assert!(settings_json(&fixture).get("custom_paths").is_none());
+
+    let refused = |request: RomFolderRequest| {
+        service
+            .emulator_rom_folder_with(&request, &emulators)
+            .expect_err("refused")
+    };
+    let mut relative = rom_folder("melonds", &exe, &empty);
+    relative.folder = "Empty".into();
+    assert!(matches!(refused(relative), ServiceError::PathNotFound(_)));
+    let mut blank = rom_folder("melonds", &exe, &empty);
+    blank.folder = "  ".into();
+    assert!(matches!(refused(blank), ServiceError::PathEmpty));
+    assert!(matches!(
+        refused(rom_folder("melonds", &exe, &fixture.root.join("missing"))),
+        ServiceError::PathNotFound(_)
+    ));
+    // yuzu never saves next to the ROMs.
+    assert!(matches!(
+        refused(rom_folder("yuzu", &exe, &empty)),
+        ServiceError::InvalidValue("emulator")
+    ));
+}
+
+#[test]
+fn differs_from_3x_rom_folders_are_remembered_in_custom_paths() {
+    // 3.x read `custom_paths.sameboy_rom_dir` only after every guess
+    // failed, never wrote it, and forgot the ROM folder chosen for mGBA,
+    // Snes9x and melonDS. 4.0 reads `custom_paths.<key>_rom_dir` at every
+    // drop and writes it when the user chooses a folder with saves; the
+    // other keys of `custom_paths` are kept, so 3.x still reads the file.
+    let (fixture, emulators) = card_world();
+    let sameboy = write_file(&fixture, "emus/SameBoy/SameBoy.exe", b"");
+    let mgba = write_file(&fixture, "emus/mGBA/mGBA.exe", b"");
+    let gb = fixture.root.join("GB");
+    write_file(&fixture, "GB/Tetris.gb", b"rom");
+    let tetris = write_file(&fixture, "GB/Tetris.sav", b"save");
+    let gba = fixture.root.join("GBA");
+    write_file(&fixture, "GBA/Kirby.gba", b"rom");
+    write_file(&fixture, "GBA/Kirby.sav", b"save");
+    let mut settings = settings_json(&fixture);
+    settings["custom_paths"] = json!({
+        "sameboy_rom_dir": gb.display().to_string(),
+        "other_rom_dir": "kept",
+    });
+    fs::write(
+        fixture.config().join("settings.json"),
+        serde_json::to_string_pretty(&settings).expect("json"),
+    )
+    .expect("settings");
+    let service = fixture.open();
+
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(sameboy.display().to_string())],
+    };
+    let DropView::Emulator {
+        games,
+        rom_folder: read,
+        ..
+    } = service.identify_drop_with(&payload, None, &emulators)
+    else {
+        panic!("expected the SameBoy game list");
+    };
+    assert_eq!(read, Some(gb.display().to_string()));
+    assert_eq!(PathBuf::from(&games[0].options[0].save_path), tetris);
+
+    service
+        .emulator_rom_folder_with(&rom_folder("mgba", &mgba, &gba), &emulators)
+        .expect("read");
+    assert_eq!(
+        settings_json(&fixture)["custom_paths"],
+        json!({
+            "sameboy_rom_dir": gb.display().to_string(),
+            "other_rom_dir": "kept",
+            "mgba_rom_dir": gba.display().to_string(),
+        })
+    );
 }

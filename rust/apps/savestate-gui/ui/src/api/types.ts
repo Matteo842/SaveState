@@ -145,7 +145,43 @@ export type DropView =
   | { kind: "ignored" }
   | { kind: "message"; code: string; values: string[] }
   | { kind: "game"; request: GameRequest; existing: "profile" | "group" | null }
-  | { kind: "emulator"; key: string; executable: string | null; games: EmulatorGameGroup[] };
+  | EmulatorDropView
+  | RomFolderView;
+
+/** A dropped emulator with games (ss-service `DropView::Emulator`). */
+export interface EmulatorDropView {
+  kind: "emulator";
+  key: string;
+  /** The emulator's name (`melonDS`). */
+  name: string;
+  executable: string | null;
+  games: EmulatorGameGroup[];
+  /** What was dropped (sent back with a chosen ROM folder). */
+  target: string;
+  /** The emulator can save next to the ROMs: the list offers "Change ROM Folder...". */
+  asksRomFolder: boolean;
+  /** The ROM folder that was read, if any. */
+  romFolder: string | null;
+}
+
+/** An emulator saving next to the ROMs with no saves found: ask for the ROM folder (ss-service `DropView::RomFolder`). */
+export interface RomFolderView {
+  kind: "romFolder";
+  key: string;
+  /** The emulator's name (`melonDS`). */
+  name: string;
+  executable: string | null;
+  target: string;
+  /** The ROM folder just read where no save was found; null on the first question. */
+  searched: string | null;
+}
+
+/** The ROM folder the user chose (ss-service `RomFolderRequest`). */
+export interface RomFolderRequest {
+  key: string;
+  target: string;
+  folder: string;
+}
 
 /** One save of one emulator game (ss-service `EmulatorGameView`). */
 export interface EmulatorGameView {

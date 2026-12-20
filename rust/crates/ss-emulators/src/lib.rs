@@ -60,6 +60,7 @@ use ss_sources::py::{Environ, Os};
 
 pub use probe::Emulators;
 pub use registry::{EMULATORS, EmulatorInfo, UNSUPPORTED_EMULATORS};
+pub use toolbox::rom_folder::{RomFolder, RomSaves, Roms};
 
 /// The system the search runs for: which OS rules apply and the
 /// environment variables (`APPDATA`, `HOME`, `XDG_*`, ...). Tests and the
@@ -117,6 +118,39 @@ pub trait EmulatorAdapter: Sync {
         let _ = (label, first_path);
         None
     }
+
+    /// What the emulator writes next to its ROMs, for the emulators that
+    /// can keep saves there: then, when nothing is found, the GUI asks the
+    /// user for the ROM folder ([`find_in_rom_folder`]). `None` (the
+    /// default): the emulator never saves next to the ROMs.
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        None
+    }
+}
+
+/// True when emulator `key` can write its saves next to the ROMs, so the
+/// GUI may ask the user for the ROM folder (see
+/// [`EmulatorAdapter::rom_folder_saves`]).
+pub fn asks_for_rom_folder(key: &str) -> bool {
+    rom_saves_of(key).is_some()
+}
+
+fn rom_saves_of(key: &str) -> Option<RomSaves> {
+    registry::info(key)?.adapter?.rom_folder_saves()
+}
+
+/// The saves of emulator `key` in the ROM folder `folder` the user chose,
+/// read within [`toolbox::rom_folder::LIMIT`] (never a folder the user
+/// did not choose). `None` for an emulator that never saves next to the
+/// ROMs. Reads the disk: call it off the UI thread.
+pub fn find_in_rom_folder(key: &str, folder: &Path) -> Option<Vec<EmulatorGame>> {
+    let rule = rom_saves_of(key)?;
+    let emulator = registry::info(key)?.adapter?.key();
+    Some(toolbox::rom_folder::games(
+        emulator,
+        &RomFolder::read(folder),
+        &rule,
+    ))
 }
 
 /// The start of the profile name of a game of emulator `key` (see
@@ -147,9 +181,10 @@ pub enum EmulatorScan {
     /// The emulator is recognized but not ported to 4.0 yet.
     NotPorted,
     /// The emulator writes the saves next to the ROMs (no saves folder is
-    /// set in its settings): no game is listed, since ROM folders are
-    /// never scanned. The GUI asks the user to set a saves folder (ares,
-    /// `RetroArch`).
+    /// set in its settings) and none was found where its settings point:
+    /// no game is listed, since 4.0 never looks for ROM folders on its
+    /// own. The GUI asks the user for the ROM folder
+    /// ([`find_in_rom_folder`]).
     SavesNextToRoms,
 }
 

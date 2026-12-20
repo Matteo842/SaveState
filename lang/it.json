@@ -1492,6 +1492,13 @@
   "Manual Save Path for '{0}'": "Percorso salvataggi manuale per '{0}'",
   "Save Path for '{0}'": "Percorso salvataggi per '{0}'",
   "Now enter the FULL path for the profile's saves:\n'{0}'": "Ora inserisci il percorso COMPLETO dei salvataggi del profilo:\n'{0}'",
-  "RetroArch - Saves Stored Next to Games": "RetroArch - Salvataggi accanto ai giochi",
-  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "RetroArch è stato rilevato, ma è impostato per scrivere i salvataggi accanto ai giochi.\n\nSaveState non cerca nelle cartelle dei giochi, quindi non può trovare questi salvataggi.\n\nPer attivare l'integrazione con SaveState:\n1. Apri RetroArch\n2. Vai in Settings → Saving\n3. Disattiva 'Save File: Write to Content Directory'\n4. Trascina di nuovo RetroArch in SaveState\n\nI nuovi salvataggi andranno poi nella cartella dei salvataggi di RetroArch. Quelli già accanto ai giochi restano lì finché non li sposti."
+  "ROM folder: {0}": "Cartella ROM: {0}",
+  "Change ROM Folder...": "Cambia cartella ROM...",
+  "Tip: you can also set a saves folder in ares (Settings → Paths → Saves). SaveState then finds the saves without a ROM folder.": "Suggerimento: puoi anche impostare una cartella dei salvataggi in ares (Settings → Paths → Saves). SaveState troverà così i salvataggi senza una cartella ROM.",
+  "Tip: you can also turn off 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). New saves then go to RetroArch's saves folder, which SaveState finds on its own.": "Suggerimento: puoi anche disattivare 'Save File: Write to Content Directory' in RetroArch (Settings → Saving). I nuovi salvataggi andranno così nella cartella dei salvataggi di RetroArch, che SaveState trova da solo.",
+  "No saves of {0} were found in this ROM folder:\n{1}\n\nChoose another ROM folder?": "Nessun salvataggio di {0} trovato in questa cartella ROM:\n{1}\n\nScegliere un'altra cartella ROM?",
+  "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} salva i giochi accanto ai file ROM, e SaveState non cerca mai da solo nei tuoi dischi.\n\nScegli la cartella che contiene le tue ROM: SaveState la legge insieme a due livelli di sottocartelle al massimo, e la ricorda per la prossima volta.",
+  "{0} - ROM Folder": "{0} - Cartella ROM",
+  "Choose ROM Folder...": "Scegli cartella ROM...",
+  "Select {0} ROMs Folder": "Seleziona la cartella ROM di {0}"
 }

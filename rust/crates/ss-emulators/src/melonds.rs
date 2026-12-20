@@ -51,8 +51,8 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{ini::Ini, names, places, rom_saves, saves, toml};
-use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
+use crate::toolbox::{ini::Ini, names, places, rom_folder, rom_saves, saves, toml};
+use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The melonDS adapter of the registry.
 pub struct Melonds;
@@ -213,6 +213,26 @@ fn instance_saves(save: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The ROMs melonDS opens (`EmuInstance.cpp` and the archives it reads
+/// with libarchive; `.zst` packed ROMs).
+const ROMS: [&str; 10] = [
+    "nds", "dsi", "srl", "ids", "nds.zst", "dsi.zst", "zip", "7z", "rar", "tar",
+];
+
+/// `<name>.sav`, and the saves of the other windows `<name>.sav.2` to
+/// `<name>.sav.16` (kept with the game's `.sav`).
+fn save_stem(name: &str) -> Option<&str> {
+    if let Some(stem) = rom_folder::strip_ending(name, &[".sav"]) {
+        return Some(stem);
+    }
+    let (rest, number) = name.rsplit_once('.')?;
+    let n: u32 = number.parse().ok()?;
+    if !(2..=MAX_INSTANCES).contains(&n) || number.starts_with('0') {
+        return None;
+    }
+    rom_folder::strip_ending(rest, &[".sav"])
+}
+
 impl Melonds {
     /// The games found for melonDS.
     pub fn find_games(exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
@@ -274,6 +294,15 @@ impl EmulatorAdapter for Melonds {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         Self::find_games(exe_dir, ctx)
+    }
+
+    /// `<ROM name>.sav` next to the ROM (see the module notes).
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        Some(RomSaves {
+            save_stem,
+            roms: Roms::Extensions(&ROMS),
+            name: names::sanitize_display_name,
+        })
     }
 }
 

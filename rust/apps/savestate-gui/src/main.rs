@@ -185,6 +185,7 @@ fn main() {
             commands::check_new_profile_name,
             commands::create_profile,
             commands::create_emulator_profiles,
+            commands::emulator_rom_folder,
             commands::profile_for_edit,
             commands::update_profile,
             commands::settings_for_edit,

@@ -86,36 +86,205 @@ pub struct EmulatorProfilesAdded {
     pub skipped: usize,
 }
 
-/// The view of a dropped emulator: its games, or the message to show.
-pub(crate) fn emulator_view(emulators: &Emulators, key: String, target: &str) -> DropView {
-    match emulators.find_profiles(&key, target) {
-        // Recognized, but its games cannot be read by 4.0 yet: the page
-        // says "Not Implemented" with the emulator's name.
-        EmulatorScan::NotPorted => DropView::Message {
-            code: "emulatorNotPorted",
-            values: vec![
-                ss_emulators::registry::info(&key)
-                    .map_or(key.clone(), |info| info.display_name.to_string()),
-            ],
-        },
-        // The emulator saves next to the ROMs (ares without a saves
-        // folder, RetroArch with "Save File: Write to Content Directory"): the
-        // page asks to change it in the emulator.
-        EmulatorScan::SavesNextToRoms => DropView::Message {
-            code: "emulatorSavesNextToRoms",
-            values: vec![key],
-        },
-        EmulatorScan::Games(games) if games.is_empty() => DropView::Message {
-            code: "emulatorNoGames",
-            values: vec![key],
-        },
-        EmulatorScan::Games(games) => DropView::Emulator {
+/// 3.x settings key that holds folders chosen by the user, one key per
+/// use (`sameboy_rom_dir`, read by 3.x `sameboy_manager`).
+const CUSTOM_PATHS: &str = "custom_paths";
+
+/// The key of the ROM folder of emulator `key` in [`CUSTOM_PATHS`]
+/// (`mgba_rom_dir`, `melonds_rom_dir`, ...: 3.x's own `sameboy_rom_dir`
+/// for `SameBoy`).
+fn rom_dir_key(key: &str) -> String {
+    format!("{key}_rom_dir")
+}
+
+/// The user chose a ROM folder for an emulator that writes saves next to
+/// the ROMs (sent back by the page after the [`DropView::RomFolder`]
+/// question, or "Change ROM Folder" in the game list).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RomFolderRequest {
+    /// The emulator key.
+    pub key: String,
+    /// What was dropped (the emulator program or folder).
+    pub target: String,
+    /// The ROM folder chosen.
+    pub folder: String,
+}
+
+/// The emulator's games after a drop, or the question or message to show.
+/// `rom_folder`: the remembered ROM folder that was read too.
+fn games_view(
+    key: String,
+    target: &str,
+    games: &[EmulatorGame],
+    next_to_roms: bool,
+    rom_folder: Option<String>,
+) -> DropView {
+    let executable = Path::new(target).is_file().then(|| target.to_string());
+    let asks = ss_emulators::asks_for_rom_folder(&key);
+    let name = ss_emulators::registry::info(&key)
+        .map_or(key.clone(), |info| info.display_name.to_string());
+    if !games.is_empty() {
+        return DropView::Emulator {
+            name,
             // 3.x `_resolve_emulator_executable`: the shortcut target when
             // it exists.
-            executable: Path::new(target).is_file().then(|| target.to_string()),
-            games: group_games(&games),
+            executable,
+            games: group_games(games),
+            target: target.to_string(),
+            asks_rom_folder: asks,
+            rom_folder,
             key,
-        },
+        };
+    }
+    if next_to_roms && asks {
+        // Saves next to the ROMs, none found: ask for the ROM folder
+        // (again, when the remembered one has none).
+        return DropView::RomFolder {
+            name,
+            executable,
+            target: target.to_string(),
+            searched: rom_folder,
+            key,
+        };
+    }
+    DropView::Message {
+        code: "emulatorNoGames",
+        values: vec![key],
+    }
+}
+
+impl AppService {
+    /// The ROM folder remembered for emulator `key` (see [`CUSTOM_PATHS`]),
+    /// when it is still a folder.
+    fn remembered_rom_folder(&self, key: &str) -> Option<PathBuf> {
+        let store = self.store();
+        let value = store
+            .settings()
+            .extra
+            .get(CUSTOM_PATHS)?
+            .get(rom_dir_key(key))?
+            .as_str()?
+            .trim()
+            .to_string();
+        let folder = PathBuf::from(value);
+        (folder.is_absolute() && folder.is_dir()).then_some(folder)
+    }
+
+    /// The view of a dropped emulator: its games, or the message or
+    /// question to show. For an emulator that writes saves next to the
+    /// ROMs, the remembered ROM folder is read too.
+    pub(crate) fn emulator_view(
+        &self,
+        emulators: &Emulators,
+        key: String,
+        target: &str,
+    ) -> DropView {
+        let (mut games, next_to_roms) = match emulators.find_profiles(&key, target) {
+            // Recognized, but its games cannot be read by 4.0 yet: the page
+            // says "Not Implemented" with the emulator's name.
+            EmulatorScan::NotPorted => {
+                return DropView::Message {
+                    code: "emulatorNotPorted",
+                    values: vec![
+                        ss_emulators::registry::info(&key)
+                            .map_or(key.clone(), |info| info.display_name.to_string()),
+                    ],
+                };
+            }
+            // ares without a saves folder, RetroArch with "Save File:
+            // Write to Content Directory", mGBA, melonDS, ...
+            EmulatorScan::SavesNextToRoms => (Vec::new(), true),
+            EmulatorScan::Games(games) => (games, false),
+        };
+        let remembered = if ss_emulators::asks_for_rom_folder(&key) {
+            self.remembered_rom_folder(&key)
+        } else {
+            None
+        };
+        if let Some(folder) = &remembered {
+            let more = ss_emulators::find_in_rom_folder(&key, folder).unwrap_or_default();
+            ss_emulators::toolbox::rom_folder::add_new_games(&mut games, more);
+        }
+        let shown = remembered.map(|folder| folder.display().to_string());
+        let next_to_roms = next_to_roms || shown.is_some();
+        games_view(key, target, &games, next_to_roms, shown)
+    }
+
+    /// The user chose the ROM folder of an emulator that writes saves next
+    /// to the ROMs: its saves there (read within the limits of
+    /// `ss_emulators::toolbox::rom_folder`) together with the ones its
+    /// settings point at. When saves are found the folder is remembered
+    /// for the next drop (`custom_paths`, `<key>_rom_dir`, as 3.x's
+    /// `sameboy_rom_dir`); when none are, the question comes back.
+    ///
+    /// # Errors
+    /// An emulator that never saves next to the ROMs, a folder that is
+    /// empty, not absolute or missing, outside the sandbox, or the
+    /// settings cannot be saved.
+    pub fn emulator_rom_folder(
+        &self,
+        request: &RomFolderRequest,
+    ) -> Result<DropView, ServiceError> {
+        self.emulator_rom_folder_with(request, &Emulators::from_process())
+    }
+
+    /// [`Self::emulator_rom_folder`] with the emulator rules given (tests).
+    ///
+    /// # Errors
+    /// See [`Self::emulator_rom_folder`].
+    pub fn emulator_rom_folder_with(
+        &self,
+        request: &RomFolderRequest,
+        emulators: &Emulators,
+    ) -> Result<DropView, ServiceError> {
+        if !ss_emulators::asks_for_rom_folder(&request.key) {
+            return Err(ServiceError::InvalidValue("emulator"));
+        }
+        let text = request.folder.trim();
+        if text.is_empty() {
+            return Err(ServiceError::PathEmpty);
+        }
+        let folder: PathBuf = Path::new(text).components().collect();
+        if !folder.is_absolute() || !folder.is_dir() {
+            return Err(ServiceError::PathNotFound(folder));
+        }
+        let found = ss_emulators::find_in_rom_folder(&request.key, &folder).unwrap_or_default();
+        let shown = folder.display().to_string();
+        if !found.is_empty() {
+            let mut store = self.store();
+            check(self.sandbox(), &store.location().dir)?;
+            check(self.sandbox(), &store.settings().backup_base_dir)?;
+            let entry = rom_dir_key(&request.key);
+            store.update_settings(&ZonedDateTime::now(), |settings| {
+                let paths = settings
+                    .extra
+                    .entry(CUSTOM_PATHS)
+                    .or_insert_with(|| Value::Object(Map::new()));
+                if !paths.is_object() {
+                    *paths = Value::Object(Map::new());
+                }
+                if let Value::Object(paths) = paths {
+                    paths.insert(entry, Value::String(shown.clone()));
+                }
+            })?;
+        }
+        let mut games = match emulators.find_profiles(&request.key, &request.target) {
+            EmulatorScan::Games(games) => games,
+            EmulatorScan::SavesNextToRoms | EmulatorScan::NotPorted => Vec::new(),
+        };
+        if found.is_empty() {
+            // Nothing in the chosen folder: ask again, saying where.
+            games.clear();
+        }
+        ss_emulators::toolbox::rom_folder::add_new_games(&mut games, found);
+        Ok(games_view(
+            request.key.clone(),
+            &request.target,
+            &games,
+            true,
+            Some(shown),
+        ))
     }
 }
 

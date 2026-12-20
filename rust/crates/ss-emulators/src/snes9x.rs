@@ -21,8 +21,8 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, rom_saves, saves};
-use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
+use crate::toolbox::{names, places, rom_folder, rom_saves, saves};
+use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The Snes9x adapter of the registry.
 pub struct Snes9x;
@@ -212,8 +212,21 @@ impl Snes9x {
         let files = folders
             .iter()
             .flat_map(|folder| saves::files_with_extensions(folder, &["srm"]));
-        rom_saves::games(SNES9X.key(), files, names::sanitize_display_name)
+        match rom_saves::games(SNES9X.key(), files, names::sanitize_display_name) {
+            // 3.x asked for the ROM folder here: the SRAM folder may be
+            // empty (next to the ROM) or the saves may sit with the ROMs.
+            EmulatorScan::Games(games) if games.is_empty() => EmulatorScan::SavesNextToRoms,
+            scan => scan,
+        }
     }
+}
+
+/// The ROMs Snes9x opens (`win32/wsnes9x.cpp` open filter, plus the
+/// archives it reads).
+const ROMS: [&str; 9] = ["sfc", "smc", "swc", "fig", "bs", "st", "jma", "zip", "gz"];
+
+fn save_stem(name: &str) -> Option<&str> {
+    rom_folder::strip_ending(name, &[".srm"])
 }
 
 impl EmulatorAdapter for Snes9x {
@@ -227,6 +240,15 @@ impl EmulatorAdapter for Snes9x {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         Self::find_games(exe_dir, ctx)
+    }
+
+    /// `<ROM name>.srm` next to the ROM.
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        Some(RomSaves {
+            save_stem,
+            roms: Roms::Extensions(&ROMS),
+            name: names::sanitize_display_name,
+        })
     }
 }
 
@@ -304,6 +326,23 @@ mod tests {
         assert_eq!(
             names_of(&Snes9x::find_games(Some(&exe), &ctx)),
             ["Super Metroid", "Chrono Trigger"]
+        );
+    }
+
+    #[test]
+    fn nothing_found_asks_for_the_rom_folder() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let ctx = EmuContext {
+            os: Os::Windows,
+            environ: Environ::from_pairs([(
+                "APPDATA",
+                tmp.path().join("appdata").to_str().expect("utf-8"),
+            )]),
+        };
+        let exe = tmp.path().join("snes9x");
+        assert_eq!(
+            Snes9x::find_games(Some(&exe), &ctx),
+            EmulatorScan::SavesNextToRoms
         );
     }
 }

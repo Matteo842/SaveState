@@ -30,8 +30,8 @@ use std::path::{Path, PathBuf};
 use ss_sources::py::Os;
 
 use crate::toolbox::saves::{self, WalkLimit};
-use crate::toolbox::{names, places, rom_saves};
-use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
+use crate::toolbox::{names, places, rom_folder, rom_saves};
+use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The `SameBoy` adapter of the registry.
 pub struct SameBoy;
@@ -291,8 +291,19 @@ impl SameBoy {
                 top
             }
         });
-        rom_saves::games(SAMEBOY.key(), files, names::strip_language_list)
+        match rom_saves::games(SAMEBOY.key(), files, names::strip_language_list) {
+            // SameBoy always saves next to the ROM: ask for the ROM folder.
+            EmulatorScan::Games(games) if games.is_empty() => EmulatorScan::SavesNextToRoms,
+            scan => scan,
+        }
     }
+}
+
+/// The ROMs `SameBoy` opens (`SDL/main.c` and the Cocoa document types).
+const ROMS: [&str; 4] = ["gb", "gbc", "sgb", "isx"];
+
+fn save_stem(name: &str) -> Option<&str> {
+    rom_folder::strip_ending(name, &[".sav", ".srm"])
 }
 
 impl EmulatorAdapter for SameBoy {
@@ -306,6 +317,15 @@ impl EmulatorAdapter for SameBoy {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         Self::find_games(exe_dir, ctx)
+    }
+
+    /// `<ROM name>.sav` (or `.srm`) next to the ROM.
+    fn rom_folder_saves(&self) -> Option<RomSaves> {
+        Some(RomSaves {
+            save_stem,
+            roms: Roms::Extensions(&ROMS),
+            name: names::strip_language_list,
+        })
     }
 }
 
@@ -418,5 +438,14 @@ mod tests {
         );
         let found = games(&SameBoy::find_games(Some(&exe), &windows(root, &[])));
         assert_eq!(found, [("Near".into(), "Near".into(), vec![near])]);
+    }
+
+    #[test]
+    fn nothing_found_asks_for_the_rom_folder() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        assert_eq!(
+            SameBoy::find_games(None, &windows(tmp.path(), &[])),
+            EmulatorScan::SavesNextToRoms
+        );
     }
 }

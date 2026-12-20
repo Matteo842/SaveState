@@ -126,6 +126,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati), file per estensione, ricerca nelle sottocartelle con un limite |
 | `src/toolbox/vmu.rs` | VMU del Dreamcast (immagini da 128 KB): i file sulla VMU e la descrizione scritta dal gioco |
 | `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x, DeSmuME, melonDS; gopher64 con più file per gioco); due nomi puliti uguali tengono il nome intero della ROM |
+| `src/toolbox/rom_folder.rs` | la cartella delle ROM scelta dall'utente: letta con limiti fissi (2 livelli di sottocartelle, 20.000 voci, niente collegamenti, niente cartelle nascoste o di sistema) e i salvataggi che ogni emulatore scrive accanto alle sue ROM (`RomSaves`) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
@@ -342,7 +343,9 @@ scelta), le ROM recenti di `qt.ini` (`[mru]`: le loro cartelle),
 `config.ini` `[ports.qt] lastDirectory` (l'ultima cartella aperta, 3.x) e
 `saves` (3.x). Ogni `.sav` di queste cartelle è un gioco; nome dal nome
 del file, pulito come la 3.x (`Pokemon - Emerald Version (USA, Europe)` →
-`Pokemon - Emerald Version`).
+`Pokemon - Emerald Version`). Niente trovato e nessuna cartella dei
+salvataggi impostata (mGBA salva accanto alle ROM): `SavesNextToRoms`, e la
+GUI chiede la cartella delle ROM (vedi sotto).
 
 ### Dove cerca SameBoy
 
@@ -361,7 +364,8 @@ livelli (al massimo 2000 cartelle). Il `.sav` e il `.srm` dello stesso gioco
 nella stessa cartella sono un solo profilo. I dischi si leggono solo con
 le cartelle vere dell'utente (come il registro): nella sandbox della GUI no.
 Senza salvataggi la 3.x proponeva i file ROM come profili (il backup copiava
-il gioco): tolti per decisione di Matteo (2026-12-19).
+il gioco): tolti per decisione di Matteo (2026-12-19). Niente trovato:
+`SavesNextToRoms`, e la GUI chiede la cartella delle ROM (vedi sotto).
 
 ### Dove cerca Snes9x
 
@@ -373,7 +377,8 @@ Flatpak `com.snes9x.Snes9x`, `[Files] SRAMDirectory` (vuoto = accanto alla
 ROM, quindi anche `[Files] LastDirectory`, l'ultima cartella di ROM). Poi le
 cartelle della 3.x: `Saves` accanto all'eseguibile, `%APPDATA%\Snes9x\Saves`,
 `~/.local/share/snes9x/Saves`, ... Ogni `.srm` è un gioco, nome pulito come
-la 3.x.
+la 3.x. Niente trovato: `SavesNextToRoms`, e la GUI chiede la cartella delle
+ROM come faceva la 3.x (vedi sotto).
 
 ### Dove cerca PCSX2
 
@@ -605,11 +610,10 @@ nomi dei sistemi in `mia/medium` e `mia/system`).
   lì.
 - **Senza cartella dei salvataggi** (vuota, è la scelta di base di ares,
   o nessun `settings.bml`): ares salva **accanto alle ROM**. Le cartelle
-  delle ROM non si guardano mai (nella 3.x con melonDS bloccavano il PC;
-  si rifà con Matteo): la risposta è `EmulatorScan::SavesNextToRoms` e
-  la GUI mostra il messaggio della 3.x "ares - Percorso salvataggi non
-  configurato" (apri ares, Settings → Paths → Saves, Assign, trascina di
-  nuovo ares).
+  delle ROM non si cercano mai da sole (nella 3.x con melonDS bloccavano
+  il PC): la risposta è `EmulatorScan::SavesNextToRoms` e la GUI chiede
+  la cartella delle ROM, col consiglio della 3.x (in ares Settings →
+  Paths → Saves si può scegliere una cartella dei salvataggi).
 - **Salvataggi:** `<Saves>/<sistema>/<nome della ROM>.<tipo>`. Le
   cartelle sono i 45 nomi dei sistemi di ares, con gli spazi (`Super
   Famicom`, `Game Boy` anche per i giochi Game Boy Color, `Game Boy
@@ -669,9 +673,9 @@ Come RetroArch stesso (github.com/libretro/RetroArch, `master` del
 - **Salvataggi accanto ai giochi:** con `savefiles_in_content_dir =
   "true"` (in RetroArch Settings → Saving → "Save File: Write to Content
   Directory") RetroArch salva **accanto alle ROM**. Le cartelle delle ROM
-  non si guardano mai: la risposta è `EmulatorScan::SavesNextToRoms` e
-  la GUI mostra un messaggio RetroArch (spegni l'opzione, trascina di
-  nuovo RetroArch). I savestate accanto alle ROM
+  non si cercano mai da sole: la risposta è
+  `EmulatorScan::SavesNextToRoms` e la GUI chiede la cartella delle ROM,
+  col consiglio di spegnere l'opzione. I savestate accanto alle ROM
   (`savestates_in_content_dir`) semplicemente non si salvano.
 - **Salvataggi:** `<saves>/<core>/<ROM>.srm` (e `.rtc`) con le cartelle
   per core (`sort_savefiles_enable`, di base acceso; il core è il suo
@@ -867,10 +871,8 @@ Dove guarda la 4.0, per ogni file delle impostazioni:
    dell'ultima cartella delle ROM, senza sottocartelle. Nient'altro.
 3. **Niente trovato** mentre i salvataggi vanno accanto alle ROM (anche
    quando melonDS non ha ancora un file delle impostazioni: la sua scelta
-   di base): `EmulatorScan::SavesNextToRoms`. Per ora la GUI mostra il
-   messaggio "nessun gioco" di sempre (nessun testo nuovo da tradurre).
-   La domanda "dov'è la cartella delle ROM?", comune a mGBA, Snes9x,
-   ares, RetroArch e melonDS, è un pezzo separato.
+   di base): `EmulatorScan::SavesNextToRoms`, e la GUI chiede la
+   cartella delle ROM (vedi sotto).
 
 Un gioco = il suo `.sav` (più i `.sav.<n>` delle altre finestre), come
 file normali. Nome = nome della ROM pulito come per DeSmuME, mGBA e
@@ -878,6 +880,49 @@ Snes9x; due salvataggi con lo stesso nome pulito (`(USA)` e `(Europe)`)
 tengono il nome intero della ROM. Id = nome del file senza `.sav`
 (come la 3.x). Lo stesso nome di salvataggio in due cartelle: vale la
 prima trovata.
+
+### La cartella delle ROM scelta dall'utente
+
+mGBA, SameBoy, Snes9x, melonDS, ares e RetroArch possono scrivere i
+salvataggi **accanto alle ROM**. La 4.0 non cerca mai le cartelle delle
+ROM da sola (la 3.x le indovinava per melonDS su tutti i dischi e bloccava
+il PC). Quando uno di questi emulatori risponde `SavesNextToRoms`, la GUI
+chiede all'utente dov'è la cartella delle ROM (deciso con Matteo il
+2026-12-20):
+
+- **Quali emulatori:** quelli che danno un `RomSaves` in
+  `EmulatorAdapter::rom_folder_saves` (`asks_for_rom_folder(key)`); gli
+  altri non chiedono mai.
+- **Come si legge** (`src/toolbox/rom_folder.rs`, `RomFolder::read`): la
+  cartella scelta più al massimo 2 livelli di sottocartelle
+  (`ROMs/Nintendo/GBA`); al massimo 20.000 voci in tutto, così un disco
+  intero non blocca niente; mai dentro collegamenti, junction o altri
+  reparse point (nemmeno i segnaposto del cloud, che farebbero partire un
+  download); niente cartelle nascoste o di sistema (attributi di Windows,
+  nomi che iniziano con `.` o `$`, `Windows`, `Program Files`,
+  `$Recycle.Bin`, ...). Si leggono solo i nomi, mai il contenuto dei
+  file. L'elenco dei nomi vietati della ricerca dei salvataggi della 3.x
+  (`config`, `common`, `content`, ...) non si usa: sono nomi normali per
+  una cartella di ROM.
+- **Quali file sono salvataggi** (lo dice ogni emulatore): mGBA
+  `<ROM>.sav`; SameBoy `<ROM>.sav` e `.srm`; Snes9x `<ROM>.srm`; melonDS
+  `<ROM>.sav` (più i `.sav.2`, ... delle altre finestre); ares i file che
+  ares scrive accanto alla ROM (`.ram`, `.eeprom`, `.rtc`, `.sav`, ...;
+  non `.wav`, i savestate né le estensioni in più della 3.x come `.bak`);
+  RetroArch `<ROM>.srm` e `.rtc`.
+- **Cartella di ROM condivisa** (`ROMs/GBA`, `ROMs/NDS`, ...): un
+  salvataggio con accanto file con lo stesso nome, nessuno dei quali è una
+  ROM di quell'emulatore, non è suo (`Mario.sav` accanto a `Mario.nds`
+  non è di mGBA). Un salvataggio da solo resta (la ROM può essere stata
+  spostata). ares e RetroArch aprono ROM di ogni tipo: tengono tutto.
+- **Nomi:** puliti come gli altri giochi dello stesso emulatore; due nomi
+  uguali tengono il nome intero della ROM; lo stesso gioco in due
+  sottocartelle ha la sottocartella tra parentesi (`Tetris (USA)`), così
+  diventano due profili.
+- **Ricordata** da `ss-service` per ogni emulatore (vedi il suo README):
+  al trascinamento dopo si legge di nuovo senza chiedere, insieme a quello
+  che dicono le impostazioni dell'emulatore (un salvataggio già in elenco
+  non si ripete).
 
 ## Cosa chiama la GUI
 
@@ -895,9 +940,13 @@ Quando `handle_drop` risponde `DropOutcome::Emulator { key, target, .. }`:
 match emulators.find_profiles(&key, &target) {
     ss_emulators::EmulatorScan::Games(games) => { /* elenco da mostrare */ }
     ss_emulators::EmulatorScan::NotPorted => { /* messaggio "notPorted" di oggi */ }
-    ss_emulators::EmulatorScan::SavesNextToRoms => { /* "imposta la cartella dei salvataggi" (ares, RetroArch; melonDS: "nessun gioco") */ }
+    ss_emulators::EmulatorScan::SavesNextToRoms => { /* chiedi la cartella delle ROM */ }
 }
 ```
+
+La cartella delle ROM scelta: `ss_emulators::find_in_rom_folder(&key,
+&cartella)` (legge il disco: fuori dal thread della finestra), poi
+`toolbox::rom_folder::add_new_games` per unirla ai giochi già trovati.
 
 Per ogni `EmulatorGame`: `display_name()` (nome come nella 3.x),
 `game_name` (senza etichetta), `folder_label` (`Yuzu Folder`, ...),
@@ -919,6 +968,14 @@ core (`Snes9x - Zelda`, come la 3.x).
 Regola per gli emulatori: il salvataggio giusto deve esserci sempre; ogni
 altra differenza ha un test `differs_from_3x_*` con il motivo.
 
+- **La cartella delle ROM scelta dall'utente si legge davvero**
+  (`tests/rom_folder.rs`). La 3.x la chiedeva solo per melonDS, mGBA e
+  Snes9x e poi la passava alla ricerca come se fosse la cartella
+  dell'eseguibile: mGBA la ignorava, Snes9x guardava solo la sua
+  sottocartella `Saves`, melonDS ci indovinava altre cartelle (e tutti i
+  dischi). La 4.0 legge la cartella scelta e 2 livelli sotto, e nient'altro;
+  la chiede anche per SameBoy, ares e RetroArch (la 3.x per ares e
+  RetroArch mostrava solo un messaggio, per SameBoy indovinava cartelle).
 - **yuzu e Citron guardano anche la cartella l'uno dell'altro**, come la
   famiglia Eden ha sempre fatto. La 3.x guardava solo la prima cartella
   trovata, e per yuzu provava prima quella di Citron: con tutti e due
