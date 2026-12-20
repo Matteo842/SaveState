@@ -12,10 +12,13 @@ di SaveState 3.x:
 Questa è l'unica parte di 4.0 che non migliora niente. Regole, liste,
 soglie, punteggi e ordine sono gli stessi di 3.x, frutto di anni di prove su
 giochi veri. Se 4.0 dà un risultato diverso da 3.x, è un errore di porting.
-Non c'è nessuna cache. I bug di 3.x trovati durante il porting non sono
-corretti: sono elencati in [detect-notes.md](detect-notes.md), insieme ai
-pochi casi in cui 4.0 può ancora differire e alla chiamata che la GUI deve
-usare.
+Non c'è nessuna cache.
+
+Unica eccezione: cinque bug di 3.x trovati durante il porting sono corretti
+in 4.0 (decisione di Matteo del 2026-12-20, lettere a, b, d, e, f). Sono
+elencati in [detect-notes.md](detect-notes.md) §1, insieme ai pochi casi in
+cui 4.0 può ancora differire e alla chiamata che la GUI deve usare. Ogni
+correzione ha un test `differs_from_3x_*`.
 
 Il crate legge il disco ma non scrive mai.
 
@@ -25,7 +28,8 @@ Il crate legge il disco ma non scrive mai.
 finte e salva cosa trova in `rust/tests/parity/detect/`. I test Rust
 ricostruiscono le stesse cartelle, eseguono 4.0 e confrontano percorsi,
 punteggi, ordine e punti di annullamento. Ogni differenza fa fallire il
-test.
+test, tranne quelle dei bug corretti: le fixture e i test le dichiarano una
+per una (vedi [detect-notes.md](detect-notes.md) §1).
 
 | Fixture (`rust/tests/fixtures/detect/`) | Risultato 3.x (`rust/tests/parity/detect/`) | Dove gira |
 |---|---|---|
@@ -103,4 +107,8 @@ sandbox. La cartella Steam non viene passata, quindi la ricerca non legge mai
 `userdata`. La cartella `games` viene confrontata byte per byte prima e dopo.
 Il report è `rust/target/detect/real/games-report.txt`.
 
-Se c'è anche una sola differenza, il comando finisce con errore.
+Se c'è anche una sola differenza, il comando finisce con errore. Qui le
+differenze dei bug corretti non sono dichiarate: nel report di
+`Desktop\games` una differenza può venire dalle correzioni a o f (file INI
+con `[DEFAULT]` o con una riga rientrata dopo una chiave senza valore).
+Va guardata caso per caso.

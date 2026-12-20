@@ -9,6 +9,19 @@
 //!   of them (`cancel_sweep` cases).
 //!
 //! Both oracle files come from `cargo xtask parity-detect`.
+//!
+//! 4.0 fixes some 3.x bugs on purpose (`detect-notes.md` section 1,
+//! decision of Matteo, 2026-12-20); only those may differ from 3.x:
+//!
+//! - bug b: where 3.x raised `ValueError` (`int()` of `❶`), 4.0 must give
+//!   a value; the exact values are pinned by the `differs_from_3x_*` tests
+//!   of `linux.rs`;
+//! - bug d: `™` is removed before NFKC, so 4.0 on a game name with `™`
+//!   must give what 3.x gives on the same name without it (the fixture
+//!   lists both names);
+//! - the cases of `linux.json` with `differs_from_3x` give the outcome
+//!   and the number of cancel checks written there instead of the 3.x ones
+//!   (bug b; such a case has no cancel sweep).
 
 use std::path::{Path, PathBuf};
 
@@ -58,6 +71,27 @@ fn linux_config_matches_3x_defaults() {
     const { assert!(config::LINUX_STRICT_EVIDENCE_MODE) };
 }
 
+/// Bug d: the 3.x name whose results 4.0 must give for `name`.
+fn without_trademark(name: &str) -> String {
+    name.replace('™', "")
+}
+
+/// The helper fields that depend on bug d (the others keep the raw name).
+const TRADEMARK_FIELDS: &[&str] = &[
+    "tokens",
+    "normalised",
+    "versions",
+    "compact",
+    "clean",
+    "abbreviations",
+    "acronyms",
+];
+
+/// Bug b: 3.x raised where 4.0 must give a value.
+fn raised_in_3x(value: &Value) -> bool {
+    value.get("raised").is_some()
+}
+
 #[test]
 fn linux_names_match_3x() {
     let fixture = fixture_json();
@@ -84,8 +118,22 @@ fn linux_names_match_3x() {
             "renpy": strip_renpy_identifier(name),
             "numbered_dat": is_numbered_save_dat(name),
         });
-        if &got != expected {
-            bad.push(format!("{name:?}:\n  3.x {expected}\n  4.0 {got}"));
+        let mut want = expected.clone();
+        if name.contains('™') {
+            let plain = &oracle["helpers"][without_trademark(name)];
+            assert!(
+                plain.is_object(),
+                "{name:?}: the fixture must also list it without ™"
+            );
+            for field in TRADEMARK_FIELDS {
+                want[*field] = plain[*field].clone();
+            }
+        }
+        if raised_in_3x(&want["versions"]) && !raised_in_3x(&got["versions"]) {
+            want["versions"] = got["versions"].clone();
+        }
+        if got != want {
+            bad.push(format!("{name:?}:\n  want {want}\n  4.0  {got}"));
         }
     }
 
@@ -107,7 +155,8 @@ fn linux_names_match_3x() {
             "abbreviations_lower": sorted(state.game_abbreviations_lower.iter().cloned()),
             "sig_words": state.game_title_original_sig_words_for_seq,
         });
-        let expected_context = &oracle["contexts"][game];
+        let game_3x = without_trademark(game);
+        let expected_context = &oracle["contexts"][&game_3x];
         if &got_context != expected_context {
             bad.push(format!(
                 "{game:?}:\n  3.x {expected_context}\n  4.0 {got_context}"
@@ -129,9 +178,9 @@ fn linux_names_match_3x() {
                 cell().unwrap_or('r')
             })
             .collect();
-        let expected_row = oracle["matrix"][game].as_str().expect("row");
+        let expected_row = oracle["matrix"][&game_3x].as_str().expect("row");
         for ((folder, e), g) in folders.iter().zip(expected_row.chars()).zip(row.chars()) {
-            if e != g {
+            if e != g && !(e == 'r' && g != 'r') {
                 bad.push(format!(
                     "{game:?} vs folder {folder:?}: 3.x {e} 4.0 {g} (hex bits: initials, similar88, component, similar85; r = raised)"
                 ));
@@ -163,21 +212,37 @@ fn linux_cases_match_3x() {
             case["world"].as_str().expect("world")
         );
         let expected = &oracle["cases"][name];
-        let (got, calls) = fixture::run_linux_case(case, &root, None);
-        if got != expected["outcome"] {
+        // A fixed 3.x bug: the outcome and/or the number of cancel checks
+        // written in the fixture replace the 3.x ones.
+        let differs = &case["differs_from_3x"];
+        let want = differs.get("outcome").unwrap_or(&expected["outcome"]);
+        let want_calls = differs
+            .get("manager_calls")
+            .unwrap_or(&expected["manager_calls"]);
+        assert!(
+            differs.is_null() || case["cancel_sweep"].is_null(),
+            "case {name}: differs_from_3x and cancel_sweep together are not supported"
+        );
+        if !differs.is_null()
+            && want == &expected["outcome"]
+            && want_calls == &expected["manager_calls"]
+        {
             bad.push(format!(
-                "case {name}:\n  3.x {}\n  4.0 {got}",
-                expected["outcome"]
+                "case {name}: marked differs_from_3x, but it says the same as 3.x"
             ));
+        }
+        let (got, calls) = fixture::run_linux_case(case, &root, None);
+        if &got != want {
+            bad.push(format!("case {name}:\n  want {want}\n  4.0  {got}"));
             continue;
         }
-        let expected_calls = expected["manager_calls"]
+        let expected_calls = want_calls
             .as_u64()
             .and_then(|n| usize::try_from(n).ok())
             .unwrap_or(0);
         if calls != expected_calls {
             bad.push(format!(
-                "case {name}: cancel checks 3.x {expected_calls} 4.0 {calls}"
+                "case {name}: cancel checks want {expected_calls} 4.0 {calls}"
             ));
             continue;
         }

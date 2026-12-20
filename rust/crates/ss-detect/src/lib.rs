@@ -10,8 +10,12 @@
 //! (decision of Matteo, 2026-12-13, `docs/rust-rewrite/03-piano-migrazione.md`
 //! §1): every rule, list, threshold, score and order is the one of 3.x,
 //! years of tuning on real games. A difference from 3.x is a porting bug.
-//! There is no cache of any kind. Bugs found in 3.x are not fixed here: they
-//! are written in `detect-notes.md` for Matteo.
+//! There is no cache of any kind.
+//!
+//! The only exceptions: five 3.x bugs found while porting are fixed here
+//! (bugs a, b, d, e and f of `detect-notes.md` section 1, decision of
+//! Matteo, 2026-12-20). Each one is marked "Differs from 3.x on purpose"
+//! in the code and has a `differs_from_3x_*` test.
 //!
 //! The two engines stay two, as in 3.x. The crate reads the disk but never
 //! writes to it.

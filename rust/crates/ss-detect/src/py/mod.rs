@@ -65,6 +65,13 @@ pub fn str_isdigit(s: &str) -> bool {
     !s.is_empty() && s.chars().all(is_digit)
 }
 
+/// Python `s.isdecimal()`: not empty and every character is a decimal
+/// digit, exactly the strings `int()` accepts (`isdigit()` also accepts
+/// `²` or `❶`, which `int()` refuses).
+pub fn str_isdecimal(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(is_decimal)
+}
+
 /// `\w` of Python's `re` for `str` patterns: `isalnum()` or `_`.
 pub fn is_word(c: char) -> bool {
     c == '_' || is_alnum(c)
@@ -412,6 +419,7 @@ mod tests {
         assert_eq!(lower("ΟΔΟΣ ΣΑ"), "οδος σα");
         assert!(is_digit('²') && !is_decimal('²'));
         assert!(str_isdigit("12") && !str_isdigit(""));
+        assert!(str_isdecimal("12") && !str_isdecimal("") && !str_isdecimal("\u{2776}"));
         assert!(!is_word('-') && is_word('_') && is_word('é'));
         assert_eq!(casefold("Straße ΣΑ"), "strasse σα");
         assert_eq!(nfkc("Ｄｏｏｍ™ ²"), "DoomTM 2");

@@ -1,5 +1,5 @@
 {
- "comment": "Fixture of the Linux finder (save_path_finder_linux.py). names: the name functions, run on any system (oracle linux-names.json). worlds/cases: guess_save_path on trees built at /tmp/ss-detect-parity/<world> (oracle linux.json, Linux only). HOME is <world>/home/player unless a case's env says otherwise. Sibling names never differ only by letter case, so the results do not depend on the order the disk lists them.",
+ "comment": "Fixture of the Linux finder (save_path_finder_linux.py). names: the name functions, run on any system (oracle linux-names.json). worlds/cases: guess_save_path on trees built at /tmp/ss-detect-parity/<world> (oracle linux.json, Linux only). HOME is <world>/home/player unless a case's env says otherwise. Sibling names never differ only by letter case, so the results do not depend on the order the disk lists them. differs_from_3x: a 3.x bug that 4.0 fixes on purpose (letter of rust/crates/ss-detect/detect-notes.md section 1, decision of Matteo, 2026-12-20); the Rust parity test expects its outcome and manager_calls (each defaults to the 3.x one) instead of the 3.x ones. Python ignores the key.",
  "names": {
   "games": [
    "Hollow Knight",
@@ -19,6 +19,7 @@
    "Resident Evil Village",
    "Hades II",
    "Ｃｅｌｅｓｔｅ™",
+   "Ｃｅｌｅｓｔｅ",
    "Ninja ❶",
    "Café Straße",
    "Ultimate Edition",
@@ -205,11 +206,11 @@
   {"name": "missing_install_dir", "world": "main", "game_name": "Hollow Knight", "install_dir": "home/player/nope"},
   {"name": "no_home", "world": "main", "game_name": "Hollow Knight", "env": {"HOME": "home/nobody"}},
   {"name": "blank_name", "world": "main", "game_name": "   "},
-  {"name": "ninja_raises", "world": "weird", "game_name": "Ninja ❶", "install_dir": "home/player/Games/Ninja"},
-  {"name": "ninja_plain", "world": "weird", "game_name": "Ninja"},
+  {"name": "ninja_raises", "world": "weird", "game_name": "Ninja ❶", "install_dir": "home/player/Games/Ninja", "differs_from_3x": {"fix": "b", "outcome": {"results": []}, "manager_calls": 56}},
+  {"name": "ninja_plain", "world": "weird", "game_name": "Ninja", "differs_from_3x": {"fix": "b", "outcome": {"results": [["<SANDBOX>/home/player/.local/share/Steam/steamapps/compatdata/123/pfx/drive_c/users/steamuser/Documents/Ninja", 3310, true], ["<SANDBOX>/home/player/.local/share/Ninja", 3000, true]]}, "manager_calls": 56}},
   {"name": "ninja_steam", "world": "weird", "game_name": "Ninja", "appid": "123", "is_steam_game": true},
-  {"name": "cafe_unicode", "world": "weird", "game_name": "Café Straße"},
-  {"name": "folder_raises", "world": "weird_raise", "game_name": "Ninja"},
+  {"name": "cafe_unicode", "world": "weird", "game_name": "Café Straße", "differs_from_3x": {"fix": "b", "manager_calls": 54}},
+  {"name": "folder_raises", "world": "weird_raise", "game_name": "Ninja", "differs_from_3x": {"fix": "b", "outcome": {"results": [["<SANDBOX>/home/player/.local/share/Ninja", 3000, true]]}, "manager_calls": 34}},
   {"name": "bare_home", "world": "bare", "game_name": "Hollow Knight", "cancel_sweep": true}
  ]
 }

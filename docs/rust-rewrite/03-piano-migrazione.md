@@ -37,6 +37,12 @@
   confronto con la 3.x qui è a tolleranza zero (stessi percorsi, stessi
   punteggi, stesso ordine) e una differenza è sempre un errore del port, mai
   un miglioramento.
+  - **Eccezioni approvate** (Matteo, 2026-12-20): cinque bug della 3.x
+    trovati durante il porting sono corretti in 4.0 (lettere a, b, d, e, f di
+    `rust/crates/ss-detect/detect-notes.md` §1). Solo i casi toccati da quei
+    bug possono differire dalla 3.x; ognuno ha un test `differs_from_3x_*` e
+    i test di parità lo dichiarano. Il punto c (un ordine casuale in 3.x) in
+    4.0 è sempre uguale.
   - **Niente cache** nel rilevamento: è la "miglioria" proposta più spesso ed
     è quella che rompe di più.
   - Il finder Linux è debole, ma provarlo a mano costa a Matteo giorni (VM,
@@ -137,8 +143,10 @@ criteri di uscita, non le date.
   il finder Linux si confronta in CI su Ubuntu. Per gli emulatori il
   salvataggio giusto deve esserci e non stare più in basso; ogni differenza si
   guarda e si approva. Opzione manifest Ludusavi.
-- **Uscita**: parità al 100% del rilevamento (Windows e Linux); nessun gioco
-  che la 3.x trova e la 4.0 no; ogni altra differenza spiegata e approvata.
+- **Uscita**: parità al 100% del rilevamento (Windows e Linux), tranne i
+  bug della 3.x corretti su decisione di Matteo (2026-12-20, vedi §1); nessun
+  gioco che la 3.x trova e la 4.0 no; ogni altra differenza spiegata e
+  approvata.
 
 ### Fase 4 — Automatismi, cloud, integrazione OS (4–6 settimane)
 - `ss-scheduler`: auto-backup nei tre modi, controllo quiete, osservatore file,

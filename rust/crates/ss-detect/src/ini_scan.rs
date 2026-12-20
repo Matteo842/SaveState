@@ -4,10 +4,10 @@
 //!
 //! Order of 3.x, kept here:
 //! 1. walk the game folder; every whitelisted INI file (not blacklisted) is
-//!    read as UTF-8, then cp1252, then Latin-1, with one `configparser`
-//!    shared by the whole scan; the keys `SavePath`, `AppDataPath`, `Dir_0`
-//!    and `UserDataFolder` of a few sections (and of `[DEFAULT]`) give
-//!    folders with score 1000;
+//!    read as UTF-8, then cp1252, then Latin-1; the keys `SavePath`,
+//!    `AppDataPath`, `Dir_0` and `UserDataFolder` of a few sections (and of
+//!    `[DEFAULT]`) give folders with score 1000. Each file starts from an
+//!    empty parser: see `Scan::read_ini` for the one difference from 3.x;
 //! 2. the files read go through a second pass, `steam_emu.ini` first, for
 //!    lines starting with a known prefix (`### Game data is stored at `,
 //!    `Dir_0=`, ...);
@@ -323,7 +323,6 @@ impl Scan<'_> {
             .iter()
             .map(|n| py::lower(n))
             .collect();
-        let mut parser = ConfigParser::new();
         let mut end = ScanEnd::Done;
         let install_dir = self.install_dir.clone();
         let join: fn(&str, &str) -> String = match self.os.engine {
@@ -356,13 +355,13 @@ impl Scan<'_> {
                     return Walk::Stop;
                 }
                 let ini_path = join(root, filename);
-                match this.read_ini(&mut parser, &ini_path) {
+                match this.read_ini(&ini_path) {
                     FileRead::Returned => {
                         end = ScanEnd::Returned;
                         return Walk::Stop;
                     }
                     FileRead::Skipped => {}
-                    FileRead::Parsed(content) => {
+                    FileRead::Parsed(content, parser) => {
                         decoded.push((ini_path, content));
                         this.check_keys(&parser);
                     }
@@ -377,7 +376,14 @@ impl Scan<'_> {
     }
 
     /// One whitelisted file: the encodings in turn.
-    fn read_ini(&self, parser: &mut ConfigParser, ini_path: &str) -> FileRead {
+    ///
+    /// Differs from 3.x on purpose (bug a of `detect-notes.md`, fixed by
+    /// decision of Matteo, 2026-12-20): every attempt uses a new, empty
+    /// parser. 3.x kept one `ConfigParser` for the whole scan and called
+    /// `clear()`, which keeps `[DEFAULT]`, so a `SavePath` in the
+    /// `[DEFAULT]` of one file (even a file that then failed to parse)
+    /// also applied to every file read after it.
+    fn read_ini(&self, ini_path: &str) -> FileRead {
         let mut parsed = None;
         for encoding in [Encoding::Utf8, Encoding::Cp1252, Encoding::Latin1] {
             if !self.control.running() {
@@ -390,7 +396,7 @@ impl Scan<'_> {
             if self.control.cancelled() {
                 return FileRead::Returned;
             }
-            parser.clear();
+            let mut parser = ConfigParser::new();
             let content = match read_text(ini_path, encoding) {
                 Ok(Some(content)) => content,
                 Ok(None) => continue,
@@ -402,14 +408,14 @@ impl Scan<'_> {
             }
             match parser.read_string(&content) {
                 Ok(()) => {
-                    parsed = Some(content);
+                    parsed = Some((content, parser));
                     break;
                 }
                 Err(_) => break,
             }
         }
         match parsed {
-            Some(content) => FileRead::Parsed(content),
+            Some((content, parser)) => FileRead::Parsed(content, parser),
             None => FileRead::Skipped,
         }
     }
@@ -474,7 +480,8 @@ impl Scan<'_> {
 enum FileRead {
     Returned,
     Skipped,
-    Parsed(String),
+    /// The text read and the parser that read it.
+    Parsed(String, ConfigParser),
 }
 
 /// `DetectionWorkerThread.run()`.
@@ -607,3 +614,92 @@ fn heuristic(
 #[cfg(all(test, windows))]
 #[path = "parity_ini.rs"]
 mod parity;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The folder names the whitelist pass finds in a new temp folder with
+    /// `files` (relative path, text) and the empty folders `dirs`.
+    fn ini_folders(files: &[(&str, &str)], dirs: &[&str]) -> Vec<String> {
+        let temp = tempfile::tempdir().expect("tempdir");
+        for (path, text) in files {
+            let path = temp.path().join(path);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("dir");
+            std::fs::write(path, text).expect("file");
+        }
+        for dir in dirs {
+            std::fs::create_dir_all(temp.path().join(dir)).expect("dir");
+        }
+        let request = Request {
+            game_install_dir: Some(temp.path().to_string_lossy().into_owned()),
+            ini_whitelist: vec!["settings.ini".to_owned(), "user.ini".to_owned()],
+            ..Request::default()
+        };
+        let environ = Environ::from_pairs([]);
+        let engine = if cfg!(windows) {
+            Engine::Windows
+        } else {
+            Engine::Linux
+        };
+        let mut scan = Scan {
+            request: &request,
+            install_dir: request.game_install_dir.clone().unwrap_or_default(),
+            environ: &environ,
+            os: OsPath { engine },
+            control: Control {
+                cancellation_requested: false,
+                is_running: &|| true,
+                manager: None,
+            },
+            final_path_data: Vec::new(),
+            paths_already_added: Vec::new(),
+            path_found_via_ini: false,
+        };
+        let mut decoded = Vec::new();
+        assert!(matches!(scan.whitelist_pass(&mut decoded), ScanEnd::Done));
+        let mut found: Vec<String> = scan
+            .final_path_data
+            .iter()
+            .map(|entry| scan.os.basename(&entry.path).to_owned())
+            .collect();
+        found.sort();
+        found
+    }
+
+    /// Bug a of `detect-notes.md`, fixed by decision of Matteo, 2026-12-20.
+    /// The first file (read first: the walk lists a folder's files before
+    /// its subfolders) fails to parse, but in 3.x its `[DEFAULT]` stayed in
+    /// the shared parser and `sub/user.ini` "found" `persist`. 4.0 reads
+    /// each file with a new parser: a file's own `[DEFAULT]` still counts.
+    #[test]
+    fn differs_from_3x_default_section_stays_in_its_file() {
+        let found = ini_folders(
+            &[
+                (
+                    "settings.ini",
+                    "[DEFAULT]\nSavePath=persist\n[A]\nk=1\nk=2\n",
+                ),
+                ("sub/user.ini", "[Settings]\nName = nothing here\n"),
+                ("own/user.ini", "[DEFAULT]\nUserDataFolder = kept\n"),
+            ],
+            &["persist", "kept"],
+        );
+        assert_eq!(found, ["kept"]);
+    }
+
+    /// Bug f of `detect-notes.md`, fixed by decision of Matteo, 2026-12-20:
+    /// in 3.x the indented line after `Other` made Python 3.13 raise
+    /// `MultilineContinuationError` and the whole file was skipped.
+    #[test]
+    fn differs_from_3x_file_with_continuation_after_option_without_value() {
+        let found = ini_folders(
+            &[(
+                "settings.ini",
+                "[Settings]\nOther\n  more\nSavePath = saves\n",
+            )],
+            &["saves"],
+        );
+        assert_eq!(found, ["saves"]);
+    }
+}

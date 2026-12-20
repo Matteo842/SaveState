@@ -1792,6 +1792,25 @@
    "renpy": "❶",
    "numbered_dat": false
   },
+  "Ｃｅｌｅｓｔｅ": {
+   "tokens": [
+    "Celeste"
+   ],
+   "normalised": [
+    "celeste"
+   ],
+   "versions": [],
+   "compact": "celeste",
+   "clean": "celeste",
+   "abbreviations": [
+    "Ｃｅｌｅｓｔｅ"
+   ],
+   "acronyms": [],
+   "exe_suffix": "Ｃｅｌｅｓｔｅ",
+   "unity_game": null,
+   "renpy": "Ｃｅｌｅｓｔｅ",
+   "numbered_dat": false
+  },
   "Ｃｅｌｅｓｔｅ™": {
    "tokens": [
     "Celeste",
@@ -2220,6 +2239,19 @@
     "Ｃｅｌｅｓｔｅ"
    ]
   },
+  "Ｃｅｌｅｓｔｅ": {
+   "cleaned": "celeste",
+   "abbreviations": [
+    "Ｃｅｌｅｓｔｅ",
+    "celeste"
+   ],
+   "abbreviations_lower": [
+    "celeste"
+   ],
+   "sig_words": [
+    "Ｃｅｌｅｓｔｅ"
+   ]
+  },
   "Ninja ❶": {
    "cleaned": "ninja ❶",
    "abbreviations": [
@@ -2333,6 +2365,7 @@
   "Resident Evil Village": "0000000000000000000000000000000000rr000000000000",
   "Hades II": "0000000000000000000000000000070000rr000000000000",
   "Ｃｅｌｅｓｔｅ™": "0000000000000000000002000000000000rr000000000000",
+  "Ｃｅｌｅｓｔｅ": "0000000000000000000007000000000000rr000000000000",
   "Ninja ❶": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr7rrrrrrrrrrrr0",
   "Café Straße": "0000000000000000000000000000000000rr700000000000",
   "Ultimate Edition": "0000000000000000000000000000000000rr000000000000",

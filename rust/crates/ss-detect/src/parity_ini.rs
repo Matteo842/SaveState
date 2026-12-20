@@ -6,6 +6,9 @@
 //! Besides the results, the number of cancellation checks and of
 //! `is_running` reads must be the same, and stopping at each of them must
 //! give the same outcome: cancellation works at the same points as 3.x.
+//!
+//! The only exception: a case with `differs_from_3x` in the fixture, where
+//! 4.0 fixes a 3.x bug on purpose (see [`expected_4x`]).
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -113,6 +116,29 @@ fn outcome(
     (out, manager.calls.get(), reads.get())
 }
 
+/// What 4.0 must give where 3.x gave `outcome_3x`.
+///
+/// For a case with `differs_from_3x` (bug a of `detect-notes.md`, fixed
+/// by decision of Matteo, 2026-12-20: the `[DEFAULT]` of one INI file no
+/// longer leaks into the next ones) that is the 3.x outcome without the
+/// folders 3.x found only through the leak. Everything else, scores and
+/// order included, stays as in 3.x.
+fn expected_4x(case: &Value, outcome_3x: &Value) -> Value {
+    let removed: Vec<String> = strings(&case["differs_from_3x"]["without_paths"])
+        .iter()
+        .map(|p| format!("<SANDBOX>\\{}", p.replace('/', "\\")))
+        .collect();
+    let mut outcome = outcome_3x.clone();
+    if let Some(path_data) = outcome.get_mut("path_data").and_then(Value::as_array_mut) {
+        path_data.retain(|entry| {
+            !entry[0]
+                .as_str()
+                .is_some_and(|p| removed.iter().any(|r| r == p))
+        });
+    }
+    outcome
+}
+
 #[test]
 fn ini_scan_matches_3x() {
     let fixture_json = load(&workspace().join("tests/fixtures/detect/ini.json"));
@@ -133,12 +159,15 @@ fn ini_scan_matches_3x() {
             .to_string_lossy()
             .into_owned();
         let expected = &oracle["cases"][name];
-        let (got, calls, reads) = outcome(&fixture_json, case, &root, None, None);
-        if got != expected["outcome"] {
+        let want = expected_4x(case, &expected["outcome"]);
+        if !case["differs_from_3x"].is_null() && want == expected["outcome"] {
             bad.push(format!(
-                "case {name}:\n  3.x {}\n  4.0 {got}",
-                expected["outcome"]
+                "case {name}: marked differs_from_3x, but the fix changes nothing in the 3.x outcome"
             ));
+        }
+        let (got, calls, reads) = outcome(&fixture_json, case, &root, None, None);
+        if got != want {
+            bad.push(format!("case {name}:\n  want {want}\n  4.0  {got}"));
             continue;
         }
         let expected_calls = expected["manager_calls"]
@@ -165,15 +194,18 @@ fn ini_scan_matches_3x() {
         ] {
             for (k, index) in expected[key].as_array().expect("sweep").iter().enumerate() {
                 let k = k + 1;
-                let want = &table[usize::try_from(index.as_u64().expect("index")).expect("index")];
+                let want = expected_4x(
+                    case,
+                    &table[usize::try_from(index.as_u64().expect("index")).expect("index")],
+                );
                 let (got, _, _) = if kind == "manager" {
                     outcome(&fixture_json, case, &root, Some(k), None)
                 } else {
                     outcome(&fixture_json, case, &root, None, Some(k))
                 };
-                if &got != want {
+                if got != want {
                     bad.push(format!(
-                        "case {name}, {kind} stops at {k}:\n  3.x {want}\n  4.0 {got}"
+                        "case {name}, {kind} stops at {k}:\n  want {want}\n  4.0  {got}"
                     ));
                 }
             }

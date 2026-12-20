@@ -2,14 +2,18 @@
 
 Il crate copia 1:1 la ricerca dei salvataggi di 3.x. Qui trovi:
 
-1. i bug di 3.x trovati durante il porting, lasciati come sono;
+1. i bug di 3.x trovati durante il porting e cosa fa 4.0;
 2. i casi in cui 4.0 può ancora dare un risultato diverso da 3.x, con il motivo;
 3. la chiamata che la sessione GUI deve fare al posto del segnaposto
    `detect_save_paths`.
 
-## 1. Bug di 3.x trovati e NON corretti
+## 1. Bug di 3.x trovati durante il porting
 
-Ognuno va deciso da te. Finché non decidi, 4.0 si comporta come 3.x.
+**Decisione di Matteo, 2026-12-20: a, b, d, e, f sono corretti in 4.0.** Il
+punto c era già deterministico in 4.0. Sono le uniche differenze volute dalla
+ricerca di 3.x. Ognuna ha un test `differs_from_3x_*` che spiega il motivo, e
+i test di parità le dichiarano (vedi "Come i test di parità trattano le
+correzioni" in fondo a questa sezione). Tutto il resto resta identico a 3.x.
 
 **a. INI: i valori `[DEFAULT]` passano da un file all'altro**
 (`gui/gui_utils.py`, `DetectionWorkerThread.run`). Lo stesso
@@ -19,6 +23,12 @@ Ognuno va deciso da te. Finché non decidi, 4.0 si comporta come 3.x.
 `[DEFAULT]` da un file vale anche per i file letti dopo. Vale anche quando
 quel file poi non si legge per un errore. Il test `persist` della fixture
 `ini.json` lo dimostra.
+
+*Corretto in 4.0:* ogni file INI viene letto con un parser nuovo e vuoto. Il
+`[DEFAULT]` di un file vale solo per quel file. Nella fixture `ini.json` la
+cartella `persist` non viene più trovata (casi `emu_game`, `emu_game_steam`,
+`blacklisted_whitelist`). Test: `differs_from_3x_default_section_stays_in_its_file`
+(`ini_scan.rs`).
 
 **b. Linux: una cifra "strana" nel nome di una cartella blocca la ricerca**
 (`save_path_finder_linux.py`, `_version_tokens`). Il codice controlla il
@@ -33,12 +43,25 @@ passano `isdigit()` ma `int()` li rifiuta (`❶`, le cifre etiopi):
 
 Casi `ninja_raises` e `ninja_plain` della fixture `linux.json`.
 
+*Corretto in 4.0:* nei due punti che poi chiamano `int()` (`_version_tokens`
+e la scelta delle cartelle `compatdata`) conta come numero solo quello che
+`int()` accetta: le cifre decimali (`isdecimal()` di Python). `❶` diventa una
+parola normale: la ricerca non si blocca più e la ricerca Proton per i giochi
+non Steam non viene più saltata. Gli altri controlli `isdigit()` restano come
+in 3.x, perché lì non c'è nessun `int()`. Nella fixture `linux.json`
+cambiano `ninja_raises`, `folder_raises` (prima errore, ora un risultato) e
+`ninja_plain` (ora trova anche la cartella nel prefisso Proton `123`). Test:
+`differs_from_3x_odd_digits_are_words` e
+`differs_from_3x_odd_digit_compatdata_folder_is_skipped` (`linux.rs`).
+
 **c. Linux: ordine casuale tra nomi uguali a parte le maiuscole**
 (`_search_xdg_locations`). I nomi da provare stanno in un `set` e vengono
 ordinati per `(-len, casefold)`. Due nomi come `DOOM` e `doom` hanno la stessa
 chiave, quindi restano nell'ordine del `set`, che in Python cambia a ogni
 avvio. Conta solo se sul disco esistono tutte e due le cartelle. In 4.0
 decide il nome stesso, così l'ordine è sempre uguale.
+
+*In 4.0:* già deterministico, nessun cambiamento (decisione del 2026-12-20).
 
 **d. Linux: `™` non viene mai tolto** (`clean_for_comparison`,
 `_tokenize_name`). Il codice prima applica NFKC, che trasforma `™` in `TM`,
@@ -48,19 +71,58 @@ e solo dopo cerca `™` da togliere, che ormai non c'è più. Così
 contengono solo `Celeste`, quindi la cartella `Celeste` viene trovata lo
 stesso (caso `celeste_play` della fixture `linux.json`).
 
+*Corretto in 4.0:* `™`, `®` e `©` vengono tolti prima di NFKC (`®` e `©`
+NFKC non li cambia, quindi per loro il risultato è lo stesso di prima).
+`Celeste™` dà `celeste` e il solo token `Celeste`, come le abbreviazioni, che
+non cambiano. Per 4.0 un nome con `™` vale come lo stesso nome senza `™`: il
+test di parità dei nomi lo controlla su `Ｃｅｌｅｓｔｅ™` contro `Ｃｅｌｅｓｔｅ`
+(aggiunto alla fixture). Il caso `celeste_play` non cambia. Test:
+`differs_from_3x_trademark_is_removed` (`linux.rs`).
+
 **e. Linux: controllo della cartella backup con il percorso in minuscolo**
 (`_get_penalties`). Il controllo "è dentro GameSaveBackups?" usa
 `path.lower()`. Su Linux maiuscole e minuscole contano, quindi con una home
 come `/home/Mario` non scatta mai. Oggi l'effetto è nullo, perché
 `_add_guess` scarta già quella cartella.
 
+*Corretto in 4.0:* su Linux il percorso viene confrontato così com'è, con le
+maiuscole. Con la home `/home/Mario` la penalità scatta per
+`/home/Mario/GameSaveBackups/...`. Il motore Windows non cambia (lì le
+maiuscole non contano). Nessuna fixture cambia, perché `_add_guess` scarta
+già quelle cartelle. Test: `differs_from_3x_backup_check_keeps_case`
+(`linux.rs`).
+
 **f. INI: `MultilineContinuationError` di Python 3.13.** Una chiave senza
 valore seguita da una riga rientrata fa fallire tutto il file (test
-`reads_like_python` di `configparser.rs`). 4.0 fa lo stesso.
+`reads_like_python` di `configparser.rs`).
+
+*Corretto in 4.0:* viene saltata solo la riga rientrata; la chiave resta
+senza valore e il resto del file si legge normalmente. Test:
+`differs_from_3x_continuation_after_option_without_value` (`configparser.rs`)
+e `differs_from_3x_file_with_continuation_after_option_without_value`
+(`ini_scan.rs`).
+
+### Come i test di parità trattano le correzioni
+
+I file in `rust/tests/parity/detect/` restano il risultato del vero 3.x:
+`cargo xtask parity-detect` non cambia. Le differenze sono dichiarate così:
+
+- `ini.json` (fixture): i casi toccati da a hanno `differs_from_3x` con la
+  cartella che 3.x trovava solo per il bug; il test si aspetta il risultato
+  di 3.x senza quella cartella, anche in ogni punto di annullamento;
+- `linux.json` (fixture), casi: quelli toccati da b hanno `differs_from_3x`
+  con il risultato atteso da 4.0;
+- nomi Linux: dove 3.x dava errore per `❶` (b) 4.0 deve dare un valore; per
+  un nome con `™` (d) 4.0 deve dare quello che 3.x dà sullo stesso nome
+  senza `™`.
+
+Un caso marcato `differs_from_3x` in cui 3.x e 4.0 risultano uguali fa
+fallire il test: così l'elenco delle eccezioni resta esatto.
 
 ## 2. Dove 4.0 può ancora differire da 3.x
 
-Sono casi rari. Le fixture non li coprono perché dipendono dal sistema.
+Oltre ai bug corretti del §1 restano pochi casi rari. Le fixture non li
+coprono perché dipendono dal sistema.
 
 - **Junction di Windows** (`mklink /J`): `os.walk` di Python ci entra, Rust
   no, perché per Rust una junction è un link. Serve una junction dentro una

@@ -5,10 +5,18 @@
 //! which folder is met first, when the cancel checks happen and what a
 //! folder budget cuts.
 //!
-//! 3.x can raise one exception out of this engine: `int()` of a name made of
-//! digits that are not decimal digits (`❶`, Ethiopic digits), in
-//! `_version_tokens` and in the compatdata sort. It travels as
-//! [`Raised`] and is caught exactly where 3.x catches `Exception`.
+//! 3.x could raise one exception out of this engine: `int()` of a name
+//! made of digits that are not decimal digits (`❶`, Ethiopic digits), in
+//! `_version_tokens` and in the compatdata sort. 4.0 fixes it on purpose
+//! (bug b of `detect-notes.md`, decision of Matteo, 2026-12-20): those two
+//! places check `isdecimal()` instead of `isdigit()`, so `int()` always
+//! succeeds. The [`Raised`] plumbing stays, caught exactly where 3.x
+//! catches `Exception`, but this engine no longer produces it.
+//!
+//! The other fixed 3.x bugs (d and e of `detect-notes.md`, same decision)
+//! are marked "Differs from 3.x on purpose" where they happen. Bug c (an
+//! order that was random in 3.x) is deterministic here, see
+//! `search_xdg_locations`.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -315,11 +323,16 @@ fn token_findall(chunk: &str) -> Vec<String> {
 }
 
 /// `_tokenize_name`.
+///
+/// Differs from 3.x on purpose (bug d of `detect-notes.md`, decision of
+/// Matteo, 2026-12-20): `™`, `®` and `©` are removed before NFKC. 3.x
+/// removed them after, when NFKC had already turned `™` into `TM`, so
+/// `Celeste™` gave the tokens `Celeste` and `TM`.
 fn tokenize_name(name: &str) -> Vec<String> {
-    let cleaned = py::nfkc(name);
+    let cleaned = py::nfkc(&strip_marks(name));
     let cleaned: String = cleaned
         .chars()
-        .filter(|c| !matches!(c, '™' | '®' | '©' | '\'' | '’'))
+        .filter(|c| !matches!(c, '\'' | '’'))
         .collect();
     let mut tokens = Vec::new();
     for chunk in cleaned.split(|c: char| !py::is_word(c)) {
@@ -357,14 +370,20 @@ fn normalised_name_tokens(name: &str) -> Vec<String> {
     result
 }
 
-/// `_version_tokens`. Raises like 3.x when `int()` refuses a digit.
+/// `_version_tokens`.
+///
+/// Differs from 3.x on purpose (bug b of `detect-notes.md`, decision of
+/// Matteo, 2026-12-20): a token is a number only if it is made of decimal
+/// digits (`isdecimal()`), the ones `int()` accepts. 3.x checked
+/// `isdigit()`, so a name with `❶` made `int()` raise and stopped the whole
+/// search; now `❶` is an ordinary word.
 fn version_tokens(name: &str) -> R<HashSet<String>> {
     let mut versions = HashSet::new();
     for token in tokenize_name(name) {
         let upper = py::upper(&token);
         if let Some(arabic) = roman_to_arabic(&upper) {
             versions.insert(arabic.to_owned());
-        } else if py::str_isdigit(&token) {
+        } else if py::str_isdecimal(&token) {
             let n = py::len(&token);
             let keep = if n <= 2 {
                 true
@@ -382,7 +401,8 @@ fn version_tokens(name: &str) -> R<HashSet<String>> {
     Ok(versions)
 }
 
-/// `str(int(s))` for a `str.isdigit()` string.
+/// `str(int(s))` for a string of decimal digits (it fails only for other
+/// digits, which the callers no longer pass).
 fn int(s: &str) -> R<String> {
     py::int_of_digits(s).map_err(Raised)
 }
@@ -586,12 +606,23 @@ fn iter_install_name_hints(game_install_dir: Option<&str>) -> Vec<String> {
     items.into_iter().take(3).map(|(hint, _)| hint).collect()
 }
 
+/// `™`, `®` and `©` removed (`re.sub(r'[™®©]', '', name)`).
+fn strip_marks(name: &str) -> String {
+    name.chars()
+        .filter(|c| !matches!(c, '™' | '®' | '©'))
+        .collect()
+}
+
 /// `clean_for_comparison`.
+///
+/// Differs from 3.x on purpose (bug d, see [`tokenize_name`]): `™`, `®`
+/// and `©` are removed before NFKC, so `Celeste™` gives `celeste`, not
+/// `celestetm`.
 pub fn clean_for_comparison(name: &str) -> String {
-    let cleaned = py::nfkc(name);
+    let cleaned = py::nfkc(&strip_marks(name));
     let cleaned: String = cleaned
         .chars()
-        .filter(|c| !matches!(c, '™' | '®' | '©' | ':'))
+        .filter(|c| *c != ':')
         .map(|c| if c == '-' || c == '_' { ' ' } else { c })
         .collect();
     py::casefold(py::strip(&py::collapse_spaces(&cleaned)))
@@ -613,10 +644,7 @@ pub fn generate_abbreviations(
     if game_name_raw.is_empty() {
         return Vec::new();
     }
-    let display_name: String = strip_play_launch(game_name_raw)
-        .chars()
-        .filter(|c| !matches!(c, '™' | '®' | '©'))
-        .collect();
+    let display_name = strip_marks(strip_play_launch(game_name_raw));
     let display_name = py::strip(&display_name).to_owned();
     add_alias(&mut abbreviations, &display_name);
 
@@ -2250,7 +2278,11 @@ impl State<'_> {
                 continue;
             };
             for appid_name in sorted_casefold(names) {
-                if !py::str_isdigit(&appid_name) {
+                // Differs from 3.x on purpose (bug b, see `version_tokens`):
+                // `isdecimal()`, not `isdigit()`. In 3.x a folder like `❶`
+                // passed here, then `int()` raised in the sort below and the
+                // whole Proton search for non-Steam games was skipped.
+                if !py::str_isdecimal(&appid_name) {
                     continue;
                 }
                 let prefix = join_all(root, &[&appid_name, "pfx"]);
@@ -2272,7 +2304,7 @@ impl State<'_> {
             let value = self.has_title_signal(prefix)?;
             relevance.insert(path_key(prefix), value);
         }
-        // The sort key of every item first (int() can raise), then the sort.
+        // The sort key of every item first, then the sort.
         let mut keyed = Vec::with_capacity(prefixes.len());
         for item in prefixes {
             let relevant = relevance.get(&path_key(&item.0)).copied().unwrap_or(false);
@@ -2572,13 +2604,17 @@ impl State<'_> {
         basename_lower: &str,
         contains_saves: bool,
         path_type: (bool, bool, bool, bool),
-        path_lower: &str,
+        path: &str,
     ) -> i64 {
         let (is_steam_remote, _, is_prime_location, is_install_dir_walk) = path_type;
         let mut penalty = 0;
-        if !path_lower.is_empty() {
+        // Differs from 3.x on purpose (bug e of `detect-notes.md`, decision
+        // of Matteo, 2026-12-20): the path keeps its case. 3.x passed
+        // `path.lower()` and Linux paths are case-sensitive, so with a home
+        // like `/home/Mario` the check never matched.
+        if !path.is_empty() {
             let backup_base_dir = self.default_backup_dir();
-            if !backup_base_dir.is_empty() && is_path_within(path_lower, &backup_base_dir) {
+            if !backup_base_dir.is_empty() && is_path_within(path, &backup_base_dir) {
                 return BACKUP_DIRECTORY_PENALTY;
             }
         }
@@ -2638,7 +2674,7 @@ impl State<'_> {
         }
         let in_userdata = userdata_roots.iter().any(|root| is_path_within(path, root));
         let path_type = self.identify_path_type(path, &py::lower(source), in_userdata);
-        score += self.get_penalties(&basename_lower, has_saves, path_type, &path_lower);
+        score += self.get_penalties(&basename_lower, has_saves, path_type, path);
         score += calculate_penalties(path, source, has_saves);
         score += score_proton_bonus(&path_lower, source);
         let (is_steam_remote, is_steam_base, _, _) = path_type;
@@ -3235,11 +3271,142 @@ mod tests {
     }
 
     #[test]
-    fn versions_raise_like_int() {
-        assert!(version_tokens("Game \u{2776}").is_err());
+    fn versions_like_3x() {
         assert_eq!(
             version_tokens("Doom II 2016").ok(),
             Some(["2".to_owned(), "2016".to_owned()].into_iter().collect())
+        );
+        // Decimal digits of other scripts are numbers, as for int().
+        assert_eq!(
+            version_tokens("Game \u{663}").ok(),
+            Some(["3".to_owned()].into_iter().collect())
+        );
+    }
+
+    /// Bug b of `detect-notes.md`, fixed by decision of Matteo, 2026-12-20.
+    /// `❶` and the Ethiopic digits pass `isdigit()` but `int()` refuses
+    /// them: in 3.x `_version_tokens` raised `ValueError` and the search
+    /// stopped with "Error during heuristic search". Now they are words.
+    #[test]
+    fn differs_from_3x_odd_digits_are_words() {
+        assert_eq!(version_tokens("Ninja \u{2776}"), Ok(HashSet::new()));
+        assert_eq!(version_tokens("\u{1369}\u{136A}"), Ok(HashSet::new()));
+        assert_eq!(tokenize_name("Ninja \u{2776}"), ["Ninja", "\u{2776}"]);
+        assert_eq!(
+            are_names_similar("Ninja \u{2776}", "Ninja", 85, None),
+            Ok(false)
+        );
+        assert_eq!(
+            are_names_similar("Ninja \u{2776}", "Ninja \u{2776}", 85, None),
+            Ok(true)
+        );
+    }
+
+    /// Bug b, the compatdata half: a folder `❶` next to the AppID folders
+    /// made `int()` raise in the sort, and 3.x skipped the whole Proton
+    /// search for non-Steam games. Now `❶` is not an AppID and prefix
+    /// `123` is kept. (Linux only: the engine joins POSIX paths.)
+    #[cfg(unix)]
+    #[test]
+    fn differs_from_3x_odd_digit_compatdata_folder_is_skipped() {
+        let home = tempfile::tempdir().expect("tempdir");
+        let compatdata = home.path().join(".local/share/Steam/steamapps/compatdata");
+        for appid in ["\u{2776}", "123"] {
+            let documents = compatdata
+                .join(appid)
+                .join("pfx/drive_c/users/steamuser/Documents/Ninja");
+            std::fs::create_dir_all(&documents).expect("dir");
+            std::fs::write(documents.join("save.sav"), b"x").expect("file");
+        }
+        let home = home.path().to_string_lossy().into_owned();
+        let env = DetectEnv {
+            environ: py::Environ::from_pairs([("HOME", home.as_str())]),
+            steam_install_path: None,
+        };
+        let request = Request {
+            game_name: "Ninja".to_owned(),
+            ..Request::default()
+        };
+        let state = build_search_state(&request, None, None, &env, None);
+        let prefixes = state
+            .discover_unowned_compatdata_prefixes()
+            .expect("no ValueError");
+        let appids: Vec<&str> = prefixes.iter().map(|(_, appid)| appid.as_str()).collect();
+        assert_eq!(appids, ["123"]);
+    }
+
+    /// Bug d of `detect-notes.md`, fixed by decision of Matteo, 2026-12-20.
+    /// NFKC turns `™` into `TM`, and 3.x removed `™` only after NFKC, so it
+    /// was never removed: `celestetm` and the tokens `Celeste`, `TM`.
+    #[test]
+    fn differs_from_3x_trademark_is_removed() {
+        assert_eq!(clean_for_comparison("Celeste™"), "celeste");
+        assert_eq!(
+            clean_for_comparison("Ｃｅｌｅｓｔｅ™: Deluxe®©"),
+            "celeste deluxe"
+        );
+        assert_eq!(tokenize_name("Celeste™"), ["Celeste"]);
+        assert_eq!(normalised_name_tokens("Ｃｅｌｅｓｔｅ™"), ["celeste"]);
+        assert_eq!(compact_name("Celeste™"), "celeste");
+        // The abbreviations already removed `™` from the raw name: they
+        // agree with the cleaned name now.
+        assert_eq!(generate_abbreviations("Celeste™", None), ["Celeste"]);
+        let env = DetectEnv {
+            environ: py::Environ::from_pairs([("HOME", "/home/player")]),
+            steam_install_path: None,
+        };
+        let request = Request {
+            game_name: "Celeste™".to_owned(),
+            ..Request::default()
+        };
+        let state = build_search_state(&request, None, None, &env, None);
+        assert_eq!(state.game_name_cleaned, "celeste");
+        assert_eq!(state.game_abbreviations, ["Celeste", "celeste"]);
+        assert_eq!(are_names_similar("Celeste™", "Celeste", 85, None), Ok(true));
+    }
+
+    /// Bug e of `detect-notes.md`, fixed by decision of Matteo, 2026-12-20.
+    /// 3.x compared `path.lower()` with the backup folder, so with a home
+    /// like `/home/Mario` the backup penalty never applied. Linux paths are
+    /// case-sensitive: the exact path matches, a lowercase one does not.
+    #[test]
+    fn differs_from_3x_backup_check_keeps_case() {
+        let env = DetectEnv {
+            environ: py::Environ::from_pairs([("HOME", "/home/Mario")]),
+            steam_install_path: None,
+        };
+        let request = Request {
+            game_name: "Celeste".to_owned(),
+            ..Request::default()
+        };
+        let state = build_search_state(&request, None, None, &env, None);
+        let path_type = (false, false, false, false);
+        assert_eq!(
+            state.get_penalties(
+                "celeste",
+                true,
+                path_type,
+                "/home/Mario/GameSaveBackups/Celeste"
+            ),
+            BACKUP_DIRECTORY_PENALTY
+        );
+        assert_eq!(
+            state.get_penalties(
+                "celeste",
+                true,
+                path_type,
+                "/home/mario/gamesavebackups/celeste"
+            ),
+            0
+        );
+        assert_eq!(
+            state.get_penalties(
+                "celeste",
+                true,
+                path_type,
+                "/home/Mario/.local/share/Celeste"
+            ),
+            0
         );
     }
 }

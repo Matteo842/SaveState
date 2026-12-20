@@ -3,13 +3,18 @@
 //! comment_prefixes=('#', ';'), inline_comment_prefixes=('#', ';'))` with
 //! the default `strict=True`, `delimiters=('=', ':')`,
 //! `empty_lines_in_values=True` and `default_section='DEFAULT'`, and the
-//! calls 3.x makes on it: `clear()`, `read_string()`, `has_section()`,
-//! `has_option()`, `get()`.
+//! calls 3.x makes on it: `read_string()`, `has_section()`, `has_option()`,
+//! `get()`.
 //!
-//! One quirk matters: `clear()` removes the sections but not `[DEFAULT]`
-//! (`RawConfigParser.popitem` never returns it), so the defaults of every
-//! INI file read before stay visible in the next ones. 3.x keeps one parser
-//! for the whole scan, and so does this port.
+//! Two differences from 3.x, on purpose (bugs a and f of `detect-notes.md`,
+//! fixed by decision of Matteo, 2026-12-20):
+//!
+//! - there is no `clear()`: 3.x reused one parser for every INI file and
+//!   `clear()` kept `[DEFAULT]`, so its values leaked into the next files.
+//!   The INI scan now uses a new parser for each file;
+//! - an indented line after an option without value is skipped. Python
+//!   3.13 raises `MultilineContinuationError` there, and 3.x then ignored
+//!   the whole file.
 
 use crate::py;
 
@@ -50,7 +55,6 @@ pub enum ParseError {
     MissingSectionHeader,
     DuplicateSection,
     DuplicateOption,
-    MultilineContinuation,
     Parsing,
 }
 
@@ -70,11 +74,6 @@ enum Cursor {
 impl ConfigParser {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// `parser.clear()`: removes every section, keeps `[DEFAULT]`.
-    pub fn clear(&mut self) {
-        self.sections.clear();
     }
 
     /// `parser.has_section(section)` (`[DEFAULT]` is not a section).
@@ -171,9 +170,13 @@ impl ConfigParser {
                 && !name.is_empty()
                 && cur_indent_level > indent_level
             {
-                match find_mut(self.cursor_options(cursor), name) {
-                    Some(Value::Lines(lines)) => lines.push(clean.clone()),
-                    _ => return Err(ParseError::MultilineContinuation),
+                // Differs from 3.x on purpose (bug f): after an option
+                // without value Python 3.13 raises
+                // `MultilineContinuationError` and the whole file is lost.
+                // Here only this line is skipped; the option keeps no value
+                // and the rest of the file is read.
+                if let Some(Value::Lines(lines)) = find_mut(self.cursor_options(cursor), name) {
+                    lines.push(clean.clone());
                 }
                 continue;
             }
@@ -312,29 +315,49 @@ mod tests {
     #[test]
     fn reads_like_python() {
         let mut p = ConfigParser::new();
-        // Python 3.13 raises here too, after keeping what it read.
         assert_eq!(
-            p.read_string(
-                "[DEFAULT]\nSavePath = d\n[Settings]\nSavePath = \"x\" ; c\nOther\n  more\n"
-            ),
-            Err(ParseError::MultilineContinuation)
+            p.read_string("[DEFAULT]\nSavePath = d\n[Settings]\nSavePath = \"x\" ; c\nOther\n"),
+            Ok(())
         );
         assert_eq!(p.get("Settings", "savepath").as_deref(), Some("\"x\""));
         assert!(p.has_option("Settings", "SAVEPATH"));
         assert_eq!(p.get("Settings", "other"), None);
-        p.clear();
-        assert!(!p.has_section("Settings"));
         assert_eq!(p.get(DEFAULTSECT, "savepath").as_deref(), Some("d"));
+        assert!(!p.has_section(DEFAULTSECT));
+        // Python raises here too, after keeping what it read.
+        let mut p = ConfigParser::new();
         assert_eq!(
-            p.read_string("[A]\nk=1\nk=2\n"),
+            p.read_string("[A]\nk=1\nj = a\n  b\nk=2\n"),
             Err(ParseError::DuplicateOption)
         );
-        p.clear();
+        assert_eq!(p.get("A", "j").as_deref(), Some("a\nb"));
         assert_eq!(
-            p.read_string("k=1\n"),
+            ConfigParser::new().read_string("k=1\n"),
             Err(ParseError::MissingSectionHeader)
         );
-        p.clear();
-        assert_eq!(p.read_string("[A]\n=1\n"), Err(ParseError::Parsing));
+        assert_eq!(
+            ConfigParser::new().read_string("[A]\n=1\n"),
+            Err(ParseError::Parsing)
+        );
+    }
+
+    /// Bug f of `detect-notes.md`, fixed by decision of Matteo, 2026-12-20.
+    /// Python 3.13 raises `MultilineContinuationError` on the indented line
+    /// after `Other` (an option without value), and 3.x then skipped the
+    /// whole file, `SavePath` included. 4.0 skips only that line.
+    #[test]
+    fn differs_from_3x_continuation_after_option_without_value() {
+        let mut p = ConfigParser::new();
+        assert_eq!(
+            p.read_string("[Settings]\nOther\n  more\n  and more\nSavePath = saves\n  next\n"),
+            Ok(())
+        );
+        assert!(p.has_option("Settings", "other"));
+        assert_eq!(p.get("Settings", "other"), None);
+        assert_eq!(
+            p.get("Settings", "savepath").as_deref(),
+            Some("saves\nnext")
+        );
+        assert!(!p.has_option("Settings", "more"));
     }
 }
