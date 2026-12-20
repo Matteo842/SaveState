@@ -1,0 +1,416 @@
+{
+ "about": "Synthetic Flycast standalone folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_flycast.rs. Format: ss_emulators::fixture (`vmu`: a synthetic formatted VMU image, never a real one). Flycast (flyinghead/flycast master 2026-12-19): Windows config = exe folder (emu.cfg), data = <exe>\\data; Linux ~/.config/flycast and ~/.local/share/flycast (XDG), Flatpak org.flycast.Flycast; macOS ~/.flycast or ~/Library/Application Support/Flycast (+ data). [config] Dreamcast.VMUPath, Dreamcast.SavePath. VMUs: vmu_save_<A-D><1-2>.bin shared, <game id>_vmu_save_A1.bin per game (PerGameVmu, default on), legacy <ROM file>_vmu_save_A1.bin, old ones also in the config folder. Arcade: <SavePath or data>/<ROM file><.nvmem|.nvmem2|-main.nvmem|.eeprom|-main.eeprom|...>. 3.x (flycast_manager.py): first existing of exe/{data,saves,VMU,save,user}, RetroArch saves/Flycast, Documents|AppData Roaming|LOCALAPPDATA Flycast/{saves,data} (Linux ~/.config/retroarch/saves/Flycast, ~/.local/share/flycast/data, ~/.flycast/data, ~/.config/flycast/data), walked recursively; .bin with vmu/save/card/state/dci in the name parsed as VMU, one entry per file name in the VMU directory; .vms/.vmu one entry per file.",
+ "worlds": [
+  {
+   "name": "portable-default",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/flycast/emu.cfg",
+     "text": "[config]\nPerGameVmu = yes\nDreamcast.VMUPath = \n"
+    },
+    {
+     "file": "emus/flycast/data/vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SONICADV_SYS",
+       "SONIC ADVENTURE"
+      ],
+      [
+       "CRAZYTAXI_00",
+       "CRAZY TAXI"
+      ]
+     ]
+    },
+    {
+     "file": "emus/flycast/data/vmu_save_A2.bin",
+     "vmu": []
+    },
+    {
+     "file": "emus/flycast/data/MK-51035_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "CRAZYTAXI___",
+       "CRAZY TAXI"
+      ]
+     ]
+    },
+    {
+     "file": "emus/flycast/data/T-8111D-50_vmu_save_A1.bin",
+     "vmu": []
+    },
+    {
+     "file": "emus/flycast/data/dc_nvmem.bin",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/dc_boot.bin",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/Crazy Taxi (USA).state",
+     "text": "x"
+    },
+    {
+     "dir": "emus/flycast/data/textures"
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe",
+    "emus/flycast"
+   ]
+  },
+  {
+   "name": "legacy-rom-vmu",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/flycast/data/Crazy Taxi (USA).gdi_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "CRAZYTAXI_00",
+       "CRAZY TAXI"
+      ]
+     ]
+    },
+    {
+     "file": "emus/flycast/data/Soul Calibur (USA).cdi_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SOULCALIBUR_",
+       "SOULCALIBUR"
+      ]
+     ]
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "arcade",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/flycast/data/mvsc2.zip.nvmem",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/mvsc2.zip.eeprom",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/kofxi.zip.nvmem",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/kofxi.zip.nvmem2",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/kofxi.zip.eeprom",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/derbyoc.zip-main.nvmem",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/derbyoc.zip-main.eeprom",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/naomi.zip",
+     "text": "x"
+    },
+    {
+     "file": "emus/flycast/data/awbios.zip",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "settings-folders",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/flycast/emu.cfg",
+     "text": "[config]\nDreamcast.VMUPath = {ROOT}\\VMU\nDreamcast.SavePath = {ROOT}\\Arcade saves\n"
+    },
+    {
+     "file": "VMU/MK-51052_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SKIES_ARCADIA",
+       "SKIES OF ARCADIA"
+      ]
+     ]
+    },
+    {
+     "file": "Arcade saves/ikaruga.zip.nvmem",
+     "text": "x"
+    },
+    {
+     "dir": "emus/flycast/data"
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "old-config-folder",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/flycast/vmu_save_A1.bin",
+     "vmu": [
+      [
+       "PSO_______SYS",
+       "PHANTASY STAR ONLINE"
+      ]
+     ]
+    },
+    {
+     "dir": "emus/flycast/data"
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "folders-3x",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "home/Documents/Flycast/saves/vmu_save_A1.bin",
+     "vmu": [
+      [
+       "JETSETRADIO_",
+       "JET SET RADIO"
+      ]
+     ]
+    },
+    {
+     "file": "home/Documents/Flycast/saves/SONIC2.VMS",
+     "text": "x"
+    },
+    {
+     "file": "home/Documents/Flycast/saves/memory_card.bin",
+     "text": "x"
+    },
+    {
+     "file": "home/Documents/Flycast/saves/backup/vmu_save_A1.bin",
+     "vmu": [
+      [
+       "RE_CODE_VERO",
+       "RESIDENT EVIL CODE VERONICA"
+      ]
+     ]
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "retroarch-folder-3x",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/RetroArch/saves/Flycast/vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SHENMUE_SYS",
+       "SHENMUE"
+      ]
+     ]
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast",
+     "text": ""
+    },
+    {
+     "file": "home/.config/flycast/emu.cfg",
+     "text": "[config]\nPerGameVmu = yes\n"
+    },
+    {
+     "file": "home/.local/share/flycast/vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SAKURA_TAISEN",
+       "SAKURA TAISEN"
+      ]
+     ]
+    },
+    {
+     "file": "home/.local/share/flycast/MK-51048_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "CHUCHU_ROCKET",
+       "ChuChu Rocket!"
+      ]
+     ]
+    },
+    {
+     "file": "home/.var/app/org.flycast.Flycast/data/flycast/MK-51049_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SAMBA_DE_AMI",
+       "SAMBA DE AMIGO"
+      ]
+     ]
+    },
+    {
+     "file": "home/.config/flycast/data/vmu_save_B1.bin",
+     "vmu": [
+      [
+       "POWERSTONE_2",
+       "POWER STONE 2"
+      ]
+     ]
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast"
+   ],
+   "recognize": [
+    "emus/flycast/flycast"
+   ]
+  },
+  {
+   "name": "same-names",
+   "tree": [
+    {
+     "file": "emus/flycast/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/flycast/data/Crazy Taxi (USA).gdi_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "CRAZYTAXI_00",
+       "CRAZY TAXI"
+      ]
+     ]
+    },
+    {
+     "file": "emus/flycast/data/Crazy Taxi (Europe).cdi_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "CRAZYTAXI_01",
+       "CRAZY TAXI"
+      ]
+     ]
+    },
+    {
+     "file": "emus/flycast/data/MK-51000_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SONICADV_SYS",
+       "SONIC ADVENTURE"
+      ]
+     ]
+    },
+    {
+     "file": "emus/flycast/data/HDR-0001_vmu_save_A1.bin",
+     "vmu": [
+      [
+       "SONICADV_JP",
+       "SONIC ADVENTURE"
+      ]
+     ]
+    }
+   ],
+   "scans": [
+    "emus/flycast/flycast.exe"
+   ],
+   "recognize": [
+    "emus/flycast/flycast.exe"
+   ]
+  },
+  {
+   "name": "empty-vmus",
+   "tree": [
+    {
+     "file": "emus/Flycast-v2.5/flycast.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/Flycast-v2.5/data/vmu_save_A1.bin",
+     "vmu": []
+    },
+    {
+     "file": "emus/Flycast-v2.5/data/vmu_save_A2.bin",
+     "vmu": []
+    },
+    {
+     "file": "emus/Flycast-v2.5/data/MK-51035_vmu_save_A1.bin",
+     "vmu": []
+    }
+   ],
+   "scans": [
+    "emus/Flycast-v2.5/flycast.exe"
+   ],
+   "recognize": [
+    "emus/Flycast-v2.5/flycast.exe",
+    "emus/Flycast-v2.5"
+   ]
+  }
+ ]
+}

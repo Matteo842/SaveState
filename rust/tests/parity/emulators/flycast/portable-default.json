@@ -1,0 +1,55 @@
+{
+ "scans": [
+  {
+   "target": "emus/flycast/flycast.exe",
+   "key": "flycast",
+   "games": [
+    {
+     "id": "flycast_crazytaxi____mk-51035_vmu_save_a1_bin",
+     "name": "CRAZYTAXI___",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/flycast/data/MK-51035_vmu_save_A1.bin"
+     ]
+    },
+    {
+     "id": "flycast_sonicadv_sys_vmu_save_a1_bin",
+     "name": "SONICADV_SYS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/flycast/data/vmu_save_A1.bin"
+     ]
+    },
+    {
+     "id": "flycast_crazytaxi_00_vmu_save_a1_bin",
+     "name": "CRAZYTAXI_00",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/flycast/data/vmu_save_A1.bin"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/flycast/flycast.exe",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  },
+  {
+   "path": "emus/flycast",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  }
+ ]
+}

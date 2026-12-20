@@ -16,8 +16,9 @@
 //!   PS2; [`xemu`]: Xbox; [`xbased`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
 //!   and Xenia Canary; [`gopher64`]: Nintendo 64; [`mednafen`]: many
 //!   systems; [`desmume`]: Nintendo DS; [`ares`]: many systems;
-//!   [`retroarch`]: `RetroArch`, every system), which says only what is
-//!   special about that family.
+//!   [`retroarch`]: `RetroArch`, every system; [`flycast`]: Dreamcast,
+//!   Naomi, Atomiswave), which says only what is special about that
+//!   family.
 
 pub mod ares;
 pub mod cemu;
@@ -25,6 +26,7 @@ pub mod citra;
 pub mod desmume;
 pub mod dolphin;
 pub mod duckstation;
+pub mod flycast;
 pub mod gopher64;
 pub mod kyty;
 pub mod mednafen;

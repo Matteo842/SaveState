@@ -21,8 +21,8 @@ con la cartella dei salvataggi di ognuno.
   **Mednaffe** (molte console: PS1, Saturn, PC Engine, Game Boy, GBA,
   NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS), **xbased**
   (Xbox), **ares** (molte console: NES, SNES, Game Boy, GBA, Nintendo
-  64, Mega Drive, PlayStation, PC Engine, ...) e **RetroArch** (tutti i
-  core). Per
+  64, Mega Drive, PlayStation, PC Engine, ...), **RetroArch** (tutti i
+  core) e **Flycast** (Dreamcast, Naomi, Atomiswave). Per
   gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
@@ -51,9 +51,11 @@ con la cartella dei salvataggi di ognuno.
   DeSmuME: dal nome del file della ROM, pulito come per mGBA e Snes9x.
   ares: dal nome del file della ROM, pulito come la 3.x. RetroArch: dal
   nome del file della ROM senza l'elenco delle lingue (come la 3.x);
-  giochi PS2 dalla memory card come per PCSX2.
+  giochi PS2 dalla memory card come per PCSX2. Flycast: dalla descrizione
+  che il gioco scrive nel suo salvataggio sulla VMU (quella che mostra il
+  Dreamcast), o dal nome del file della ROM pulito come la 3.x.
 
-**Stato:** fase 3. Confrontato con la 3.x su 193 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 203 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -106,6 +108,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/xbased.rs` | xbased (Xbox): cartella dati (accanto all'exe, `%APPDATA%\xbased`, Linux `portable.txt` o `~/.local/share/xbased`), `hdd=` di `xbased.ini` (o `XBASED_CONFIG`), ogni cartella `<hdd>/Partition1/UDATA/<title id>` = un gioco |
 | `src/ares.rs` | ares (molte console): `settings.bml` (accanto all'eseguibile, `%LOCALAPPDATA%\ares`, `~/.local/share/ares`, Flatpak, macOS), `Paths/Saves`, tutti i file `<cartella dei salvataggi><sistema>/<ROM>.<tipo>` di un gioco = un gioco; senza cartella dei salvataggi `SavesNextToRoms` |
 | `src/retroarch.rs` | RetroArch (tutti i core): `retroarch.cfg` (accanto all'eseguibile, `%APPDATA%`, `~/.config/retroarch`, Flatpak, Snap, macOS) letto come RetroArch, `savefile_directory`/`savestate_directory`/`system_directory` con `:` e `~`, cartelle per core e per cartella del gioco, tutti i file di una ROM in un core (salvataggi e savestate) = un gioco, memory card PS2, VMU Flycast; `savefiles_in_content_dir` = `SavesNextToRoms`; nome del profilo `<core> - <gioco>` (`profile_prefix`) |
+| `src/flycast.rs` | Flycast (Dreamcast, Naomi, Atomiswave): cartelle di Flycast (accanto all'eseguibile e `data` su Windows, `~/.config/flycast` e `~/.local/share/flycast`, Flatpak, macOS), `emu.cfg` (`Dreamcast.VMUPath`, `Dreamcast.SavePath`), VMU per gioco, VMU condivise (`vmu_save`), salvataggi arcade `<ROM>.nvmem`/`.eeprom`/...: tutti i file di una ROM = un gioco |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
@@ -114,6 +117,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/xml.rs` | piccoli file XML (`settings.xml` di Cemu, `meta.xml` Wii U) |
 | `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati), file per estensione, ricerca nelle sottocartelle con un limite |
+| `src/toolbox/vmu.rs` | VMU del Dreamcast (immagini da 128 KB): i file sulla VMU e la descrizione scritta dal gioco |
 | `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x, DeSmuME; gopher64 con più file per gioco) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
@@ -135,6 +139,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_xbased.rs` | confronto con la 3.x per xbased |
 | `tests/parity_ares.rs` | confronto con la 3.x per ares |
 | `tests/parity_retroarch.rs` | confronto con la 3.x per RetroArch |
+| `tests/parity_flycast.rs` | confronto con la 3.x per Flycast |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -692,6 +697,67 @@ nella stessa finestra). La 4.0 li mostra tutti insieme: con molti core
 non serve sapere in quale core è un gioco, il nome del profilo resta
 quello della 3.x.
 
+### Dove cerca Flycast
+
+Solo Flycast da solo: il core Flycast di RetroArch è nella parte di
+RetroArch. Come Flycast stesso (github.com/flyinghead/flycast, `master`
+del 2026-12-19: `core/windows/winmain.cpp`, `core/linux-dist/main.cpp`,
+`osx-main.mm`, `core/stdclass.cpp`, `core/cfg/ini.cpp`,
+`core/oslib/oslib.cpp` `getVmuPath` e `getArcadeFlashPath`,
+`core/hw/flashrom/nvmem.cpp`, `maple_jvs.cpp`, `systemsp.cpp`).
+
+- **Cartelle:** una per le impostazioni (`emu.cfg`) e una per i dati
+  (salvataggi, BIOS). Windows: la cartella dell'eseguibile e la sua
+  `data` (Flycast per Windows è sempre portatile, niente `%APPDATA%`).
+  Linux: `$XDG_CONFIG_HOME/flycast` (di solito `~/.config/flycast`) e
+  `$XDG_DATA_HOME/flycast` (di solito `~/.local/share/flycast`); il
+  Flatpak `org.flycast.Flycast` le stesse in `~/.var/app/<id>/config` e
+  `data`. macOS: `~/.flycast/` se c'è, altrimenti `~/Library/Application
+  Support/Flycast/`, i dati nella sua `data`.
+- **Impostazioni:** `emu.cfg`, righe `chiave = valore` lette come Flycast
+  (nomi con maiuscole e minuscole com'è, `;` commento, vale l'ultima riga).
+  In `[config]`: `Dreamcast.VMUPath` (cartella delle VMU) e
+  `Dreamcast.SavePath` (cartella dei salvataggi arcade), scelte in
+  Settings → General; vuote = la cartella dei dati.
+- **VMU** (la memory card del Dreamcast: un file da 128 KB per VMU):
+  `vmu_save_A1.bin` ... `vmu_save_D2.bin` (porta e posto) sono condivise
+  da tutti i giochi; con "Per-game VMU A1" (acceso di base) la VMU in A1
+  è una per gioco: `<id del gioco>_vmu_save_A1.bin` (il codice del disco,
+  `MK-51035`), nelle versioni vecchie `<file della ROM>_vmu_save_A1.bin`
+  (`Crazy Taxi (USA).gdi_vmu_save_A1.bin`, Flycast le legge ancora).
+  Nella cartella delle VMU, altrimenti in quella dei dati; le VMU vecchie
+  anche nella cartella delle impostazioni (Flycast le legge lì).
+- **Salvataggi arcade** (Naomi, Naomi 2, Atomiswave, System SP):
+  `<cartella dei salvataggi arcade o dei dati>/<file della ROM>` più
+  `.nvmem` (impostazioni e record), `.nvmem2` (Atomiswave), `.eeprom`,
+  `-main.nvmem`/`-main.eeprom` (Derby Owners Club), `-jp|-us|-exp.eeprom`
+  e `.rfid0`... (System SP), `.card`, `-p1.card` (lettori di schede),
+  `-hopper.bin`: `mvsc2.zip` → `mvsc2.zip.nvmem` + `mvsc2.zip.eeprom`.
+- **Un gioco** = tutti i file di una ROM (o di un id del gioco), salvati
+  come file normali. Le VMU condivise (tutti i giochi negli stessi file)
+  sono una voce sola, `vmu_save`, come per il core di RetroArch. Un file
+  con lo stesso nome in due cartelle si prende dalla prima (quella che
+  Flycast usa). Una VMU vuota (Flycast ne crea una per ogni gioco avviato
+  e ogni VMU collegata) non è un salvataggio. Non si salvano: savestate
+  (`<ROM>.state`, come nella 3.x), la memoria del Dreamcast stesso
+  `dc_nvmem.bin` (orologio e impostazioni della console), i BIOS.
+- **Nomi:** VMU per gioco con l'id: la descrizione che il gioco scrive
+  nel suo salvataggio (`CRAZY TAXI`, letta con `src/toolbox/vmu.rs`),
+  altrimenti il nome del file sulla VMU, altrimenti l'id. Con la ROM: il
+  nome del file della ROM pulito come la 3.x (`Crazy Taxi (USA).gdi` →
+  `Crazy Taxi`; arcade `mvsc2.zip` → `mvsc2`). Due giochi con lo stesso
+  nome: le ROM tengono il nome intero (`Crazy Taxi (Europe)`), gli id si
+  aggiungono al nome (`SONIC ADVENTURE (MK-51000)`).
+- **Accanto alle ROM:** Flycast non ci scrive mai (le legge soltanto, se
+  ci sono): le cartelle delle ROM non si guardano e non serve nessun
+  messaggio.
+- Poi le cartelle della 3.x: `data`, `saves`, `VMU`, `save`, `user`
+  accanto all'eseguibile, Windows `Documenti\Flycast\saves|data`,
+  `AppData\Roaming\Flycast\saves|data`, `%LOCALAPPDATA%\Flycast\saves|data`,
+  Linux `~/.local/share/flycast/data`, `~/.flycast/data`,
+  `~/.config/flycast/data`. Le cartelle di RetroArch che guardava la 3.x
+  (`saves/Flycast`) sono della parte di RetroArch.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -941,6 +1007,21 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   le VMU dei giochi e quelle condivise in `system/dc` (la 3.x non trovava
   niente, e mostrava una voce "Flycast" vuota con un BIOS `.bin` in
   `system`).
+- **Flycast:** la 3.x faceva una voce per ogni file dentro una VMU
+  (`SONICADV_SYS`, `CRAZYTAXI_00`), tutte con la stessa VMU intera:
+  ripristinare "Sonic" riportava indietro anche "Crazy Taxi". Ora una
+  voce per gioco (tutti i suoi file) col nome che il gioco scrive nel
+  salvataggio (`CRAZY TAXI`) o quello della ROM, e una voce `vmu_save`
+  per le VMU condivise. Nuovi: i salvataggi arcade (Naomi, Atomiswave:
+  `.nvmem`, `.eeprom`, ...; la 3.x non li vedeva), le cartelle di
+  `emu.cfg` (`Dreamcast.VMUPath`, `Dreamcast.SavePath`), le VMU vecchie
+  accanto all'eseguibile, Linux `~/.local/share/flycast` e Flatpak (la
+  3.x cercava in una sottocartella `data` dove Flycast non scrive). La
+  3.x si fermava alla prima cartella esistente (spesso la `data` vuota) e
+  guardava tutte le sottocartelle: ora tutte le cartelle di Flycast, solo
+  i file che Flycast scrive (non più `.vms` e VMU in altre
+  sottocartelle). La cartella `saves/Flycast` di RetroArch resta alla
+  parte di RetroArch. Due giochi con lo stesso nome ora si distinguono.
 
 ## Database dei titoli
 
@@ -970,7 +1051,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch, 10 Flycast (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

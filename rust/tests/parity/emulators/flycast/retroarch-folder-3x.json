@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/flycast/flycast.exe",
+   "key": "flycast",
+   "games": [
+    {
+     "id": "flycast_shenmue_sys_vmu_save_a1_bin",
+     "name": "SHENMUE_SYS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/RetroArch/saves/Flycast/vmu_save_A1.bin"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/flycast/flycast.exe",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  }
+ ]
+}

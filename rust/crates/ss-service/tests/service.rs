@@ -916,15 +916,15 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         }
     );
     assert_eq!(
-        drop("emus/flycast/flycast.exe"),
+        drop("emus/melonds/melonDS.exe"),
         DropView::Message {
             code: "emulatorNotPorted",
-            values: vec!["Flycast".into()]
+            values: vec!["melonDS".into()]
         }
     );
     let refused = service
         .create_emulator_profiles(&EmulatorProfiles {
-            key: "flycast".into(),
+            key: "melonds".into(),
             executable: None,
             games: vec![],
         })
@@ -2106,4 +2106,88 @@ fn dropped_retroarch_saving_next_to_the_games_asks_to_change_it() {
             values: vec!["retroarch".into()]
         }
     );
+}
+
+/// Flycast (Dreamcast) with its `data` folder next to the executable: a
+/// per-game VMU (`<game id>_vmu_save_A1.bin`) is one profile named after
+/// the game's save; the shared VMUs (`vmu_save_A1.bin`, `vmu_save_A2.bin`)
+/// are one profile together. Both come back on restore. Save states, the
+/// console flash `dc_nvmem.bin` and empty VMUs stay out.
+#[test]
+fn dropped_flycast_makes_a_profile_per_vmu_game_and_one_for_shared_vmus() {
+    use ss_emulators::toolbox::vmu;
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/flycast/flycast.exe", b"");
+    let taxi = write_file(
+        &fixture,
+        "emus/flycast/data/MK-51035_vmu_save_A1.bin",
+        &vmu::build(&[("CRAZYTAXI___", "CRAZY TAXI")]),
+    );
+    let a1 = write_file(
+        &fixture,
+        "emus/flycast/data/vmu_save_A1.bin",
+        &vmu::build(&[("SONICADV_SYS", "SONIC ADVENTURE")]),
+    );
+    let a2 = write_file(
+        &fixture,
+        "emus/flycast/data/vmu_save_A2.bin",
+        &vmu::build(&[("CHUCHU_ROCKET", "ChuChu Rocket!")]),
+    );
+    write_file(
+        &fixture,
+        "emus/flycast/data/T-8111D-50_vmu_save_A1.bin",
+        &vmu::build(&[]),
+    );
+    write_file(&fixture, "emus/flycast/data/dc_nvmem.bin", b"clock");
+    write_file(&fixture, "emus/flycast/data/Crazy Taxi.state", b"state");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "flycast",
+        "CRAZY TAXI",
+        &[&taxi],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["flycast - CRAZY TAXI"];
+    assert_eq!(saved_paths(saved), [taxi]);
+    assert_eq!(saved["id"], "MK-51035");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "flycast",
+        "vmu_save",
+        &[&a1, &a2],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["flycast - vmu_save"];
+    assert_eq!(saved_paths(saved), [a1, a2]);
+}
+
+/// Flycast arcade games (Naomi, Atomiswave): every file Flycast writes for
+/// one ROM (`mvsc2.zip.nvmem`, `mvsc2.zip.eeprom`) is one profile, here in
+/// the folder of `Dreamcast.SavePath` in `emu.cfg`.
+#[test]
+fn dropped_flycast_makes_a_profile_of_the_arcade_saves_of_a_rom() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/flycast/flycast.exe", b"");
+    let arcade = fixture.root.join("Arcade saves");
+    write_file(
+        &fixture,
+        "emus/flycast/emu.cfg",
+        format!("[config]\nDreamcast.SavePath = {}\n", arcade.display()).as_bytes(),
+    );
+    let eeprom = write_file(&fixture, "Arcade saves/mvsc2.zip.eeprom", b"settings");
+    let nvmem = write_file(&fixture, "Arcade saves/mvsc2.zip.nvmem", b"scores");
+    write_file(&fixture, "emus/flycast/data/naomi.zip", b"bios");
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "flycast",
+        "mvsc2",
+        &[&eeprom, &nvmem],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["flycast - mvsc2"];
+    assert_eq!(saved_paths(saved), [eeprom, nvmem]);
+    assert_eq!(saved["id"], "mvsc2.zip");
 }

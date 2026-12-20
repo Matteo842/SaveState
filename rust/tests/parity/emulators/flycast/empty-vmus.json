@@ -1,0 +1,27 @@
+{
+ "scans": [
+  {
+   "target": "emus/Flycast-v2.5/flycast.exe",
+   "key": "flycast",
+   "games": []
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/Flycast-v2.5/flycast.exe",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  },
+  {
+   "path": "emus/Flycast-v2.5",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  }
+ ]
+}

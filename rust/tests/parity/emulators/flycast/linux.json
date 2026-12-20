@@ -1,0 +1,29 @@
+{
+ "scans": [
+  {
+   "target": "emus/flycast/flycast",
+   "key": "flycast",
+   "games": [
+    {
+     "id": "flycast_powerstone_2_vmu_save_b1_bin",
+     "name": "POWERSTONE_2",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.config/flycast/data/vmu_save_B1.bin"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/flycast/flycast",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  }
+ ]
+}

@@ -19,7 +19,9 @@
 //! - [`toml`]: TOML files (shadPS4 `config.toml`, xemu `xemu.toml`);
 //! - [`names`]: cleaning names before they are shown;
 //! - [`rom_saves`]: one save file per game named after the ROM (mGBA,
-//!   `SameBoy`, Snes9x).
+//!   `SameBoy`, Snes9x);
+//! - [`vmu`]: Dreamcast VMU images (the files on them and their
+//!   descriptions: Flycast).
 
 pub mod bml;
 pub mod ini;
@@ -32,6 +34,7 @@ pub mod saves;
 pub mod sfo;
 pub mod titles;
 pub mod toml;
+pub mod vmu;
 pub mod win_registry;
 pub mod xml;
 pub mod yaml;

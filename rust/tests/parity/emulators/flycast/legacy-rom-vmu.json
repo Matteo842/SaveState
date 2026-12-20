@@ -1,0 +1,38 @@
+{
+ "scans": [
+  {
+   "target": "emus/flycast/flycast.exe",
+   "key": "flycast",
+   "games": [
+    {
+     "id": "flycast_crazytaxi_00_crazy taxi (usa)_gdi_vmu_save_a1_bin",
+     "name": "CRAZYTAXI_00",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/flycast/data/Crazy Taxi (USA).gdi_vmu_save_A1.bin"
+     ]
+    },
+    {
+     "id": "flycast_soulcalibur__soul calibur (usa)_cdi_vmu_save_a1_bin",
+     "name": "SOULCALIBUR_",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/flycast/data/Soul Calibur (USA).cdi_vmu_save_A1.bin"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/flycast/flycast.exe",
+   "known": [
+    "supported",
+    "flycast"
+   ],
+   "detect": "flycast"
+  }
+ ]
+}

@@ -108,7 +108,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "Cemu",
         adapter: Some(&crate::cemu::CEMU),
     },
-    entry("flycast", "Flycast"),
+    EmulatorInfo {
+        key: "flycast",
+        display_name: "Flycast",
+        adapter: Some(&crate::flycast::FLYCAST),
+    },
     EmulatorInfo {
         key: "shadps4",
         display_name: "ShadPS4",

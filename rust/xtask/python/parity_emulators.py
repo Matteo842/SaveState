@@ -14,7 +14,7 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares, RetroArch; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares, RetroArch, Flycast; the finders of the other
   emulators are replaced by a recorder that returns nothing; PCSX2 games also
   record `save_dir`, the folder on the card; ares scans also record
   `saves_path_not_set`, true when the 3.x finder returned None, which the 3.x
@@ -48,7 +48,7 @@ import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
 # Emulators whose real 3.x finder runs in the scans.
-PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares", "retroarch")
+PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares", "retroarch", "flycast")
 USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA", "XBASED_CONFIG")
 
 

@@ -24,6 +24,7 @@
 //!     { "file": "x/Mcd001.ps2", "ps2_card": "basic" },
 //!     { "file": "x/xbox_hdd.qcow2", "xemu_disk": "basic" },
 //!     { "file": "x/Headers/00000001/s.header", "xenia_header": "Title" },
+//!     { "file": "x/vmu_save_A1.bin", "vmu": [["SONICADV_SYS", "SONIC ADVENTURE"]] },
 //!     { "dir": "appdata/citron" } ],
 //!   "registry": { "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/User" },
 //!   "drives": ["D"],
@@ -39,7 +40,8 @@
 //! only 4.0 tests use it). `{ROOT}` and
 //! `{ROOT_FWD}` (with `/`) in texts are the root folder. `ps2_card` and
 //! `xemu_disk` copy a synthetic card of `rust/tests/fixtures/ps2mc/cards`
-//! or disk of `rust/tests/fixtures/xemu` (never real data).
+//! or disk of `rust/tests/fixtures/xemu` (never real data); `vmu` builds
+//! a synthetic Dreamcast VMU image.
 
 use std::fs::{self, File};
 use std::io::Read;
@@ -189,6 +191,14 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                 xemu_disk_bytes(disk)?
             } else if let Some(title) = text_of(item, "xenia_header") {
                 crate::xenia::header_bytes(title)
+            } else if let Some(saves) = item.get("vmu").and_then(Value::as_array) {
+                // A formatted Dreamcast VMU with `[file name, description]`
+                // saves (empty: a VMU Flycast just created).
+                let saves: Vec<(&str, &str)> = saves
+                    .iter()
+                    .filter_map(|s| Some((s.get(0)?.as_str()?, s.get(1)?.as_str()?)))
+                    .collect();
+                crate::toolbox::vmu::build(&saves)
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {
