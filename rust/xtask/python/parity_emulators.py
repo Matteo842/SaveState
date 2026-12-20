@@ -14,9 +14,10 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares, RetroArch, Flycast; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares, RetroArch, Flycast, Ymir; the finders of the other
   emulators are replaced by a recorder that returns nothing; PCSX2 games also
-  record `save_dir`, the folder on the card; ares scans also record
+  record `save_dir`, the folder on the card; Ymir games record
+  `saturn_save_id`, the save in the backup RAM; ares scans also record
   `saves_path_not_set`, true when the 3.x finder returned None, which the 3.x
   window turns into "set the Saves path in ares"; RetroArch: the 3.x finder
   lists cores, so every core is opened in turn as the 3.x window does and
@@ -48,7 +49,7 @@ import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
 # Emulators whose real 3.x finder runs in the scans.
-PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares", "retroarch", "flycast")
+PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares", "retroarch", "flycast", "ymir")
 USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA", "XBASED_CONFIG")
 
 
@@ -265,6 +266,9 @@ def main():
                     # PCSX2: the folder on the card (no other finder sets it).
                     if "save_dir" in profile:
                         game["save_dir"] = profile["save_dir"]
+                    # Ymir: the save in the backup RAM.
+                    if "saturn_save_id" in profile:
+                        game["saturn_save_id"] = profile["saturn_save_id"]
                     # RetroArch: the profile name 3.x made (drop_event_logic
                     # `_add_emulator_profiles`, prefix the core id).
                     if "profile_prefix" in profile:

@@ -506,7 +506,11 @@ fn is_usable_path(path: &str) -> bool {
     !trimmed.is_empty() && !is_drive
 }
 
-/// Saturn backup RAM file names recognized by 3.x: `bup-int.bin`, `bup-ext*`.
+/// Saturn backup RAM files: the names 3.x recognized (`bup-int.bin`,
+/// `bup-ext*`), plus the other images 4.0 makes Ymir profiles of: the
+/// per-game ones of Ymir (`bup-int-<game>.bin`) and any `.bin` / `.sav`
+/// image (a name chosen in Ymir's settings). A folder (what 3.x profiles
+/// made by the 3.x Ymir finder hold) is not one: those stay plain files.
 fn is_saturn_backup_ram(path: &Path) -> bool {
     let text = path.to_string_lossy();
     let file_name = text
@@ -514,7 +518,10 @@ fn is_saturn_backup_ram(path: &Path) -> bool {
         .next()
         .unwrap_or(&text)
         .to_lowercase();
-    file_name == "bup-int.bin" || file_name.starts_with("bup-ext")
+    let extension = file_name.rsplit_once('.').map(|(_, extension)| extension);
+    file_name.starts_with("bup-int")
+        || file_name.starts_with("bup-ext")
+        || matches!(extension, Some("bin" | "sav"))
 }
 
 #[cfg(test)]
@@ -541,7 +548,12 @@ mod tests {
         assert!(is_saturn_backup_ram(&PathBuf::from(
             "/ymir/bup-ext-32M.bin"
         )));
+        assert!(is_saturn_backup_ram(&PathBuf::from(
+            "C:\\Ymir\\backup\\games\\bup-int-Grandia [T-4507G].bin"
+        )));
+        assert!(is_saturn_backup_ram(&PathBuf::from("/saturn/mine.sav")));
         assert!(!is_saturn_backup_ram(&PathBuf::from("C:\\Ymir\\backup")));
+        assert!(!is_saturn_backup_ram(&PathBuf::from("C:\\Ymir\\state")));
     }
 
     #[test]

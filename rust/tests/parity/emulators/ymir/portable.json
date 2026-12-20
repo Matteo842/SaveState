@@ -1,0 +1,41 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_segarally_0",
+     "name": "Sega Rally Championship",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "SEGARALLY_0"
+    },
+    {
+     "id": "ymir_panzer_01",
+     "name": "Panzer Dragoon",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "PANZER_01"
+    },
+    {
+     "id": "ymir_dezaemon2",
+     "name": "Dezaemon2",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "DEZAEMON2"
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

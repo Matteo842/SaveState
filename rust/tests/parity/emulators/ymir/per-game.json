@@ -1,0 +1,21 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_sonic_r",
+     "name": "Sonic R",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "SONIC_R"
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

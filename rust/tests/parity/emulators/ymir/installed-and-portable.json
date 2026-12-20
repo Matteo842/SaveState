@@ -1,0 +1,21 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_nights_1",
+     "name": "NiGHTS into Dreams",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/StrikerX3/Ymir/state"
+     ],
+     "saturn_save_id": "NIGHTS_1"
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

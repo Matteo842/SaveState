@@ -1,0 +1,21 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_segarally_0",
+     "name": "Sega Rally Championship",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/.local/share/StrikerX3/Ymir/state"
+     ],
+     "saturn_save_id": "SEGARALLY_0"
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

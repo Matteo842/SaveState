@@ -1,0 +1,61 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_sakura_01",
+     "name": "Sakura Taisen",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "SAKURA_01"
+    },
+    {
+     "id": "ymir_sakura_02",
+     "name": "Sakura Taisen",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "SAKURA_02"
+    },
+    {
+     "id": "ymir_virtuaon_01",
+     "name": "Virtua Game",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "VIRTUAON_01"
+    },
+    {
+     "id": "ymir_segaages_gf",
+     "name": "Sega Game",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "SEGAAGES_GF"
+    },
+    {
+     "id": "ymir_day",
+     "name": "Daytona USA",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ],
+     "saturn_save_id": "DAY"
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

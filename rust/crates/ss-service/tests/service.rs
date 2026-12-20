@@ -1594,6 +1594,115 @@ fn dropped_xemu_makes_a_profile_of_one_disk_title() {
     );
 }
 
+/// Every save of a Saturn backup RAM image: name and the exported `.bup`.
+fn ymir_saves(image: &Path) -> Vec<(String, Vec<u8>)> {
+    let ram = ss_saturn_bup::BackupRam::open(fs::read(image).expect("read")).expect("image");
+    ram.saves()
+        .iter()
+        .map(|save| (save.name(), ram.export_vmem(&save.name()).expect("export")))
+        .collect()
+}
+
+/// Drops Ymir, makes the profile of the save `save_id` of `image`, backs it
+/// up, changes that save and another one in the image, then restores with a
+/// new service (the profile read back from the file): only that save comes
+/// back, the others stay as they are now, byte for byte.
+fn ymir_round(fixture: &Fixture, emulators: &Emulators, exe: &Path, image: &Path, save_id: &str) {
+    use ss_emulators::ymir::save_file;
+
+    let service = fixture.open();
+    let (name, profile) = pick_and_back_up(&service, emulators, exe, "ymir", save_id);
+    let saved = &profiles_json(fixture)["profiles"][&name];
+    assert_eq!(saved["emulator"], "Ymir");
+    assert_eq!(saved["saturn_save_id"], save_id);
+    assert_eq!(saved_paths(saved), [image.to_path_buf()]);
+    let before = ymir_saves(image);
+    // Play on: the picked save and another one change.
+    let mut ram = ss_saturn_bup::BackupRam::open(fs::read(image).expect("read")).expect("image");
+    let other = before
+        .iter()
+        .map(|(n, _)| n.clone())
+        .find(|n| n != save_id)
+        .expect("another save");
+    ram.import(&save_file(save_id, "LATER", 333), true)
+        .expect("change");
+    ram.import(&save_file(&other, "LATER", 444), true)
+        .expect("change");
+    fs::write(image, ram.into_image()).expect("write");
+    let changed = ymir_saves(image);
+    restore_latest(&fixture.open(), profile);
+    let after = ymir_saves(image);
+    for (save, bytes) in &after {
+        let want = if save == save_id { &before } else { &changed };
+        let expected = want.iter().find(|(n, _)| n == save).map(|(_, b)| b);
+        assert_eq!(Some(bytes), expected, "{save}");
+    }
+    assert_eq!(after.len(), before.len());
+}
+
+/// Ymir portable: a profile is one save of the console memory
+/// (`state/bup-int.bin`); the restore puts back only that save, the other
+/// games' saves are not touched.
+#[test]
+fn dropped_ymir_makes_a_profile_of_one_backup_ram_save() {
+    use ss_emulators::ymir::ram_bytes;
+
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/ymir/ymir-sdl3.exe", b"");
+    write_file(&fixture, "emus/ymir/Ymir.toml", b"[General]\n");
+    let saves = [
+        ("SEGARALLY_0", "RECORDS", 300),
+        ("NIGHTS_1", "DREAM", 1200),
+        ("SONIC_R", "TIME", 90),
+    ];
+    let image = write_file(
+        &fixture,
+        "emus/ymir/state/bup-int.bin",
+        &ram_bytes("int", false, &saves).expect("image"),
+    );
+    ymir_round(&fixture, &emulators, &exe, &image, "SEGARALLY_0");
+    assert!(profiles_json(&fixture)["profiles"]["ymir - Sega Rally Championship"].is_object());
+}
+
+/// Ymir per-game images (`backup/games/bup-int-<game>.bin`) and
+/// interleaved cartridges are read back from the profile file as Ymir
+/// saves too, not as plain files.
+#[test]
+fn dropped_ymir_per_game_and_interleaved_images_restore_one_save() {
+    use ss_emulators::ymir::ram_bytes;
+
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/ymir/ymir-sdl3.exe", b"");
+    write_file(&fixture, "emus/ymir/Ymir.toml", b"");
+    let per_game = write_file(
+        &fixture,
+        "emus/ymir/backup/games/bup-int-Grandia [T-4507G].bin",
+        &ram_bytes(
+            "int",
+            false,
+            &[("GRANDIA_01", "", 900), ("GRANDIA_02", "", 900)],
+        )
+        .expect("image"),
+    );
+    ymir_round(&fixture, &emulators, &exe, &per_game, "GRANDIA_02");
+    let cart = write_file(
+        &fixture,
+        "emus/ymir/state/bup-ext-4M.bin",
+        &ram_bytes(
+            "4M",
+            true,
+            &[("SHINING_A", "", 3000), ("RADIANT_0", "", 700)],
+        )
+        .expect("image"),
+    );
+    ymir_round(&fixture, &emulators, &exe, &cart, "SHINING_A");
+    let image = fs::read(&cart).expect("read");
+    assert!(
+        image.iter().step_by(2).all(|&b| b == 0xFF),
+        "still interleaved"
+    );
+}
+
 /// `DuckStation` (Documents): a card is a plain file, backed up whole.
 #[test]
 fn dropped_duckstation_makes_a_profile_of_one_card_file() {

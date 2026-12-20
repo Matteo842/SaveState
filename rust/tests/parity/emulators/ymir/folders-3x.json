@@ -1,0 +1,58 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_sonic_r",
+     "name": "Sonic R",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/backup"
+     ],
+     "saturn_save_id": "SONIC_R"
+    },
+    {
+     "id": "ymir_shining_a",
+     "name": "Shining Force III",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir"
+     ],
+     "saturn_save_id": "SHINING_A"
+    },
+    {
+     "id": "ymir_saturn_panzer",
+     "name": "Panzer",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ]
+    },
+    {
+     "id": "ymir_exported_exported",
+     "name": "NIGHTS 1 (Exported)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/backup/exported"
+     ]
+    },
+    {
+     "id": "ymir_exported_state",
+     "name": "NIGHTS 1 (Exported)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

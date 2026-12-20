@@ -1,0 +1,483 @@
+{
+ "about": "Synthetic Ymir (Sega Saturn) folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_ymir.rs. Format: ss_emulators::fixture (`bup`: a synthetic Saturn backup RAM image built with ss-saturn-bup, never a real one). Ymir (StrikerX3/Ymir main 96a86c1, 2026-12-19): profile = exe folder with Ymir.toml (portable), else SDL_GetPrefPath(StrikerX3, Ymir): %APPDATA%\\StrikerX3\\Ymir, $XDG_DATA_HOME/StrikerX3/Ymir (Flatpak io.github.strikerx3.ymir), ~/Library/Application Support/StrikerX3/Ymir. Images: [System] InternalBackupRAMImagePath (default state/bup-int.bin), per game backup/games/bup-int-<game>.bin; [Cartridge.BackupRAM] ImagePath (default state/bup-ext-<N>M.bin), per game backup/games/bup-ext-32M-<game>.bin; [General.PathOverrides] BackupMemory, PersistentState, ExportedBackups. Exports: backup/exported/<save>_<YYYYMMDD>_<HHMM>.bup. 3.x (ymir_manager.py): exe folder and the user folder (Linux also ~/.local/share/Ymir and $XDG_DATA_HOME), their backup/, state/ and the folder itself; one entry per save name of bup-int.bin then the bup-ext* images (first wins, path = the folder), exported .bup/.ymbup one entry per folder, .bcr/.bkr/.srm/.smpc/.ram one entry per name.",
+ "worlds": [
+  {
+   "name": "installed",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "appdata/StrikerX3/Ymir/Ymir.toml",
+     "text": "[General]\nCheckForUpdates = true\n"
+    },
+    {
+     "file": "appdata/StrikerX3/Ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SEGARALLY_0",
+        "RECORDS",
+        300
+       ],
+       [
+        "NIGHTS_1",
+        "DREAM",
+        1200
+       ],
+       [
+        "SONICJAM_01",
+        "MUSEUM",
+        90
+       ]
+      ]
+     }
+    },
+    {
+     "file": "appdata/StrikerX3/Ymir/state/smpc-us_eu.bin",
+     "text": "smpc"
+    },
+    {
+     "file": "appdata/StrikerX3/Ymir/backup/exported/SEGARALLY_0_20261220_1030.bup",
+     "text": "Vmem exported"
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ],
+   "recognize": [
+    "emus/ymir/ymir-sdl3.exe",
+    "emus/ymir/ymir.exe"
+   ]
+  },
+  {
+   "name": "portable",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SEGARALLY_0",
+        "RECORDS",
+        300
+       ],
+       [
+        "PANZER_01",
+        "",
+        2000
+       ]
+      ]
+     }
+    },
+    {
+     "file": "emus/ymir/state/bup-ext-32M.bin",
+     "bup": {
+      "size": "32M",
+      "saves": [
+       [
+        "SEGARALLY_0",
+        "OLD",
+        500
+       ],
+       [
+        "DEZAEMON2",
+        "STAGE",
+        40000
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "installed-and-portable",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "GRANDIA_01",
+        "",
+        900
+       ]
+      ]
+     }
+    },
+    {
+     "file": "appdata/StrikerX3/Ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "NIGHTS_1",
+        "DREAM",
+        70
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "per-game",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": "[System]\nInternalBackupRAMPerGame = true\n"
+    },
+    {
+     "file": "emus/ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SONIC_R",
+        "TIME",
+        80
+       ]
+      ]
+     }
+    },
+    {
+     "file": "emus/ymir/backup/games/bup-int-Grandia [T-4507G].bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "GRANDIA_01",
+        "",
+        900
+       ]
+      ]
+     }
+    },
+    {
+     "file": "emus/ymir/backup/games/bup-ext-32M-Dezaemon 2 [T-4402G].bin",
+     "bup": {
+      "size": "32M",
+      "saves": [
+       [
+        "DEZAEMON2",
+        "STAGE",
+        40000
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "settings-paths",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": "[General.PathOverrides]\nPersistentState = '{ROOT}\\saturn\\state'\nBackupMemory = ''\n\n[System]\nInternalBackupRAMImagePath = 'my-int.bin'\n\n[Cartridge.BackupRAM]\nImagePath = '{ROOT}\\saturn\\carts\\big.bin'\nCapacity = '8Mbit'\n"
+    },
+    {
+     "file": "saturn/state/my-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SONIC_R",
+        "TIME",
+        80
+       ]
+      ]
+     }
+    },
+    {
+     "file": "saturn/carts/big.bin",
+     "bup": {
+      "size": "8M",
+      "saves": [
+       [
+        "RADIANT_0",
+        "",
+        700
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "names",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SAKURA_01",
+        "",
+        64
+       ],
+       [
+        "SAKURA_02",
+        "",
+        64
+       ],
+       [
+        "VIRTUAON_01",
+        "",
+        64
+       ],
+       [
+        "SEGAAGES_GF",
+        "",
+        64
+       ],
+       [
+        "DAY",
+        "",
+        64
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "interleaved",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SEGARALLY_0",
+        "RECORDS",
+        300
+       ]
+      ],
+      "interleaved": true
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "empty",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/Ymir.toml",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": []
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "folders-3x",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/ymir/backup/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SONIC_R",
+        "TIME",
+        80
+       ]
+      ]
+     }
+    },
+    {
+     "file": "emus/ymir/bup-ext-4M.bin",
+     "bup": {
+      "size": "4M",
+      "saves": [
+       [
+        "SHINING_A",
+        "",
+        3000
+       ]
+      ]
+     }
+    },
+    {
+     "file": "emus/ymir/state/Panzer.bkr",
+     "text": "bkr"
+    },
+    {
+     "file": "emus/ymir/state/Panzer.bcr",
+     "text": "bcr"
+    },
+    {
+     "file": "emus/ymir/state/NIGHTS_1_20261201_0900.bup",
+     "text": "Vmem"
+    },
+    {
+     "file": "emus/ymir/state/SONIC_R_20261201_0901.ymbup",
+     "text": "YmBP"
+    },
+    {
+     "file": "emus/ymir/backup/exported/SONIC_R_20261220_1030.bup",
+     "text": "Vmem"
+    },
+    {
+     "file": "emus/ymir/backup/exported/NIGHTS_1_20261220_1031.bup",
+     "text": "Vmem"
+    },
+    {
+     "file": "emus/ymir/saturn-bios.bin",
+     "text": "not a backup RAM"
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "home/.local/share/StrikerX3/Ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SEGARALLY_0",
+        "RECORDS",
+        300
+       ]
+      ]
+     }
+    },
+    {
+     "file": "home/.var/app/io.github.strikerx3.ymir/data/StrikerX3/Ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "NIGHTS_1",
+        "DREAM",
+        70
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  },
+  {
+   "name": "linux-xdg",
+   "os": "linux",
+   "env": {
+    "XDG_DATA_HOME": "xdg-data"
+   },
+   "tree": [
+    {
+     "file": "emus/ymir/ymir-sdl3.exe",
+     "text": ""
+    },
+    {
+     "file": "xdg-data/StrikerX3/Ymir/state/bup-int.bin",
+     "bup": {
+      "size": "int",
+      "saves": [
+       [
+        "SONIC_R",
+        "TIME",
+        80
+       ]
+      ]
+     }
+    }
+   ],
+   "scans": [
+    "emus/ymir/ymir-sdl3.exe"
+   ]
+  }
+ ]
+}

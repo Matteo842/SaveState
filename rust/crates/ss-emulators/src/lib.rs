@@ -17,8 +17,8 @@
 //!   and Xenia Canary; [`gopher64`]: Nintendo 64; [`mednafen`]: many
 //!   systems; [`desmume`]: Nintendo DS; [`ares`]: many systems;
 //!   [`retroarch`]: `RetroArch`, every system; [`flycast`]: Dreamcast,
-//!   Naomi, Atomiswave), which says only what is special about that
-//!   family.
+//!   Naomi, Atomiswave; [`ymir`]: Sega Saturn), which says only what is
+//!   special about that family.
 
 pub mod ares;
 pub mod cemu;
@@ -46,6 +46,7 @@ pub mod vita3k;
 pub mod xbased;
 pub mod xemu;
 pub mod xenia;
+pub mod ymir;
 pub mod yuzu;
 
 #[doc(hidden)]

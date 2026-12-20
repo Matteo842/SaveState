@@ -153,7 +153,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "Mednaffe",
         adapter: Some(&crate::mednafen::MEDNAFFE),
     },
-    entry("ymir", "Ymir"),
+    EmulatorInfo {
+        key: "ymir",
+        display_name: "Ymir",
+        adapter: Some(&crate::ymir::YMIR),
+    },
     EmulatorInfo {
         key: "ares",
         display_name: "ares",

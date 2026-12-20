@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_backup_ram",
+     "name": "Saturn Backup RAM",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/emus/ymir/state"
+     ]
+    }
+   ]
+  }
+ ],
+ "recognize": []
+}

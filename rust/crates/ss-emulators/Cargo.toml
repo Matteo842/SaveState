@@ -18,6 +18,8 @@ serde_json.workspace = true
 ss-model = { path = "../ss-model" }
 # The save folders on a PCSX2 memory card and their titles.
 ss-ps2mc = { path = "../ss-ps2mc" }
+# The saves in the Ymir (Saturn) backup RAM images.
+ss-saturn-bup = { path = "../ss-saturn-bup" }
 # The titles on the xemu hard disk image.
 ss-xemu = { path = "../ss-xemu" }
 # The `EmulatorProbe` trait, `Environ`/`Os` and the `.lnk` reader.

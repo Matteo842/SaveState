@@ -1,0 +1,10 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": []
+  }
+ ],
+ "recognize": []
+}

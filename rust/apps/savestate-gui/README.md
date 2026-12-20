@@ -214,6 +214,13 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   l'altra), e la seconda non diventa profilo perché il nome è già usato.
   Possibile miglioria: raggrupparle come le cartelle di yuzu ("utente 1",
   "utente 2"). Lo stesso vale per RPCS3 con due utenti PS3.
+- Ymir (Saturn): l'etichetta di un salvataggio è il nome del file della
+  RAM (`bup-int.bin`, `bup-ext-32M.bin`); due RAM con lo stesso nome
+  (portatile e installato) mostrano il percorso intero, lungo. I nomi
+  vengono dalla tabellina della 3.x, gli altri dal nome del salvataggio
+  (`Sonicjam`). Possibile miglioria: etichette "Console" / "Cartuccia"
+  tradotte, il commento del salvataggio accanto al nome (come lo mostra
+  Ymir).
 - PSP e PS3 senza nome nel `PARAM.SFO` mostrano il codice (`ULUS10041`),
   Vita mostra `Game (PCSB00001)`, come la 3.x. La finestra di scelta non
   dice quante cartelle ha un gioco PSP/PS3 (vanno tutte nel profilo).

@@ -22,8 +22,8 @@ con la cartella dei salvataggi di ognuno.
   NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS), **xbased**
   (Xbox), **ares** (molte console: NES, SNES, Game Boy, GBA, Nintendo
   64, Mega Drive, PlayStation, PC Engine, ...), **RetroArch** (tutti i
-  core) e **Flycast** (Dreamcast, Naomi, Atomiswave). Per
-  gli altri
+  core), **Flycast** (Dreamcast, Naomi, Atomiswave) e **Ymir** (Sega
+  Saturn). Per gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
@@ -53,14 +53,18 @@ con la cartella dei salvataggi di ognuno.
   nome del file della ROM senza l'elenco delle lingue (come la 3.x);
   giochi PS2 dalla memory card come per PCSX2. Flycast: dalla descrizione
   che il gioco scrive nel suo salvataggio sulla VMU (quella che mostra il
-  Dreamcast), o dal nome del file della ROM pulito come la 3.x.
+  Dreamcast), o dal nome del file della ROM pulito come la 3.x. Ymir: dal
+  nome del salvataggio nella RAM di backup (`SEGARALLY_0` → `Sega Rally
+  Championship` con la tabellina della 3.x, altrimenti `SONIC_JAM` →
+  `Sonic Jam`).
 
-**Stato:** fase 3. Confrontato con la 3.x su 203 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 214 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
 il lettore dei `.lnk`), `ss-model` (`EmulatorSave`), `ss-ps2mc` (le
 cartelle sulle memory card PS2), `ss-xemu` (i titoli sul disco xemu),
+`ss-saturn-bup` (i salvataggi nelle RAM di backup del Saturn di Ymir),
 `serde_json`, `zip` e `flate2` (solo per le fixture: card e dischi di
 prova compressi), `encoding_rs` (nomi giapponesi dei banner GameCube), su
 Windows `winreg` (vedi sotto). Nei test: `tempfile`.
@@ -109,6 +113,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/ares.rs` | ares (molte console): `settings.bml` (accanto all'eseguibile, `%LOCALAPPDATA%\ares`, `~/.local/share/ares`, Flatpak, macOS), `Paths/Saves`, tutti i file `<cartella dei salvataggi><sistema>/<ROM>.<tipo>` di un gioco = un gioco; senza cartella dei salvataggi `SavesNextToRoms` |
 | `src/retroarch.rs` | RetroArch (tutti i core): `retroarch.cfg` (accanto all'eseguibile, `%APPDATA%`, `~/.config/retroarch`, Flatpak, Snap, macOS) letto come RetroArch, `savefile_directory`/`savestate_directory`/`system_directory` con `:` e `~`, cartelle per core e per cartella del gioco, tutti i file di una ROM in un core (salvataggi e savestate) = un gioco, memory card PS2, VMU Flycast; `savefiles_in_content_dir` = `SavesNextToRoms`; nome del profilo `<core> - <gioco>` (`profile_prefix`) |
 | `src/flycast.rs` | Flycast (Dreamcast, Naomi, Atomiswave): cartelle di Flycast (accanto all'eseguibile e `data` su Windows, `~/.config/flycast` e `~/.local/share/flycast`, Flatpak, macOS), `emu.cfg` (`Dreamcast.VMUPath`, `Dreamcast.SavePath`), VMU per gioco, VMU condivise (`vmu_save`), salvataggi arcade `<ROM>.nvmem`/`.eeprom`/...: tutti i file di una ROM = un gioco |
+| `src/ymir.rs` | Ymir (Sega Saturn): cartella del profilo (`Ymir.toml` accanto all'eseguibile, `%APPDATA%\StrikerX3\Ymir`, `~/.local/share/StrikerX3/Ymir`, Flatpak, macOS), `Ymir.toml` (`PathOverrides`, `InternalBackupRAMImagePath`, `[Cartridge.BackupRAM] ImagePath`), ogni RAM di backup (`bup-int.bin`, `bup-ext-*.bin`, quelle per gioco): un salvataggio = un gioco; salvataggi esportati e di altri emulatori come file normali |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
@@ -140,6 +145,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_ares.rs` | confronto con la 3.x per ares |
 | `tests/parity_retroarch.rs` | confronto con la 3.x per RetroArch |
 | `tests/parity_flycast.rs` | confronto con la 3.x per Flycast |
+| `tests/parity_ymir.rs` | confronto con la 3.x per Ymir |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -758,6 +764,62 @@ del 2026-12-19: `core/windows/winmain.cpp`, `core/linux-dist/main.cpp`,
   `~/.config/flycast/data`. Le cartelle di RetroArch che guardava la 3.x
   (`saves/Flycast`) sono della parte di RetroArch.
 
+### Dove cerca Ymir
+
+Come Ymir stesso (github.com/StrikerX3/Ymir, `main` del 2026-12-19:
+`apps/ymir-sdl3/src/app/app.cpp`, `profile.cpp`, `settings.cpp`,
+`shared_context.cpp`, `events/emu_event_factory.cpp`,
+`ui/views/backup_memory_view.cpp`; il formato delle RAM con
+`ss-saturn-bup`).
+
+- **Cartella del profilo:** quella dell'eseguibile se accanto c'è
+  `Ymir.toml` (portatile; Ymir guarda prima la cartella corrente, che qui
+  non si conosce), altrimenti quella dell'utente
+  (`SDL_GetPrefPath("StrikerX3", "Ymir")`): Windows
+  `%APPDATA%\StrikerX3\Ymir`, Linux `$XDG_DATA_HOME/StrikerX3/Ymir` (di
+  solito `~/.local/share/StrikerX3/Ymir`; il Flatpak
+  `io.github.strikerx3.ymir` sempre lì, dentro `~/.var/app/<id>/data`),
+  macOS `~/Library/Application Support/StrikerX3/Ymir`. L'opzione `-p`
+  di un collegamento può dare un'altra cartella: non si può sapere.
+- **Sottocartelle:** `state` (la RAM interna e la cartuccia), `backup`
+  (le RAM per gioco in `backup/games`), `backup/exported` (i salvataggi
+  esportati uno per uno). `Ymir.toml` `[General.PathOverrides]`
+  `PersistentState`, `BackupMemory`, `ExportedBackups` le spostano
+  (Settings → General).
+- **RAM di backup:** la memoria della console `[System]
+  InternalBackupRAMImagePath` (di base `state/bup-int.bin`; con "Create
+  internal backup memory images per game" una per gioco,
+  `backup/games/bup-int-<titolo> [<codice>].bin`), la cartuccia
+  `[Cartridge.BackupRAM] ImagePath` (di base
+  `state/bup-ext-<4|8|16|32>M.bin`; i giochi che la vogliono
+  `backup/games/bup-ext-32M-<gioco>.bin`). Percorsi relativi = dentro
+  `state`. Si guardano tutte le RAM nelle cartelle (anche quelle di
+  un'impostazione di prima): un file `.bin` o `.sav` con la misura di una
+  RAM e il formato del Saturn (BIOS e immagini dei dischi accanto
+  all'eseguibile si saltano senza leggerli). Anche le RAM "interleaved"
+  (il formato di altri emulatori, che Ymir legge).
+- **Un gioco** = un salvataggio in una RAM; il profilo salva e ripristina
+  solo quello (`EmulatorSave::YmirBup`, il gestore di `ss-engine`),
+  mai la RAM intera. Lo stesso salvataggio in due RAM (console e
+  cartuccia) è una riga sola con la scelta della RAM (etichetta = nome del
+  file; due file con lo stesso nome: il percorso intero).
+- **Nomi:** come la 3.x (`_format_saturn_game_name`): il nome del
+  salvataggio senza il numero finale, cercato nella tabellina della 3.x
+  (il nome intero o l'inizio: `SHINING_A` → `Shining Force III`),
+  altrimenti reso leggibile (`SONIC_JAM` → `Sonic Jam`). Due giochi
+  diversi con lo stesso nome: si aggiunge il nome del salvataggio
+  (`Sakura Taisen (SAKURA_02)`).
+- **Come file normali** (come la 3.x): i salvataggi esportati (una voce
+  per cartella `exported`, così entrano anche quelli esportati dopo; i
+  `.bup`/`.ymbup` lasciati accanto alle RAM: quei file), e i file di altri
+  emulatori Saturn lasciati nelle cartelle (`.bcr`, `.bkr`, `.srm`,
+  `.smpc`, `.ram`: una voce per nome).
+- Poi le cartelle della 3.x: la cartella dell'eseguibile anche senza
+  `Ymir.toml`, `backup` e la cartella del profilo stessa (RAM lasciate
+  lì), Linux `~/.local/share/Ymir` e `$XDG_DATA_HOME/Ymir`, un file
+  `.desktop` di Linux trascinato (la cartella del programma della riga
+  `Exec`). Le ROM non si guardano: Ymir non salva accanto ai dischi.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -1022,6 +1084,31 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   i file che Flycast scrive (non più `.vms` e VMU in altre
   sottocartelle). La cartella `saves/Flycast` di RetroArch resta alla
   parte di RetroArch. Due giochi con lo stesso nome ora si distinguono.
+- **Ymir:** la 3.x metteva nel profilo la cartella della RAM
+  (`.../state`) e non il file: il suo salvataggio "solo quel gioco" non
+  partiva mai, si salvava la cartella intera e il ripristino riportava
+  indietro **tutti** i salvataggi di tutti i giochi. Ora il profilo è il
+  file della RAM più il nome del salvataggio: si salva e si ripristina
+  solo quello, gli altri restano identici byte per byte. La 3.x prendeva
+  solo l'ultima `bup-int.bin` trovata e un nome di salvataggio una volta
+  sola su tutte le RAM: ora ogni RAM (portatile e installata, console e
+  cartuccia, Flatpak, quelle per gioco in `backup/games`, quelle scelte in
+  `Ymir.toml`). Una RAM vuota non è più una voce "Saturn Backup RAM"
+  della cartella intera; una RAM "interleaved" (che la 3.x non leggeva)
+  ora mostra i suoi salvataggi. Nomi: la 3.x prendeva un nome della
+  tabellina trovato in qualunque punto (`VIRTUAON_01` → `Virtua Game`,
+  `DAY` → `Daytona USA`, `SEGAAGES_GF` → `Sega Game`); ora solo il nome
+  intero o l'inizio, senza le due voci generiche "Sega Game" e "Virtua
+  Game". Due salvataggi con lo stesso nome (`SAKURA_01`, `SAKURA_02`)
+  ora diventano due profili (la 3.x dava lo stesso nome a tutti e due e
+  il secondo non si poteva aggiungere). Esportati: la 3.x li vedeva solo
+  se `backup` aveva altri file (con Ymir di base mai), li chiamava col
+  primo file e per i `.bup` accanto alle RAM salvava la cartella intera;
+  ora sempre trovati, chiamati con tutti i salvataggi
+  (`NIGHTS 1, SONIC R (Exported)`) e salvati da soli. In `ss-model` i
+  profili Ymir si rileggono anche con le RAM per gioco
+  (`bup-int-<gioco>.bin`) e con un nome scelto nelle impostazioni
+  (`.bin`/`.sav`); la cartella di un profilo 3.x resta file normali.
 
 ## Database dei titoli
 
@@ -1051,8 +1138,8 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch, 10 Flycast (card e dischi: copie delle fixture sintetiche di
-`ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch, 10 Flycast, 11 Ymir (card e dischi: copie delle fixture sintetiche di
+`ss-ps2mc` e `ss-xemu`; RAM del Saturn: inventate, scritte con `ss-saturn-bup`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in
 `rust/target/emulators-sandbox/`, ci fa girare la 3.x vera e salva i

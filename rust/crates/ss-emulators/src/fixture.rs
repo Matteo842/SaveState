@@ -25,6 +25,7 @@
 //!     { "file": "x/xbox_hdd.qcow2", "xemu_disk": "basic" },
 //!     { "file": "x/Headers/00000001/s.header", "xenia_header": "Title" },
 //!     { "file": "x/vmu_save_A1.bin", "vmu": [["SONICADV_SYS", "SONIC ADVENTURE"]] },
+//!     { "file": "x/bup-int.bin", "bup": { "size": "int", "saves": [["SEGARALLY_0", "RECORDS", 300]] } },
 //!     { "dir": "appdata/citron" } ],
 //!   "registry": { "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/User" },
 //!   "drives": ["D"],
@@ -41,7 +42,9 @@
 //! `{ROOT_FWD}` (with `/`) in texts are the root folder. `ps2_card` and
 //! `xemu_disk` copy a synthetic card of `rust/tests/fixtures/ps2mc/cards`
 //! or disk of `rust/tests/fixtures/xemu` (never real data); `vmu` builds
-//! a synthetic Dreamcast VMU image.
+//! a synthetic Dreamcast VMU image; `bup` a synthetic Saturn backup RAM
+//! image (`size` `int`, `4M` ... `32M`; `interleaved`; saves `[name,
+//! comment, data bytes]`).
 
 use std::fs::{self, File};
 use std::io::Read;
@@ -112,6 +115,23 @@ fn substitute(text: &str, root: &Path) -> String {
     let root_text = root.to_string_lossy();
     text.replace("{ROOT_FWD}", &root_text.replace('\\', "/"))
         .replace("{ROOT}", &root_text)
+}
+
+/// A synthetic Saturn backup RAM image from a `bup` tree item.
+fn bup_bytes(bup: &Value) -> Result<Vec<u8>, String> {
+    let saves: Vec<(&str, &str, usize)> = bup["saves"].as_array().map_or_default(|saves| {
+        saves
+            .iter()
+            .filter_map(|s| {
+                let size = usize::try_from(s.get(2)?.as_u64()?).ok()?;
+                Some((s.get(0)?.as_str()?, s.get(1)?.as_str()?, size))
+            })
+            .collect()
+    });
+    let size = text_of(bup, "size").unwrap_or("int");
+    let interleaved = bup["interleaved"].as_bool().unwrap_or(false);
+    crate::ymir::ram_bytes(size, interleaved, &saves)
+        .ok_or_else(|| format!("bad backup RAM: {bup}"))
 }
 
 /// Builds the tree of `world` under `root` (which must not exist yet or be
@@ -199,6 +219,8 @@ pub fn build_world(world: &Value, root: &Path) -> Result<(), String> {
                     .filter_map(|s| Some((s.get(0)?.as_str()?, s.get(1)?.as_str()?)))
                     .collect();
                 crate::toolbox::vmu::build(&saves)
+            } else if let Some(bup) = item.get("bup") {
+                bup_bytes(bup)?
             } else if let Some(target) = text_of(item, "lnk") {
                 let target = native(root, target).to_string_lossy().into_owned();
                 lnk_bytes(&LnkSpec {
@@ -295,8 +317,16 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
                     });
                     // The folder on the card (3.x `save_dir`), only for
                     // PCSX2: the other results stay as they were.
-                    if let EmulatorSave::Pcsx2Memcard { save_dir, .. } = g.to_save() {
-                        game["save_dir"] = Value::from(save_dir);
+                    match g.to_save() {
+                        EmulatorSave::Pcsx2Memcard { save_dir, .. } => {
+                            game["save_dir"] = Value::from(save_dir);
+                        }
+                        // Ymir: the save in the backup RAM (3.x
+                        // `saturn_save_id`).
+                        EmulatorSave::YmirBup { save_id, .. } => {
+                            game["saturn_save_id"] = Value::from(save_id);
+                        }
+                        _ => {}
                     }
                     // RetroArch: the profile name, which starts with the
                     // core (3.x `<core> - <name>`).

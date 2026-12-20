@@ -1,0 +1,58 @@
+{
+ "scans": [
+  {
+   "target": "emus/ymir/ymir-sdl3.exe",
+   "key": "ymir",
+   "games": [
+    {
+     "id": "ymir_segarally_0",
+     "name": "Sega Rally Championship",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/StrikerX3/Ymir/state"
+     ],
+     "saturn_save_id": "SEGARALLY_0"
+    },
+    {
+     "id": "ymir_nights_1",
+     "name": "NiGHTS into Dreams",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/StrikerX3/Ymir/state"
+     ],
+     "saturn_save_id": "NIGHTS_1"
+    },
+    {
+     "id": "ymir_sonicjam_01",
+     "name": "Sonicjam",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/appdata/StrikerX3/Ymir/state"
+     ],
+     "saturn_save_id": "SONICJAM_01"
+    }
+   ]
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/ymir/ymir-sdl3.exe",
+   "known": [
+    "supported",
+    "ymir"
+   ],
+   "detect": "ymir"
+  },
+  {
+   "path": "emus/ymir/ymir.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "ymir"
+  }
+ ]
+}
