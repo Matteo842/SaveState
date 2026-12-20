@@ -1,7 +1,7 @@
 //! Cloud storage of the backups (`cloud_utils/` in 3.x).
 //!
 //! - [`StorageProvider`]: one trait for every place backups can go (`WebDAV`,
-//!   FTP/FTPS, network folder, Git; Google Drive comes next). A provider
+//!   FTP/FTPS, network folder, Git, Google Drive). A provider
 //!   only lists, sends, fetches and deletes files; everything else is shared.
 //! - Remote layout identical to 3.x: `<root>/<profile backup folder>/<zip>`,
 //!   where `<root>` is `SaveState_Backups` or `SaveState Backups` depending
@@ -20,6 +20,7 @@
 
 mod error;
 mod factory;
+pub mod google;
 mod kind;
 pub mod link;
 mod names;
@@ -31,7 +32,7 @@ pub mod sync;
 mod transfer;
 
 pub use error::{CloudError, redact_url};
-pub use factory::{ProviderConfig, open_provider, provider_config};
+pub use factory::{ProviderConfig, open_provider, provider_config, provider_config_with};
 pub use kind::{ProviderKind, ROOT_FOLDER_SPACE, ROOT_FOLDER_UNDERSCORE};
 pub use names::{is_safe_remote_name, is_transfer_file};
 pub use provider::{Quota, RemoteFile, RemoteFolder, StorageProvider};

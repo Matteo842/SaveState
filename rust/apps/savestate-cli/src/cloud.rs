@@ -6,6 +6,7 @@
 use std::fmt::Write as _;
 use std::io::{BufRead, IsTerminal};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use ss_cloud::{CloudSettings, ProviderKind, Secret, read_cloud_settings, write_cloud_settings};
 use ss_service::{
@@ -35,6 +36,15 @@ pub fn run(
             set,
             password,
         } => configure(&service, &provider, &set, password),
+        CloudCommand::GoogleLogin { set, no_browser } => google_login(&service, &set, no_browser),
+        CloudCommand::GoogleLogout => {
+            if service.cloud_google_logout().map_err(|e| message(&e))? {
+                println!("The Google Drive sign-in was removed from the keychain.");
+            } else {
+                println!("No Google Drive sign-in was stored.");
+            }
+            Ok(true)
+        }
         CloudCommand::List => list(&service),
         CloudCommand::Upload { folders, latest } => {
             let direction = if latest {
@@ -100,6 +110,14 @@ fn status(service: &AppService) -> Result<bool, String> {
             println!("Security: {check}");
         }
         "webdav" => println!("URL: {} as {}", s.webdav_url, s.webdav_username),
+        "google_drive" => println!(
+            "Google Drive: {}",
+            match (s.google_drive_available, s.google_drive_signed_in) {
+                (false, _) => "not available in this build (no Google client ID)",
+                (true, true) => "signed in (token in the keychain)",
+                (true, false) => "sign-in needed: savestate-cli cloud configure google-drive",
+            }
+        ),
         "git" => println!(
             "Repository: {} (remote {:?}, branch {})",
             s.git_repo_path, s.git_remote_url, s.git_branch
@@ -218,7 +236,9 @@ fn configure(
 ) -> Result<bool, String> {
     let kind = ProviderKind::parse(provider)
         .filter(|k| *k != ProviderKind::GoogleDrive)
-        .ok_or_else(|| format!("unknown provider {provider:?}: smb, ftp, webdav or git"))?;
+        .ok_or_else(|| {
+            format!("unknown provider {provider:?}: smb, ftp, webdav, git or google-drive")
+        })?;
     // Wrong keys or values are refused before anything is written.
     apply(&mut CloudSettings::default(), set)?;
     let password = read_password(password)?;
@@ -245,6 +265,67 @@ fn configure(
             .map_err(|e| message(&e))?;
     }
     println!("Cloud settings saved: active provider {}.", kind.as_str());
+    status(service)
+}
+
+/// How long the sign-in waits for the browser.
+const LOGIN_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// `cloud configure google-drive`: the browser sign-in. The address is
+/// printed (and opened unless `--no-browser`); a line typed on stdin is
+/// taken as the address the browser ended on, for when the browser cannot
+/// reach this computer (3.x had the same fallback in its dialog).
+fn google_login(
+    service: &AppService,
+    set: &[(String, String)],
+    no_browser: bool,
+) -> Result<bool, String> {
+    // Wrong keys or values are refused before the sign-in starts.
+    apply(&mut CloudSettings::default(), set)?;
+    service
+        .cloud_google_login(
+            &mut |url, paste| {
+                println!("Sign in to Google in the browser:");
+                println!();
+                println!("  {url}");
+                println!();
+                if !no_browser && open::that_detached(url).is_err() {
+                    println!("(the browser did not open: copy the address above into it)");
+                }
+                println!(
+                    "If the browser ends on a page that does not load (127.0.0.1), paste its \
+                     full address here and press Enter."
+                );
+                std::thread::spawn(move || {
+                    for line in std::io::stdin().lock().lines() {
+                        let Ok(line) = line else { return };
+                        if line.trim().is_empty() {
+                            continue;
+                        }
+                        match paste.submit(&line) {
+                            Ok(()) => return,
+                            Err(error) => println!("Not used: {error}"),
+                        }
+                    }
+                });
+            },
+            LOGIN_TIMEOUT,
+        )
+        .map_err(|e| message(&e))?;
+    if !set.is_empty() {
+        let mut problem = None;
+        service
+            .update_cloud_settings(|settings| {
+                if let Err(error) = apply(settings, set) {
+                    problem = Some(error);
+                }
+            })
+            .map_err(|e| message(&e))?;
+        if let Some(problem) = problem {
+            return Err(problem);
+        }
+    }
+    println!("Signed in. Cloud settings saved: active provider google_drive.");
     status(service)
 }
 

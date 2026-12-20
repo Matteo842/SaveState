@@ -3,6 +3,11 @@
 //! (`ss-cloud-testkit`), then compares the two remote trees file by file
 //! (path and size). It also checks that 4.0 lists what 3.x uploaded.
 //!
+//! Google Drive the same way, against two fake Googles (in memory): the
+//! 3.x `GoogleDriveManager` (real `googleapiclient`, bundled discovery
+//! document, ready-made access token) and 4.0 each upload, the trees are
+//! compared with MD5, and each side lists what the other uploaded.
+//!
 //! Everything lives in `rust/target/cloud-parity/` (deleted at the end
 //! unless `--keep-sandbox`). No real server, account or password is used.
 
@@ -13,11 +18,14 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use jiff::tz::TimeZone;
+use ss_cloud::google::{GoogleClient, GoogleEndpoints, GoogleSetup};
 use ss_cloud::providers::Trust;
 use ss_cloud::providers::ftp::{FtpOptions, FtpProvider};
+use ss_cloud::providers::gdrive::{GoogleDriveOptions, GoogleDriveProvider, TEST_RETRY};
 use ss_cloud::providers::webdav::{WebDavOptions, WebDavProvider};
 use ss_cloud::sync::{Direction, ExecuteOptions, SyncPolicy, execute, local_folder, plan};
-use ss_cloud::{CancelToken, NoProgress, StorageProvider};
+use ss_cloud::{CancelToken, NoProgress, Secret, StorageProvider};
+use ss_cloud_testkit::gdrive::{CLIENT_ID, CLIENT_SECRET, FakeDrive};
 use ss_cloud_testkit::{FtpServer, FtpSetup, WebDavServer};
 use ss_model::FolderName;
 use ss_store::LockedBackups;
@@ -137,6 +145,14 @@ pub fn run(options: &Options) -> Result<(), String> {
         }
     }
 
+    problems.extend(gdrive_parity(
+        options,
+        repo,
+        &sandbox,
+        &profile_dir,
+        &local,
+    )?);
+
     drop((old_dav, old_ftp, new_dav, new_ftp));
     if !options.keep_sandbox {
         let _ = fs::remove_dir_all(&sandbox);
@@ -180,6 +196,124 @@ fn run_3x(
         ));
     }
     Ok(output)
+}
+
+/// A 4.0 Google Drive provider for a fake Google, signed in.
+fn drive_provider(drive: &FakeDrive) -> GoogleDriveProvider {
+    GoogleDriveProvider::new(GoogleDriveOptions {
+        setup: GoogleSetup {
+            client: Some(GoogleClient {
+                client_id: CLIENT_ID.to_owned(),
+                client_secret: Secret::new(CLIENT_SECRET),
+            }),
+            endpoints: GoogleEndpoints {
+                authorize: drive.authorize_url(),
+                token: drive.token_url(),
+                api: drive.url().to_owned(),
+            },
+            retry: TEST_RETRY,
+        },
+        refresh_token: Secret::new(drive.issue_refresh_token()),
+        chunk_size: None,
+    })
+}
+
+/// Google Drive: 4.0 uploads to one fake Drive, then `parity_gdrive.py`
+/// makes 3.x upload to another and list the 4.0 one. Returns the problems.
+fn gdrive_parity(
+    options: &Options,
+    repo: &Path,
+    sandbox: &Path,
+    profile_dir: &Path,
+    local: &Path,
+) -> Result<Vec<String>, String> {
+    let old = FakeDrive::start();
+    let new = FakeDrive::start();
+    upload_40(&mut drive_provider(&new), local)?;
+
+    let appdata = sandbox.join("3x-appdata");
+    fs::create_dir_all(&appdata).map_err(|e| e.to_string())?;
+    let xtask = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let user_site = python_user_site(&options.python)?;
+    let output = Command::new(&options.python)
+        .arg("-B")
+        .arg(xtask.join("python").join("parity_gdrive.py"))
+        .arg(repo)
+        .arg(&user_site)
+        .arg(&appdata)
+        .arg(profile_dir)
+        .arg(PROFILE)
+        .arg(old.url())
+        .arg(old.issue_access_token())
+        .arg(new.url())
+        .arg(new.issue_access_token())
+        .current_dir(sandbox)
+        .env_remove("PYTHONPATH")
+        .env("PYTHONUTF8", "1")
+        .output()
+        .map_err(|e| format!("cannot start {}: {e}", options.python))?;
+    if !output.status.success() {
+        return Err(format!(
+            "parity_gdrive.py failed\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    println!("3.x Google Drive: {}", stdout.trim());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if !stderr.trim().is_empty() {
+        println!("3.x Google Drive log:\n{}", stderr.trim());
+    }
+    let result: serde_json::Value =
+        serde_json::from_str(stdout.trim()).map_err(|e| format!("parity_gdrive.py: {e}"))?;
+
+    let mut problems = Vec::new();
+    let uploaded = result["upload"]["uploaded_count"].as_u64();
+    if uploaded != Some(BACKUPS.len() as u64) {
+        problems.push(format!("gdrive: 3.x uploaded {uploaded:?} files"));
+    }
+    let (old_tree, new_tree) = (old.tree(), new.tree());
+    if old_tree == new_tree {
+        println!(
+            "gdrive: same remote tree ({} entries, MD5 equal)",
+            old_tree.len()
+        );
+    } else {
+        problems.push(format!(
+            "gdrive: remote trees differ\n  3.x: {old_tree:?}\n  4.0: {new_tree:?}"
+        ));
+    }
+    let listed_by_3x: Vec<(String, u64)> =
+        result["list"].as_array().map_or_else(Vec::new, |rows| {
+            rows.iter()
+                .map(|r| {
+                    (
+                        r["name"].as_str().unwrap_or_default().to_owned(),
+                        r["file_count"].as_u64().unwrap_or_default(),
+                    )
+                })
+                .collect()
+        });
+    if listed_by_3x == [(PROFILE.to_owned(), BACKUPS.len() as u64)] {
+        println!("gdrive: 3.x lists the 4.0 upload");
+    } else {
+        problems.push(format!(
+            "gdrive: 3.x lists {listed_by_3x:?} in the 4.0 upload"
+        ));
+    }
+    let mut reader = drive_provider(&old);
+    reader.connect().map_err(|e| e.to_string())?;
+    let listed = reader.list().map_err(|e| e.to_string())?;
+    let names: Vec<(&str, usize)> = listed
+        .iter()
+        .map(|f| (f.name.as_str(), f.files.len()))
+        .collect();
+    if names == [(PROFILE, BACKUPS.len())] {
+        println!("gdrive: 4.0 lists the 3.x upload");
+    } else {
+        problems.push(format!("gdrive: 4.0 lists {names:?} in the 3.x upload"));
+    }
+    Ok(problems)
 }
 
 fn ftp_options(port: u16) -> FtpOptions {

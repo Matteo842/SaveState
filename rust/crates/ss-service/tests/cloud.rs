@@ -270,3 +270,120 @@ fn a_downloaded_folder_becomes_a_new_profile() {
         .unwrap_err();
     assert!(matches!(error, ServiceError::CloudLink(_)), "{error}");
 }
+
+fn fake_google(drive: &ss_cloud_testkit::gdrive::FakeDrive) -> ss_cloud::google::GoogleSetup {
+    use ss_cloud::google::{GoogleClient, GoogleEndpoints, GoogleSetup};
+    use ss_cloud_testkit::gdrive::{CLIENT_ID, CLIENT_SECRET};
+    GoogleSetup {
+        client: Some(GoogleClient {
+            client_id: CLIENT_ID.to_owned(),
+            client_secret: Secret::new(CLIENT_SECRET),
+        }),
+        endpoints: GoogleEndpoints {
+            authorize: drive.authorize_url(),
+            token: drive.token_url(),
+            api: drive.url().to_owned(),
+        },
+        retry: ss_cloud::providers::gdrive::TEST_RETRY,
+    }
+}
+
+/// A 3.x configuration with Google Drive active: 4.0 never reads the 3.x
+/// token, so it reports "sign in first"; after the sign-in, Drive works
+/// like the other providers.
+#[test]
+fn google_drive_asks_for_a_sign_in_once_then_syncs() {
+    use ss_cloud_testkit::gdrive::{CLIENT_ID, FakeDrive};
+    let drive = FakeDrive::start();
+    let fixture = Fixture::new(&json!({"active_provider": "google_drive"}));
+    // A 3.x token file next to the configuration is ignored.
+    fs::write(
+        fixture.config().join("google_drive_token.pickle"),
+        b"\x80\x04not for 4.0",
+    )
+    .expect("pickle");
+    let service = fixture.open().with_google_setup(fake_google(&drive));
+
+    let status = service.cloud_status().expect("status");
+    assert!(status.google_drive_available);
+    assert!(!status.google_drive_signed_in);
+    assert!(!status.configured);
+    let error = service.cloud_folders().unwrap_err();
+    assert_eq!(error.code(), "cloudLoginNeeded");
+
+    let status = service
+        .cloud_google_login(
+            &mut |url, paste| {
+                let back = drive.authorize(url).expect("consent");
+                paste.submit(&back).expect("paste");
+            },
+            std::time::Duration::from_secs(10),
+        )
+        .expect("login");
+    assert!(status.google_drive_signed_in);
+    assert!(status.configured);
+    assert_eq!(status.active_provider, "google_drive");
+    // The token is in the secret store, not in any file.
+    let key = SecretKey::google_drive(CLIENT_ID);
+    let token = fixture.secrets.get(&key).expect("get").expect("stored");
+    for file in ["cloud_settings.json", "settings.json"] {
+        let text = fs::read_to_string(fixture.config().join(file)).expect("read");
+        assert!(!text.contains(token.expose()));
+    }
+
+    let alpha = alpha_id(&service);
+    service
+        .backup(
+            std::slice::from_ref(&alpha),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    let local = zips(&fixture.backups().join("Alpha"));
+    let report = service
+        .cloud_sync(CloudDirection::Upload, None, &NoEvents)
+        .expect("upload");
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert!(
+        drive
+            .tree()
+            .contains_key(&format!("SaveState Backups/Alpha/{}", local[0]))
+    );
+    let folders = service.cloud_folders().expect("list");
+    assert_eq!(folders.len(), 1);
+    assert_eq!(folders[0].profile.as_deref(), Some("Alpha"));
+
+    fs::remove_dir_all(fixture.backups().join("Alpha")).expect("remove");
+    let report = service
+        .cloud_sync(CloudDirection::Download, None, &NoEvents)
+        .expect("download");
+    assert_eq!(report.downloaded.len(), 1);
+    assert_eq!(zips(&fixture.backups().join("Alpha")), local);
+
+    assert!(service.cloud_google_logout().expect("logout"));
+    assert!(!service.cloud_google_logout().expect("logout"));
+    assert!(
+        !service
+            .cloud_status()
+            .expect("status")
+            .google_drive_signed_in
+    );
+}
+
+#[test]
+fn a_build_without_google_client_says_so() {
+    let fixture = Fixture::new(&json!({"active_provider": "google_drive"}));
+    let service = fixture
+        .open()
+        .with_google_setup(ss_cloud::google::GoogleSetup {
+            client: None,
+            ..ss_cloud::google::GoogleSetup::default()
+        });
+    let status = service.cloud_status().expect("status");
+    assert!(!status.google_drive_available);
+    assert_eq!(
+        service.cloud_folders().unwrap_err().code(),
+        "cloudNoGoogleClient"
+    );
+}

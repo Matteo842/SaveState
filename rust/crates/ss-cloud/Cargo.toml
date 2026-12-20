@@ -35,6 +35,8 @@ percent-encoding = "2"
 md-5 = "0.11"
 sha2.workspace = true
 base64 = "0.23"
+# Random PKCE verifier and OAuth state for the Google sign-in, from the OS.
+getrandom = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store = "1"

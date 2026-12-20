@@ -54,6 +54,14 @@ pub enum CloudCommand {
         set: Vec<(String, String)>,
         password: PasswordSource,
     },
+    /// `configure google-drive`: the browser sign-in, then `set`.
+    GoogleLogin {
+        set: Vec<(String, String)>,
+        /// `--no-browser`: only print the address.
+        no_browser: bool,
+    },
+    /// Forgets the Google Drive sign-in.
+    GoogleLogout,
     List,
     /// `latest`: only the newest backup of each folder.
     Upload {
@@ -181,7 +189,7 @@ fn cloud(
     let (action, rest) = match words.split_first() {
         Some((action, rest)) => (action.as_str(), rest.to_vec()),
         None => return Err(
-            "cloud needs an action: status, configure, list, upload, download, sync, delete, link"
+            "cloud needs an action: status, configure, logout, list, upload, download, sync, delete, link"
                 .to_owned(),
         ),
     };
@@ -199,14 +207,23 @@ fn cloud(
         None => Ok(()),
     };
     match action {
-        "status" | "list" | "sync" => {
+        "status" | "list" | "sync" | "logout" => {
             allow(flags, &[])?;
             only(&[])?;
             no_words(&rest)?;
             Ok(match action {
                 "status" => CloudCommand::Status,
                 "list" => CloudCommand::List,
+                "logout" => CloudCommand::GoogleLogout,
                 _ => CloudCommand::Sync,
+            })
+        }
+        "configure" if rest.len() == 1 && is_google_drive(&rest[0]) => {
+            allow(flags, &["--no-browser"])?;
+            only(&["--set"])?;
+            Ok(CloudCommand::GoogleLogin {
+                set: set_pairs(values)?,
+                no_browser: has(flags, "--no-browser"),
             })
         }
         "configure" => {
@@ -342,23 +359,16 @@ fn command(words: Vec<String>, flags: &[String], has_archive: bool) -> Result<Co
     }
 }
 
-/// `cloud configure <provider> [--set key=value]... [password option]`.
-fn configure(
-    rest: Vec<String>,
-    flags: &[String],
-    values: Vec<(String, String)>,
-) -> Result<CloudCommand, String> {
-    let [provider] = <[String; 1]>::try_from(rest)
-        .map_err(|_| "cloud configure needs one provider: smb, ftp, webdav or git".to_owned())?;
-    if flags.len() > 1 {
-        return Err("choose one of --password, --password-stdin, --no-password".to_owned());
-    }
-    let password = match flags.first().map(String::as_str) {
-        Some("--password") => PasswordSource::Prompt,
-        Some("--password-stdin") => PasswordSource::Stdin,
-        Some("--no-password") => PasswordSource::Remove,
-        _ => PasswordSource::Keep,
-    };
+/// `google-drive` or `google_drive` (any case).
+fn is_google_drive(provider: &str) -> bool {
+    provider
+        .trim()
+        .replace('-', "_")
+        .eq_ignore_ascii_case("google_drive")
+}
+
+/// The `--set key=value` pairs; a password is refused.
+fn set_pairs(values: Vec<(String, String)>) -> Result<Vec<(String, String)>, String> {
     let mut set = Vec::new();
     for (_, pair) in values {
         let (key, value) = pair
@@ -372,6 +382,28 @@ fn configure(
         }
         set.push((key.trim().to_owned(), value.to_owned()));
     }
+    Ok(set)
+}
+
+/// `cloud configure <provider> [--set key=value]... [password option]`.
+fn configure(
+    rest: Vec<String>,
+    flags: &[String],
+    values: Vec<(String, String)>,
+) -> Result<CloudCommand, String> {
+    let [provider] = <[String; 1]>::try_from(rest).map_err(|_| {
+        "cloud configure needs one provider: smb, ftp, webdav, git or google-drive".to_owned()
+    })?;
+    if flags.len() > 1 {
+        return Err("choose one of --password, --password-stdin, --no-password".to_owned());
+    }
+    let password = match flags.first().map(String::as_str) {
+        Some("--password") => PasswordSource::Prompt,
+        Some("--password-stdin") => PasswordSource::Stdin,
+        Some("--no-password") => PasswordSource::Remove,
+        _ => PasswordSource::Keep,
+    };
+    let set = set_pairs(values)?;
     Ok(CloudCommand::Configure {
         provider,
         set,
@@ -495,6 +527,26 @@ mod tests {
                 new: Some("Delta".to_owned()),
                 save_paths: vec![PathBuf::from("s")],
             })
+        );
+        assert_eq!(
+            command(&["cloud", "configure", "google-drive", "--no-browser"]),
+            Command::Cloud(CloudCommand::GoogleLogin {
+                set: Vec::new(),
+                no_browser: true,
+            })
+        );
+        assert_eq!(
+            command(&["cloud", "configure", "Google_Drive"]),
+            Command::Cloud(CloudCommand::GoogleLogin {
+                set: Vec::new(),
+                no_browser: false,
+            })
+        );
+        assert!(parse_words(&["cloud", "configure", "google-drive", "--password"]).is_err());
+        assert!(parse_words(&["cloud", "configure", "ftp", "--no-browser"]).is_err());
+        assert_eq!(
+            command(&["cloud", "logout"]),
+            Command::Cloud(CloudCommand::GoogleLogout)
         );
         let args = parse_words(&["cloud", "list", "--sandbox", "box"]).unwrap();
         assert_eq!(args.sandbox, Some(PathBuf::from("box")));

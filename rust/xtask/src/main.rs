@@ -51,10 +51,10 @@ Tasks:
                   family) on synthetic emulator folders inside a sandbox
                   and save the results in rust/tests/parity/emulators/;
                   same options as parity-export.
-  cloud-parity    Upload the same profile folder with the 3.x WebDAV and FTP
-                  providers and with ss-cloud, each to a local test server
-                  (rust/target/cloud-parity/), and compare the remote trees;
-                  --python <exe>, --keep-sandbox.
+  cloud-parity    Upload the same profile folder with the 3.x WebDAV, FTP and
+                  Google Drive code and with ss-cloud, each to a local test
+                  server or fake Google (rust/target/cloud-parity/), and
+                  compare the remote trees; --python <exe>, --keep-sandbox.
   convert-title-maps
                   Decode the 3.x title maps (emulator_utils/*.pkl) into the
                   text files of crates/ss-emulators/data/titles/

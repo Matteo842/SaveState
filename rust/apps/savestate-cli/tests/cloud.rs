@@ -96,3 +96,41 @@ fn configure_without_the_password_on_the_command_line() {
     assert!(output.status.success());
     assert!(text(&output).contains("Nothing was changed"));
 }
+
+/// A developer build has no Google client compiled in: Google Drive says so
+/// clearly instead of failing somewhere later. (Skipped in a build made with
+/// `SAVESTATE_GOOGLE_CLIENT_SECRET_JSON`, where a real sign-in would start.)
+#[test]
+fn google_drive_without_client_in_the_build() {
+    if option_env!("SAVESTATE_GOOGLE_CLIENT_SECRET_JSON").is_some() {
+        return;
+    }
+    let dir = tempfile::tempdir().expect("temp dir");
+    let root = dir.path();
+    fs::create_dir_all(root.join("config")).expect("mkdir");
+    fs::write(root.join(SANDBOX_MARKER_FILE_NAME), "test").expect("marker");
+    let settings = json!({
+        "backup_base_dir": root.join("backups"),
+        "check_free_space_enabled": false
+    });
+    fs::write(root.join("config/settings.json"), settings.to_string()).expect("settings");
+    fs::write(
+        root.join("config/cloud_settings.json"),
+        json!({"active_provider": "google_drive"}).to_string(),
+    )
+    .expect("cloud settings");
+
+    let output = run(root, &["cloud", "status"], "");
+    let shown = text(&output);
+    assert!(shown.contains("not available in this build"), "{shown}");
+
+    let output = run(
+        root,
+        &["cloud", "configure", "google-drive", "--no-browser"],
+        "",
+    );
+    assert!(!output.status.success());
+    let shown = text(&output);
+    assert!(shown.contains("no Google client ID"), "{shown}");
+    assert!(shown.contains("cloudNoGoogleClient"), "{shown}");
+}

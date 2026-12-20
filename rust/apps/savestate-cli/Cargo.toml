@@ -13,6 +13,8 @@ jiff.workspace = true
 serde_json.workspace = true
 # Reads a password from the terminal without showing it.
 rpassword = "7"
+# Opens the Google sign-in page in the system browser.
+open = "5"
 ss-archive = { path = "../../crates/ss-archive" }
 ss-cloud = { path = "../../crates/ss-cloud" }
 ss-engine = { path = "../../crates/ss-engine" }

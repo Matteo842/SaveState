@@ -38,6 +38,9 @@ Commands:
       --password             ask for the password without showing it (kept in the keychain)
       --password-stdin       read the password from the first line of stdin
       --no-password          remove the stored password
+  cloud configure google-drive  sign in to Google in the browser and make Drive the cloud
+      --no-browser           only print the sign-in address (paste the final address back)
+  cloud logout               forget the Google Drive sign-in
   cloud list                 the profile folders in the cloud
   cloud upload [<folder>...] send backups (all profiles without names)
       --latest               only the newest backup of each folder

@@ -1,5 +1,6 @@
-# Local test servers for ss-cloud: a WebDAV server and an FTP/FTPS server,
-# running inside the test process on 127.0.0.1. Never shipped: used only
+# Local test servers for ss-cloud: a WebDAV server, an FTP/FTPS server and a
+# fake Google (OAuth + Drive API v3), running inside the test process on
+# 127.0.0.1. Never shipped: used only
 # by the ss-cloud tests and by `cargo xtask cloud-parity`.
 [package]
 name = "ss-cloud-testkit"
@@ -21,6 +22,11 @@ unftp-sbe-fs = "0.4"
 unftp-core = "0.1"
 async-trait = "0.1"
 rcgen = "0.14"
+# Fake Google Drive: JSON answers, MD5 checksums, PKCE check, query decoding.
+serde_json.workspace = true
+md-5 = "0.11"
+sha2.workspace = true
+percent-encoding = "2"
 
 [lints]
 workspace = true

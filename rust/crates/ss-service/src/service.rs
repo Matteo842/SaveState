@@ -66,6 +66,9 @@ pub struct AppService {
     /// Where cloud passwords are kept; opened on first use (see
     /// [`AppService::with_secret_store`]).
     pub(crate) secrets: Mutex<Option<Arc<dyn ss_cloud::SecretStore>>>,
+    /// Google endpoints and client; `None` = the real Google with the
+    /// client of this build (see [`AppService::with_google_setup`]).
+    pub(crate) google: Mutex<Option<ss_cloud::google::GoogleSetup>>,
 }
 
 impl AppService {
@@ -91,6 +94,7 @@ impl AppService {
             busy: AtomicBool::new(false),
             cancel: Arc::new(AtomicBool::new(false)),
             secrets: Mutex::new(None),
+            google: Mutex::new(None),
         })
     }
 

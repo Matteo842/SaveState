@@ -5,6 +5,11 @@
 //!   asking for a Basic login.
 //! - [`FtpServer`]: `libunftp`, optionally with a login and with explicit
 //!   TLS (`AUTH TLS`) using a fresh self-signed certificate.
+//! - [`gdrive::FakeDrive`]: a fake Google (OAuth token endpoint and the
+//!   Drive API v3 calls SaveState makes), in memory, with failures to
+//!   order.
+
+pub mod gdrive;
 
 use std::convert::Infallible;
 use std::net::SocketAddr;

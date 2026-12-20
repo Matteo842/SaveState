@@ -257,15 +257,20 @@ impl CloudSettings {
         }
     }
 
-    fn secret_key_for(&self, kind: SecretKind) -> SecretKey {
+    /// The keychain entry of a password found in the file (`None` for the
+    /// Google token, which was never in it).
+    fn secret_key_for(&self, kind: SecretKind) -> Option<SecretKey> {
         match kind {
-            SecretKind::FtpPassword => {
-                SecretKey::ftp(&self.ftp.username, &self.ftp.host, self.ftp.port)
-            }
+            SecretKind::FtpPassword => Some(SecretKey::ftp(
+                &self.ftp.username,
+                &self.ftp.host,
+                self.ftp.port,
+            )),
             SecretKind::WebDavPassword => {
-                SecretKey::webdav(&self.webdav.username, &self.webdav.url)
+                Some(SecretKey::webdav(&self.webdav.username, &self.webdav.url))
             }
-            SecretKind::SmbPassword => SecretKey::smb(&self.smb.username, &self.smb.path),
+            SecretKind::SmbPassword => Some(SecretKey::smb(&self.smb.username, &self.smb.path)),
+            SecretKind::GoogleDriveToken => None,
         }
     }
 }
@@ -733,7 +738,9 @@ pub fn open_cloud_settings(
         // The keychain first: if saving the file failed afterwards, the
         // passwords would still be in it, never lost.
         for (kind, secret) in &loaded.clear_secrets {
-            let key = loaded.settings.secret_key_for(*kind);
+            let Some(key) = loaded.settings.secret_key_for(*kind) else {
+                continue;
+            };
             match secrets.set(&key, secret) {
                 Ok(()) => done.moved.push(*kind),
                 Err(error) => done.not_saved.push((*kind, error)),

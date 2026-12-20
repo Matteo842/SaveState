@@ -4,14 +4,16 @@
 use std::path::PathBuf;
 
 use crate::error::CloudError;
+use crate::google::GoogleSetup;
 use crate::kind::ProviderKind;
 use crate::provider::StorageProvider;
 use crate::providers::Trust;
 use crate::providers::ftp::{FtpOptions, FtpProvider};
+use crate::providers::gdrive::{GoogleDriveOptions, GoogleDriveProvider};
 use crate::providers::git::{GitOptions, GitProvider};
 use crate::providers::smb::{SmbCredentials, SmbProvider, parse_share_path};
 use crate::providers::webdav::{WebDavOptions, WebDavProvider};
-use crate::secrets::{Secret, SecretStore};
+use crate::secrets::{Secret, SecretKey, SecretStore};
 use crate::settings::CloudSettings;
 
 /// Everything a provider needs, password included. Built by
@@ -28,11 +30,13 @@ pub enum ProviderConfig {
     Ftp(FtpOptions),
     WebDav(WebDavOptions),
     Git(GitOptions),
+    GoogleDrive(GoogleDriveOptions),
 }
 
 impl ProviderConfig {
     pub fn kind(&self) -> ProviderKind {
         match self {
+            Self::GoogleDrive(_) => ProviderKind::GoogleDrive,
             Self::Smb { .. } => ProviderKind::Smb,
             Self::Ftp(_) => ProviderKind::Ftp,
             Self::WebDav(_) => ProviderKind::WebDav,
@@ -55,15 +59,31 @@ impl ProviderConfig {
 }
 
 /// The configuration of `kind` from the settings, with its password from
-/// `secrets`.
+/// `secrets`. Google Drive uses the real Google and the client compiled
+/// into this build.
 ///
 /// # Errors
-/// Google Drive (not in this crate yet), a required field empty, a
-/// password needed but not stored, the keychain not readable.
+/// A required field empty, a password needed but not stored (Google
+/// Drive: no sign-in stored), no Google client in this build, the keychain
+/// not readable.
 pub fn provider_config(
     settings: &CloudSettings,
     kind: ProviderKind,
     secrets: &dyn SecretStore,
+) -> Result<ProviderConfig, CloudError> {
+    provider_config_with(settings, kind, secrets, &GoogleSetup::default())
+}
+
+/// [`provider_config`] with another Google setup (tests: a local fake
+/// server and client).
+///
+/// # Errors
+/// As [`provider_config`].
+pub fn provider_config_with(
+    settings: &CloudSettings,
+    kind: ProviderKind,
+    secrets: &dyn SecretStore,
+    google: &GoogleSetup,
 ) -> Result<ProviderConfig, CloudError> {
     let password = |kind: ProviderKind| -> Result<Option<Secret>, CloudError> {
         match settings.secret_key(kind) {
@@ -72,7 +92,19 @@ pub fn provider_config(
         }
     };
     match kind {
-        ProviderKind::GoogleDrive => Err(CloudError::NotAvailable(kind)),
+        ProviderKind::GoogleDrive => {
+            let client = google.client()?;
+            // 3.x's `google_drive_token.pickle` is never read: until the
+            // first 4.0 sign-in there is no token and the user is asked.
+            let refresh_token = secrets
+                .get(&SecretKey::google_drive(&client.client_id))?
+                .ok_or(CloudError::LoginNeeded(kind))?;
+            Ok(ProviderConfig::GoogleDrive(GoogleDriveOptions {
+                setup: google.clone(),
+                refresh_token,
+                chunk_size: None,
+            }))
+        }
         ProviderKind::Smb => {
             let smb = &settings.smb;
             if smb.path.trim().is_empty() {
@@ -166,6 +198,7 @@ pub fn open_provider(config: ProviderConfig) -> Box<dyn StorageProvider> {
         ProviderConfig::Ftp(options) => Box::new(FtpProvider::new(options)),
         ProviderConfig::WebDav(options) => Box::new(WebDavProvider::new(options)),
         ProviderConfig::Git(options) => Box::new(GitProvider::new(options)),
+        ProviderConfig::GoogleDrive(options) => Box::new(GoogleDriveProvider::new(options)),
     }
 }
 
@@ -234,9 +267,52 @@ mod tests {
                 Err(CloudError::NotConfigured(..))
             ));
         }
+        let no_client = GoogleSetup {
+            client: None,
+            ..GoogleSetup::default()
+        };
         assert!(matches!(
-            provider_config(&s, ProviderKind::GoogleDrive, &store),
-            Err(CloudError::NotAvailable(_))
+            provider_config_with(&s, ProviderKind::GoogleDrive, &store, &no_client),
+            Err(CloudError::NoGoogleClient)
+        ));
+    }
+
+    #[test]
+    fn google_drive_needs_a_sign_in() {
+        let s = settings("{}");
+        let store = MemorySecretStore::new();
+        let client = crate::google::GoogleClient {
+            client_id: "id-1".to_owned(),
+            client_secret: Secret::new("s"),
+        };
+        let google = GoogleSetup {
+            client: Some(client),
+            ..GoogleSetup::default()
+        };
+        assert!(matches!(
+            provider_config_with(&s, ProviderKind::GoogleDrive, &store, &google),
+            Err(CloudError::LoginNeeded(ProviderKind::GoogleDrive))
+        ));
+        store
+            .set(&SecretKey::google_drive("id-1"), &Secret::new("refresh"))
+            .unwrap();
+        let ProviderConfig::GoogleDrive(options) =
+            provider_config_with(&s, ProviderKind::GoogleDrive, &store, &google).unwrap()
+        else {
+            panic!("Google Drive expected");
+        };
+        assert_eq!(options.refresh_token.expose(), "refresh");
+        // A token of another client (a developer build) is not used.
+        let other = GoogleSetup {
+            client: Some(crate::google::GoogleClient {
+                client_id: "id-2".to_owned(),
+                client_secret: Secret::new("s"),
+            }),
+            ..GoogleSetup::default()
+        };
+        assert!(matches!(
+            provider_config_with(&s, ProviderKind::GoogleDrive, &store, &other),
+            Err(CloudError::LoginNeeded(_))
         ));
     }
 

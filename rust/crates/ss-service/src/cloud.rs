@@ -9,10 +9,13 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
+use std::time::Duration;
 
 use jiff::ZonedDateTime;
 use jiff::tz::TimeZone;
 use serde::Serialize;
+use ss_cloud::google::GoogleSetup;
+use ss_cloud::google::login::{GoogleLogin, PasteHandle};
 use ss_cloud::link::{LinkRequest, LinkTarget, link_profile};
 use ss_cloud::sync::{
     Action, Direction, ExecuteOptions, LocalFolder, StorageLimit, SyncPlan, SyncPolicy, SyncReport,
@@ -20,8 +23,9 @@ use ss_cloud::sync::{
 };
 use ss_cloud::{
     CancelToken, CloudSettings, KeychainSecretStore, MemorySecretStore, OpenedCloudSettings,
-    Progress, ProviderKind, RemoteFolder, Secret, SecretStore, StorageProvider, is_transfer_file,
-    open_cloud_settings, open_provider, provider_config, save_cloud_settings,
+    Progress, ProviderKind, RemoteFolder, Secret, SecretKey, SecretStore, StorageProvider,
+    is_transfer_file, open_cloud_settings, open_provider, provider_config_with,
+    save_cloud_settings,
 };
 use ss_model::{FolderName, ProfileId, ProfileSet};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
@@ -35,6 +39,7 @@ use crate::service::AppService;
 /// whether one is stored.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(clippy::struct_excessive_bools)] // independent yes/no facts for the GUI
 pub struct CloudStatusView {
     /// The `active_provider` value (`"webdav"`, `"ftp"`, ...).
     pub active_provider: String,
@@ -57,6 +62,12 @@ pub struct CloudStatusView {
     pub git_branch: String,
     /// `(provider, stored)` for the providers with a password.
     pub passwords: Vec<(String, bool)>,
+    /// This build can use Google Drive (it has the Google client).
+    pub google_drive_available: bool,
+    /// A Google sign-in is stored in the keychain. False on the first 4.0
+    /// start after 3.x: the 3.x token file is never read, so the user signs
+    /// in once more.
+    pub google_drive_signed_in: bool,
     pub sync_all_profiles: bool,
     pub max_cloud_backups: Option<u32>,
     pub max_cloud_storage_bytes: Option<u64>,
@@ -146,6 +157,34 @@ impl AppService {
         self
     }
 
+    /// Uses another Google (a local fake server in tests, its client).
+    #[must_use]
+    pub fn with_google_setup(self, setup: GoogleSetup) -> Self {
+        *self.google.lock().unwrap_or_else(PoisonError::into_inner) = Some(setup);
+        self
+    }
+
+    fn google_setup(&self) -> GoogleSetup {
+        self.google
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .unwrap_or_default()
+    }
+
+    /// Whether a Google refresh token is stored for this build's client.
+    fn google_signed_in(&self, google: &GoogleSetup) -> Result<bool, ServiceError> {
+        let Some(client) = google.client.as_ref() else {
+            return Ok(false);
+        };
+        let secrets = self.secret_store()?;
+        Ok(secrets
+            .get(&SecretKey::google_drive(&client.client_id))
+            .ok()
+            .flatten()
+            .is_some())
+    }
+
     fn secret_store(&self) -> Result<Arc<dyn SecretStore>, ServiceError> {
         let mut slot = self.secrets.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(store) = slot.as_ref() {
@@ -215,9 +254,15 @@ impl AppService {
                         .collect(),
                 )
             });
+        let google = self.google_setup();
+        let signed_in = self.google_signed_in(&google)?;
         Ok(CloudStatusView {
             active_provider: s.active_provider.clone(),
-            configured: s.provider().is_some_and(|kind| s.is_configured(kind)),
+            configured: match s.provider() {
+                Some(ProviderKind::GoogleDrive) => signed_in,
+                Some(kind) => s.is_configured(kind),
+                None => false,
+            },
             smb_path: s.smb.path.clone(),
             smb_username: s.smb.username.clone(),
             ftp_host: s.ftp.host.clone(),
@@ -232,6 +277,8 @@ impl AppService {
             git_remote_url: ss_cloud::redact_url(&s.git.remote_url),
             git_branch: s.git.branch.clone(),
             passwords,
+            google_drive_available: google.client.is_some(),
+            google_drive_signed_in: signed_in,
             sync_all_profiles: s.sync_all_profiles,
             max_cloud_backups: s.max_cloud_backups(),
             max_cloud_storage_bytes: s.max_cloud_storage_bytes(),
@@ -291,6 +338,57 @@ impl AppService {
         Ok(())
     }
 
+    /// Signs in to Google Drive in the browser and makes it the active
+    /// provider. `show` gets the address to open (the caller opens the
+    /// browser and shows the address too) and a handle to pass the address
+    /// the browser ended on, when it cannot reach this computer's loopback
+    /// address. Waits at most `timeout`; [`AppService::cancel`] stops it.
+    /// The refresh token goes to the keychain (with a sandbox: to memory).
+    ///
+    /// # Errors
+    /// Busy, no Google client in this build, the sign-in failed or was
+    /// cancelled, the keychain refused the token.
+    pub fn cloud_google_login(
+        &self,
+        show: &mut dyn FnMut(&str, PasteHandle),
+        timeout: Duration,
+    ) -> Result<CloudStatusView, ServiceError> {
+        let job = self.start_job()?;
+        let google = self.google_setup();
+        let client_id = google.client()?.client_id.clone();
+        let login = GoogleLogin::start(&google)?;
+        show(login.auth_url(), login.paste_handle());
+        let cancel = CancelToken::from_flag(Arc::clone(self.cancel_arc()));
+        let tokens = login.wait(&cancel, timeout)?;
+        self.secret_store()?
+            .set(&SecretKey::google_drive(&client_id), &tokens.refresh_token)
+            .map_err(ss_cloud::CloudError::from)?;
+        drop(job);
+        self.update_cloud_settings(|settings| {
+            ProviderKind::GoogleDrive
+                .as_str()
+                .clone_into(&mut settings.active_provider);
+        })
+    }
+
+    /// Forgets the Google sign-in (3.x "Logout": the token is deleted).
+    /// The grant is not revoked at Google: 3.x on this computer may still
+    /// use it. Returns whether a sign-in was stored.
+    ///
+    /// # Errors
+    /// No Google client in this build, the keychain failed.
+    pub fn cloud_google_logout(&self) -> Result<bool, ServiceError> {
+        let google = self.google_setup();
+        let key = SecretKey::google_drive(&google.client()?.client_id);
+        let secrets = self.secret_store()?;
+        let stored = secrets
+            .get(&key)
+            .map_err(ss_cloud::CloudError::from)?
+            .is_some();
+        secrets.delete(&key).map_err(ss_cloud::CloudError::from)?;
+        Ok(stored)
+    }
+
     /// The active provider, connected. Local folders it writes into are
     /// checked against the sandbox first.
     fn connect_cloud(
@@ -301,7 +399,7 @@ impl AppService {
             .provider()
             .ok_or(ServiceError::InvalidValue("active_provider"))?;
         let secrets = self.secret_store()?;
-        let config = provider_config(settings, kind, secrets.as_ref())?;
+        let config = provider_config_with(settings, kind, secrets.as_ref(), &self.google_setup())?;
         if let Some(folder) = config.local_folder() {
             check(self.sandbox(), &folder)?;
         }

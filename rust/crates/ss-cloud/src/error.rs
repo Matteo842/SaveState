@@ -12,9 +12,22 @@ pub enum CloudError {
     /// A required field of `cloud_settings.json` is empty (host, URL, path).
     #[error("{0} is not configured ({1} is empty)")]
     NotConfigured(ProviderKind, &'static str),
-    /// Google Drive is not part of this crate yet.
+    /// Not usable in this build.
     #[error("{0} is not available in this version")]
     NotAvailable(ProviderKind),
+    /// This build was compiled without the Google OAuth client (a developer
+    /// build without `SAVESTATE_GOOGLE_CLIENT_SECRET_JSON`).
+    #[error(
+        "this build has no Google client ID, so Google Drive cannot be used (set SAVESTATE_GOOGLE_CLIENT_SECRET_JSON when building)"
+    )]
+    NoGoogleClient,
+    /// No sign-in stored, or the stored one was revoked or expired: the
+    /// user must sign in again (Google Drive).
+    #[error("sign in to {0} first")]
+    LoginNeeded(ProviderKind),
+    /// The sign-in in the browser did not complete.
+    #[error("sign-in failed: {0}")]
+    LoginFailed(String),
     #[error("cannot reach {target}: {detail}")]
     Connect { target: String, detail: String },
     #[error("{target} refused the user name or password")]
@@ -71,6 +84,9 @@ impl CloudError {
         match self {
             Self::NotConfigured(..) => "cloudNotConfigured",
             Self::NotAvailable(_) => "cloudNotAvailable",
+            Self::NoGoogleClient => "cloudNoGoogleClient",
+            Self::LoginNeeded(_) => "cloudLoginNeeded",
+            Self::LoginFailed(_) => "cloudLoginFailed",
             Self::Connect { .. } => "cloudConnect",
             Self::Auth { .. } => "cloudAuth",
             Self::Certificate { .. } => "cloudCertificate",

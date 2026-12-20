@@ -48,16 +48,21 @@ pub enum SecretKind {
     FtpPassword,
     WebDavPassword,
     SmbPassword,
+    /// The Google Drive refresh token (3.x kept it in a pickle file,
+    /// `google_drive_token.pickle`, which 4.0 never reads).
+    GoogleDriveToken,
 }
 
 impl SecretKind {
     /// The 3.x key in `cloud_settings.json` (`smb_password` was never
-    /// written by 3.x but older versions may have it).
+    /// written by 3.x but older versions may have it). The Google token was
+    /// never in that file: its name here is only a label.
     pub fn json_key(self) -> &'static str {
         match self {
             Self::FtpPassword => "ftp_password",
             Self::WebDavPassword => "webdav_password",
             Self::SmbPassword => "smb_password",
+            Self::GoogleDriveToken => "google_drive_token",
         }
     }
 
@@ -66,6 +71,7 @@ impl SecretKind {
             Self::FtpPassword => "ftp",
             Self::WebDavPassword => "webdav",
             Self::SmbPassword => "smb",
+            Self::GoogleDriveToken => "google_drive",
         }
     }
 }
@@ -99,6 +105,16 @@ impl SecretKey {
         Self {
             kind: SecretKind::SmbPassword,
             account: format!("{}@{}", user.trim(), path.trim()),
+        }
+    }
+
+    /// `google_drive:<OAuth client ID>`: a token belongs to the client that
+    /// asked for it, so a developer build with another client never picks
+    /// up (or overwrites) the token of the release build.
+    pub fn google_drive(client_id: &str) -> Self {
+        Self {
+            kind: SecretKind::GoogleDriveToken,
+            account: client_id.trim().to_owned(),
         }
     }
 

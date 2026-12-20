@@ -60,7 +60,8 @@ pub struct Quota {
 /// [`ProviderKind::root_folder_name`], `<folder>` a profile's backup folder.
 /// Writes go to `<file>.tmp` first and become `<file>` only when complete,
 /// so an interrupted upload never looks like a backup (3.x wrote the final
-/// name directly).
+/// name directly). Google Drive gets the same result from its resumable
+/// upload, where the file appears only when the last byte has arrived.
 pub trait StorageProvider: Send {
     fn kind(&self) -> ProviderKind;
 
