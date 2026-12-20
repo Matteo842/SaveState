@@ -240,7 +240,9 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   stesso formato `Game (…)` degli altri emulatori.
 - mGBA, Snes9x (e melonDS): quando non trova salvataggi la 3.x chiedeva
   all'utente la cartella delle ROM e cercava lì; la 4.0 per ora mostra
-  "nessun gioco". Da rifare: la stessa domanda nella finestra (per SameBoy
+  "nessun gioco" (melonDS: anche quando salva accanto alle ROM e le sue
+  impostazioni non ricordano nessuna ROM con salvataggio, risposta
+  `emulatorSavesNextToRoms` mostrata come "nessun gioco"). Da rifare: la stessa domanda nella finestra (per SameBoy
   la 3.x usava anche una cartella delle ROM scritta nelle sue
   impostazioni, `sameboy_rom_dir`, che la 4.0 non ha ancora).
 - xemu: i giochi Xbox hanno un nome solo per i 6 titoli della tabella

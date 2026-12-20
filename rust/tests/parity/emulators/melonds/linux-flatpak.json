@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Kirby Mass Attack (USA)",
+     "name": "Kirby Mass Attack",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Emulation/roms/nds/Kirby Mass Attack (USA).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

@@ -1,0 +1,400 @@
+{
+ "about": "Synthetic melonDS folders for `cargo xtask parity-emulators` and ss-emulators/tests/parity_melonds.rs. Format: ss_emulators::fixture. melonDS (melonDS-emu/melonDS master 068ef39, 2026-12-10: Config.cpp, main.cpp pathInit, EmuInstance.cpp getAssetPath): battery save <ROM name without extension>.sav in [Instance0] SaveFilePath of melonDS.toml (0.9.x melonDS.ini SaveFilePath=), empty = next to the ROM; root RecentROM (array, 'archive|file' for archives) and LastROMFolder (0.9.x RecentROM_0..9, LastROMFolder). Settings folder: <exe>/portable, else the exe folder (Windows builds), else %LOCALAPPDATA%\\melonDS\\melonDS, $XDG_CONFIG_HOME/melonDS (~/.config/melonDS), Flatpak ~/.var/app/net.kuribo64.melonDS/config/melonDS, macOS ~/Library/Preferences/melonDS. 3.x guessed ROM folders (exe folder and siblings, ~/Games, ~/Desktop, ..., every drive root) and walked them 3 levels deep; a .sav counted only with a ROM of the same name beside it; its melonDS.ini reader (configparser) failed on the real file (no [section]).",
+ "worlds": [
+  {
+   "name": "recent-roms",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/home/Games/nds\"\nRecentROM = [\n    \"{ROOT_FWD}/home/Games/nds/Pokemon Platinum (USA).nds\",\n    \"{ROOT_FWD}/home/Games/nds/Mario Kart DS (USA).nds\",\n]\n\n[Instance0]\nSaveFilePath = \"\"\nSavestatePath = \"\"\n"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Platinum (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Platinum (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Mario Kart DS (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Mario Kart DS (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Kirby Squeak Squad (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Kirby Squeak Squad (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Mario Kart DS (USA).ml1",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe",
+    "emus/melonDS"
+   ]
+  },
+  {
+   "name": "legacy-ini",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/melonDS.ini",
+     "text": "Key_A=88\r\nLastROMFolder={ROOT}\\home\\Desktop\\DS\r\nRecentROM_0={ROOT}\\roms\\Nintendo DS\\Professor Layton and the Curious Village (Europe).nds\r\nRecentROM_1=\r\nSaveFilePath=\r\n"
+    },
+    {
+     "file": "home/Desktop/DS/Advance Wars - Dual Strike (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Desktop/DS/Advance Wars - Dual Strike (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "roms/Nintendo DS/Professor Layton and the Curious Village (Europe).nds",
+     "text": "x"
+    },
+    {
+     "file": "roms/Nintendo DS/Professor Layton and the Curious Village (Europe).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "settings-folders",
+   "env": {
+    "LOCALAPPDATA": "localappdata"
+   },
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/portable/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/home/Desktop/NDS\"\n"
+    },
+    {
+     "file": "localappdata/melonDS/melonDS/melonDS.toml",
+     "text": "RecentROM = [\"{ROOT_FWD}/library/Elite Beat Agents (USA).nds\"]\n"
+    },
+    {
+     "file": "home/Desktop/NDS/Picross DS (Europe).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Desktop/NDS/Picross DS (Europe).sav",
+     "text": "x"
+    },
+    {
+     "file": "library/Elite Beat Agents (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "library/Elite Beat Agents (USA).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "save-folder",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/home/Games/nds\"\n\n[Instance0]\nSaveFilePath = \"{ROOT_FWD}/saves/melonDS\"\n"
+    },
+    {
+     "file": "saves/melonDS/Animal Crossing - Wild World (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "saves/melonDS/old/Tetris DS (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Old Game (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Old Game (USA).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "save-folder-relative",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/melonDS.toml",
+     "text": "[Instance0]\nSaveFilePath = \"saves\"\n"
+    },
+    {
+     "file": "emus/melonDS/saves/The World Ends with You (USA).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "no-settings",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "home/Games/nds/Pokemon HeartGold (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon HeartGold (USA).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "archive-zst-instances",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/melonDS.toml",
+     "text": "RecentROM = [\n    \"{ROOT_FWD}/home/Games/nds/Pokemon.zip|Pokemon Black (USA).nds\",\n    \"{ROOT_FWD}/home/Games/nds/Zelda - Spirit Tracks (Europe).nds.zst\",\n    \"{ROOT_FWD}/home/Games/nds/Tetris DS (USA).nds\",\n]\n"
+    },
+    {
+     "file": "home/Games/nds/Pokemon.zip",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Black (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Zelda - Spirit Tracks (Europe).nds.zst",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Zelda - Spirit Tracks (Europe).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Tetris DS (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Tetris DS (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Tetris DS (USA).sav.2",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "names",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "emus/melonDS/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/home/Games/nds\"\n"
+    },
+    {
+     "file": "home/Games/nds/Mario Kart DS (USA, Australia).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Mario Kart DS (USA, Australia).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/New Super Mario Bros. (Europe) (En,Fr,De,Es,It).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/New Super Mario Bros. (Europe) (En,Fr,De,Es,It).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Platinum (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Platinum (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Platinum (Europe).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Pokemon Platinum (Europe).sav",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Super_Mario_64_DS.nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Games/nds/Super_Mario_64_DS.sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "linux",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "home/.config/melonDS/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/home/Roms/nds\"\n"
+    },
+    {
+     "file": "home/Roms/nds/Chrono Trigger (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Roms/nds/Chrono Trigger (USA).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "env": {
+    "XDG_CONFIG_HOME": "xdg-config"
+   },
+   "tree": [
+    {
+     "file": "emus/melonDS/melonDS.exe",
+     "text": ""
+    },
+    {
+     "file": "xdg-config/melonDS/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/home/Emulation/roms/nds\"\n"
+    },
+    {
+     "file": "home/.var/app/net.kuribo64.melonDS/config/melonDS/melonDS.toml",
+     "text": "RecentROM = [\"{ROOT_FWD}/media/DS/Dragon Quest IX (Japan).nds\"]\n"
+    },
+    {
+     "file": "home/.config/melonDS/melonDS.toml",
+     "text": "LastROMFolder = \"{ROOT_FWD}/media/old\"\n"
+    },
+    {
+     "file": "home/Emulation/roms/nds/Kirby Mass Attack (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "home/Emulation/roms/nds/Kirby Mass Attack (USA).sav",
+     "text": "x"
+    },
+    {
+     "file": "media/DS/Dragon Quest IX (Japan).nds",
+     "text": "x"
+    },
+    {
+     "file": "media/DS/Dragon Quest IX (Japan).sav",
+     "text": "x"
+    },
+    {
+     "file": "media/old/Nintendogs (USA).nds",
+     "text": "x"
+    },
+    {
+     "file": "media/old/Nintendogs (USA).sav",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/melonDS/melonDS.exe"
+   ],
+   "recognize": [
+    "emus/melonDS/melonDS.exe"
+   ]
+  }
+ ]
+}

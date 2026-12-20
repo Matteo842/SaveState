@@ -340,9 +340,9 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
             Some(EmulatorScan::NotPorted | EmulatorScan::SavesNextToRoms) | None => Vec::new(),
         };
         let mut entry = json!({ "target": target_rel, "key": key, "games": games });
-        // ares and RetroArch: whether the GUI asks to change where the
-        // saves go (3.x ares: the finder returned None).
-        if matches!(key.as_deref(), Some("ares" | "retroarch")) {
+        // ares, RetroArch and melonDS: whether the saves go next to the
+        // ROMs (3.x ares and melonDS: the finder returned None).
+        if matches!(key.as_deref(), Some("ares" | "retroarch" | "melonds")) {
             entry["saves_path_not_set"] =
                 Value::from(matches!(scan, Some(EmulatorScan::SavesNextToRoms)));
         }

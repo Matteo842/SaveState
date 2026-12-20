@@ -1,0 +1,20 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [],
+   "saves_path_not_set": true
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

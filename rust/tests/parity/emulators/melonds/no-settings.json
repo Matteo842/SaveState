@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Pokemon HeartGold (USA)",
+     "name": "Pokemon HeartGold",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Pokemon HeartGold (USA).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

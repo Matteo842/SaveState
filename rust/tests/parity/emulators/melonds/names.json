@@ -1,0 +1,66 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Mario Kart DS (USA, Australia)",
+     "name": "Mario Kart DS (USA, Australia)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Mario Kart DS (USA, Australia).sav"
+     ]
+    },
+    {
+     "id": "New Super Mario Bros. (Europe) (En,Fr,De,Es,It)",
+     "name": "New Super Mario Bros. (Europe)",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/New Super Mario Bros. (Europe) (En,Fr,De,Es,It).sav"
+     ]
+    },
+    {
+     "id": "Pokemon Platinum (Europe)",
+     "name": "Pokemon Platinum",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Pokemon Platinum (Europe).sav"
+     ]
+    },
+    {
+     "id": "Pokemon Platinum (USA)",
+     "name": "Pokemon Platinum",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Pokemon Platinum (USA).sav"
+     ]
+    },
+    {
+     "id": "Super_Mario_64_DS",
+     "name": "Super_Mario_64_DS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Super_Mario_64_DS.sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

@@ -29,14 +29,6 @@ pub struct EmulatorInfo {
     pub adapter: Option<&'static dyn EmulatorAdapter>,
 }
 
-const fn entry(key: &'static str, display_name: &'static str) -> EmulatorInfo {
-    EmulatorInfo {
-        key,
-        display_name,
-        adapter: None,
-    }
-}
-
 const fn ported(member: &'static yuzu::Member) -> EmulatorInfo {
     EmulatorInfo {
         key: member.key,
@@ -102,7 +94,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "DeSmuME",
         adapter: Some(&crate::desmume::DESMUME),
     },
-    entry("melonds", "melonDS"),
+    EmulatorInfo {
+        key: "melonds",
+        display_name: "melonDS",
+        adapter: Some(&crate::melonds::MELONDS),
+    },
     EmulatorInfo {
         key: "cemu",
         display_name: "Cemu",

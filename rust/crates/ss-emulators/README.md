@@ -22,10 +22,10 @@ con la cartella dei salvataggi di ognuno.
   NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS), **xbased**
   (Xbox), **ares** (molte console: NES, SNES, Game Boy, GBA, Nintendo
   64, Mega Drive, PlayStation, PC Engine, ...), **RetroArch** (tutti i
-  core), **Flycast** (Dreamcast, Naomi, Atomiswave) e **Ymir** (Sega
-  Saturn). Per gli altri
-  emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
-  per emulatore).
+  core), **Flycast** (Dreamcast, Naomi, Atomiswave), **Ymir** (Sega
+  Saturn) e **melonDS** (Nintendo DS): tutti i 32 emulatori della 3.x.
+  `EmulatorScan::NotPorted` resta solo per una chiave che non è
+  nell'elenco.
 - Nomi dei giochi Switch dal database dei titoli (24.742 titoli, convertiti
   dalla 3.x) o dal file `control.nacp`; PS4 dal database PS4 (2.915
   titoli); PS5 dal `param.json` del gioco installato o dal `param.bin` del
@@ -56,9 +56,10 @@ con la cartella dei salvataggi di ognuno.
   Dreamcast), o dal nome del file della ROM pulito come la 3.x. Ymir: dal
   nome del salvataggio nella RAM di backup (`SEGARALLY_0` → `Sega Rally
   Championship` con la tabellina della 3.x, altrimenti `SONIC_JAM` →
-  `Sonic Jam`).
+  `Sonic Jam`). melonDS: dal nome del file della ROM, pulito come per
+  DeSmuME.
 
-**Stato:** fase 3. Confrontato con la 3.x su 214 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 224 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -114,6 +115,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/retroarch.rs` | RetroArch (tutti i core): `retroarch.cfg` (accanto all'eseguibile, `%APPDATA%`, `~/.config/retroarch`, Flatpak, Snap, macOS) letto come RetroArch, `savefile_directory`/`savestate_directory`/`system_directory` con `:` e `~`, cartelle per core e per cartella del gioco, tutti i file di una ROM in un core (salvataggi e savestate) = un gioco, memory card PS2, VMU Flycast; `savefiles_in_content_dir` = `SavesNextToRoms`; nome del profilo `<core> - <gioco>` (`profile_prefix`) |
 | `src/flycast.rs` | Flycast (Dreamcast, Naomi, Atomiswave): cartelle di Flycast (accanto all'eseguibile e `data` su Windows, `~/.config/flycast` e `~/.local/share/flycast`, Flatpak, macOS), `emu.cfg` (`Dreamcast.VMUPath`, `Dreamcast.SavePath`), VMU per gioco, VMU condivise (`vmu_save`), salvataggi arcade `<ROM>.nvmem`/`.eeprom`/...: tutti i file di una ROM = un gioco |
 | `src/ymir.rs` | Ymir (Sega Saturn): cartella del profilo (`Ymir.toml` accanto all'eseguibile, `%APPDATA%\StrikerX3\Ymir`, `~/.local/share/StrikerX3/Ymir`, Flatpak, macOS), `Ymir.toml` (`PathOverrides`, `InternalBackupRAMImagePath`, `[Cartridge.BackupRAM] ImagePath`), ogni RAM di backup (`bup-int.bin`, `bup-ext-*.bin`, quelle per gioco): un salvataggio = un gioco; salvataggi esportati e di altri emulatori come file normali |
+| `src/melonds.rs` | melonDS (Nintendo DS): `melonDS.toml` (o il vecchio `melonDS.ini`) in `portable` accanto all'eseguibile, accanto all'eseguibile, `%LOCALAPPDATA%\melonDS\melonDS`, `~/.config/melonDS`, Flatpak, macOS; `SaveFilePath` (solo quella cartella), altrimenti il `.sav` di ogni ROM recente e i `.sav` dell'ultima cartella delle ROM; niente trovato = `SavesNextToRoms` |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
@@ -123,11 +125,11 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/win_registry.rs` | i valori del registro di Windows che servono agli emulatori |
 | `src/toolbox/saves.rs` | elenco delle cartelle di salvataggio (ordinate, id controllati), file per estensione, ricerca nelle sottocartelle con un limite |
 | `src/toolbox/vmu.rs` | VMU del Dreamcast (immagini da 128 KB): i file sulla VMU e la descrizione scritta dal gioco |
-| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x, DeSmuME; gopher64 con più file per gioco) |
+| `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x, DeSmuME, melonDS; gopher64 con più file per gioco); due nomi puliti uguali tengono il nome intero della ROM |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
-| `src/toolbox/toml.rs` | file TOML (`config.toml` di shadPS4, `xemu.toml`) |
+| `src/toolbox/toml.rs` | file TOML (`config.toml` di shadPS4, `xemu.toml`, `melonDS.toml`): un testo o un elenco di testi di una tabella |
 | `src/toolbox/yaml.rs` | file YAML scritti da yaml-cpp (`vfs.yml` di RPCS3, `config.yml` di Vita3K) |
 | `src/toolbox/names.rs` | pulizia dei nomi (anche quella della 3.x per i file: `sanitize_profile_display_name`, e quella di SameBoy) |
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
@@ -146,6 +148,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_retroarch.rs` | confronto con la 3.x per RetroArch |
 | `tests/parity_flycast.rs` | confronto con la 3.x per Flycast |
 | `tests/parity_ymir.rs` | confronto con la 3.x per Ymir |
+| `tests/parity_melonds.rs` | confronto con la 3.x per melonDS |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -820,6 +823,62 @@ Come Ymir stesso (github.com/StrikerX3/Ymir, `main` del 2026-12-19:
   `.desktop` di Linux trascinato (la cartella del programma della riga
   `Exec`). Le ROM non si guardano: Ymir non salva accanto ai dischi.
 
+### Dove cerca melonDS
+
+Come melonDS stesso (github.com/melonDS-emu/melonDS, `master` al commit
+`068ef39` del 2026-12-10, letto il 2026-12-20: `src/frontend/qt_sdl/`
+`Config.cpp`, `main.cpp` `pathInit`, `EmuInstance.cpp` `getAssetPath`,
+`Window.cpp`; per la 0.9.x il tag `0.9.5`). Scelta approvata da Matteo il
+2026-12-20: **mai cartelle indovinate, mai ricerche nelle sottocartelle**
+(la 3.x indovinava le cartelle delle ROM su tutti i dischi e le
+scorreva fino a 3 livelli: bloccava il PC).
+
+- **Cartella delle impostazioni**, tutte quelle che esistono: `portable`
+  accanto all'eseguibile (macOS: accanto a `melonDS.app`); la cartella
+  dell'eseguibile (le versioni Windows sono "portatili" di base, e la
+  0.9.x per Windows lo era sempre); `%LOCALAPPDATA%\melonDS\melonDS`
+  (versioni Windows compilate senza "portatile"); Linux
+  `$XDG_CONFIG_HOME/melonDS` (di solito `~/.config/melonDS`) e il
+  Flatpak `~/.var/app/net.kuribo64.melonDS/config/melonDS`; macOS
+  `~/Library/Preferences/melonDS`.
+- **File delle impostazioni:** `melonDS.toml` (1.0); se manca, il
+  vecchio `melonDS.ini` della 0.9.x (righe `Chiave=valore`, senza
+  sezioni), che anche melonDS 1.0 legge in quel caso.
+- **Chiavi:** `SaveFilePath` (in `[Instance0]` nel `.toml`: la cartella
+  dei salvataggi della prima finestra; vuota = accanto alla ROM),
+  `RecentROM` (elenco delle ultime 10 ROM, la più recente prima; nel
+  `.ini` `RecentROM_0` ... `RecentROM_9`), `LastROMFolder` (la cartella
+  dell'ultimo "Open ROM"). Un `SaveFilePath` relativo melonDS lo apre
+  dalla cartella da cui parte: qui quella dell'eseguibile.
+- **Nome del salvataggio:** `<nome della ROM senza estensione>.sav`.
+  Una ROM dentro un archivio (`Giochi.zip|Pokemon Black (USA).nds`)
+  salva accanto all'archivio col nome del file interno; una
+  `Zelda.nds.zst` salva `Zelda.sav`. La seconda, terza, ... finestra di
+  melonDS scrive `<nome>.sav.2`, `<nome>.sav.3`, ...: stanno nel profilo
+  del gioco insieme al `.sav`.
+
+Dove guarda la 4.0, per ogni file delle impostazioni:
+
+1. **Cartella dei salvataggi impostata:** i `.sav` di quella cartella,
+   senza sottocartelle. Nient'altro (melonDS scrive tutti i salvataggi
+   lì; i vecchi `.sav` accanto alle ROM non li usa più).
+2. **Nessuna cartella (salvataggi accanto alle ROM):** per ogni ROM
+   recente un solo file, il suo `<nome>.sav` accanto; poi i `.sav`
+   dell'ultima cartella delle ROM, senza sottocartelle. Nient'altro.
+3. **Niente trovato** mentre i salvataggi vanno accanto alle ROM (anche
+   quando melonDS non ha ancora un file delle impostazioni: la sua scelta
+   di base): `EmulatorScan::SavesNextToRoms`. Per ora la GUI mostra il
+   messaggio "nessun gioco" di sempre (nessun testo nuovo da tradurre).
+   La domanda "dov'è la cartella delle ROM?", comune a mGBA, Snes9x,
+   ares, RetroArch e melonDS, è un pezzo separato.
+
+Un gioco = il suo `.sav` (più i `.sav.<n>` delle altre finestre), come
+file normali. Nome = nome della ROM pulito come per DeSmuME, mGBA e
+Snes9x; due salvataggi con lo stesso nome pulito (`(USA)` e `(Europe)`)
+tengono il nome intero della ROM. Id = nome del file senza `.sav`
+(come la 3.x). Lo stesso nome di salvataggio in due cartelle: vale la
+prima trovata.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -836,7 +895,7 @@ Quando `handle_drop` risponde `DropOutcome::Emulator { key, target, .. }`:
 match emulators.find_profiles(&key, &target) {
     ss_emulators::EmulatorScan::Games(games) => { /* elenco da mostrare */ }
     ss_emulators::EmulatorScan::NotPorted => { /* messaggio "notPorted" di oggi */ }
-    ss_emulators::EmulatorScan::SavesNextToRoms => { /* "imposta la cartella dei salvataggi" (ares, RetroArch) */ }
+    ss_emulators::EmulatorScan::SavesNextToRoms => { /* "imposta la cartella dei salvataggi" (ares, RetroArch; melonDS: "nessun gioco") */ }
 }
 ```
 
@@ -1109,6 +1168,26 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   profili Ymir si rileggono anche con le RAM per gioco
   (`bup-int-<gioco>.bin`) e con un nome scelto nelle impostazioni
   (`.bin`/`.sav`); la cartella di un profilo 3.x resta file normali.
+- **melonDS:** la 3.x indovinava le cartelle delle ROM (la cartella
+  dell'eseguibile e quelle vicine, `~/Games`, `~/Desktop`, `~/Roms`,
+  `Emulation`, ... e le cartelle di **tutti i dischi** con "rom",
+  "game", "emul" o "retro" nel nome) e le scorreva fino a 3 livelli (di
+  più nelle cartelle `nds`): bloccava il PC. Teneva un `.sav` solo con
+  una ROM dello stesso nome accanto, o col nome in un elenco
+  `ds_game_names.txt`. Ora niente di tutto questo: solo quello che
+  melonDS scrive nelle sue impostazioni (vedi "Dove cerca melonDS").
+  Il suo lettore di `melonDS.ini` non funzionava (il file non ha
+  `[sezioni]`) e `melonDS.toml` (1.0) non lo leggeva: ora una ROM
+  recente o l'ultima cartella delle ROM fuori dalle cartelle indovinate
+  si trova, e la cartella dei salvataggi scelta in melonDS (Config →
+  Path settings) pure. Con la cartella dei salvataggi impostata contano
+  solo quei salvataggi (non i vecchi accanto alle ROM). Nuovi: i
+  salvataggi delle ROM dentro un archivio (`.zip|...`) e `.zst`, i
+  `.sav.2`, ... delle altre finestre. Senza niente da leggere (nessun
+  file delle impostazioni, ROM recenti senza salvataggio) la 4.0 non
+  cerca a caso: risponde `SavesNextToRoms`. Nomi come DeSmuME (la 3.x
+  toglieva solo l'ultima parentesi di regione o lingue); due ROM dello
+  stesso gioco (`(USA)` e `(Europe)`) tengono il nome intero.
 
 ## Database dei titoli
 
@@ -1138,7 +1217,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch, 10 Flycast, 11 Ymir (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch, 10 Flycast, 11 Ymir, 10 melonDS (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`; RAM del Saturn: inventate, scritte con `ss-saturn-bup`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

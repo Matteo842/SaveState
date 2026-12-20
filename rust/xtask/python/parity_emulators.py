@@ -14,12 +14,13 @@ a world called "eden-and-yuzu" would be taken for Eden. For every world this scr
 writes <out_dir>/<name>.json with:
 - scans: for each dropped target, the real
   `emulator_manager.detect_and_find_profiles` (the emulator key it picked
-  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares, RetroArch, Flycast, Ymir; the finders of the other
+  and the profiles of the ported finders: yuzu family, shadPS4, KytyPS5, PPSSPP, RPCS3, Vita3K, Ryujinx, Citra/Azahar, Dolphin, Cemu, mGBA, Snes9x, SameBoy, PCSX2, xemu, DuckStation, Xenia, gopher64, Mednafen/Mednaffe, DeSmuME, xbased, ares, RetroArch, Flycast, Ymir, melonDS; the finders of the other
   emulators are replaced by a recorder that returns nothing; PCSX2 games also
   record `save_dir`, the folder on the card; Ymir games record
-  `saturn_save_id`, the save in the backup RAM; ares scans also record
-  `saves_path_not_set`, true when the 3.x finder returned None, which the 3.x
-  window turns into "set the Saves path in ares"; RetroArch: the 3.x finder
+  `saturn_save_id`, the save in the backup RAM; ares and melonDS scans also
+  record `saves_path_not_set`, true when the 3.x finder returned None, which
+  the 3.x window turns into "set the Saves path in ares" (melonDS: "pick
+  the ROM folder"); RetroArch: the 3.x finder
   lists cores, so every core is opened in turn as the 3.x window does and
   its games are recorded with `label` = the core and `profile` = the name
   3.x gave the profile, `<core> - <name>`);
@@ -33,7 +34,10 @@ so the Linux rules run on Windows too. While the 3.x Dolphin finder runs,
 values: the real registry is never read. While the 3.x SameBoy finder
 runs (it guesses folders on every drive C: to Z:), folder checks outside
 the world answer "missing" and SaveState's own settings are empty, so no
-real disk or real setting reaches a result. Every path in a result has the
+real disk or real setting reaches a result. The same while the 3.x melonDS
+finder runs (it guesses ROM folders on every drive and walks them): folder
+checks outside the world answer "missing" and SaveState's own profiles
+(read to skip other emulators' folders) are empty. Every path in a result has the
 world's root replaced by <ROOT> and uses "/".
 
 Safety: the caller points LOCALAPPDATA, APPDATA, TEMP, HOME and the XDG
@@ -49,7 +53,7 @@ import sys
 
 YUZU_FAMILY = ("yuzu", "lichii", "eglantine", "eden", "citron")
 # Emulators whose real 3.x finder runs in the scans.
-PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares", "retroarch", "flycast", "ymir")
+PORTED = YUZU_FAMILY + ("shadps4", "kyty", "ppsspp", "rpcs3", "vita3k", "ryujinx", "citra", "azahar", "dolphin", "cemu", "mgba", "snes9x", "sameboy", "pcsx2", "xemu", "duckstation", "xenia", "gopher64", "mednafen", "mednaffe", "desmume", "xbased", "ares", "retroarch", "flycast", "ymir", "melonds")
 USER_VARS = ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "PROGRAMDATA", "XBASED_CONFIG")
 
 
@@ -208,6 +212,18 @@ def main():
                 finally:
                     undo()
                     sameboy_manager.load_settings = real_settings
+            if key == "melonds":
+                from emulator_utils import melonds_manager
+                real_banned = melonds_manager._collect_profile_banned_dirs
+                melonds_manager._collect_profile_banned_dirs = lambda: []
+                undo = in_world_only(CURRENT_ROOT[0])
+                try:
+                    result = real_finders[key](path)
+                finally:
+                    undo()
+                    melonds_manager._collect_profile_banned_dirs = real_banned
+                RAW[:] = [result]
+                return result
             result = real_kyty(path) if key == "kyty-launcher" else real_finders[key](path)
             RAW[:] = [result]
             if key == "retroarch":
@@ -279,7 +295,7 @@ def main():
                         game["profile"] = f"{prefix} - {profile.get('name', profile.get('id'))}"
                     games.append(game)
                 scan = {"target": target, "key": recorded[0] if recorded else None, "games": games}
-                if scan["key"] in ("ares", "retroarch"):
+                if scan["key"] in ("ares", "retroarch", "melonds"):
                     scan["saves_path_not_set"] = bool(RAW) and RAW[0] is None
                 scans.append(scan)
             recognize = []

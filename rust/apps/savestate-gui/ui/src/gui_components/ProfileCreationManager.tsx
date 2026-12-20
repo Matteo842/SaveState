@@ -368,6 +368,12 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
       return;
     }
     case "emulatorSavesNextToRoms":
+      if (a === "melonds") {
+        // melonDS saves next to the ROMs and remembers none of them: the
+        // "no games" message until the ROM folder question exists.
+        await showDropMessage("emulatorNoGames", values, deps);
+        return;
+      }
       if (a === "retroarch") {
         // RetroArch set to write saves next to the games (new in 4.0: 3.x
         // showed the old files of the saves folder instead).

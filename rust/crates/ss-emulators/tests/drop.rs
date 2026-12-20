@@ -50,8 +50,10 @@ fn dropped_eden_exe_lists_its_games() {
     assert_eq!(games.len(), 1);
     assert_eq!(games[0].display_name(), "Super Mario Odyssey™");
     assert_eq!(games[0].save_folder, save);
+    // Every emulator of the registry is ported: only a key that is not in
+    // it answers `NotPorted`.
     assert_eq!(
-        emulators.find_profiles("melonds", &exe_text),
+        emulators.find_profiles("not-an-emulator", &exe_text),
         EmulatorScan::NotPorted
     );
 }

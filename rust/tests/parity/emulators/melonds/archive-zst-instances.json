@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Tetris DS (USA)",
+     "name": "Tetris DS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Tetris DS (USA).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

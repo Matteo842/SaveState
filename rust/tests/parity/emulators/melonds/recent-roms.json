@@ -1,0 +1,56 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Kirby Squeak Squad (USA)",
+     "name": "Kirby Squeak Squad",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Kirby Squeak Squad (USA).sav"
+     ]
+    },
+    {
+     "id": "Mario Kart DS (USA)",
+     "name": "Mario Kart DS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Mario Kart DS (USA).sav"
+     ]
+    },
+    {
+     "id": "Pokemon Platinum (USA)",
+     "name": "Pokemon Platinum",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Games/nds/Pokemon Platinum (USA).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  },
+  {
+   "path": "emus/melonDS",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

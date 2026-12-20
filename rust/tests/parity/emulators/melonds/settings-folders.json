@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Picross DS (Europe)",
+     "name": "Picross DS",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Desktop/NDS/Picross DS (Europe).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

@@ -915,16 +915,20 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
             values: vec!["eden".into()]
         }
     );
+    // melonDS without settings saves next to the ROMs, which are never
+    // scanned: the page says so.
     assert_eq!(
         drop("emus/melonds/melonDS.exe"),
         DropView::Message {
-            code: "emulatorNotPorted",
-            values: vec!["melonDS".into()]
+            code: "emulatorSavesNextToRoms",
+            values: vec!["melonds".into()]
         }
     );
+    // Every emulator of the registry is ported: a key that is not in it
+    // is refused.
     let refused = service
         .create_emulator_profiles(&EmulatorProfiles {
-            key: "melonds".into(),
+            key: "not-an-emulator".into(),
             executable: None,
             games: vec![],
         })
@@ -1951,6 +1955,45 @@ fn dropped_desmume_uses_the_battery_folder_of_desmume_ini() {
     );
     let saved = &profiles_json(&fixture)["profiles"]["desmume - Pokemon HeartGold"];
     assert_eq!(saved_paths(saved), [save]);
+}
+
+/// melonDS saving next to the ROMs, with a recent ROM in its
+/// `melonDS.toml` (next to the executable): one profile with the game's
+/// `.sav` and the `.sav.2` of a second melonDS window; both come back on
+/// restore. The ROM and a save state stay out.
+#[test]
+fn dropped_melonds_makes_a_profile_of_the_save_beside_a_recent_rom() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/melonDS/melonDS.exe", b"");
+    let roms = fixture.root.join("roms").join("nds");
+    let roms_text = roms.to_str().expect("utf-8").replace('\\', "/");
+    write_file(
+        &fixture,
+        "emus/melonDS/melonDS.toml",
+        format!(
+            "RecentROM = [\"{roms_text}/Pokemon Platinum (USA).nds\"]\n\n\
+             [Instance0]\nSaveFilePath = \"\"\n"
+        )
+        .as_bytes(),
+    );
+    write_file(&fixture, "roms/nds/Pokemon Platinum (USA).nds", b"rom");
+    write_file(&fixture, "roms/nds/Pokemon Platinum (USA).ml1", b"state");
+    let save = write_file(&fixture, "roms/nds/Pokemon Platinum (USA).sav", b"sinnoh");
+    let second = write_file(
+        &fixture,
+        "roms/nds/Pokemon Platinum (USA).sav.2",
+        b"second window",
+    );
+    emulator_round(
+        &fixture,
+        &emulators,
+        &exe,
+        "melonds",
+        "Pokemon Platinum",
+        &[&save, &second],
+    );
+    let saved = &profiles_json(&fixture)["profiles"]["melonds - Pokemon Platinum"];
+    assert_eq!(saved_paths(saved), [save, second]);
 }
 
 /// xbased portable (its hard disk `hdd` next to the executable): one

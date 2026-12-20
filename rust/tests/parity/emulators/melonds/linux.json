@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Chrono Trigger (USA)",
+     "name": "Chrono Trigger",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Roms/nds/Chrono Trigger (USA).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

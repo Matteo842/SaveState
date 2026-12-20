@@ -1,0 +1,30 @@
+{
+ "scans": [
+  {
+   "target": "emus/melonDS/melonDS.exe",
+   "key": "melonds",
+   "games": [
+    {
+     "id": "Advance Wars - Dual Strike (USA)",
+     "name": "Advance Wars - Dual Strike",
+     "title_id": null,
+     "label": null,
+     "paths": [
+      "<ROOT>/home/Desktop/DS/Advance Wars - Dual Strike (USA).sav"
+     ]
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/melonDS/melonDS.exe",
+   "known": [
+    "supported",
+    "melonds"
+   ],
+   "detect": "melonds"
+  }
+ ]
+}

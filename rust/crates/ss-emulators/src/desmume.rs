@@ -41,7 +41,6 @@
 //! Mednafen); two saves that would get the same name keep their whole
 //! ROM name.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
@@ -199,15 +198,7 @@ impl Desmume {
         };
         // Two ROM names cleaned to the same name (`(USA)` and `(Europe)`
         // of one game): each keeps its whole ROM name.
-        let mut count: HashMap<String, usize> = HashMap::new();
-        for game in &games {
-            *count.entry(game.game_name.clone()).or_default() += 1;
-        }
-        for game in &mut games {
-            if count[&game.game_name] > 1 {
-                game.game_name.clone_from(&game.title_id);
-            }
-        }
+        rom_saves::keep_rom_name_on_clash(&mut games);
         EmulatorScan::Games(games)
     }
 }
