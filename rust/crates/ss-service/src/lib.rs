@@ -14,6 +14,7 @@
 //! Like the crates below, results carry data, not user text: the GUI picks
 //! the translated words from the codes (`ErrorView::code`).
 
+mod cloud;
 mod detect;
 mod drop;
 mod edit;
@@ -25,6 +26,9 @@ mod library;
 mod service;
 mod views;
 
+pub use cloud::{
+    CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
+};
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
 pub use edit::{

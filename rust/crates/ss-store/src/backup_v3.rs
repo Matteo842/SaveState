@@ -99,6 +99,18 @@ pub(crate) fn copy_3x_files(
     }
 }
 
+/// Copies the 3.x files of `config_dir` into `<config_dir>/backup-v3/<time>/`,
+/// like the first 4.0 save of `settings.json` does. For files that
+/// [`ConfigStore`](crate::ConfigStore) does not write itself, such as
+/// `cloud_settings.json` (written by `ss-cloud`). Returns `None` when there
+/// was nothing to copy.
+///
+/// # Errors
+/// A file cannot be copied (then no partial folder is left).
+pub fn backup_3x_files(config_dir: &Path, now: &ZonedDateTime) -> io::Result<Option<PathBuf>> {
+    copy_3x_files(config_dir, config_dir, now)
+}
+
 /// `<parent>/<stamp>`, or `<stamp>-2`, `<stamp>-3`... when taken.
 fn free_name(parent: &Path, stamp: &str) -> PathBuf {
     let mut candidate = parent.join(stamp);

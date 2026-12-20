@@ -61,6 +61,15 @@ pub enum ServiceError {
         #[source]
         source: io::Error,
     },
+    /// The cloud provider or the keychain failed (`code` says which way).
+    #[error(transparent)]
+    Cloud(#[from] ss_cloud::CloudError),
+    /// `cloud_settings.json` cannot be read or written.
+    #[error(transparent)]
+    CloudSettings(#[from] ss_cloud::CloudSettingsError),
+    /// A cloud folder cannot be linked to the profile.
+    #[error(transparent)]
+    CloudLink(#[from] ss_cloud::link::LinkError),
 }
 
 /// What the GUI receives when a command fails.
@@ -96,6 +105,9 @@ impl ServiceError {
             Self::PathInsideBackupFolder(_) => "pathInsideBackup",
             Self::InvalidValue(_) => "invalidValue",
             Self::Io { .. } => "io",
+            Self::Cloud(error) => error.code(),
+            Self::CloudSettings(_) => "cloudSettings",
+            Self::CloudLink(_) => "cloudLink",
         }
     }
 

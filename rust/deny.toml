@@ -15,6 +15,9 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant via zbus (Tauri plugins), Linux only, no upgrade available" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names via zbus (Tauri plugins), Linux only, no upgrade available" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via zbus (Tauri plugins), Linux only, no upgrade available" },
+    # "Unmaintained" notice for chrono, used only by dav-server: the local
+    # WebDAV test server of ss-cloud-testkit (tests and xtask, never shipped).
+    { id = "RUSTSEC-2026-0543", reason = "chrono via dav-server, test server only, never shipped" },
 ]
 
 [licenses]

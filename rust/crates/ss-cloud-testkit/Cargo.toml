@@ -1,0 +1,26 @@
+# Local test servers for ss-cloud: a WebDAV server and an FTP/FTPS server,
+# running inside the test process on 127.0.0.1. Never shipped: used only
+# by the ss-cloud tests and by `cargo xtask cloud-parity`.
+[package]
+name = "ss-cloud-testkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+tempfile.workspace = true
+base64 = "0.23"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros"] }
+dav-server = { version = "0.12", default-features = false, features = ["localfs"] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+libunftp = { version = "0.27", default-features = false, features = ["ring"] }
+unftp-sbe-fs = "0.4"
+unftp-core = "0.1"
+async-trait = "0.1"
+rcgen = "0.14"
+
+[lints]
+workspace = true

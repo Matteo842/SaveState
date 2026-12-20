@@ -1,0 +1,51 @@
+[package]
+name = "ss-cloud"
+description = "Cloud storage of the backups: providers, cloud_settings.json, secrets in the keychain, sync planner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff.workspace = true
+serde_json.workspace = true
+ss-archive = { path = "../ss-archive" }
+ss-model = { path = "../ss-model" }
+ss-store = { path = "../ss-store" }
+thiserror.workspace = true
+zip.workspace = true
+serde.workspace = true
+# Free space of a network folder.
+fs4.workspace = true
+# Keychain: the core API; the store of each system is chosen below.
+keyring-core = "1"
+# WebDAV over HTTP(S): small blocking client, TLS by rustls (pure Rust).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+# rustls with the ring crypto provider (no CMake/NASM needed, unlike aws-lc-rs).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-platform-verifier = "0.7"
+# FTP/FTPS client (blocking API), TLS through the same rustls.
+suppaftp = { version = "13", features = ["rustls-ring"] }
+# WebDAV PROPFIND answers.
+quick-xml = "0.42"
+percent-encoding = "2"
+# Digest authentication (RFC 7616) for WebDAV servers that ask for it.
+md-5 = "0.11"
+sha2.workspace = true
+base64 = "0.23"
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+# Local WebDAV and FTP/FTPS servers for the provider tests.
+ss-cloud-testkit = { path = "../ss-cloud-testkit" }
+
+[lints]
+workspace = true

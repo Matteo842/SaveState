@@ -12,6 +12,9 @@ publish.workspace = true
 jiff.workspace = true
 serde_json.workspace = true
 ss-archive = { path = "../crates/ss-archive" }
+# cloud-parity: the 4.0 providers and the local WebDAV/FTP test servers.
+ss-cloud = { path = "../crates/ss-cloud" }
+ss-cloud-testkit = { path = "../crates/ss-cloud-testkit" }
 ss-detect = { path = "../crates/ss-detect" }
 ss-emulators = { path = "../crates/ss-emulators" }
 # parity-bup: a 4.0 Ymir backup for the 3.x restore.

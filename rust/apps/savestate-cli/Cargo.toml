@@ -11,13 +11,19 @@ publish.workspace = true
 [dependencies]
 jiff.workspace = true
 serde_json.workspace = true
+# Reads a password from the terminal without showing it.
+rpassword = "7"
 ss-archive = { path = "../../crates/ss-archive" }
+ss-cloud = { path = "../../crates/ss-cloud" }
 ss-engine = { path = "../../crates/ss-engine" }
 ss-model = { path = "../../crates/ss-model" }
+ss-service = { path = "../../crates/ss-service" }
 ss-store = { path = "../../crates/ss-store" }
 
 [dev-dependencies]
 tempfile.workspace = true
+# A local WebDAV server for the cloud command tests.
+ss-cloud-testkit = { path = "../../crates/ss-cloud-testkit" }
 
 [lints]
 workspace = true

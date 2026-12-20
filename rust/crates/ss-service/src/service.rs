@@ -63,6 +63,9 @@ pub struct AppService {
     busy: AtomicBool,
     /// Set by [`AppService::cancel`]; read by the running job.
     cancel: Arc<AtomicBool>,
+    /// Where cloud passwords are kept; opened on first use (see
+    /// [`AppService::with_secret_store`]).
+    pub(crate) secrets: Mutex<Option<Arc<dyn ss_cloud::SecretStore>>>,
 }
 
 impl AppService {
@@ -87,6 +90,7 @@ impl AppService {
             sandbox,
             busy: AtomicBool::new(false),
             cancel: Arc::new(AtomicBool::new(false)),
+            secrets: Mutex::new(None),
         })
     }
 
@@ -336,6 +340,11 @@ impl AppService {
 
     /// Set by [`AppService::cancel`] for the running job.
     pub(crate) fn cancel_flag(&self) -> &AtomicBool {
+        &self.cancel
+    }
+
+    /// The same flag, shared (the cloud transfer holds a copy).
+    pub(crate) fn cancel_arc(&self) -> &Arc<AtomicBool> {
         &self.cancel
     }
 

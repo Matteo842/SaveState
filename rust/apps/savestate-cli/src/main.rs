@@ -5,6 +5,7 @@
 
 mod args;
 mod backup;
+mod cloud;
 mod config;
 mod doctor;
 mod export;
@@ -31,9 +32,24 @@ Commands:
       --yes                  really restore; without it nothing is changed
   export-json                what was read from the configuration, as JSON
   doctor                     version, folders in use, problems found
+  cloud status               the cloud settings (never a password)
+  cloud configure <provider> make smb, ftp, webdav or git the cloud and change its settings
+      --set <key>=<value>    a cloud_settings.json key, for example webdav_url=https://nas/dav
+      --password             ask for the password without showing it (kept in the keychain)
+      --password-stdin       read the password from the first line of stdin
+      --no-password          remove the stored password
+  cloud list                 the profile folders in the cloud
+  cloud upload [<folder>...] send backups (all profiles without names)
+      --latest               only the newest backup of each folder
+  cloud download [<folder>...] fetch backups (every cloud folder without names)
+  cloud sync                 send the profiles that \"Sync all profiles\" selects
+  cloud delete <folder>      delete a cloud folder; --yes to really delete
+  cloud link <folder>        bind a backup folder to --profile <name> or --new <name>
+      --save-path <path>     the save folder of the profile (repeatable)
 
 Options:
   --config-dir <folder>      use this configuration folder
+  --sandbox <folder>         cloud: refuse writes outside this folder, keep passwords in memory
   --help, --version
 
 Put -- before a profile name that starts with -.";
@@ -55,6 +71,7 @@ fn main() -> ExitCode {
             println!("savestate-cli {}", env!("CARGO_PKG_VERSION"));
             Ok(true)
         }
+        Command::Cloud(cloud) => cloud::run(args.config_dir, args.sandbox, cloud),
         command => config::open(args.config_dir).and_then(|store| match command {
             Command::List { profile } => list::run(&store, profile.as_deref()),
             Command::Backup {
@@ -75,7 +92,7 @@ fn main() -> ExitCode {
                 doctor::run(&store);
                 Ok(true)
             }
-            Command::Help | Command::Version => Ok(true),
+            Command::Help | Command::Version | Command::Cloud(_) => Ok(true),
         }),
     };
     match result {

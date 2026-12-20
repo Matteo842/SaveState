@@ -13,6 +13,7 @@ jiff.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 ss-archive = { path = "../ss-archive" }
+ss-cloud = { path = "../ss-cloud" }
 ss-detect = { path = "../ss-detect" }
 ss-emulators = { path = "../ss-emulators" }
 ss-engine = { path = "../ss-engine" }
@@ -27,6 +28,8 @@ ss-saturn-bup = { path = "../ss-saturn-bup" }
 # Reads the titles of the xemu test disk after a restore.
 ss-xemu = { path = "../ss-xemu" }
 tempfile.workspace = true
+# A local WebDAV server for the cloud commands' tests.
+ss-cloud-testkit = { path = "../ss-cloud-testkit" }
 
 [lints]
 workspace = true

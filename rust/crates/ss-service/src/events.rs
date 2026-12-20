@@ -13,6 +13,8 @@ use ss_archive::Observer;
 pub enum JobKind {
     Backup,
     Restore,
+    /// A cloud sync (up or down).
+    Cloud,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

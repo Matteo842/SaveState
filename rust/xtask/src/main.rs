@@ -4,6 +4,7 @@
 
 mod archive;
 mod bup;
+mod cloud;
 mod detect;
 mod emulators;
 mod parity;
@@ -50,6 +51,10 @@ Tasks:
                   family) on synthetic emulator folders inside a sandbox
                   and save the results in rust/tests/parity/emulators/;
                   same options as parity-export.
+  cloud-parity    Upload the same profile folder with the 3.x WebDAV and FTP
+                  providers and with ss-cloud, each to a local test server
+                  (rust/target/cloud-parity/), and compare the remote trees;
+                  --python <exe>, --keep-sandbox.
   convert-title-maps
                   Decode the 3.x title maps (emulator_utils/*.pkl) into the
                   text files of crates/ss-emulators/data/titles/
@@ -73,6 +78,7 @@ fn main() -> ExitCode {
         Some("parity-emulators") => {
             emulators::Options::parse(&args[1..]).and_then(|o| emulators::run(&o))
         }
+        Some("cloud-parity") => cloud::Options::parse(&args[1..]).and_then(|o| cloud::run(&o)),
         Some("convert-title-maps") => {
             titles::Options::parse(&args[1..]).and_then(|o| titles::run(&o))
         }
