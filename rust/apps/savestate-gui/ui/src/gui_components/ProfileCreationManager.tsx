@@ -368,6 +368,25 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
       return;
     }
     case "emulatorSavesNextToRoms":
+      if (a === "retroarch") {
+        // RetroArch set to write saves next to the games (new in 4.0: 3.x
+        // showed the old files of the saves folder instead).
+        await ask({
+          title: tr("RetroArch - Saves Stored Next to Games"),
+          text: tr(
+            "RetroArch was detected, but it is set to write save files next to your games.\n\n" +
+              "SaveState does not search game folders, so it cannot find these saves.\n\n" +
+              "To enable SaveState integration:\n" +
+              "1. Open RetroArch\n" +
+              "2. Go to Settings → Saving\n" +
+              "3. Turn off 'Save File: Write to Content Directory'\n" +
+              "4. Drag & drop RetroArch into SaveState again\n\n" +
+              "New saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.",
+          ),
+          icon: "warning",
+        });
+        return;
+      }
       // ares without a saves folder writes the saves next to the ROMs,
       // which are never scanned: the 3.x message asks to set the folder.
       await ask({

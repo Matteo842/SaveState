@@ -1,0 +1,42 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Tetris (World)",
+     "name": "Tetris (World)",
+     "title_id": null,
+     "label": "Gambatte",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Gambatte/Tetris (World).srm"
+     ],
+     "profile": "Gambatte - Tetris (World)"
+    },
+    {
+     "id": "Tetris (World)",
+     "name": "Tetris (World)",
+     "title_id": null,
+     "label": "mGBA",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/mGBA/Tetris (World).srm"
+     ],
+     "profile": "mGBA - Tetris (World)"
+    },
+    {
+     "id": "Tetris (World)",
+     "name": "Tetris (World)",
+     "title_id": null,
+     "label": "SameBoy",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/SameBoy/Tetris (World).srm"
+     ],
+     "profile": "SameBoy - Tetris (World)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

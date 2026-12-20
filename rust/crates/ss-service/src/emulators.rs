@@ -99,7 +99,8 @@ pub(crate) fn emulator_view(emulators: &Emulators, key: String, target: &str) ->
             ],
         },
         // The emulator saves next to the ROMs (ares without a saves
-        // folder): the page asks to set one in the emulator, as 3.x did.
+        // folder, RetroArch with "Save File: Write to Content Directory"): the
+        // page asks to change it in the emulator.
         EmulatorScan::SavesNextToRoms => DropView::Message {
             code: "emulatorSavesNextToRoms",
             values: vec![key],
@@ -219,7 +220,8 @@ fn latest_save_time(folder: &Path) -> Option<i64> {
 impl AppService {
     /// The profiles of the picked emulator games, saved at once (3.x
     /// `_add_emulator_profiles`). The name is `<key> - <game name>`, as in
-    /// 3.x; a game whose name is taken is skipped, not overwritten.
+    /// 3.x (`RetroArch`: `<core> - <game name>`); a game whose name is
+    /// taken is skipped, not overwritten.
     ///
     /// # Errors
     /// An emulator that is not ported, a save folder that does not exist,
@@ -246,7 +248,10 @@ impl AppService {
         let mut new_profiles: Vec<Profile> = Vec::new();
         let mut skipped = 0;
         for game in &request.games {
-            let name = format!("{} - {}", request.key, game.name);
+            // `<key> - <game>`; RetroArch: `<core> - <game>` (3.x).
+            let prefix =
+                ss_emulators::profile_prefix(&request.key, &game.label, Path::new(&game.save_path));
+            let name = format!("{prefix} - {}", game.name);
             let taken = store.profiles().find_by_name(&name).is_some()
                 || new_profiles.iter().any(|profile| profile.name == name);
             if taken {

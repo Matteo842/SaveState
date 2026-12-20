@@ -1491,5 +1491,7 @@
   "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "ファイル '{0}' はウェブサイトへのリンクで、ゲームランチャーへのリンクではありません。\n\nゲームのショートカット、またはランチャーが作成した .url ファイル (Steam、Epic、GOG...) をドラッグ＆ドロップしてください。",
   "Manual Save Path for '{0}'": "'{0}' のセーブパスを手動で指定",
   "Save Path for '{0}'": "'{0}' のセーブパス",
-  "Now enter the FULL path for the profile's saves:\n'{0}'": "次に、プロファイルのセーブデータの完全なパスを入力してください:\n'{0}'"
+  "Now enter the FULL path for the profile's saves:\n'{0}'": "次に、プロファイルのセーブデータの完全なパスを入力してください:\n'{0}'",
+  "RetroArch - Saves Stored Next to Games": "RetroArch - セーブがゲームの隣にあります",
+  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "RetroArch が検出されましたが、セーブファイルをゲームの隣に書き込む設定になっています。\n\nSaveState はゲームのフォルダーを検索しないため、これらのセーブを見つけられません。\n\nSaveState との連携を有効にするには:\n1. RetroArch を開く\n2. Settings → Saving に移動\n3. 'Save File: Write to Content Directory' をオフにする\n4. RetroArch をもう一度 SaveState にドラッグ＆ドロップ\n\n以降の新しいセーブは RetroArch のセーブフォルダーに保存されます。すでにゲームの隣にあるセーブは、移動するまでそこに残ります。"
 }

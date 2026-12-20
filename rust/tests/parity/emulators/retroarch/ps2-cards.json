@@ -1,0 +1,99 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "pcsx2_Mcd001_baslus-20001save",
+     "name": "SaveState Test  Slot 1",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BASLUS-20001SAVE/",
+     "profile": "PCSX2 - SaveState Test  Slot 1"
+    },
+    {
+     "id": "pcsx2_Mcd001_besles-50002data",
+     "name": "FINAL TEST  データ〜その1",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BESLES-50002DATA/",
+     "profile": "PCSX2 - FINAL TEST  データ〜その1"
+    },
+    {
+     "id": "pcsx2_Mcd001_bislps-25003",
+     "name": "BISLPS-25003",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BISLPS-25003/",
+     "profile": "PCSX2 - BISLPS-25003"
+    },
+    {
+     "id": "pcsx2_Mcd001_badicon",
+     "name": "BADICON",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BADICON/",
+     "profile": "PCSX2 - BADICON"
+    },
+    {
+     "id": "pcsx2_Mcd001_badmagic",
+     "name": "BADMAGIC",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "BADMAGIC/",
+     "profile": "PCSX2 - BADMAGIC"
+    },
+    {
+     "id": "pcsx2_Mcd001_weirdtitle",
+     "name": "AB�CD� EF��@・〜 −¢�",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "WEIRDTITLE/",
+     "profile": "PCSX2 - AB�CD� EF��@・〜 −¢�"
+    },
+    {
+     "id": "pcsx2_Mcd001_longtitle",
+     "name": "AA� `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "title_id": null,
+     "label": "PCSX2",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2"
+     ],
+     "save_dir": "LONGTITLE/",
+     "profile": "PCSX2 - AA� `AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+     "id": "Mario (USA)",
+     "name": "Mario (USA)",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Snes9x/Mario (USA).srm"
+     ],
+     "profile": "Snes9x - Mario (USA)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

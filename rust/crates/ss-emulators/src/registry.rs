@@ -155,7 +155,11 @@ pub static EMULATORS: [EmulatorInfo; 32] = [
         display_name: "ares",
         adapter: Some(&crate::ares::ARES),
     },
-    entry("retroarch", "RetroArch"),
+    EmulatorInfo {
+        key: "retroarch",
+        display_name: "RetroArch",
+        adapter: Some(&crate::retroarch::RETROARCH),
+    },
     EmulatorInfo {
         key: "xemu",
         display_name: "xemu",

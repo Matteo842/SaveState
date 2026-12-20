@@ -1,0 +1,22 @@
+{
+ "scans": [
+  {
+   "target": "emus/retroarch-bin/retroarch",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Sonic the Hedgehog (USA, Europe)",
+     "name": "Sonic the Hedgehog (USA, Europe)",
+     "title_id": null,
+     "label": "Genesis Plus GX",
+     "paths": [
+      "<ROOT>/home/.var/app/org.libretro.RetroArch/config/retroarch/saves/Genesis Plus GX/Sonic the Hedgehog (USA, Europe).srm"
+     ],
+     "profile": "Genesis Plus GX - Sonic the Hedgehog (USA, Europe)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

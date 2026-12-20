@@ -1,0 +1,11 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

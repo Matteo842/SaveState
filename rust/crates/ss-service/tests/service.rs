@@ -1981,3 +1981,129 @@ fn dropped_ares_without_a_saves_folder_asks_to_set_one() {
         }
     );
 }
+
+/// A dropped `RetroArch`: one row per game, the same game in two cores is
+/// one row with a choice of core (newest first); the profile is named
+/// after the core (3.x `<core> - <game>`) and keeps the save files and
+/// the save states.
+#[test]
+fn dropped_retroarch_makes_a_profile_per_core_game() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/RetroArch-Win64/retroarch.exe", b"");
+    write_file(
+        &fixture,
+        "emus/RetroArch-Win64/retroarch.cfg",
+        b"savefile_directory = \":\\saves\"\nsavestate_directory = \":\\states\"\n",
+    );
+    let srm = write_file(
+        &fixture,
+        "emus/RetroArch-Win64/saves/Gambatte/Pokemon - Gold Version (USA, Europe).srm",
+        b"pokedex",
+    );
+    let rtc = write_file(
+        &fixture,
+        "emus/RetroArch-Win64/saves/Gambatte/Pokemon - Gold Version (USA, Europe).rtc",
+        b"clock",
+    );
+    let state = write_file(
+        &fixture,
+        "emus/RetroArch-Win64/states/Gambatte/Pokemon - Gold Version (USA, Europe).state1",
+        b"state",
+    );
+    let older = write_file(
+        &fixture,
+        "emus/RetroArch-Win64/saves/SameBoy/Pokemon - Gold Version (USA, Europe).srm",
+        b"older",
+    );
+    let past = fs::File::options().write(true).open(&older).expect("open");
+    past.set_modified(
+        std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000),
+    )
+    .expect("mtime");
+    drop(past);
+    let service = fixture.open();
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator {
+        key,
+        executable,
+        games,
+    } = service.identify_drop_with(&payload, None, &emulators)
+    else {
+        panic!("expected the RetroArch game list");
+    };
+    assert_eq!(key, "retroarch");
+    let row = games
+        .iter()
+        .find(|row| row.name == "Pokemon - Gold Version (USA, Europe)")
+        .expect("listed");
+    let labels: Vec<&str> = row.options.iter().map(|o| o.label.as_str()).collect();
+    assert_eq!(labels, ["Gambatte", "SameBoy"]);
+    let request = EmulatorProfiles {
+        key,
+        executable,
+        games: vec![row.options[0].clone()],
+    };
+    let added = service.create_emulator_profiles(&request).expect("added");
+    assert_eq!((added.added.len(), added.skipped), (1, 0));
+    let name = "Gambatte - Pokemon - Gold Version (USA, Europe)";
+    let saved = &profiles_json(&fixture)["profiles"][name];
+    assert_eq!(saved["emulator"], "retroarch");
+    let files = [&rtc, &srm, &state];
+    assert_eq!(saved_paths(saved), files.map(PathBuf::clone));
+    let profile = id(&service, name);
+    let report = service
+        .backup(
+            std::slice::from_ref(&profile),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    assert_eq!(report.results[0].status, OutcomeStatus::Done);
+    for file in files {
+        fs::write(file, "broken").expect("damage");
+    }
+    let report = service
+        .restore(
+            &RestoreRequest::Latest {
+                profiles: vec![profile],
+            },
+            &NoEvents,
+        )
+        .expect("restore");
+    assert_eq!(report.count(OutcomeStatus::Done), 1);
+    assert_eq!(fs::read(&srm).expect("read"), b"pokedex");
+    assert_eq!(fs::read(&rtc).expect("read"), b"clock");
+    assert_eq!(fs::read(&state).expect("read"), b"state");
+    assert_eq!(fs::read(&older).expect("read"), b"older");
+}
+
+/// `RetroArch` set to write saves next to the games: the ROM folders are
+/// never searched, the page asks to change the setting.
+#[test]
+fn dropped_retroarch_saving_next_to_the_games_asks_to_change_it() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/RetroArch-Win64/retroarch.exe", b"");
+    write_file(
+        &fixture,
+        "emus/RetroArch-Win64/retroarch.cfg",
+        b"savefiles_in_content_dir = \"true\"\n",
+    );
+    write_file(&fixture, "ROMs/Tetris.gb", b"rom");
+    write_file(&fixture, "ROMs/Tetris.srm", b"save");
+    let service = fixture.open();
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    assert_eq!(
+        service.identify_drop_with(&payload, None, &emulators),
+        DropView::Message {
+            code: "emulatorSavesNextToRoms",
+            values: vec!["retroarch".into()]
+        }
+    );
+}

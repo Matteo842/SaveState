@@ -1,0 +1,22 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Chrono Trigger (USA)",
+     "name": "Chrono Trigger (USA)",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/appdata/RetroArch/saves/Snes9x/Chrono Trigger (USA).srm"
+     ],
+     "profile": "Snes9x - Chrono Trigger (USA)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

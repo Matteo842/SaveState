@@ -1,0 +1,22 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Secret of Mana (USA)",
+     "name": "Secret of Mana (USA)",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Snes9x/Secret of Mana (USA).srm"
+     ],
+     "profile": "Snes9x - Secret of Mana (USA)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

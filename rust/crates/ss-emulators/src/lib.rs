@@ -15,8 +15,9 @@
 //!   GBA and Game Boy; [`sameboy`]: Game Boy; [`snes9x`]: SNES; [`pcsx2`]:
 //!   PS2; [`xemu`]: Xbox; [`xbased`]: Xbox; [`duckstation`]: PS1; [`xenia`]: Xbox 360, Xenia
 //!   and Xenia Canary; [`gopher64`]: Nintendo 64; [`mednafen`]: many
-//!   systems; [`desmume`]: Nintendo DS; [`ares`]: many systems), which
-//!   says only what is special about that family.
+//!   systems; [`desmume`]: Nintendo DS; [`ares`]: many systems;
+//!   [`retroarch`]: `RetroArch`, every system), which says only what is
+//!   special about that family.
 
 pub mod ares;
 pub mod cemu;
@@ -32,6 +33,7 @@ pub mod pcsx2;
 pub mod ppsspp;
 pub mod probe;
 pub mod registry;
+pub mod retroarch;
 pub mod rpcs3;
 pub mod ryujinx;
 pub mod sameboy;
@@ -102,6 +104,25 @@ pub trait EmulatorAdapter: Sync {
             paths,
         })
     }
+
+    /// The start of the profile name of one of its games, before
+    /// ` - <game name>` (3.x `_add_emulator_profiles` `profile_prefix`),
+    /// from the game's folder label and first path. `None`: the registry
+    /// key (`yuzu - Zelda`).
+    fn profile_prefix(&self, label: &str, first_path: &Path) -> Option<String> {
+        let _ = (label, first_path);
+        None
+    }
+}
+
+/// The start of the profile name of a game of emulator `key` (see
+/// [`EmulatorAdapter::profile_prefix`]): the key unless the emulator
+/// names it otherwise (`RetroArch`: the core, `Snes9x - Zelda`).
+pub fn profile_prefix(key: &str, label: &str, first_path: &Path) -> String {
+    registry::info(key)
+        .and_then(|info| info.adapter)
+        .and_then(|adapter| adapter.profile_prefix(label, first_path))
+        .unwrap_or_else(|| key.to_owned())
 }
 
 /// What the profile of a game of emulator `key` stores (see
@@ -123,7 +144,8 @@ pub enum EmulatorScan {
     NotPorted,
     /// The emulator writes the saves next to the ROMs (no saves folder is
     /// set in its settings): no game is listed, since ROM folders are
-    /// never scanned. The GUI asks the user to set a saves folder (ares).
+    /// never scanned. The GUI asks the user to set a saves folder (ares,
+    /// `RetroArch`).
     SavesNextToRoms,
 }
 
@@ -186,6 +208,11 @@ impl EmulatorGame {
                 paths,
             }
         })
+    }
+
+    /// The start of its profile name (see [`profile_prefix`]).
+    pub fn profile_prefix(&self) -> String {
+        profile_prefix(self.emulator, &self.folder_label, &self.save_folder)
     }
 
     /// Every folder of the save: `save_folder`, then `extra_folders`.

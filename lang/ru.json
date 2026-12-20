@@ -1491,5 +1491,7 @@
   "The file '{0}' links to a website, not to a game launcher.\n\nPlease drag and drop the game's shortcut, or a .url file created by a launcher (Steam, Epic, GOG...).": "Файл '{0}' ведёт на веб-сайт, а не на игровой лаунчер.\n\nПеретащите ярлык игры или файл .url, созданный лаунчером (Steam, Epic, GOG...).",
   "Manual Save Path for '{0}'": "Путь к сохранениям вручную для '{0}'",
   "Save Path for '{0}'": "Путь к сохранениям для '{0}'",
-  "Now enter the FULL path for the profile's saves:\n'{0}'": "Теперь введите ПОЛНЫЙ путь к сохранениям профиля:\n'{0}'"
+  "Now enter the FULL path for the profile's saves:\n'{0}'": "Теперь введите ПОЛНЫЙ путь к сохранениям профиля:\n'{0}'",
+  "RetroArch - Saves Stored Next to Games": "RetroArch - сохранения рядом с играми",
+  "RetroArch was detected, but it is set to write save files next to your games.\n\nSaveState does not search game folders, so it cannot find these saves.\n\nTo enable SaveState integration:\n1. Open RetroArch\n2. Go to Settings → Saving\n3. Turn off 'Save File: Write to Content Directory'\n4. Drag & drop RetroArch into SaveState again\n\nNew saves will then go to RetroArch's saves folder. Saves already next to your games stay there until you move them.": "RetroArch обнаружен, но он настроен записывать сохранения рядом с играми.\n\nSaveState не ищет в папках с играми, поэтому не может найти эти сохранения.\n\nЧтобы включить интеграцию с SaveState:\n1. Откройте RetroArch\n2. Перейдите в Settings → Saving\n3. Выключите 'Save File: Write to Content Directory'\n4. Снова перетащите RetroArch в SaveState\n\nНовые сохранения будут попадать в папку сохранений RetroArch. Сохранения, которые уже лежат рядом с играми, останутся там, пока вы их не перенесёте."
 }

@@ -1,0 +1,72 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Tekken 3 (USA).1",
+     "name": "Tekken 3 (USA).1",
+     "title_id": null,
+     "label": "Beetle PSX HW",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Beetle PSX HW/Tekken 3 (USA).1.mcr"
+     ],
+     "profile": "Beetle PSX HW - Tekken 3 (USA).1"
+    },
+    {
+     "id": "Tekken 3 (USA)",
+     "name": "Tekken 3 (USA)",
+     "title_id": null,
+     "label": "Beetle PSX HW",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Beetle PSX HW/Tekken 3 (USA).srm"
+     ],
+     "profile": "Beetle PSX HW - Tekken 3 (USA)"
+    },
+    {
+     "id": "Crash Bandicoot (USA)_1",
+     "name": "Crash Bandicoot (USA)_1",
+     "title_id": null,
+     "label": "DuckStation",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/SwanStation/Crash Bandicoot (USA)_1.mcd"
+     ],
+     "profile": "DuckStation - Crash Bandicoot (USA)_1"
+    },
+    {
+     "id": "Crash Bandicoot (USA)_2",
+     "name": "Crash Bandicoot (USA)_2",
+     "title_id": null,
+     "label": "DuckStation",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/SwanStation/Crash Bandicoot (USA)_2.mcd"
+     ],
+     "profile": "DuckStation - Crash Bandicoot (USA)_2"
+    },
+    {
+     "id": "Crash Bandicoot (USA)_1",
+     "name": "Crash Bandicoot (USA)_1",
+     "title_id": null,
+     "label": "SwanStation",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/SwanStation/Crash Bandicoot (USA)_1.mcd"
+     ],
+     "profile": "SwanStation - Crash Bandicoot (USA)_1"
+    },
+    {
+     "id": "Crash Bandicoot (USA)_2",
+     "name": "Crash Bandicoot (USA)_2",
+     "title_id": null,
+     "label": "SwanStation",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/SwanStation/Crash Bandicoot (USA)_2.mcd"
+     ],
+     "profile": "SwanStation - Crash Bandicoot (USA)_2"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

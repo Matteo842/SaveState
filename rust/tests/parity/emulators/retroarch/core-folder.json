@@ -1,0 +1,32 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "DATA",
+     "name": "DATA",
+     "title_id": null,
+     "label": "PPSSPP",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00/DATA.BIN"
+     ],
+     "profile": "PPSSPP - DATA"
+    },
+    {
+     "id": "PARAM",
+     "name": "PARAM",
+     "title_id": null,
+     "label": "PPSSPP",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00/PARAM.SFO"
+     ],
+     "profile": "PPSSPP - PARAM"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

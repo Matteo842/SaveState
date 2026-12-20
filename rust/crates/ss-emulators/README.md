@@ -20,8 +20,9 @@ con la cartella dei salvataggi di ognuno.
   Xbox 360), **gopher64** (Nintendo 64), **Mednafen** con la sua finestra
   **Mednaffe** (molte console: PS1, Saturn, PC Engine, Game Boy, GBA,
   NES, SNES, Mega Drive, ...), **DeSmuME** (Nintendo DS), **xbased**
-  (Xbox) e **ares** (molte console: NES, SNES, Game Boy, GBA, Nintendo
-  64, Mega Drive, PlayStation, PC Engine, ...). Per
+  (Xbox), **ares** (molte console: NES, SNES, Game Boy, GBA, Nintendo
+  64, Mega Drive, PlayStation, PC Engine, ...) e **RetroArch** (tutti i
+  core). Per
   gli altri
   emulatori la risposta è `EmulatorScan::NotPorted` (arrivano una sessione
   per emulatore).
@@ -48,9 +49,11 @@ con la cartella dei salvataggi di ognuno.
   xbased: dal `TitleMeta.xbx` che il gioco scrive nella sua cartella,
   poi la piccola tabella Xbox di xemu, poi `Unknown (<ID>)`.
   DeSmuME: dal nome del file della ROM, pulito come per mGBA e Snes9x.
-  ares: dal nome del file della ROM, pulito come la 3.x.
+  ares: dal nome del file della ROM, pulito come la 3.x. RetroArch: dal
+  nome del file della ROM senza l'elenco delle lingue (come la 3.x);
+  giochi PS2 dalla memory card come per PCSX2.
 
-**Stato:** fase 3. Confrontato con la 3.x su 178 situazioni inventate (vedi
+**Stato:** fase 3. Confrontato con la 3.x su 193 situazioni inventate (vedi
 "Test"). Usato dalla GUI tramite `ss-service` (`src/emulators.rs`).
 
 **Dipende da:** `ss-sources` (il tratto `EmulatorProbe`, `Environ`/`Os`,
@@ -102,6 +105,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/desmume.rs` | DeSmuME (Nintendo DS): cartella dei salvataggi da `desmume.ini` accanto all'exe (`[PathSettings] Battery`, UTF-16), `~/.config/desmume`, Flatpak, macOS `Application Support/DeSmuME/<versione>/Battery`; ogni `<ROM>.dsv` = un gioco |
 | `src/xbased.rs` | xbased (Xbox): cartella dati (accanto all'exe, `%APPDATA%\xbased`, Linux `portable.txt` o `~/.local/share/xbased`), `hdd=` di `xbased.ini` (o `XBASED_CONFIG`), ogni cartella `<hdd>/Partition1/UDATA/<title id>` = un gioco |
 | `src/ares.rs` | ares (molte console): `settings.bml` (accanto all'eseguibile, `%LOCALAPPDATA%\ares`, `~/.local/share/ares`, Flatpak, macOS), `Paths/Saves`, tutti i file `<cartella dei salvataggi><sistema>/<ROM>.<tipo>` di un gioco = un gioco; senza cartella dei salvataggi `SavesNextToRoms` |
+| `src/retroarch.rs` | RetroArch (tutti i core): `retroarch.cfg` (accanto all'eseguibile, `%APPDATA%`, `~/.config/retroarch`, Flatpak, Snap, macOS) letto come RetroArch, `savefile_directory`/`savestate_directory`/`system_directory` con `:` e `~`, cartelle per core e per cartella del gioco, tutti i file di una ROM in un core (salvataggi e savestate) = un gioco, memory card PS2, VMU Flycast; `savefiles_in_content_dir` = `SavesNextToRoms`; nome del profilo `<core> - <gioco>` (`profile_prefix`) |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
@@ -130,6 +134,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `tests/parity_desmume.rs` | confronto con la 3.x per DeSmuME |
 | `tests/parity_xbased.rs` | confronto con la 3.x per xbased |
 | `tests/parity_ares.rs` | confronto con la 3.x per ares |
+| `tests/parity_retroarch.rs` | confronto con la 3.x per RetroArch |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -618,6 +623,75 @@ passi nella stessa finestra). La 4.0 li mostra tutti insieme, come per
 gli altri emulatori: non si perde niente (i nomi dei profili sono gli
 stessi) e un passo in meno.
 
+### Dove cerca RetroArch
+
+Come RetroArch stesso (github.com/libretro/RetroArch, `master` del
+2026-12-19: `configuration.c` `open_default_config_file` e
+`config_load_file`, `libretro-common/file/config_file.c`,
+`file_path.c` `fill_pathname_expand_special`, `runloop.c`
+`runloop_path_set_redirect`, `save.c`, le cartelle predefinite in
+`frontend/drivers/platform_*.c`).
+
+- **Impostazioni:** `retroarch.cfg`, il primo che esiste tra: Windows
+  cartella dell'eseguibile, poi `%APPDATA%\retroarch.cfg` (proprio in
+  `%APPDATA%`, non in una sottocartella); Linux accanto all'eseguibile
+  (versione Steam), `$XDG_CONFIG_HOME/retroarch` o
+  `~/.config/retroarch`, `~/.retroarch.cfg`, Flatpak
+  `~/.var/app/org.libretro.RetroArch/config/retroarch` (prima di tutto
+  se si trascina il Flatpak), Snap; macOS
+  `~/Library/Application Support/RetroArch/config` (o `config` accanto a
+  `RetroArch.app` con `portable.txt`). Poi i posti che guardava la 3.x
+  (`config` accanto all'exe, cartella sopra, `%APPDATA%\RetroArch`,
+  `%LOCALAPPDATA%\RetroArch`, ...). Il file ha righe `chiave = "valore"`,
+  lette come RetroArch: vale la prima riga di una chiave, `#` commento
+  fuori dalle virgolette, i file vecchi chiudono una cartella con `\"`.
+- **Cartelle:** `savefile_directory`, `savestate_directory`,
+  `system_directory`. Un `:` iniziale è la cartella dell'eseguibile
+  (anche se il file è in `%APPDATA%`), `~` la variabile `HOME`.
+  `default`, vuota o una cartella che non esiste = quella predefinita:
+  Windows `saves`, `states`, `system` accanto all'eseguibile; Linux le
+  stesse nella cartella delle impostazioni (`~/.config/retroarch/saves`,
+  Flatpak e Steam nella loro); macOS `~/Documents/RetroArch/saves`.
+- **Salvataggi accanto ai giochi:** con `savefiles_in_content_dir =
+  "true"` (in RetroArch Settings → Saving → "Save File: Write to Content
+  Directory") RetroArch salva **accanto alle ROM**. Le cartelle delle ROM
+  non si guardano mai: la risposta è `EmulatorScan::SavesNextToRoms` e
+  la GUI mostra un messaggio RetroArch (spegni l'opzione, trascina di
+  nuovo RetroArch). I savestate accanto alle ROM
+  (`savestates_in_content_dir`) semplicemente non si salvano.
+- **Salvataggi:** `<saves>/<core>/<ROM>.srm` (e `.rtc`) con le cartelle
+  per core (`sort_savefiles_enable`, di base acceso; il core è il suo
+  nome in RetroArch: `Snes9x`, `mGBA`, `Beetle PSX HW`, ...);
+  `<saves>/<cartella del gioco>/<core>/` con anche "per cartella del
+  contenuto" (`sort_savefiles_by_content_enable`); `<saves>/<cartella
+  del gioco>/` solo con quella; `<saves>/` senza nessuna (etichetta
+  `RetroArch`, come la 3.x). I file in cima alla cartella restano sempre
+  visibili (salvataggi di prima che si ordinasse per core). Savestate
+  uguali in `<states>` (`.state`, `.state1`..., `.state.auto`, miniature
+  `.png`). Le cartelle che iniziano con `.` (`.netplay`) no.
+- **Un gioco** = tutti i file con lo stesso nome della ROM nella cartella
+  di un core, salvataggi e savestate insieme (la 3.x salvava anche i
+  savestate): `.srm`, `.rtc`, i file dei core (`Crash_1.mcd`,
+  `Tekken.1.mcr`, `Sonic.A1.bin`: il numero della card si toglie). Una
+  cartella che il core crea nella sua (`PPSSPP/PSP`, `dolphin-emu/User`)
+  è una voce intera. Le memory card PS2 (`.ps2` nelle cartelle dei
+  salvataggi e in `<system>/pcsx2/memcards`, dove le tiene il core
+  LRPS2): un gioco per cartella della card, come PCSX2 (si salva solo
+  quella cartella). Le VMU condivise di Flycast
+  (`<system>/dc/vmu_save_A1.bin`, ...): una voce `vmu_save` intera.
+- **Nome:** il nome della ROM senza l'elenco delle lingue
+  (`Zelda (En,Fr,De)` → `Zelda`, come la 3.x); due ROM con lo stesso
+  nome tengono il nome intero. Lo stesso gioco in più core è una riga
+  sola con la scelta del core (il più recente prima), come le cartelle di
+  yuzu. Il profilo si chiama come nella 3.x: `<core> - <gioco>`
+  (`Gambatte - Pokemon Gold`), `RetroArch - <gioco>` per i file non
+  ordinati per core, `PCSX2 - <gioco>` per le memory card PS2.
+
+La 3.x chiedeva prima il core e poi i giochi di quel core (due passi
+nella stessa finestra). La 4.0 li mostra tutti insieme: con molti core
+non serve sapere in quale core è un gioco, il nome del profilo resta
+quello della 3.x.
+
 ## Cosa chiama la GUI
 
 In `ss-service` (`src/drop.rs`, `identify_drop`), al posto di
@@ -634,7 +708,7 @@ Quando `handle_drop` risponde `DropOutcome::Emulator { key, target, .. }`:
 match emulators.find_profiles(&key, &target) {
     ss_emulators::EmulatorScan::Games(games) => { /* elenco da mostrare */ }
     ss_emulators::EmulatorScan::NotPorted => { /* messaggio "notPorted" di oggi */ }
-    ss_emulators::EmulatorScan::SavesNextToRoms => { /* "imposta la cartella dei salvataggi" (ares) */ }
+    ss_emulators::EmulatorScan::SavesNextToRoms => { /* "imposta la cartella dei salvataggi" (ares, RetroArch) */ }
 }
 ```
 
@@ -648,7 +722,10 @@ dai valori che la pagina rimanda indietro. La finestra di scelta fa come la 3.x
 = un solo gioco con più cartelle, giochi in ordine di nome, cartelle dalla
 più recente ("Latest"). L'etichetta va tradotta: le chiavi `Yuzu Folder` e
 `Citron Folder` esistono già nei file di lingua della 3.x (per Eden,
-Eglantine e Lichii la 3.x la mostrava in inglese).
+Eglantine e Lichii la 3.x la mostrava in inglese). Il nome del nuovo
+profilo è `ss_emulators::profile_prefix(key, label, primo percorso)` +
+` - ` + nome: la chiave dell'emulatore (`yuzu - Zelda`), per RetroArch il
+core (`Snes9x - Zelda`, come la 3.x).
 
 ## Differenze volute dalla 3.x
 
@@ -843,6 +920,27 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   unisce come fa ares. I nomi della lista sono quelli che la 3.x dava ai
   profili (senza il sistema); due giochi con lo stesso nome ora si
   distinguono (nella 3.x stesso nome di profilo, uno si perdeva).
+- **RetroArch:** niente più finestra "scegli il core": tutti i giochi in
+  una lista, lo stesso gioco in più core è una riga con la scelta del
+  core; nomi dei profili uguali alla 3.x (`Snes9x - Zelda`). Legge
+  `%APPDATA%\retroarch.cfg` (la 3.x no: mostrava la cartella
+  predefinita invece di quella scelta in RetroArch); `:` è la cartella
+  dell'eseguibile come in RetroArch (la 3.x usava la cartella del file
+  delle impostazioni); il primo file delle impostazioni trovato vale
+  (la 3.x prendeva il più recente). Con "Save File: Write to Content
+  Directory" acceso mostra un messaggio (la 3.x mostrava i vecchi file
+  della cartella dei salvataggi, che RetroArch non usa più). I savestate
+  stanno nel profilo del loro gioco (la 3.x faceva profili come `Mario
+  (USA).state1` per le miniature e i savestate automatici). Le memory
+  card PS1 stanno nel gioco (`Crash (USA)_1.mcd` + `_2.mcd`: un profilo
+  `SwanStation - Crash (USA)`), e la voce "DuckStation" (non è un core
+  di RetroArch, solo i `.mcd` ripetuti) non c'è più. Con le cartelle per
+  gioco e per core il core è quello vero (`Snes9x`, la 3.x diceva
+  `SNES`). Una cartella del core (`PPSSPP/PSP`) è una voce intera (la
+  3.x faceva un profilo per file: `DATA`, `PARAM`). Flycast: ora trova
+  le VMU dei giochi e quelle condivise in `system/dc` (la 3.x non trovava
+  niente, e mostrava una voce "Flycast" vuota con un BIOS `.bin` in
+  `system`).
 
 ## Database dei titoli
 
@@ -872,7 +970,7 @@ cargo xtask parity-emulators
 Costruisce i "mondi" di `rust/tests/fixtures/emulators/<famiglia>/cases.json`
 (15 yuzu, 7 shadPS4, 5 KytyPS5, 5 PPSSPP, 6 RPCS3, 5 Vita3K, 9 Ryujinx,
 13 Citra/Azahar, 6 Dolphin, 9 Cemu, 5 mGBA, 6 SameBoy, 5 Snes9x, 6 PCSX2,
-7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares (card e dischi: copie delle fixture sintetiche di
+7 xemu, 5 DuckStation, 8 Xenia, 8 gopher64, 13 Mednafen/Mednaffe, 9 DeSmuME, 12 xbased, 14 ares, 15 RetroArch (card e dischi: copie delle fixture sintetiche di
 `ss-ps2mc` e `ss-xemu`); yuzu: yuzu in AppData, portatile, Citron `Release/user`, Eden + yuzu, Eglantine
 con NAND spostata, Lichii portatile, Linux nativo, Flatpak, XDG, nomi,
 riconoscimento di 21 percorsi e collegamenti `.lnk`) in

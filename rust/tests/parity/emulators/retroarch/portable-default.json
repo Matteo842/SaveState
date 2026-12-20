@@ -1,0 +1,101 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Pokemon - Gold Version (USA, Europe)",
+     "name": "Pokemon - Gold Version (USA, Europe)",
+     "title_id": null,
+     "label": "Gambatte",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Gambatte/Pokemon - Gold Version (USA, Europe).rtc",
+      "<ROOT>/emus/RetroArch-Win64/saves/Gambatte/Pokemon - Gold Version (USA, Europe).srm"
+     ],
+     "profile": "Gambatte - Pokemon - Gold Version (USA, Europe)"
+    },
+    {
+     "id": "Super Mario World (USA)",
+     "name": "Super Mario World (USA)",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Snes9x/Super Mario World (USA).srm",
+      "<ROOT>/emus/RetroArch-Win64/states/Snes9x/Super Mario World (USA).state1"
+     ],
+     "profile": "Snes9x - Super Mario World (USA)"
+    },
+    {
+     "id": "Zelda (En,Fr,De)",
+     "name": "Zelda",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Snes9x/Zelda (En,Fr,De).srm"
+     ],
+     "profile": "Snes9x - Zelda"
+    },
+    {
+     "id": "Only States (USA)",
+     "name": "Only States (USA)",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/states/Snes9x/Only States (USA).state"
+     ],
+     "profile": "Snes9x - Only States (USA)"
+    },
+    {
+     "id": "Super Mario World (USA).state",
+     "name": "Super Mario World (USA).state",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/states/Snes9x/Super Mario World (USA).state.auto"
+     ],
+     "profile": "Snes9x - Super Mario World (USA).state"
+    },
+    {
+     "id": "Super Mario World (USA).state1",
+     "name": "Super Mario World (USA).state1",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/states/Snes9x/Super Mario World (USA).state1.png"
+     ],
+     "profile": "Snes9x - Super Mario World (USA).state1"
+    },
+    {
+     "id": "Old Game",
+     "name": "Old Game",
+     "title_id": null,
+     "label": "__retroarch_unsorted__",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Old Game.srm"
+     ],
+     "profile": "RetroArch - Old Game"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": [
+  {
+   "path": "emus/RetroArch-Win64/retroarch.exe",
+   "known": [
+    "supported",
+    "retroarch"
+   ],
+   "detect": "retroarch"
+  },
+  {
+   "path": "emus/RetroArch-Win64/retroarch_debug.exe",
+   "known": [
+    "not_found",
+    null
+   ],
+   "detect": "retroarch"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Metroid Fusion (USA)",
+     "name": "Metroid Fusion (USA)",
+     "title_id": null,
+     "label": "mGBA",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/mGBA/Metroid Fusion (USA).srm"
+     ],
+     "profile": "mGBA - Metroid Fusion (USA)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

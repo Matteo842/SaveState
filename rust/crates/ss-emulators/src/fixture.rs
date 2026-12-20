@@ -288,15 +288,21 @@ pub fn run_world(world: &Value, root: &Path) -> Value {
                     if let EmulatorSave::Pcsx2Memcard { save_dir, .. } = g.to_save() {
                         game["save_dir"] = Value::from(save_dir);
                     }
+                    // RetroArch: the profile name, which starts with the
+                    // core (3.x `<core> - <name>`).
+                    if g.emulator == "retroarch" {
+                        game["profile"] =
+                            Value::from(format!("{} - {}", g.profile_prefix(), g.display_name()));
+                    }
                     game
                 })
                 .collect(),
             Some(EmulatorScan::NotPorted | EmulatorScan::SavesNextToRoms) | None => Vec::new(),
         };
         let mut entry = json!({ "target": target_rel, "key": key, "games": games });
-        // ares: whether the GUI asks to set the saves folder (3.x: the
-        // finder returned None).
-        if key.as_deref() == Some("ares") {
+        // ares and RetroArch: whether the GUI asks to change where the
+        // saves go (3.x ares: the finder returned None).
+        if matches!(key.as_deref(), Some("ares" | "retroarch")) {
             entry["saves_path_not_set"] =
                 Value::from(matches!(scan, Some(EmulatorScan::SavesNextToRoms)));
         }

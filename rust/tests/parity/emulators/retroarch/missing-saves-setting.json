@@ -1,0 +1,22 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Mario (USA)",
+     "name": "Mario (USA)",
+     "title_id": null,
+     "label": "Snes9x",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Snes9x/Mario (USA).srm"
+     ],
+     "profile": "Snes9x - Mario (USA)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}

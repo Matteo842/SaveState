@@ -1,0 +1,380 @@
+{
+ "worlds": [
+  {
+   "name": "portable-default",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/retroarch.cfg",
+     "text": "savefile_directory = \":\\saves\"\nsavestate_directory = \":\\states\"\nsystem_directory = \":\\system\"\n"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Gambatte/Pokemon - Gold Version (USA, Europe).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Gambatte/Pokemon - Gold Version (USA, Europe).rtc",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Super Mario World (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Zelda (En,Fr,De).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Old Game.srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/states/Snes9x/Super Mario World (USA).state1",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/states/Snes9x/Super Mario World (USA).state1.png",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/states/Snes9x/Super Mario World (USA).state.auto",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/states/Snes9x/Only States (USA).state",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/system/scph5501.bin",
+     "text": "bios"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ],
+   "recognize": [
+    "emus/RetroArch-Win64/retroarch.exe",
+    "emus/RetroArch-Win64/retroarch_debug.exe"
+   ]
+  },
+  {
+   "name": "no-config",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/mGBA/Metroid Fusion (USA).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "appdata-config",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "appdata/retroarch.cfg",
+     "text": "savefile_directory = \"{ROOT}\\custom-saves\"\n"
+    },
+    {
+     "file": "custom-saves/Snes9x/Chrono Trigger (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Secret of Mana (USA).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "config-3x-folder",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "appdata/RetroArch/retroarch.cfg",
+     "text": "savefile_directory = \":\\saves\"\n"
+    },
+    {
+     "file": "appdata/RetroArch/saves/Snes9x/Chrono Trigger (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Secret of Mana (USA).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "saves-next-to-roms",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/retroarch.cfg",
+     "text": "savefiles_in_content_dir = \"true\"\n"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Old Save (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "roms/snes/Mario (USA).sfc",
+     "text": "rom"
+    },
+    {
+     "file": "roms/snes/Mario (USA).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "sorted-by-rom-folder",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/retroarch.cfg",
+     "text": "sort_savefiles_by_content_enable = \"true\"\nsort_savestates_by_content_enable = \"true\"\n"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/SNES/Snes9x/Mario (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/states/SNES/Snes9x/Mario (USA).state",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "same-game-two-cores",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Gambatte/Tetris (World).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/SameBoy/Tetris (World).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/mGBA/Tetris (World).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "ps2-cards",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/system/pcsx2/memcards/Mcd001.ps2",
+     "ps2_card": "basic"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Mario (USA).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "ps1-cards",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/SwanStation/Crash Bandicoot (USA)_1.mcd",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/SwanStation/Crash Bandicoot (USA)_2.mcd",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Beetle PSX HW/Tekken 3 (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Beetle PSX HW/Tekken 3 (USA).1.mcr",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "dreamcast-vmu",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/system/dc/vmu_save_A1.bin",
+     "text": "vmu"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Flycast/Sonic Adventure (USA).A1.bin",
+     "text": "vmu"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "core-folder",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00/DATA.BIN",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00/PARAM.SFO",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "not-sorted",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/retroarch.cfg",
+     "text": "sort_savefiles_enable = \"false\"\nsort_savestates_enable = \"false\"\n"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Kirby (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "emus/RetroArch-Win64/states/Kirby (USA).state",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "missing-saves-setting",
+   "os": "windows",
+   "tree": [
+    {
+     "file": "emus/RetroArch-Win64/retroarch.exe"
+    },
+    {
+     "file": "emus/RetroArch-Win64/retroarch.cfg",
+     "text": "savefile_directory = \"{ROOT}\\gone\"\n"
+    },
+    {
+     "file": "emus/RetroArch-Win64/saves/Snes9x/Mario (USA).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/RetroArch-Win64/retroarch.exe"
+   ]
+  },
+  {
+   "name": "linux-native",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/retroarch-bin/retroarch"
+    },
+    {
+     "file": "home/.config/retroarch/retroarch.cfg",
+     "text": "savefile_directory = \"~/.config/retroarch/saves\"\nsavestate_directory = \"~/.config/retroarch/states\"\n"
+    },
+    {
+     "file": "home/.config/retroarch/saves/mGBA/Metroid Fusion (USA).srm",
+     "text": "x"
+    },
+    {
+     "file": "home/.config/retroarch/states/mGBA/Metroid Fusion (USA).state",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/retroarch-bin/retroarch"
+   ]
+  },
+  {
+   "name": "linux-flatpak",
+   "os": "linux",
+   "tree": [
+    {
+     "file": "emus/retroarch-bin/retroarch"
+    },
+    {
+     "file": "home/.var/app/org.libretro.RetroArch/config/retroarch/retroarch.cfg",
+     "text": "menu_driver = \"xmb\"\n"
+    },
+    {
+     "file": "home/.var/app/org.libretro.RetroArch/config/retroarch/saves/Genesis Plus GX/Sonic the Hedgehog (USA, Europe).srm",
+     "text": "x"
+    }
+   ],
+   "scans": [
+    "emus/retroarch-bin/retroarch"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "scans": [
+  {
+   "target": "emus/RetroArch-Win64/retroarch.exe",
+   "key": "retroarch",
+   "games": [
+    {
+     "id": "Kirby (USA)",
+     "name": "Kirby (USA)",
+     "title_id": null,
+     "label": "__retroarch_unsorted__",
+     "paths": [
+      "<ROOT>/emus/RetroArch-Win64/saves/Kirby (USA).srm",
+      "<ROOT>/emus/RetroArch-Win64/states/Kirby (USA).state"
+     ],
+     "profile": "RetroArch - Kirby (USA)"
+    }
+   ],
+   "saves_path_not_set": false
+  }
+ ],
+ "recognize": []
+}
