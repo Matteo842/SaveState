@@ -121,7 +121,7 @@ pub fn send_native(note: &Notification) -> bool {
 }
 
 #[cfg(not(windows))]
-fn which_path(program: &str) -> Option<PathBuf> {
+pub(crate) fn which_path(program: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     ["/usr/bin", "/bin"]
         .map(PathBuf::from)

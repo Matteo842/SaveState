@@ -4,6 +4,8 @@
 
 import type { CSSProperties } from "react";
 import backup from "@icons/backup.svg";
+import cloud from "@icons/cloud.svg";
+import cloudDesync from "@icons/cloud-desync.svg";
 import cloudSync from "@icons/cloud-sync.svg";
 import controller from "@icons/controller.svg";
 import desktopShortcut from "@icons/desktop_shortcut.svg";
@@ -28,6 +30,8 @@ import trash from "@icons/trash.svg";
 
 export const ICONS = {
   backup,
+  cloud,
+  cloudDesync,
   cloudSync,
   controller,
   desktopShortcut,

@@ -109,19 +109,120 @@ export type RestoreRequest =
   | { kind: "archive"; profile: string; archive: string }
   | { kind: "latest"; profiles: string[] };
 
-export type JobKind = "backup" | "restore";
+export type JobKind = "backup" | "restore" | "cloud";
 
 export type ServiceEvent =
-  | { type: "jobStarted"; kind: JobKind; profiles: number; bytes: number }
+  | { type: "jobStarted"; kind: JobKind; profiles: string[]; bytes: number }
   | { type: "jobProgress"; kind: JobKind; done: number; total: number }
   | { type: "profileFinished"; kind: JobKind; profile: string; ok: boolean }
   | { type: "jobFinished"; kind: JobKind };
 
-export interface ToastContent {
-  kind: "success" | "error";
+/** The game whose icon a notification shows. */
+export interface ToastGame {
+  id: string;
+  /** `ProfileRow.icon`. */
+  icon: string;
+}
+
+/** A notification with words of the page (src/commands.rs `ToastArgs`). */
+export interface ToastArgs {
+  /** The green or red mark; missing = plain information. */
+  ok?: boolean;
   title: string;
   message: string;
-  theme: Theme;
+  game?: ToastGame;
+  durationMs?: number;
+}
+
+/** What went wrong: a stable code and the English text. */
+export interface Problem {
+  code: string;
+  message: string;
+}
+
+/** The result of `--backup` (ss-service `ShortcutBackupView`). */
+export interface ShortcutBackupView {
+  /** The name the shortcut passed. */
+  requested: string;
+  profile: string | null;
+  ok: boolean;
+  error: ErrorView | null;
+  report: JobReport | null;
+}
+
+/** What a notification tells (src/toast.rs `Notice`): the page writes the words. */
+export type Notice =
+  | { kind: "message"; ok: boolean | null; title: string; message: string }
+  | { kind: "autoBackup"; profile: string; error: Problem | null; kept: number | null; maxBackups: number | null }
+  | { kind: "uploadFailed"; profile: string; provider: string; error: Problem }
+  | { kind: "shortcut"; result: ShortcutBackupView };
+
+export type CloudState = "uploading" | "synced" | "failed";
+
+/** Everything one notification window needs (src/toast.rs `ToastContent`). */
+export interface ToastContent {
+  notice: Notice;
+  game: ToastGame | null;
+  /** The upload of this automatic backup; `provider` = `active_provider`. */
+  cloud: { state: CloudState; provider: string } | null;
+  durationMs: number;
+  theme: string;
+  /** "auto" or a language code. */
+  language: string;
+  /** Wayland: the desktop shows the text, not this page. */
+  native: boolean;
+}
+
+/** Who makes the automatic backups (src/background.rs `RunnerState`). */
+export type RunnerState =
+  | { state: "waiting" }
+  | { state: "running" }
+  /** Another SaveState (its window or the CLI) makes them. */
+  | { state: "otherProgram" }
+  | { state: "failed"; error: ErrorView };
+
+/** The events of the scheduler the page uses (ss-scheduler `SchedulerEvent`). */
+export type SchedulerEvent =
+  | { type: "backupDone"; profile: string; archive: string }
+  | { type: "backupNotDone"; profile: string; code: string; message: string; retryInSeconds: number | null }
+  | { type: "uploadNotDone"; folders: string[]; code: string; message: string; retryInSeconds: number | null }
+  | { type: "processListFailed"; message: string }
+  | { type: "watching" | "gameStarted" | "gameClosed" | "unchanged" | "inUse" }
+  | { type: "uploadDone" | "uploadWaiting" | "syncDone" | "syncNotDone" | "resumed" };
+
+/** Why SaveState stays open in the tray (ss-service `BackgroundView`). */
+export interface BackgroundView {
+  minimizeToTray: boolean;
+  /** Names of the profiles with automatic backup. */
+  autoBackup: string[];
+  periodicSync: boolean;
+}
+
+/** Can automatic backups go to the cloud (ss-service `OnlineSyncView`)? */
+export interface OnlineSyncView {
+  available: boolean;
+  /** The `active_provider` value. */
+  provider: string;
+  /** What is missing (`cloudNotConfigured`, `cloudLoginNeeded`, ...). */
+  code: string | null;
+}
+
+/** "Start with the system" as the system has it (ss-service `AutostartView`). */
+export interface AutostartView {
+  on: boolean;
+  entry: string | null;
+  /** The entry starts another program (an older copy). */
+  otherProgram: boolean;
+  /** Turned off in Task Manager or in the desktop settings. */
+  turnedOffBySystem: boolean;
+  location: string;
+}
+
+export interface AutostartState {
+  /** null: this system has no such entry, or it cannot be read. */
+  view: AutostartView | null;
+  /** Why there is no `view`, or why it cannot be changed (a sandbox). */
+  problem: ErrorView | null;
 }
 
 /** What the page sends after a drop (src/drop_payload.rs `DropArgs`). */
@@ -270,6 +371,9 @@ export interface AutoBackupView {
   syncOnline: boolean;
 }
 
+/** Same values, to save them (ss-service `AutoBackupEdit`). */
+export type AutoBackupEdit = AutoBackupView;
+
 /** "Edit Profile" (ss-service `ProfileEditView`). */
 export interface ProfileEditView {
   id: string;
@@ -278,6 +382,8 @@ export interface ProfileEditView {
   pathWarning: "insideBackup" | "missing" | null;
   overrides: OverridesView;
   autoBackup: AutoBackupView;
+  /** The program of the game found from the profile ("Game.exe"). */
+  detectedProcess: string | null;
   hasCustomIcon: boolean;
 }
 
@@ -286,6 +392,8 @@ export interface ProfileEdit {
   name: string;
   path: string;
   overrides: OverridesView;
+  /** null = unchanged. */
+  autoBackup: AutoBackupEdit | null;
   /** null = the icon stays as it is. */
   icon: IconChange | null;
 }
@@ -302,6 +410,10 @@ export interface SettingsView {
   globalDrag: boolean;
   shortenPaths: boolean;
   minimizeToTray: boolean;
+  /** Profiles with automatic backup: they need the tray. */
+  autoBackupProfiles: string[];
+  /** The periodic cloud sync is on: it needs the tray too. */
+  periodicSync: boolean;
   showProfileIcons: boolean;
   /** "auto" or a language code. */
   language: string;
@@ -316,6 +428,9 @@ export interface SettingsEdit {
   checkFreeSpace: boolean;
   shortenPaths: boolean;
   showProfileIcons: boolean;
+  minimizeToTray: boolean;
+  /** With `minimizeToTray` off: automatic backup goes off on every profile. */
+  disableAutoBackup: boolean;
 }
 
 /** A new custom icon (a picture, program or shortcut), or back to the automatic one. */

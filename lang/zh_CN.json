@@ -1500,5 +1500,18 @@
   "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} 会把存档保存在 ROM 文件旁边，而 SaveState 从不自行搜索你的磁盘。\n\n请选择存放 ROM 的文件夹：SaveState 会读取该文件夹及最多两层子文件夹，并记住它以便下次使用。",
   "{0} - ROM Folder": "{0} - ROM 文件夹",
   "Choose ROM Folder...": "选择 ROM 文件夹...",
-  "Select {0} ROMs Folder": "选择 {0} 的 ROM 文件夹"
+  "Select {0} ROMs Folder": "选择 {0} 的 ROM 文件夹",
+  "Another SaveState is already making the automatic backups.": "另一个 SaveState 已在执行自动备份。",
+  "Automatic backup is not running: {0}": "自动备份未运行：{0}",
+  "{0}: save folder not found.": "{0}：未找到存档文件夹。",
+  "{0}: backup folder not found.": "{0}：未找到备份文件夹。",
+  "{0}: not enough free space for the backup.": "{0}：可用空间不足，无法备份。",
+  "{0}: the saves are larger than the size limit.": "{0}：存档超过大小限制。",
+  "{0}: no save files found.": "{0}：未找到存档文件。",
+  "This is a test configuration: the real startup entry stays as it is.": "这是测试配置：真正的开机启动项保持不变。",
+  "Now another copy of SaveState starts:\n{0}": "当前启动的是另一个 SaveState：\n{0}",
+  "Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab.": "Windows 已禁用此启动项：请在任务管理器的“启动”选项卡中启用。",
+  "Name of the game's program (e.g. Game.exe). The one found from this profile is shown in green; then come the running programs, those using most memory first. You can also type a name.": "游戏程序的名称（例如 Game.exe）。从此配置文件找到的程序显示为绿色；其后是正在运行的程序，占用内存多的在前。也可以手动输入名称。",
+  "Reload the running programs (most memory first, system programs hidden)": "重新加载正在运行的程序（占用内存多的在前，隐藏系统程序）",
+  "Choose the game's program for the automatic backup: write its name or pick it from the list.": "请为自动备份选择游戏程序：输入名称或从列表中选择。"
 }

@@ -38,9 +38,9 @@ chiede tutto a chi lo ospita (`ss-service`, tramite il tratto `Host`).
 
 **Stato:** fase 4, pezzo 3. Collegato a `ss-service` (`src/auto_backup.rs`:
 `ServiceHost`, lucchetto, `run_auto_backup`) e a `savestate-cli`
-(`auto-backup run` e `auto-backup status`). La GUI (fase 5) userà lo stesso
-`ServiceHost` e lo stesso lucchetto. Niente servizio di Windows e niente
-avvio con il sistema (pezzo successivo).
+(`auto-backup run` e `auto-backup status`). La finestra (`savestate-gui`,
+`src/background.rs`) usa lo stesso `ServiceHost` e lo stesso lucchetto.
+Niente servizio di Windows.
 
 **Dipende da:** `ss-model`, `ss-archive`, `ss-platform`, più `notify`,
 `jiff`, `serde`.
@@ -51,6 +51,8 @@ Lo scheduler è una macchina a passi: `step()` guarda l'ora, fa al massimo
 un lavoro (un backup, un invio o una sincronizzazione, mai due insieme) e
 dice quanto si può dormire. `run()` (`src/runner.rs`) lo ripete finché
 arriva lo stop (Ctrl+C nella CLI); un evento dei file lo sveglia prima.
+`Signal::reload()` fa rileggere subito profili e impostazioni (la finestra
+la chiama dopo ogni salvataggio).
 
 **Cosa conta come "cambiato":**
 

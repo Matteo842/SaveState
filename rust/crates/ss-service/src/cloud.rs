@@ -22,10 +22,10 @@ use ss_cloud::sync::{
     SyncSelection, execute, local_folder, plan, sync_folders,
 };
 use ss_cloud::{
-    CancelToken, CloudSettings, KeychainSecretStore, MemorySecretStore, OpenedCloudSettings,
-    Progress, ProviderKind, RemoteFolder, Secret, SecretKey, SecretStore, StorageProvider,
-    is_transfer_file, open_cloud_settings, open_provider, provider_config_with,
-    save_cloud_settings,
+    CLOUD_SETTINGS_FILE_NAME, CancelToken, CloudSettings, KeychainSecretStore, MemorySecretStore,
+    OpenedCloudSettings, Progress, ProviderKind, RemoteFolder, Secret, SecretKey, SecretStore,
+    StorageProvider, is_transfer_file, open_cloud_settings, open_provider, provider_config_with,
+    read_cloud_settings, save_cloud_settings,
 };
 use ss_model::{FolderName, ProfileId, ProfileSet};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
@@ -99,6 +99,19 @@ pub struct CloudFolderRow {
     pub profile: Option<String>,
     /// False when the name cannot be a folder on this computer.
     pub usable: bool,
+}
+
+/// Whether "Sync backups online" of a profile can work with the cloud
+/// settings as they are.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OnlineSyncView {
+    pub available: bool,
+    /// The `active_provider` value.
+    pub provider: String,
+    /// What is missing, as an error code (`cloudNotConfigured`,
+    /// `cloudLoginNeeded`, `cloudMissingPassword`, ...).
+    pub code: Option<&'static str>,
 }
 
 /// Which way a sync goes.
@@ -290,6 +303,48 @@ impl AppService {
                 .map(|p| p.display().to_string()),
             migrated_passwords: migrated,
             lost_passwords: lost,
+        })
+    }
+
+    /// Whether an automatic backup could be uploaded: the active provider
+    /// has its address and its password or sign-in. Only reads: a 3.x file
+    /// with passwords in clear is not migrated here.
+    ///
+    /// 3.x also asked for an open connection and for an answer from two
+    /// public internet servers, so the box could not be ticked while
+    /// offline, nor with a network folder at home. 4.0 connects for each
+    /// upload and tries again later when there is no network (test
+    /// `differs_from_3x_online_sync_needs_settings_not_a_connection`).
+    ///
+    /// # Errors
+    /// The settings file cannot be read (a missing one means nothing is
+    /// set up).
+    pub fn online_sync(&self) -> Result<OnlineSyncView, ServiceError> {
+        let path = self.config_dir().join(CLOUD_SETTINGS_FILE_NAME);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => "{}".to_owned(),
+            Err(source) => return Err(ServiceError::Io { path, source }),
+        };
+        let loaded = read_cloud_settings(&text)?;
+        let provider = loaded.settings.active_provider.clone();
+        let problem = match loaded.settings.provider() {
+            None => Some("cloudNotConfigured"),
+            Some(kind) => provider_config_with(
+                &loaded.settings,
+                kind,
+                self.secret_store()?.as_ref(),
+                &self.google_setup(),
+            )
+            .err()
+            .map(|error| error.code())
+            // Still in clear in the 3.x file: the first cloud use moves it.
+            .filter(|code| *code != "cloudMissingPassword" || loaded.clear_secrets.is_empty()),
+        };
+        Ok(OnlineSyncView {
+            available: problem.is_none(),
+            provider,
+            code: problem,
         })
     }
 

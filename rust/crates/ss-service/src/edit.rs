@@ -4,9 +4,9 @@
 //!
 //! Each screen has two calls: one gives the page the values to show, one
 //! checks and saves what the user changed. Only what the 4.0 engine
-//! already uses is saved; the rest (automatic backup, tray, updates,
-//! portable mode, ...) is shown as it is in the file and never changed
-//! here, so 3.x keeps working with it.
+//! already uses is saved; the rest (updates, portable mode, ...) is shown
+//! as it is in the file and never changed here, so 3.x keeps working with
+//! it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,13 +16,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ss_archive::{is_inside, physical_path};
 use ss_model::{
-    AutoBackupMode, CompressionMode, DEFAULT_AUTO_BACKUP_INTERVAL_MINUTES, EmulatorSave,
-    INVALID_NAME_FALLBACK, ProfileId, ProfileKind, SaveSource, Settings, SizeLimit,
+    AutoBackup, AutoBackupMode, CompressionMode, DEFAULT_AUTO_BACKUP_INTERVAL_MINUTES,
+    EmulatorSave, INVALID_NAME_FALLBACK, Profile, ProfileId, ProfileKind, SaveSource, Settings,
+    SizeLimit,
 };
 use ss_sources::names::sanitize_profile_name;
 
 use crate::drop::save_path;
 use crate::error::ServiceError;
+use crate::game_process::detected_process;
 use crate::guard::check;
 use crate::icons::{
     IconChange, custom_icon, remove_custom_icon, set_custom_icon, store_custom_icon,
@@ -58,8 +60,14 @@ pub struct OverridesView {
     pub check_free_space: bool,
 }
 
-/// The automatic backup of a profile, read only (the scheduler is a later
-/// step). A profile without one shows the 3.x defaults.
+/// The shortest interval with "Sync backups online" (3.x
+/// `MIN_AUTO_BACKUP_INTERVAL_WITH_SYNC_MINUTES`).
+pub const MIN_INTERVAL_WITH_SYNC_MINUTES: u32 = 15;
+/// The longest interval the editor can write: 9999 days.
+const MAX_INTERVAL_MINUTES: u32 = 9999 * 1440;
+
+/// The automatic backup of a profile. A profile without one shows the 3.x
+/// defaults.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AutoBackupView {
@@ -67,6 +75,19 @@ pub struct AutoBackupView {
     /// `process_close`, `interval_changed` or `interval_fixed`.
     pub mode: &'static str,
     pub interval_minutes: u32,
+    pub process_names: Vec<String>,
+    pub sync_online: bool,
+}
+
+/// The automatic backup the user saves.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoBackupEdit {
+    pub enabled: bool,
+    /// See [`AutoBackupView::mode`].
+    pub mode: String,
+    pub interval_minutes: u32,
+    /// Used by `process_close`; empty = the game found by itself.
     pub process_names: Vec<String>,
     pub sync_online: bool,
 }
@@ -83,6 +104,8 @@ pub struct ProfileEditView {
     pub path_warning: Option<&'static str>,
     pub overrides: OverridesView,
     pub auto_backup: AutoBackupView,
+    /// The program name of the game, when the profile says which it is.
+    pub detected_process: Option<String>,
     pub has_custom_icon: bool,
 }
 
@@ -94,6 +117,9 @@ pub struct ProfileEdit {
     pub name: String,
     pub path: String,
     pub overrides: OverridesView,
+    /// `None` = the automatic backup stays as it is.
+    #[serde(default)]
+    pub auto_backup: Option<AutoBackupEdit>,
     /// `None` = the icon stays as it is.
     #[serde(default)]
     pub icon: Option<IconChange>,
@@ -117,6 +143,10 @@ pub struct SettingsView {
     pub global_drag: bool,
     pub shorten_paths: bool,
     pub minimize_to_tray: bool,
+    /// Names of the profiles whose automatic backup needs the tray.
+    pub auto_backup_profiles: Vec<String>,
+    /// The periodic cloud sync is on: it needs the tray too.
+    pub periodic_sync: bool,
     pub show_profile_icons: bool,
     /// `auto` or a language code.
     pub language: String,
@@ -140,6 +170,11 @@ pub struct SettingsEdit {
     pub check_free_space: bool,
     pub shorten_paths: bool,
     pub show_profile_icons: bool,
+    pub minimize_to_tray: bool,
+    /// The user answered Yes to "Disable automatic backup?": without the
+    /// tray it cannot work, so it is turned off on every profile.
+    #[serde(default)]
+    pub disable_auto_backup: bool,
 }
 
 impl AppService {
@@ -200,6 +235,7 @@ impl AppService {
             path_warning,
             overrides,
             auto_backup,
+            detected_process: detected_process(found),
             has_custom_icon: custom_icon(&found.extra).is_some(),
         })
     }
@@ -216,9 +252,13 @@ impl AppService {
     /// `differs_from_3x_unchanged_missing_path_can_be_saved`). With the
     /// profile's settings off, the stored values stay as they are.
     ///
+    /// Automatic backup "when the game is closed" needs a program to watch:
+    /// 3.x saved it without one and then never made a backup (test
+    /// `differs_from_3x_game_close_without_a_process_is_refused`).
+    ///
     /// # Errors
     /// Unknown profile or a group, an invalid or taken name, an invalid
-    /// path, a value out of range, outside the sandbox, or a file cannot
+    /// path, no program to watch, a value out of range, outside the sandbox, or a file cannot
     /// be saved.
     pub fn update_profile(&self, edit: &ProfileEdit) -> Result<String, ServiceError> {
         let typed = edit.name.trim();
@@ -232,13 +272,15 @@ impl AppService {
         let backup_dir = store.settings().backup_base_dir.clone();
         check(self.sandbox(), &backup_dir)?;
         let profiles = store.profiles();
-        let (id, old_name, old_path) = ProfileId::parse(&edit.id)
+        let (old, saves) = ProfileId::parse(&edit.id)
             .and_then(|id| profiles.get(id))
-            .and_then(|old| {
-                let saves = old.as_saves()?;
-                Some((old.id, old.name.clone(), first_path(&saves.source)))
-            })
+            .and_then(|old| Some((old, old.as_saves()?)))
             .ok_or_else(|| ServiceError::UnknownProfile(edit.id.clone()))?;
+        let (id, old_name, old_path) = (old.id, old.name.clone(), first_path(&saves.source));
+        let auto_backup = match &edit.auto_backup {
+            Some(auto) => checked_auto_backup(auto, old, saves.auto_backup.as_ref())?,
+            None => saves.auto_backup.clone(),
+        };
         if profiles
             .find_by_name(&name)
             .is_some_and(|other| other.id != id)
@@ -275,6 +317,7 @@ impl AppService {
                 if !unchanged {
                     set_first_path(&mut saves.source, path.clone());
                 }
+                saves.auto_backup = auto_backup;
                 saves.overrides.enabled = overrides.enabled;
                 if let Some(values) = overrides.values {
                     saves.overrides.max_backups = Some(values.0);
@@ -296,6 +339,7 @@ impl AppService {
     /// The values of the settings panel (3.x `show_settings_panel`, with
     /// the same defaults for keys missing from the file).
     pub fn settings_for_edit(&self) -> SettingsView {
+        let background = self.background();
         let store = self.store();
         let settings = store.settings();
         let flag = |key: &str, default: bool| {
@@ -321,14 +365,17 @@ impl AppService {
             check_updates: flag(CHECK_UPDATES, crate::update::CHECK_UPDATES_DEFAULT),
             global_drag: flag(GLOBAL_DRAG, true),
             shorten_paths: flag(SHORTEN_PATHS, true),
-            minimize_to_tray: flag(MINIMIZE_TO_TRAY, false),
+            minimize_to_tray: background.minimize_to_tray,
+            auto_backup_profiles: background.auto_backup,
+            periodic_sync: background.periodic_sync,
             show_profile_icons: flag(SHOW_ICONS, true),
             language: language.to_string(),
         }
     }
 
     /// "Save" in the settings panel (3.x `handle_settings_save`): backup
-    /// folder, limits, compression, space check, shortened paths, game icons.
+    /// folder, limits, compression, space check, shortened paths, game
+    /// icons, the tray.
     ///
     /// A missing backup folder is an error (`pathNotFound`) unless
     /// `create_dir` says the user agreed to create it. An empty folder is
@@ -379,6 +426,48 @@ impl AppService {
             settings
                 .extra
                 .insert(SHOW_ICONS.to_string(), Value::Bool(edit.show_profile_icons));
+            settings.extra.insert(
+                MINIMIZE_TO_TRAY.to_string(),
+                Value::Bool(edit.minimize_to_tray),
+            );
+        })?;
+        if edit.disable_auto_backup && !edit.minimize_to_tray {
+            store.update_profiles(&ZonedDateTime::now(), |profiles| {
+                for profile in &mut profiles.profiles {
+                    if let ProfileKind::Saves(saves) = &mut profile.kind
+                        && let Some(auto) = &mut saves.auto_backup
+                    {
+                        auto.enabled = false;
+                    }
+                }
+            })?;
+        }
+        Ok(())
+    }
+
+    /// "Minimize to tray on close", as it is in the file.
+    pub(crate) fn minimize_to_tray(&self) -> bool {
+        self.store()
+            .settings()
+            .extra
+            .get(MINIMIZE_TO_TRAY)
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    }
+
+    /// Changes only "Minimize to tray on close" (the profile editor offers
+    /// it when automatic backup is turned on).
+    ///
+    /// # Errors
+    /// Outside the sandbox, or `settings.json` cannot be saved.
+    pub fn set_minimize_to_tray(&self, on: bool) -> Result<(), ServiceError> {
+        let mut store = self.store();
+        check(self.sandbox(), &store.location().dir)?;
+        check(self.sandbox(), &store.settings().backup_base_dir)?;
+        store.update_settings(&ZonedDateTime::now(), |settings| {
+            settings
+                .extra
+                .insert(MINIMIZE_TO_TRAY.to_string(), Value::Bool(on));
         })?;
         Ok(())
     }
@@ -438,6 +527,50 @@ fn checked_overrides(view: &OverridesView) -> Result<CheckedOverrides, ServiceEr
         enabled: true,
         values: Some((view.max_backups, compression, size, view.check_free_space)),
     })
+}
+
+/// The automatic backup to store. A profile that never had one and does not
+/// turn it on stays without (3.x wrote its defaults into every edited
+/// profile).
+fn checked_auto_backup(
+    edit: &AutoBackupEdit,
+    profile: &Profile,
+    old: Option<&AutoBackup>,
+) -> Result<Option<AutoBackup>, ServiceError> {
+    if !edit.enabled && old.is_none() {
+        return Ok(None);
+    }
+    let mode = AutoBackupMode::parse(&edit.mode).ok_or(ServiceError::InvalidValue("mode"))?;
+    if !(1..=MAX_INTERVAL_MINUTES).contains(&edit.interval_minutes) {
+        return Err(ServiceError::InvalidValue("interval_minutes"));
+    }
+    let mut process_names: Vec<String> = Vec::new();
+    if mode == AutoBackupMode::ProcessClose {
+        for name in edit.process_names.iter().map(|name| name.trim()) {
+            if !name.is_empty() && !process_names.iter().any(|known| known == name) {
+                process_names.push(name.to_string());
+            }
+        }
+        if process_names.is_empty() {
+            process_names.extend(detected_process(profile));
+        }
+        if process_names.is_empty() && edit.enabled {
+            return Err(ServiceError::NoGameProcess);
+        }
+    }
+    let shortest = if edit.sync_online {
+        MIN_INTERVAL_WITH_SYNC_MINUTES
+    } else {
+        1
+    };
+    Ok(Some(AutoBackup {
+        enabled: edit.enabled,
+        mode,
+        interval_minutes: edit.interval_minutes.max(shortest),
+        process_names,
+        sync_online: edit.sync_online,
+        extra: old.map_or_default(|old| old.extra.clone()),
+    }))
 }
 
 /// The path the editor shows and changes: the first one (3.x `path`, or

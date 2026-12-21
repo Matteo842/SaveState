@@ -528,6 +528,7 @@ fn edit_of(service: &AppService, name: &str) -> ss_service::ProfileEdit {
         name: view.name,
         path: view.path,
         overrides: view.overrides,
+        auto_backup: None,
         icon: None,
     }
 }
@@ -577,6 +578,154 @@ fn the_editor_shows_global_values_until_the_profile_has_its_own() {
             .overrides
             .max_backups,
         2
+    );
+}
+
+fn auto_edit(mode: &str, minutes: u32, process: &[&str]) -> ss_service::AutoBackupEdit {
+    ss_service::AutoBackupEdit {
+        enabled: true,
+        mode: mode.into(),
+        interval_minutes: minutes,
+        process_names: process.iter().map(|name| (*name).to_string()).collect(),
+        sync_online: false,
+    }
+}
+
+#[test]
+fn automatic_backup_is_saved_with_the_3x_keys() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let mut edit = edit_of(&service, "Alpha");
+
+    // Off on a profile that never had it: nothing is written.
+    edit.auto_backup = Some(ss_service::AutoBackupEdit {
+        enabled: false,
+        ..auto_edit("process_close", 60, &[])
+    });
+    service.update_profile(&edit).expect("saved");
+    assert!(profiles_json(&fixture)["profiles"]["Alpha"]["auto_backup"].is_null());
+
+    edit.auto_backup = Some(auto_edit(
+        "process_close",
+        60,
+        &[" Game.exe ", "", "Game.exe", "Launcher.exe"],
+    ));
+    service.update_profile(&edit).expect("saved");
+    assert_eq!(
+        profiles_json(&fixture)["profiles"]["Alpha"]["auto_backup"],
+        serde_json::json!({
+            "enabled": true,
+            "mode": "process_close",
+            "interval_minutes": 60,
+            "process_names": ["Game.exe", "Launcher.exe"],
+            "sync_online": false
+        })
+    );
+    assert_eq!(service.background().auto_backup, ["Alpha"]);
+    assert!(service.background().keeps_running());
+
+    // The online sync allows no shorter interval than 15 minutes.
+    edit.auto_backup = Some(ss_service::AutoBackupEdit {
+        sync_online: true,
+        ..auto_edit("interval_changed", 5, &["Game.exe"])
+    });
+    service.update_profile(&edit).expect("saved");
+    let view = service
+        .profile_for_edit(&id(&service, "Alpha"))
+        .expect("view")
+        .auto_backup;
+    assert_eq!((view.mode, view.interval_minutes), ("interval_changed", 15));
+    assert!(view.enabled && view.sync_online && view.process_names.is_empty());
+
+    // Without the box, the profile keeps what it has.
+    edit.auto_backup = None;
+    service.update_profile(&edit).expect("saved");
+    assert_eq!(service.background().auto_backup, ["Alpha"]);
+
+    for (mode, minutes) in [
+        ("sometimes", 60),
+        ("interval_fixed", 0),
+        ("interval_fixed", u32::MAX),
+    ] {
+        edit.auto_backup = Some(auto_edit(mode, minutes, &[]));
+        let error = service.update_profile(&edit).expect_err("refused");
+        assert_eq!(error.view().code, "invalidValue");
+    }
+}
+
+#[test]
+fn differs_from_3x_game_close_without_a_process_is_refused() {
+    // 3.x saved "When the game is closed" with an empty list: the box was
+    // ticked and no backup was ever made.
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let mut edit = edit_of(&service, "Alpha");
+    edit.auto_backup = Some(auto_edit("process_close", 60, &["  "]));
+    let error = service.update_profile(&edit).expect_err("refused");
+    assert_eq!(error.view().code, "noGameProcess");
+
+    // A profile that knows its game needs nothing typed.
+    let mut file = profiles_json(&fixture);
+    file["profiles"]["Alpha"]["game_executable"] =
+        serde_json::json!(fixture.root.join("game").join("Alpha Quest.exe"));
+    fs::write(
+        fixture.config().join("game_save_profiles.json"),
+        file.to_string(),
+    )
+    .expect("write");
+    let service = fixture.open();
+    let view = service
+        .profile_for_edit(&id(&service, "Alpha"))
+        .expect("view");
+    assert_eq!(view.detected_process.as_deref(), Some("Alpha Quest.exe"));
+    let mut edit = edit_of(&service, "Alpha");
+    edit.auto_backup = Some(auto_edit("process_close", 60, &[]));
+    service.update_profile(&edit).expect("saved");
+    assert_eq!(
+        profiles_json(&fixture)["profiles"]["Alpha"]["auto_backup"]["process_names"],
+        serde_json::json!(["Alpha Quest.exe"])
+    );
+}
+
+#[test]
+fn the_tray_setting_is_saved_and_can_turn_automatic_backup_off() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    assert!(!service.background().keeps_running());
+    service.set_minimize_to_tray(true).expect("saved");
+    assert!(fixture.open().settings_for_edit().minimize_to_tray);
+
+    let mut profile = edit_of(&service, "Alpha");
+    profile.auto_backup = Some(auto_edit("interval_fixed", 30, &[]));
+    service.update_profile(&profile).expect("saved");
+    let view = service.settings_for_edit();
+    assert_eq!(view.auto_backup_profiles, ["Alpha"]);
+    assert!(!view.periodic_sync);
+
+    let mut edit = ss_service::SettingsEdit {
+        backup_base_dir: view.backup_base_dir,
+        create_dir: false,
+        max_backups: view.max_backups,
+        max_source_size_mb: view.max_source_size_mb,
+        compression: view.compression,
+        check_free_space: view.check_free_space,
+        shorten_paths: view.shorten_paths,
+        show_profile_icons: view.show_profile_icons,
+        minimize_to_tray: false,
+        disable_auto_backup: false,
+    };
+    service.update_settings(&edit).expect("saved");
+    // Still running in the background, for the profile.
+    let background = service.background();
+    assert!(!background.minimize_to_tray && background.keeps_running());
+
+    edit.disable_auto_backup = true;
+    service.update_settings(&edit).expect("saved");
+    assert!(!service.background().keeps_running());
+    let auto = &profiles_json(&fixture)["profiles"]["Alpha"]["auto_backup"];
+    assert_eq!(
+        (&auto["enabled"], &auto["interval_minutes"]),
+        (&false.into(), &30.into())
     );
 }
 
@@ -697,6 +846,8 @@ fn settings_are_shown_with_3x_defaults_and_saved() {
         check_free_space: true,
         shorten_paths: false,
         show_profile_icons: false,
+        minimize_to_tray: false,
+        disable_auto_backup: false,
     };
     let error = service.update_settings(&edit).expect_err("missing");
     assert_eq!(error.view().code, "pathNotFound");
@@ -736,6 +887,8 @@ fn settings_refuse_empty_and_outside_sandbox_folders() {
         check_free_space: true,
         shorten_paths: true,
         show_profile_icons: true,
+        minimize_to_tray: false,
+        disable_auto_backup: false,
     };
     assert_eq!(
         service

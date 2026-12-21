@@ -116,8 +116,11 @@ impl AppService {
     /// were read again. A long-running command line (automatic backup)
     /// calls this.
     pub fn reload_if_changed(&self) -> bool {
-        let dir = self.config_dir();
-        let stamps = ConfigStamps::read(&dir);
+        // Held from the look at the files until the new content is in place:
+        // a save of the window in between would be lost from memory, and the
+        // next save would write the old content back.
+        let mut store = self.store();
+        let stamps = ConfigStamps::read(&store.location().dir);
         let mut last = self
             .config_stamps
             .lock()
@@ -125,9 +128,8 @@ impl AppService {
         if *last == stamps {
             return false;
         }
-        let location = self.store().location().clone();
-        let fresh = ConfigStore::open(location, &self.default_backup_dir);
-        *self.store() = fresh;
+        let location = store.location().clone();
+        *store = ConfigStore::open(location, &self.default_backup_dir);
         *last = stamps;
         true
     }

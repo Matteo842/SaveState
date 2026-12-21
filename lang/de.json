@@ -1500,5 +1500,18 @@
   "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} speichert Ihre Spiele neben den ROM-Dateien, und SaveState durchsucht Ihre Laufwerke nie von selbst.\n\nWählen Sie den Ordner mit Ihren ROMs: SaveState liest ihn und bis zu zwei Ebenen von Unterordnern und merkt ihn sich für das nächste Mal.",
   "{0} - ROM Folder": "{0} - ROM-Ordner",
   "Choose ROM Folder...": "ROM-Ordner wählen...",
-  "Select {0} ROMs Folder": "ROM-Ordner von {0} auswählen"
+  "Select {0} ROMs Folder": "ROM-Ordner von {0} auswählen",
+  "Another SaveState is already making the automatic backups.": "Ein anderes SaveState erstellt bereits die automatischen Backups.",
+  "Automatic backup is not running: {0}": "Das automatische Backup läuft nicht: {0}",
+  "{0}: save folder not found.": "{0}: Spielstand-Ordner nicht gefunden.",
+  "{0}: backup folder not found.": "{0}: Backup-Ordner nicht gefunden.",
+  "{0}: not enough free space for the backup.": "{0}: nicht genug freier Speicherplatz für das Backup.",
+  "{0}: the saves are larger than the size limit.": "{0}: Die Spielstände überschreiten die Größenbegrenzung.",
+  "{0}: no save files found.": "{0}: keine Spielstanddateien gefunden.",
+  "This is a test configuration: the real startup entry stays as it is.": "Dies ist eine Testkonfiguration: Der echte Autostart-Eintrag bleibt unverändert.",
+  "Now another copy of SaveState starts:\n{0}": "Derzeit wird eine andere Kopie von SaveState gestartet:\n{0}",
+  "Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab.": "Windows hält diesen Eintrag deaktiviert: Aktivieren Sie ihn im Task-Manager auf der Registerkarte \"Autostart\".",
+  "Name of the game's program (e.g. Game.exe). The one found from this profile is shown in green; then come the running programs, those using most memory first. You can also type a name.": "Name des Spielprogramms (z. B. Game.exe). Das aus diesem Profil ermittelte ist grün markiert; danach folgen die laufenden Programme, die mit dem höchsten Speicherverbrauch zuerst. Sie können den Namen auch eingeben.",
+  "Reload the running programs (most memory first, system programs hidden)": "Laufende Programme neu laden (höchster Speicherverbrauch zuerst, Systemprogramme ausgeblendet)",
+  "Choose the game's program for the automatic backup: write its name or pick it from the list.": "Wählen Sie das Spielprogramm für das automatische Backup: Geben Sie den Namen ein oder wählen Sie ihn aus der Liste."
 }

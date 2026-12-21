@@ -1,54 +1,58 @@
-// toast.tsx — the notification card (NotificationPopup in gui/gui_utils.py):
-// app name, title with a success or error mark, message. A click anywhere
-// closes it; otherwise it closes itself after 12 seconds.
+// toast.tsx — the page of one notification window (src/toast.rs). It asks
+// Rust what to show, writes the words in the language of the user, says how
+// tall it is (Rust then shows the window at its place) and closes itself.
+// On Wayland it only gives the finished text back: the desktop shows it.
+//
+// The browser preview (`pnpm dev`) does not use this page: mock.ts draws
+// the same card inside the main one.
 
+import { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import appIcon from "../../icons/icon.png";
-import type { ToastContent } from "./api/types";
-import { Icon } from "./gui_components/svg_icons";
+import type { ToastContent, ToastGame } from "./api/types";
+import { initLanguage } from "./common/i18n";
+import { cloudText, noticeText } from "./common/notices";
+import { NotificationPopup } from "./gui_components/NotificationPopup";
 import "./toast.css";
 
-const DURATION_MS = 12_000;
+async function start() {
+  const { convertFileSrc, invoke } = await import("@tauri-apps/api/core");
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const window = getCurrentWindow();
+  const root = document.getElementById("toast") as HTMLElement;
 
-declare global {
-  interface Window {
-    saveStateToast?: ToastContent;
+  // Listen first: the upload may start while the page loads.
+  let changed: (content: ToastContent) => void = () => {};
+  await window.listen<ToastContent>("toast-changed", (event) => changed(event.payload));
+  const first = await invoke<ToastContent | null>("toast_content");
+  if (!first) {
+    await window.close();
+    return;
   }
-}
+  await initLanguage(first.language);
+  document.documentElement.dataset.theme = first.theme;
 
-async function close() {
-  try {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    await getCurrentWindow().close();
-  } catch {
-    window.close();
+  if (first.native) {
+    const { title, message } = noticeText(first);
+    const body = first.cloud ? `${message}\n${cloudText(first.cloud)}` : message;
+    await invoke("toast_native", { title, body, durationMs: first.durationMs });
+    return;
   }
+
+  const iconUrl = (game: ToastGame, size: number) =>
+    `${convertFileSrc(game.id, "icon")}?size=${Math.ceil(size * devicePixelRatio)}&v=${game.icon}`;
+
+  function Page({ start: initial }: { start: ToastContent }) {
+    const [content, setContent] = useState(initial);
+    useLayoutEffect(() => {
+      changed = setContent;
+    }, []);
+    // Measured at once: a hidden window draws no frame to wait for.
+    useLayoutEffect(() => {
+      void invoke("toast_ready", { height: root.getBoundingClientRect().height });
+    }, [content]);
+    return <NotificationPopup content={content} iconUrl={iconUrl} onClose={() => void window.close()} />;
+  }
+  createRoot(root).render(<Page start={first} />);
 }
 
-function Toast({ content }: { content: ToastContent }) {
-  const ok = content.kind === "success";
-  return (
-    <div className="toast-card" data-theme={content.theme} onMouseDown={() => void close()}>
-      <div className="toast-header">
-        <img src={appIcon} width={20} height={20} alt="" />
-        <span className="toast-app">SaveState</span>
-        <span className="toast-close">✕</span>
-      </div>
-      <div className="toast-title-row">
-        <Icon name={ok ? "notifySuccess" : "notifyError"} size={20} />
-        <span className="toast-title">{content.title}</span>
-      </div>
-      <div className="toast-message">{content.message}</div>
-    </div>
-  );
-}
-
-const content: ToastContent = window.saveStateToast ?? {
-  kind: "success",
-  title: "Backup Complete",
-  message: "Preview",
-  theme: "dark",
-};
-document.documentElement.dataset.theme = content.theme;
-createRoot(document.getElementById("toast") as HTMLElement).render(<Toast content={content} />);
-setTimeout(() => void close(), DURATION_MS);
+void start();

@@ -12,7 +12,8 @@ I nomi dei file della pagina seguono quelli della 3.x
 `profile_list_manager.py`, ...), così si trova subito il pezzo
 corrispondente.
 
-**Stato:** passi 1–7 e primo pezzo della fase 5 (menu del profilo).
+**Stato:** passi 1–7 e primi due pezzi della fase 5 (menu del profilo,
+backup automatico).
 
 - La Home è uguale alla 3.4: misure, barra del titolo, tabella dei
   profili, Azioni, Generale, Cloud Sync, pulsante del log, tema scuro e
@@ -54,9 +55,33 @@ corrispondente.
   profilo". Al posto della lista, come la 3.x: nome, percorso dei
   salvataggi (bordo rosso se è dentro la cartella dei backup, arancione se
   non esiste), impostazioni proprie del profilo (numero di backup,
-  compressione, dimensione massima, controllo dello spazio) e icona. Il
-  backup automatico si vede com'è nel profilo ma è disattivato ("Non
-  implementato"): è un pezzo successivo.
+  compressione, dimensione massima, controllo dello spazio), backup
+  automatico e icona.
+- Backup automatico (riquadro in "Modifica profilo"): alla chiusura del
+  gioco, quando i file cambiano o a intervalli fissi. "Processo" è un campo
+  di testo con un elenco: per primo, in verde, il programma trovato dal
+  profilo, poi i programmi in esecuzione ("Aggiorna" li rilegge). La
+  casella della sincronizzazione online dice perché non si può attivare e
+  propone i 15 minuti minimi. Si salva con le chiavi della 3.x.
+- I backup automatici partono dopo che la lista si vede
+  (`src/background.rs`, stesso `ServiceHost` e stesso `auto_backup.lock`
+  della CLI) e si fermano all'uscita. Profili e impostazioni salvati
+  valgono subito. Se li fa già un altro SaveState (per esempio
+  `savestate-cli auto-backup run`), la finestra funziona lo stesso, lo dice
+  nella barra in basso e riprova ogni 30 secondi. Un lavoro dell'utente e
+  uno automatico non girano mai insieme. Dopo un backup automatico la lista
+  si aggiorna.
+- Notifiche come la 3.4: backup automatico (con la riga del cloud), esito
+  di `--backup` dal collegamento sul desktop, anche se SaveState è chiuso.
+  Al massimo 3 sullo schermo, le altre aspettano. Non prendono mai il
+  focus. Col mouse sopra il tempo si ferma. Su Wayland le mostra il
+  desktop.
+- Tray: icona con "Mostra SaveState" ed "Esci", clic sinistro per aprire.
+  Con "Riduci a icona alla chiusura" la X nasconde la finestra; con un
+  backup automatico attivo lo fa sempre. `--minimized` parte nascosto. Un
+  secondo avvio mostra la finestra (con `--minimized` no). Se il desktop
+  Linux non ha un tray, la X chiude il programma e `--minimized` parte
+  ridotto a icona nella barra: la finestra resta sempre raggiungibile.
 - Menu del clic destro completo, nelle tre versioni della 3.4 (profilo,
   gruppo, più profili): nota, crea gruppo, modifica gruppo, separa,
   collegamento sul desktop, script Playnite e Heroic. "Carica sul cloud"
@@ -76,9 +101,11 @@ corrispondente.
 - Impostazioni (passo 6): l'ingranaggio apre "Impostazioni applicazione"
   al posto della lista. Si salvano: cartella dei backup (se manca, chiede
   se crearla), dimensione massima, numero di backup, compressione,
-  controllo dello spazio, percorsi accorciati, icone dei giochi. La bandiera apre la scelta
-  della lingua (vale dal prossimo avvio). Modalità portatile,
-  aggiornamenti, effetto di trascinamento, tray e avvio con Windows si
+  controllo dello spazio, percorsi accorciati, icone dei giochi, "Riduci a
+  icona alla chiusura" e "Avvia con Windows". L'ultima è la voce vera del
+  sistema, letta e scritta da `ss-platform`; in una sandbox si vede ma non
+  si cambia. La bandiera apre la scelta della lingua (vale dal prossimo
+  avvio). Modalità portatile, aggiornamenti ed effetto di trascinamento si
   vedono ma sono disattivati.
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
   implementato": Gestisci Steam, Cloud Sync, controller.
@@ -156,7 +183,11 @@ cargo clippy -p savestate-gui --all-targets -- -D warnings
 L'anteprima nel browser (`pnpm dev`, poi `http://localhost:1421`) usa un
 servizio finto (`ui/src/api/mock.ts`) con i profili della foto della 3.4:
 serve per controllare la grafica senza Rust. `?theme=light` e `?lang=it`
-cambiano tema e lingua.
+cambiano tema e lingua. Per il backup automatico: `?notify` (una notifica
+per tipo), `?cloud=ready`, `?tray=off`, `?auto=other` o `failed`,
+`?start=sandbox`, `unsupported`, `taskmanager` o `copy` (vedi l'inizio di
+`mock.ts`). Un backup automatico attivato e salvato ne fa partire uno finto
+dopo 4 secondi.
 
 ## File
 
@@ -168,7 +199,9 @@ cambiano tema e lingua.
 | `src/drop_payload.rs` | dal drop della pagina al formato di `ss-sources`; cartella di Steam dal registro |
 | `src/webview2_files.rs` | Windows: i percorsi veri dei file trascinati, chiesti a WebView2 (gestore "ibrido" della fase 0) |
 | `src/icon_protocol.rs` | le icone dei giochi per la pagina (`http://icon.localhost/<id>?size=..`) |
-| `src/toast.rs` | le notifiche in basso a destra (3.x `NotificationPopup`) |
+| `src/toast.rs` | le notifiche in basso a destra: contenuto, posto, coda (3.x `NotificationPopup`) |
+| `src/background.rs` | i backup automatici mentre la finestra è aperta o nel tray |
+| `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo` o `--from-real`) |
 | `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
@@ -183,6 +216,8 @@ cambiano tema e lingua.
 | `ui/src/gui_components/ProfileIcon.tsx` | l'icona nella tabella e la riga "Icona: Cambia icona... Reimposta" (3.x `icon_extractor.py`) |
 | `ui/src/gui_components/NotePopupWidget.tsx` | la nota di un profilo: anteprima e modifica (3.x `note_popup_widget.py`) |
 | `ui/src/gui_components/ProfileEditor.tsx` | "Modifica profilo" al posto della lista (3.x `show_profile_editor`, `handle_profile_edit_save`) |
+| `ui/src/gui_components/AutoBackupBox.tsx` | il riquadro "Backup automatico" dell'editor (3.x `auto_backup_group`) |
+| `ui/src/gui_components/SpinBox.tsx` | la casella numerica |
 | `ui/src/dialogs/SettingsDialog.tsx` | "Impostazioni applicazione" al posto della lista (3.x `show_settings_panel`, `handle_settings_save`) |
 | `ui/src/gui_components/LanguageSelector.tsx` | pulsante con la bandiera e scelta della lingua (3.x `language_selector.py`) |
 | `ui/src/Panels.css` | misure e colori dei pannelli, del menu e della scelta della lingua |
@@ -195,19 +230,52 @@ cambiano tema e lingua.
 | `ui/src/dialogs/ManageBackupsDialog.tsx` | Gestisci backup: elenco, blocco, cancellazione |
 | `ui/src/dialogs/Dialog.tsx` | finestre di messaggio (Sì/No, OK) dentro la finestra |
 | `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
+| `ui/src/common/notices.ts` | i testi delle notifiche e dei problemi di backup e cloud |
 | `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
 | `ui/src/common/themes.css` | i colori dei due temi |
 | `ui/src/api/service.ts` | le chiamate a Rust |
 | `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
-| `ui/src/toast.tsx` | il disegno di una notifica |
+| `ui/src/api/mockToasts.tsx` | le notifiche dell'anteprima, dentro la pagina |
+| `ui/src/gui_components/NotificationPopup.tsx` | la scheda di una notifica |
+| `ui/src/toast.tsx` | la pagina di una finestra di notifica |
 
 ## Perché queste librerie
+
+Il tray usa le funzioni `tray-icon` e `linux-ksni` di Tauri, senza plugin.
+Su Linux `ksni` (Unlicense) parla da solo con il tray via D-Bus: evita
+`libayatana-appindicator`, che andrebbe installata a parte. Con
+`ksni` arrivano in `Cargo.lock` `pastey` (macro), `task-local` e
+`crossbeam-queue`, solo per Linux. Nessun `unsafe` nostro.
 
 La cartella si apre con `ss-platform`, quindi `tauri-plugin-opener` non
 c'è più. Le icone si leggono in `ss-platform` (`image` e `resvg`, spiegate
 nel suo README). `ss-platform` serve qui solo a `make-sandbox`, per creare
 i programmi finti con un'icona.
+
+## Differenze volute dalla 3.x (backup automatico)
+
+Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
+
+- Processi: prima quelli che usano più memoria. La 3.x guardava anche la
+  GPU, ma servirebbe codice `unsafe`. I programmi di sistema si nascondono
+  per nome intero: la 3.x nascondeva anche i giochi con un pezzo di quel
+  nome.
+- "Alla chiusura del gioco" senza un programma non si salva: la 3.x lo
+  salvava e il backup non partiva mai.
+- Un profilo senza backup automatico resta senza la voce `auto_backup`: la
+  3.x la scriveva in ogni profilo modificato.
+- La casella online guarda le impostazioni salvate, non se il cloud è
+  collegato in quel momento.
+- Lo stesso problema di un profilo si dice una volta, fino a quando si
+  risolve; la 3.x lo ripeteva a ogni tentativo.
+- Backup fatto ma non inviato: il titolo è il nome del gioco, non "Backup
+  automatico non riuscito".
+- "In esecuzione in background" è una notifica di SaveState, non un
+  fumetto di Windows.
+- Più collegamenti `--backup` insieme, con SaveState chiuso: ogni programma
+  mostra la sua notifica nello stesso angolo, una sopra l'altra. La 3.x le
+  metteva in fila con un file. Con SaveState aperto stanno in fila.
 
 ## Traduzioni
 
@@ -298,6 +366,19 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   stesso gioco (`Gioco (USA)_1.mcd`, `_2.mcd`) hanno lo stesso nome, e
   la seconda viene saltata come "già presente" (come la 3.x). Possibile
   miglioria: card dello stesso gioco nello stesso profilo.
+- Notifiche: il titolo lungo va su due righe in tedesco e russo (nella 3.4
+  usciva dalla scheda). L'ombra è più stretta della 3.4, perché la
+  finestra finisce 14 px oltre la scheda.
+- Elenco dei processi: possibile miglioria, l'icona accanto a ogni
+  programma.
+- Backup automatico di un profilo la cui cartella dei salvataggi non
+  esiste più: lo scheduler la tratta come "niente di cambiato" e non
+  avvisa nessuno (come la 3.x, che lo scriveva solo nel log). Possibile
+  miglioria: una notifica, una volta sola.
+- "Un altro SaveState sta già facendo i backup automatici" si vede nella
+  barra in basso solo quando non c'è un altro messaggio.
+- Impostazioni in russo: "Проверять обновления..." e "Глобальный
+  эффект..." escono di poco dal riquadro (come nella 3.4).
 - Xenia: lo stesso gioco salvato da due profili Xbox mostra come
   "cartella" il codice del profilo (`B13EBABEBABEBABE`), non il gamertag
   (scritto nel file `Account` del profilo, cifrato). Il profilo Xbox

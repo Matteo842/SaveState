@@ -1,0 +1,179 @@
+// notices.ts — the words of the notifications and of the automatic backup
+// problems. Rust sends stable codes (ss-service `error.rs`, ss-cloud
+// `error.rs`); the sentences are here, in the language of the user, most of
+// them the 3.x ones. An unknown code shows the English text it came with.
+
+import type { OnlineSyncView, Problem, ProfileOutcome, ShortcutBackupView, ToastContent } from "../api/types";
+import { tr, trn } from "./i18n";
+
+/** The cloud service as 3.x names it (`provider.name` in cloud_utils). */
+export function providerName(provider: string): string {
+  switch (provider) {
+    case "google_drive":
+      return "Google Drive";
+    case "smb":
+      return tr("Network Folder");
+    case "ftp":
+      return tr("FTP Server");
+    case "webdav":
+      return "WebDAV";
+    case "git":
+      return tr("Git Repository");
+    default:
+      return tr("Cloud");
+  }
+}
+
+/** Why backups cannot go to the cloud (3.x cloud_sync_availability.py). */
+export function cloudProblem(provider: string, code: string, message?: string): string {
+  switch (code) {
+    case "cloudNotConfigured":
+      switch (provider) {
+        case "google_drive":
+          return tr("Google Drive is not set up (connect once in the Cloud panel)");
+        case "smb":
+          return tr("SMB/network folder is not configured (Cloud panel → Configure)");
+        case "ftp":
+          return tr("FTP server is not configured (Cloud panel → Configure)");
+        case "webdav":
+          return tr("WebDAV server is not configured (Cloud panel → Configure)");
+        case "git":
+          return tr("Git repository is not configured (Cloud panel → Configure)");
+        default:
+          return tr("Unknown cloud provider '{0}'", provider);
+      }
+    case "cloudNoGoogleClient":
+      return tr("Google Drive is not available");
+    case "cloudLoginNeeded":
+      return provider === "google_drive"
+        ? tr("Google Drive is not set up (connect once in the Cloud panel)")
+        : tr("{0} is not connected (open the Cloud panel and connect)", providerName(provider));
+    case "cloudLoginFailed":
+    case "cloudAuth":
+    case "cloudMissingPassword":
+    case "cloudKeychain":
+      return tr("{0} is not connected (open the Cloud panel and connect)", providerName(provider));
+    case "cloudNotAvailable":
+      return tr("the cloud provider is unavailable");
+    default:
+      return message ?? tr("the cloud provider is unavailable");
+  }
+}
+
+export function onlineSyncReason(view: OnlineSyncView): string {
+  return view.code ? cloudProblem(view.provider, view.code) : "";
+}
+
+/** One line on why a profile was not backed up. */
+export function backupProblem(profile: string, problem: Problem): string {
+  switch (problem.code) {
+    case "unknownProfile":
+      return tr("Profile not found: {0}", profile);
+    case "pathsMissing":
+      return tr("{0}: save folder not found.", profile);
+    case "backupFolderMissing":
+      return tr("{0}: backup folder not found.", profile);
+    case "notEnoughSpace":
+      return tr("{0}: not enough free space for the backup.", profile);
+    case "tooBig":
+      return tr("{0}: the saves are larger than the size limit.", profile);
+    case "noFiles":
+      return tr("{0}: no save files found.", profile);
+    case "handlerMissing":
+      return `${profile}: ${problem.message}`;
+    default:
+      return `${tr("Automatic backup failed for '{0}'.", profile)}\n${problem.message}`;
+  }
+}
+
+/** "Alpha · 3 of 5 backups kept" (3.x gui_handlers.py `_backup_summary`). */
+export function keptLine(profile: string, kept: number | null, maxBackups: number | null): string {
+  if (kept === null || kept < 1) return tr("Backup completed for '{0}'.", profile);
+  const count =
+    maxBackups !== null && kept <= maxBackups
+      ? tr("{0} of {1} backups kept", kept, maxBackups)
+      : trn("{0} backup kept", "{0} backups kept", kept);
+  return `${profile} · ${count}`;
+}
+
+export interface NoticeText {
+  /** The mark: done, failed, or none (plain information). */
+  ok: boolean | null;
+  title: string;
+  message: string;
+}
+
+function outcomeProblem(outcome: ProfileOutcome): Problem {
+  return { code: outcome.code ?? "", message: outcome.message ?? "" };
+}
+
+/** The result of a desktop shortcut or launcher script. */
+function shortcutText(result: ShortcutBackupView): NoticeText {
+  const name = result.profile ?? result.requested;
+  const failed = (message: string): NoticeText => ({ ok: false, title: tr("Backup Error"), message });
+  const done = (message: string): NoticeText => ({ ok: true, title: tr("Backup Complete"), message });
+  const shortcutProblem = (problem: Problem) => {
+    const text = backupProblem(name, problem);
+    // "Automatic backup failed" is not what happened here.
+    return text.startsWith(tr("Automatic backup failed for '{0}'.", name)) ? `${name}: ${problem.message}` : text;
+  };
+  if (result.error) return failed(shortcutProblem(result.error));
+  const results = result.report?.results ?? [];
+  const [first] = results;
+  if (!first) return result.ok ? done(tr("Backup completed for '{0}'.", name)) : failed(name);
+  if (results.length === 1 && first.profile === name) {
+    return first.status === "done"
+      ? done(keptLine(name, first.kept, first.maxBackups))
+      : failed(shortcutProblem(outcomeProblem(first)));
+  }
+  const good = results.filter((outcome) => outcome.status === "done").length;
+  if (good === results.length) {
+    return done(
+      tr("Group backup completed successfully!\n\n{0}: {1}/{2} profiles backed up.", name, good, results.length),
+    );
+  }
+  const bad = results.filter((outcome) => outcome.status !== "done").map((outcome) => outcome.profile);
+  return failed(
+    tr("Group backup completed with errors.\n\n{0}: {1}/{2} succeeded.\nFailed: {3}", name, good, results.length, bad.join(", ")),
+  );
+}
+
+/** The title and the message of a notification. */
+export function noticeText({ notice }: Pick<ToastContent, "notice">): NoticeText {
+  switch (notice.kind) {
+    case "message":
+      return { ok: notice.ok, title: notice.title, message: notice.message };
+    case "autoBackup":
+      return notice.error
+        ? { ok: false, title: tr("Automatic Backup Failed"), message: backupProblem(notice.profile, notice.error) }
+        : {
+            ok: true,
+            title: tr("Automatic Backup Complete"),
+            message: keptLine(notice.profile, notice.kept, notice.maxBackups),
+          };
+    case "uploadFailed":
+      return {
+        ok: false,
+        title: notice.profile,
+        message: tr(
+          "Backup saved locally, but NOT uploaded to cloud:\n{0}",
+          cloudProblem(notice.provider, notice.error.code, notice.error.message),
+        ),
+      };
+    case "shortcut":
+      return shortcutText(notice.result);
+  }
+}
+
+/** The last line of an automatic backup that goes to the cloud. */
+export function cloudText(cloud: NonNullable<ToastContent["cloud"]>): string {
+  const name = providerName(cloud.provider);
+  switch (cloud.state) {
+    case "uploading":
+      return tr("Uploading to {0}...", name);
+    case "synced":
+      return tr("Synced to {0}", name);
+    case "failed":
+      return tr("Not synced to {0}", name);
+  }
+}

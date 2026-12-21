@@ -72,7 +72,8 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
 | `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`) |
-| `src/edit.rs` | modifica profilo e impostazioni: i valori da mostrare e il salvataggio |
+| `src/edit.rs` | modifica profilo (anche il backup automatico) e impostazioni: i valori da mostrare e il salvataggio |
+| `src/game_process.rs` | il programma del gioco e i programmi in esecuzione da proporre per "alla chiusura del gioco" (3.x `process_watch_utils.py`) |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
@@ -155,6 +156,14 @@ motore per ora sono in inglese.
   note dei profili e dei backup; un file già presente con un contenuto
   diverso resta come `.bak-<data>`. Il puntatore accanto al programma non
   viene ancora nascosto su Windows (la 3.x lo nascondeva).
+- **Backup automatico nell'editor**: "alla chiusura del gioco" senza un
+  programma viene rifiutato (`noGameProcess`; la 3.x lo salvava e non
+  partiva mai). I programmi di sistema si nascondono per nome intero (la
+  3.x anche per un pezzo del nome). L'invio online è possibile se le
+  impostazioni del cloud sono complete, senza provare a collegarsi.
+- **Rilettura dei file cambiati**: avviene con il lucchetto dell'archivio
+  preso, così la finestra e i backup automatici non si cancellano le
+  modifiche a vicenda.
 - **Steam Cloud**: una domanda fallita resta "sconosciuta" e si richiede la
   volta dopo (la 3.x la scriveva come `null` per sempre); una risposta
   HTTP 429 ferma le domande.

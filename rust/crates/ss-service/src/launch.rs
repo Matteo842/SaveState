@@ -8,8 +8,8 @@
 //! `--backup` runs in its own process, without a window, as in 3.x: it
 //! backs the profile up, then sends the result to the running SaveState of
 //! the same configuration, which shows the notification (02 §7.4). With no
-//! SaveState running the result is printed (the notification window of
-//! this process is phase 5). Exit code 0 = backed up, 1 = not.
+//! SaveState running the result is printed, and the window program shows
+//! the notification itself. Exit code 0 = backed up, 1 = not.
 //!
 //! The instance messages are one JSON object per line:
 //! `{"kind":"activate","args":[...]}` from a second start of the window,

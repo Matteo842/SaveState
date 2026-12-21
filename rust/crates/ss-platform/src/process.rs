@@ -1,6 +1,7 @@
 //! The names of the running programs, for the automatic backup "when the
-//! game closes". Only names are read: SaveState never opens, signals or
-//! stops another process.
+//! game closes" and for the list the user picks a game from. Only names
+//! and memory sizes are read: SaveState never opens, signals or stops
+//! another process.
 //!
 //! - Windows: the system process list (through `sysinfo`), executable
 //!   names such as `game.exe`.
@@ -11,7 +12,7 @@
 //!
 //! Every name is normalized with [`normalize_process_name`].
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::io;
@@ -42,6 +43,16 @@ impl fmt::Display for ProcessError {
 
 impl std::error::Error for ProcessError {}
 
+/// A running program, for the list the user picks from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunningProgram {
+    /// The program's file name as the system writes it (`Hades.exe`).
+    pub name: String,
+    /// Memory in use, of all its processes together. Games are the large
+    /// ones, so the list can put them first.
+    pub memory: u64,
+}
+
 /// Gives the names of the running programs. Tests use a fake list.
 pub trait ProcessList: Send + Sync {
     /// The normalized names of every running program.
@@ -49,6 +60,53 @@ pub trait ProcessList: Send + Sync {
     /// # Errors
     /// The list cannot be read (see [`ProcessError`]).
     fn running_names(&self) -> Result<BTreeSet<String>, ProcessError>;
+
+    /// The programs the user could have started, each name once, in no
+    /// useful order. Services and the programs of other users are left out
+    /// where the system tells them apart.
+    ///
+    /// # Errors
+    /// The list cannot be read (see [`ProcessError`]).
+    fn running_programs(&self) -> Result<Vec<RunningProgram>, ProcessError> {
+        let names = self.running_names()?;
+        Ok(names
+            .into_iter()
+            .map(|name| RunningProgram { name, memory: 0 })
+            .collect())
+    }
+}
+
+/// Adds up the processes of the same program.
+#[derive(Default)]
+struct Programs(BTreeMap<String, RunningProgram>);
+
+impl Programs {
+    fn add(&mut self, name: &str, memory: u64) {
+        let name = base_name(name);
+        if name.is_empty() {
+            return;
+        }
+        self.0
+            .entry(name.to_lowercase())
+            .or_insert_with(|| RunningProgram {
+                name: name.to_owned(),
+                memory: 0,
+            })
+            .memory += memory;
+    }
+
+    fn finish(self) -> Result<Vec<RunningProgram>, ProcessError> {
+        if self.0.is_empty() {
+            return Err(ProcessError::Empty);
+        }
+        Ok(self.0.into_values().collect())
+    }
+}
+
+/// The last part of a path, whichever separator it uses.
+fn base_name(name: &str) -> &str {
+    let name = name.trim();
+    name.rsplit(['/', '\\']).next().unwrap_or(name).trim()
 }
 
 /// The name as SaveState compares it: the last part of a path (both `/`
@@ -56,9 +114,7 @@ pub trait ProcessList: Send + Sync {
 /// spaces around it, in lower case. 3.x used the path rules of the system
 /// it ran on, so on Linux `C:\Games\Game.exe` never matched `game.exe`.
 pub fn normalize_process_name(name: &str) -> String {
-    let name = name.trim();
-    let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    base.trim().to_lowercase()
+    base_name(name).to_lowercase()
 }
 
 /// Whether [`SystemProcesses`] can read the list on this system.
@@ -94,10 +150,14 @@ impl fmt::Debug for SystemProcesses {
     }
 }
 
-impl ProcessList for SystemProcesses {
-    #[cfg(windows)]
-    fn running_names(&self) -> Result<BTreeSet<String>, ProcessError> {
-        use sysinfo::{ProcessRefreshKind, ProcessesToUpdate};
+#[cfg(windows)]
+impl SystemProcesses {
+    /// Reads the list again and passes it to `read`.
+    fn refreshed<R>(
+        &self,
+        what: sysinfo::ProcessRefreshKind,
+        read: impl FnOnce(&sysinfo::System) -> R,
+    ) -> Result<R, ProcessError> {
         let mut slot = self
             .system
             .lock()
@@ -110,23 +170,56 @@ impl ProcessList for SystemProcesses {
         let Some(system) = slot.as_mut() else {
             return Err(ProcessError::Unsupported);
         };
-        system.refresh_processes_specifics(
-            ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing(),
-        );
-        let names: BTreeSet<String> = system
-            .processes()
-            .values()
-            .map(|process| normalize_process_name(&process.name().to_string_lossy()))
-            .filter(|name| !name.is_empty())
-            .collect();
+        system.refresh_processes_specifics(sysinfo::ProcessesToUpdate::All, true, what);
+        Ok(read(system))
+    }
+}
+
+impl ProcessList for SystemProcesses {
+    #[cfg(windows)]
+    fn running_names(&self) -> Result<BTreeSet<String>, ProcessError> {
+        let names = self.refreshed(sysinfo::ProcessRefreshKind::nothing(), |system| {
+            system
+                .processes()
+                .values()
+                .map(|process| normalize_process_name(&process.name().to_string_lossy()))
+                .filter(|name| !name.is_empty())
+                .collect()
+        })?;
         non_empty(names)
+    }
+
+    /// Only the programs of the same Windows session as SaveState: services
+    /// and other signed-in users run in other sessions. A program that
+    /// hides its session stays in the list, at the end (its memory is
+    /// hidden too): it may be a game with a protection.
+    #[cfg(windows)]
+    fn running_programs(&self) -> Result<Vec<RunningProgram>, ProcessError> {
+        let what = sysinfo::ProcessRefreshKind::nothing().with_memory();
+        self.refreshed(what, |system| {
+            let own = sysinfo::get_current_pid()
+                .ok()
+                .and_then(|pid| system.process(pid))
+                .and_then(sysinfo::Process::session_id);
+            let mut programs = Programs::default();
+            for process in system.processes().values() {
+                let session = process.session_id();
+                if own.is_none() || session.is_none() || session == own {
+                    programs.add(&process.name().to_string_lossy(), process.memory());
+                }
+            }
+            programs.finish()
+        })?
     }
 
     #[cfg(target_os = "linux")]
     fn running_names(&self) -> Result<BTreeSet<String>, ProcessError> {
         ProcFs::system().running_names()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn running_programs(&self) -> Result<Vec<RunningProgram>, ProcessError> {
+        ProcFs::system().running_programs()
     }
 
     #[cfg(not(any(windows, target_os = "linux")))]
@@ -153,6 +246,20 @@ impl ProcFs {
         Self { root: root.into() }
     }
 
+    /// The folders of the running processes.
+    fn processes(&self) -> Result<Vec<PathBuf>, ProcessError> {
+        let entries = fs::read_dir(&self.root).map_err(ProcessError::Io)?;
+        Ok(entries
+            .flatten()
+            .filter(|entry| {
+                entry.file_name().to_str().is_some_and(|name| {
+                    !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit())
+                })
+            })
+            .map(|entry| entry.path())
+            .collect())
+    }
+
     fn names_of(dir: &Path, names: &mut BTreeSet<String>) {
         // The short name; Linux cuts it at 15 bytes.
         if let Ok(comm) = fs::read_to_string(dir.join("comm")) {
@@ -175,18 +282,50 @@ impl ProcFs {
 
 impl ProcessList for ProcFs {
     fn running_names(&self) -> Result<BTreeSet<String>, ProcessError> {
-        let entries = fs::read_dir(&self.root).map_err(ProcessError::Io)?;
         let mut names = BTreeSet::new();
-        for entry in entries.flatten() {
-            let is_pid = entry
-                .file_name()
-                .to_str()
-                .is_some_and(|name| !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit()));
-            if is_pid {
-                Self::names_of(&entry.path(), &mut names);
-            }
+        for dir in self.processes()? {
+            Self::names_of(&dir, &mut names);
         }
         non_empty(names)
+    }
+
+    /// Only the programs of the same user; kernel threads have no command
+    /// line and are left out.
+    fn running_programs(&self) -> Result<Vec<RunningProgram>, ProcessError> {
+        let mut programs = Programs::default();
+        for dir in self.processes()? {
+            if !is_own(&dir) {
+                continue;
+            }
+            let Ok(raw) = fs::read(dir.join("cmdline")) else {
+                continue;
+            };
+            let first = raw.split(|byte| *byte == 0).next().unwrap_or_default();
+            programs.add(&String::from_utf8_lossy(first), resident_pages(&dir));
+        }
+        programs.finish()
+    }
+}
+
+/// The memory in use, in pages: only compared with each other.
+fn resident_pages(dir: &Path) -> u64 {
+    fs::read_to_string(dir.join("statm"))
+        .ok()
+        .and_then(|text| text.split_whitespace().nth(1)?.parse().ok())
+        .unwrap_or(0)
+}
+
+/// The process belongs to the user SaveState runs as.
+fn is_own(dir: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        fs::metadata(dir).is_ok_and(|meta| meta.uid() == rustix::process::geteuid().as_raw())
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        true
     }
 }
 
@@ -274,6 +413,38 @@ mod tests {
     }
 
     #[test]
+    fn programs_are_listed_once_with_the_memory_of_all_their_processes() {
+        let root = fake_proc(&[
+            (
+                "10",
+                Some("Hades.exe"),
+                Some(b"Z:\\Games\\Hades\\Hades.exe\0"),
+            ),
+            ("11", Some("hades.exe"), Some(b"/games/hades.exe\0-x\0")),
+            ("12", Some("celeste"), Some(b"/games/celeste\0")),
+            // Kernel threads have no command line.
+            ("2", Some("kthreadd"), Some(b"")),
+        ]);
+        for (pid, pages) in [("10", 300), ("11", 50), ("12", 20)] {
+            fs::write(
+                root.path().join(pid).join("statm"),
+                format!("999 {pages} 1"),
+            )
+            .expect("statm");
+        }
+        let mut programs = ProcFs::at(root.path()).running_programs().unwrap();
+        programs.sort_by_key(|p| p.memory);
+        let seen: Vec<_> = programs
+            .iter()
+            .map(|p| (p.name.to_lowercase(), p.memory))
+            .collect();
+        assert_eq!(
+            seen,
+            [("celeste".to_owned(), 20), ("hades.exe".to_owned(), 350)]
+        );
+    }
+
+    #[test]
     fn a_process_that_ended_while_reading_is_skipped() {
         let root = fake_proc(&[("10", Some("game"), None), ("11", None, None)]);
         let names = ProcFs::at(root.path()).running_names().unwrap();
@@ -303,5 +474,15 @@ mod tests {
         // Read-only: only names are read.
         let names = SystemProcesses::new().running_names().unwrap();
         assert!(!names.is_empty());
+        let programs = SystemProcesses::new().running_programs().unwrap();
+        // This test is a program of this user.
+        let own = std::env::current_exe().unwrap();
+        let own = normalize_process_name(&own.display().to_string());
+        assert!(
+            programs
+                .iter()
+                .any(|p| p.name.to_lowercase() == own && p.memory > 0),
+            "{own} in {programs:?}"
+        );
     }
 }

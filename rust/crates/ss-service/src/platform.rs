@@ -191,6 +191,21 @@ impl AppService {
         Ok(autostart.status(&program(exe)?)?.into())
     }
 
+    /// Whether [`AppService::set_autostart`] may change this entry: with a
+    /// sandbox only a file inside it.
+    ///
+    /// # Errors
+    /// The entry is outside the sandbox.
+    pub fn check_autostart(&self, autostart: &dyn Autostart) -> Result<(), ServiceError> {
+        if let Some(sandbox) = self.sandbox() {
+            let file = autostart
+                .file()
+                .ok_or(ServiceError::NotWithSandbox("the start with the system"))?;
+            sandbox.check(&file)?;
+        }
+        Ok(())
+    }
+
     /// Turns the start with the system on (for this program, with
     /// `--minimized`) or off. With a sandbox only a file entry inside it
     /// can be changed (never the registry).
@@ -204,12 +219,7 @@ impl AppService {
         on: bool,
         exe: Option<&Path>,
     ) -> Result<AutostartView, ServiceError> {
-        if let Some(sandbox) = self.sandbox() {
-            let file = autostart
-                .file()
-                .ok_or(ServiceError::NotWithSandbox("the start with the system"))?;
-            sandbox.check(&file)?;
-        }
+        self.check_autostart(autostart)?;
         let exe = program(exe)?;
         if on {
             autostart.enable(&exe)?;

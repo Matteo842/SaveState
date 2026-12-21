@@ -12,6 +12,7 @@ import type {
   JobReport,
   ProfileOutcome,
   ProfileRow,
+  RunnerState,
   ServiceEvent,
   SettingsView,
   Theme,
@@ -40,6 +41,9 @@ import {
   ManageBackupsIcon,
   MinimizeGlyph,
 } from "./gui_components/svg_icons";
+
+/** How long the note "still open in the tray" stays (3.x balloon: 2-3 s). */
+const HIDDEN_HINT_MS = 3000;
 
 /** Tooltip of every button whose feature is not in 4.0 yet. */
 export const NOT_PORTED = "Not Implemented";
@@ -89,6 +93,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const [backupMode, setBackupMode] = useState<"single" | "all">("single");
   const [job, setJob] = useState<Job | null>(null);
   const [status, setStatus] = useState("");
+  const [runner, setRunner] = useState<RunnerState>({ state: "waiting" });
   const [modal, setModal] = useState<Modal>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [menu, setMenu] = useState<{ row: ProfileRow; x: number; y: number } | null>(null);
@@ -150,6 +155,62 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     };
   }, [service, addLog]);
 
+  // The words of the tray menu, in the language of the page.
+  useEffect(() => {
+    service.setTrayWords(tr("Show SaveState"), tr("Exit")).catch((error) => addLog(`tray: ${asErrorView(error).message}`));
+  }, [service, addLog]);
+
+  // The automatic backups run in the background (src/background.rs), which
+  // also shows their notifications: here the list and the log follow.
+  useEffect(() => {
+    const stops: (() => void)[] = [];
+    let live = true;
+    const follow = (listening: Promise<() => void>) => {
+      void listening.then((stop) => (live ? stops.push(stop) : stop()));
+    };
+    follow(
+      service.onAutoBackup((event) => {
+        if (event.type === "backupDone") {
+          addLog(`automatic backup ${event.profile}: ${baseName(event.archive)}`);
+          void reload();
+        } else if (event.type === "backupNotDone") {
+          addLog(`automatic backup ${event.profile}: ${event.message}`);
+        } else if (event.type === "uploadNotDone") {
+          addLog(`upload ${event.folders.join(", ")}: ${event.message}`);
+        } else if (event.type === "processListFailed") {
+          addLog(`programs: ${event.message}`);
+        }
+      }),
+    );
+    follow(service.onAutoBackupState(setRunner));
+    service.autoBackupState().then(
+      (state) => live && setRunner(state),
+      (error) => addLog(`automatic backup: ${asErrorView(error).message}`),
+    );
+    follow(
+      service.onShortcutBackup((result) => {
+        addLog(`shortcut backup ${result.requested}: ${result.ok ? "ok" : "failed"}`);
+        void reload();
+      }),
+    );
+    follow(
+      service.onHiddenToTray((why) => {
+        const title = why.periodicSync
+          ? tr("Running in background for periodic sync.")
+          : why.autoBackup.length > 0
+            ? tr("Running in background for automatic backups.")
+            : tr("Minimized to system tray.");
+        service
+          .showToast({ title, message: "", durationMs: HIDDEN_HINT_MS })
+          .catch((error) => addLog(`toast: ${asErrorView(error).message}`));
+      }),
+    );
+    return () => {
+      live = false;
+      for (const stop of stops) stop();
+    };
+  }, [service, addLog, reload]);
+
   // Ctrl+F opens the search, Esc closes it (decision 8).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -185,8 +246,9 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     return ask({ title, text: [view.message, ...view.details].join("\n"), icon: "critical" });
   };
 
-  const toast = (ok: boolean, title: string, message: string) => {
-    service.showToast({ kind: ok ? "success" : "error", title, message, theme }).catch((error) => {
+  const toast = (ok: boolean, title: string, message: string, row?: ProfileRow) => {
+    const game = row?.icon && !row.isGroup ? { id: row.id, icon: row.icon } : undefined;
+    service.showToast({ ok, title, message, game }).catch((error) => {
       addLog(`toast: ${asErrorView(error).message}`);
     });
   };
@@ -291,10 +353,10 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         setStatus(tr("Backup completed: {0} profile(s) backed up.", report.results.length));
         const archives = report.results.map((outcome) => baseName(outcome.archive ?? outcome.profile));
         addLog(`backup: ${archives.join(", ")}`);
-        toast(true, tr("Backup Complete"), tr("Backup completed successfully:\n'{0}'", current.name));
+        toast(true, tr("Backup Complete"), tr("Backup completed successfully:\n'{0}'", current.name), current);
       } else {
         setStatus(`ERROR: ${problems[0].message ?? ""}`);
-        toast(false, tr("Backup Error"), tr("Backup failed for: {0}", current.name));
+        toast(false, tr("Backup Error"), tr("Backup failed for: {0}", current.name), current);
         await ask({ title: tr("Operation Error"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
       }
     } catch (error) {
@@ -676,10 +738,10 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     setPanel({ kind: "edit", id: row.id });
   };
 
-  const editDone = async (savedName: string | null) => {
+  const editDone = async (savedName: string | null, extra = "") => {
     setPanel(null);
     if (savedName === null) return;
-    setStatus(tr("Profile '{0}' updated.", savedName));
+    setStatus(tr("Profile '{0}' updated.", savedName) + extra);
     await selectByName(savedName);
   };
 
@@ -725,7 +787,14 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         : tr("Backup");
   const backupEnabled = busy ? job?.kind === "backup" : backupMode === "all" ? hasProfiles : hasSelection;
   const backupTooltip = backupMode === "all" ? tr("Back up ALL profiles sequentially") : tr("Back up the selected profile");
-  const statusText = job ? `${job.label} ${job.percent}%` : status;
+  // Nothing else to say: who makes the automatic backups, if not this window.
+  const runnerText =
+    runner.state === "otherProgram"
+      ? tr("Another SaveState is already making the automatic backups.")
+      : runner.state === "failed"
+        ? tr("Automatic backup is not running: {0}", runner.error.message)
+        : "";
+  const statusText = job ? `${job.label} ${job.percent}%` : status || runnerText;
 
   return (
     <div className="main-window">
@@ -773,10 +842,9 @@ export function MainWindow({ service, info, firstTheme }: Props) {
             profileId={panel.id}
             showIcon={showIcons}
             iconKey={profiles.find((row) => row.id === panel.id)?.icon ?? null}
-            notPorted={notPorted}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
-            onDone={(name) => void editDone(name)}
+            onDone={(name, extra) => void editDone(name, extra)}
           />
         )}
         {panel?.kind === "settings" && (

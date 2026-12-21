@@ -21,7 +21,11 @@ ss-platform = { path = "../../crates/ss-platform" }
 ss-service = { path = "../../crates/ss-service" }
 ss-sources = { path = "../../crates/ss-sources" }
 ss-store = { path = "../../crates/ss-store" }
-tauri = { version = "2.13", features = [] }
+# tray-icon: the icon in the notification area. linux-ksni: on Linux it talks
+# to the desktop over D-Bus (pure Rust, zbus is already here for the keyring);
+# the default needs the C library libappindicator and stops the program when
+# it is not installed.
+tauri = { version = "2.13", features = ["linux-ksni", "tray-icon"] }
 # File picker for "Load from ZIP...", "Browse...", "Change Icon..." (Rust side only, the page has no access).
 tauri-plugin-dialog = "2"
 

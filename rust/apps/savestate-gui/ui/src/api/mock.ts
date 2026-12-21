@@ -2,19 +2,35 @@
 // (`pnpm dev`, no Tauri). It shows the profiles of the 3.4 screenshot
 // (docs/rust-rewrite/ui-3.4/home.png) so the two Homes can be compared side
 // by side. Nothing here touches a file: every change lives in memory only.
+//
+// Automatic backup: a few seconds after "Enable automatic backup" is saved
+// a pretended one runs, with its notification. The states that need another
+// computer are chosen in the address:
+//   ?notify            one notification of each kind
+//   ?cloud=ready       the online sync can be turned on
+//   ?tray=off          "Minimize to tray" starts off
+//   ?auto=other|failed another SaveState holds the scheduler, or it broke
+//   ?start=sandbox|unsupported|taskmanager|copy   the startup entry
 
+import { mockToasts } from "./mockToasts";
 import type { Service } from "./service";
 import type {
   AppInfo,
+  AutoBackupEdit,
+  AutostartState,
+  BackgroundView,
   BackupRow,
   EmulatorGameGroup,
   EmulatorGameView,
   GroupSettingsEdit,
   IconChange,
   JobReport,
+  Notice,
   ProfileOutcome,
   ProfileRow,
   RestoreRequest,
+  RunnerState,
+  SchedulerEvent,
   ServiceEvent,
   SettingsView,
 } from "./types";
@@ -38,7 +54,7 @@ interface MockProfile {
   name: string;
   /** Own backup settings (3.x overrides), as the editor screenshot. */
   overrides?: { maxBackups: number; compression: string; maxSourceSizeMb: number; checkFreeSpace: boolean };
-  autoProcess?: string;
+  auto?: AutoBackupEdit;
   favorite: boolean;
   note?: string;
   /** Backups, newest first, as minutes before 12/12/2026 10:00. */
@@ -67,7 +83,13 @@ const PROFILES: MockProfile[] = [
     favorite: false,
     backups: [54, 180],
     overrides: { maxBackups: 10, compression: "maximum", maxSourceSizeMb: 1024, checkFreeSpace: true },
-    autoProcess: "ClockworkGarden.exe",
+    auto: {
+      enabled: true,
+      mode: "process_close",
+      intervalMinutes: 60,
+      processNames: ["ClockworkGarden.exe"],
+      syncOnline: false,
+    },
   },
   { name: "Ember Tactics", favorite: false, backups: [61, 240] },
   { name: "Frostbite Harbor", favorite: false, backups: [] },
@@ -120,6 +142,9 @@ export function mockService(): Service {
     backups.set(profile.name, rows);
   }
   const listeners = new Set<(event: ServiceEvent) => void>();
+  const autoListeners = new Set<(event: SchedulerEvent) => void>();
+  const hiddenListeners = new Set<(why: BackgroundView) => void>();
+  const choice = new URLSearchParams(window.location.search);
   // The 3.4 settings-panel.png values.
   let settings: SettingsView = {
     backupBaseDir: "C:\\Mock\\Backups",
@@ -131,7 +156,9 @@ export function mockService(): Service {
     checkUpdates: false,
     globalDrag: false,
     shortenPaths: true,
-    minimizeToTray: true,
+    minimizeToTray: choice.get("tray") !== "off",
+    autoBackupProfiles: [],
+    periodicSync: false,
     showProfileIcons: true,
     language: new URLSearchParams(window.location.search).get("lang") ?? "en",
   };
@@ -172,11 +199,112 @@ export function mockService(): Service {
     profile.name = name;
   };
 
+  const iconUrl = (id: string, key: string, _size: number, automatic?: boolean) =>
+    key.startsWith("data:") && !automatic ? key : letterIcon(id[0]?.toUpperCase() ?? "?", MOCK_ICON_COLORS[id] ?? "#777777");
+  const toasts = mockToasts((game, size) => iconUrl(game.id, game.icon, size));
+  const gameOf = (name: string) => ({ id: name, icon: "mock" });
+  /** A program for every game but one, to see the question for its name. */
+  const programOf = (name: string) => (name === "Frostbite Harbor" ? null : `${name.replace(/ /g, "")}.exe`);
+  const autoProfiles = () => PROFILES.filter((profile) => profile.auto?.enabled).map((profile) => profile.name);
+  const cloudReady = choice.get("cloud") === "ready";
+
+  /** A pretended automatic backup, with its upload. */
+  const automatic = async (name: string) => {
+    await sleep(4000);
+    const profile = PROFILES.find((row) => row.name === name);
+    if (!profile?.auto?.enabled) return;
+    const row = makeBackup(name, Date.now());
+    const rows = [row, ...(backups.get(name) ?? [])].slice(0, 5);
+    backups.set(name, rows);
+    autoListeners.forEach((listener) => listener({ type: "backupDone", profile: name, archive: row.path }));
+    const notice: Notice = { kind: "autoBackup", profile: name, error: null, kept: rows.length, maxBackups: 5 };
+    const toast = toasts.show({ notice, game: gameOf(name), cloud: null, durationMs: 15_000 });
+    if (!profile.auto.syncOnline) return;
+    await sleep(1000);
+    toasts.setCloud(toast, { state: "uploading", provider: "google_drive" });
+    await sleep(3000);
+    toasts.setCloud(toast, { state: "synced", provider: "google_drive" });
+  };
+
+  /** `?notify`: one of each kind (three at a time, the others follow). */
+  const showEveryNotice = () => {
+    const shortcut = (name: string, ok: boolean, results: ProfileOutcome[]): Notice => ({
+      kind: "shortcut",
+      result: { requested: name, profile: name, ok, error: null, report: { results, cancelled: false } },
+    });
+    const failed = (profile: string): ProfileOutcome => ({
+      ...outcome(profile, ""),
+      status: "failed",
+      code: "pathsMissing",
+      message: "the save folder was not found",
+      kept: null,
+    });
+    const long = 60_000;
+    const show = (notice: Notice, game: string | null, state?: "uploading" | "synced" | "failed") =>
+      toasts.show({
+        notice,
+        game: game ? gameOf(game) : null,
+        cloud: state ? { state, provider: "google_drive" } : null,
+        durationMs: long,
+      });
+    const auto = (profile: string, kept: number): Notice => ({ kind: "autoBackup", profile, error: null, kept, maxBackups: 5 });
+    show(shortcut("Starfall Odyssey", true, [outcome("Starfall Odyssey", "")]), "Starfall Odyssey");
+    show(auto("Pixel Knights", 2), "Pixel Knights", "synced");
+    show(shortcut("Neon Drift", false, [failed("Neon Drift")]), null);
+    show(auto("Tidal Echo", 5), "Tidal Echo", "uploading");
+    show(auto("Ember Tactics", 7), null, "failed");
+    show(
+      { kind: "autoBackup", profile: "Rune Forge", error: { code: "tooBig", message: "" }, kept: null, maxBackups: null },
+      "Rune Forge",
+    );
+    show(
+      {
+        kind: "uploadFailed",
+        profile: "Lunar Farm",
+        provider: "ftp",
+        error: { code: "cloudAuth", message: "wrong password" },
+      },
+      "Lunar Farm",
+    );
+    show(shortcut("Weekend Pack", false, [outcome("Rune Forge", ""), failed("Tidal Echo")]), null);
+    show(
+      { kind: "autoBackup", profile: "Quiet Meadow", error: { code: "io", message: "the disk is full" }, kept: null, maxBackups: null },
+      "Quiet Meadow",
+    );
+  };
+
+  const runner: RunnerState =
+    choice.get("auto") === "other"
+      ? { state: "otherProgram" }
+      : choice.get("auto") === "failed"
+        ? { state: "failed", error: { code: "io", message: "cannot write auto_backup.lock", details: [] } }
+        : { state: "running" };
+
+  const start = choice.get("start");
+  let autostart: AutostartState = {
+    view:
+      start === "unsupported"
+        ? null
+        : {
+            on: false,
+            entry: start === "copy" ? '"C:\\Old\\SaveState.exe" --minimized' : null,
+            otherProgram: start === "copy",
+            turnedOffBySystem: start === "taskmanager",
+            location: "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+          },
+    problem:
+      start === "unsupported"
+        ? { code: "autostartUnsupported", message: "no autostart here", details: [] }
+        : start === "sandbox"
+          ? { code: "notWithSandbox", message: "not with a sandbox", details: [] }
+          : null,
+  };
+
   const names = (ids: string[]) =>
     ids.flatMap((id) => PROFILES.find((profile) => profile.name === id)?.members ?? [id]);
 
   const job = async (kind: "backup" | "restore", profiles: string[], work: (name: string) => ProfileOutcome) => {
-    emit({ type: "jobStarted", kind, profiles: profiles.length, bytes: profiles.length * 200_000 });
+    emit({ type: "jobStarted", kind, profiles, bytes: profiles.length * 200_000 });
     const results: ProfileOutcome[] = [];
     for (const [index, name] of profiles.entries()) {
       for (let step = 1; step <= 4; step += 1) {
@@ -206,7 +334,10 @@ export function mockService(): Service {
 
   return {
     real: false,
-    windowReady: async () => 0,
+    windowReady: async () => {
+      if (choice.has("notify")) showEveryNotice();
+      return 0;
+    },
     appInfo: async (): Promise<AppInfo> => ({
       version: "4.0.0-alpha.0",
       configDir: "C:\\Mock\\config",
@@ -381,13 +512,14 @@ export function mockService(): Service {
           maxSourceSizeMb: own?.maxSourceSizeMb ?? settings.maxSourceSizeMb,
           checkFreeSpace: own?.checkFreeSpace ?? settings.checkFreeSpace,
         },
-        autoBackup: {
-          enabled: Boolean(profile.autoProcess),
+        autoBackup: profile.auto ?? {
+          enabled: false,
           mode: "process_close",
           intervalMinutes: 60,
-          processNames: profile.autoProcess ? [profile.autoProcess] : [],
+          processNames: [],
           syncOnline: false,
         },
+        detectedProcess: programOf(profile.name),
         hasCustomIcon: Boolean(profile.customIcon),
       };
     },
@@ -403,6 +535,15 @@ export function mockService(): Service {
       if (edit.path.toLowerCase().startsWith("c:\\mock\\backups")) {
         throw { code: "pathInsideBackup", message: "inside", details: [edit.path] };
       }
+      if (edit.autoBackup) {
+        const { enabled, mode, processNames, intervalMinutes, syncOnline } = edit.autoBackup;
+        if (enabled && mode === "process_close" && processNames.length === 0) {
+          throw { code: "noGameProcess", message: "no program", details: [] };
+        }
+        const minutes = syncOnline ? Math.max(15, intervalMinutes) : intervalMinutes;
+        profile.auto = { ...edit.autoBackup, intervalMinutes: minutes };
+        if (enabled) void automatic(name);
+      }
       changeIcon(profile, edit.icon);
       rename(profile, name);
       if (edit.overrides.enabled) {
@@ -413,13 +554,14 @@ export function mockService(): Service {
       }
       return name;
     },
-    settingsForEdit: async () => ({ ...settings }),
+    settingsForEdit: async () => ({ ...settings, autoBackupProfiles: autoProfiles() }),
     updateSettings: async (edit) => {
       if (!edit.backupBaseDir.trim()) throw { code: "pathEmpty", message: "empty", details: [] };
       if (edit.backupBaseDir.includes("new") && !edit.createDir) {
         throw { code: "pathNotFound", message: "missing", details: [edit.backupBaseDir] };
       }
       settings = { ...settings, ...edit };
+      if (edit.disableAutoBackup) for (const profile of PROFILES) if (profile.auto) profile.auto.enabled = false;
     },
     setLanguage: async (code) => {
       settings = { ...settings, language: code };
@@ -501,17 +643,57 @@ export function mockService(): Service {
       if (path.endsWith(".txt")) throw { code: "icon", message: "not a picture", details: [] };
       return PICKED_ICON;
     },
-    iconUrl: (id, key, _size, automatic) =>
-      key.startsWith("data:") && !automatic ? key : letterIcon(id[0]?.toUpperCase() ?? "?", MOCK_ICON_COLORS[id] ?? "#777777"),
-    showToast: async (content) => {
-      console.info("toast", content);
+    iconUrl,
+    setMinimizeToTray: async (on) => {
+      settings = { ...settings, minimizeToTray: on };
+    },
+    runningPrograms: async () => {
+      await sleep(400);
+      return ["StarfallOdyssey.exe", "chrome.exe", "Discord.exe", "obs64.exe", "Photoshop.exe", "SpotifyWidgetProvider.exe", "vlc.exe"];
+    },
+    onlineSync: async () => ({
+      available: cloudReady,
+      provider: "google_drive",
+      code: cloudReady ? null : "cloudLoginNeeded",
+    }),
+    autostartState: async () => autostart,
+    setAutostart: async (on) => {
+      const view = { on: on && start !== "taskmanager", entry: on ? "SaveState.exe --minimized" : null };
+      const now = { otherProgram: false, turnedOffBySystem: on && start === "taskmanager", location: "", ...view };
+      autostart = { view: now, problem: null };
+      return now;
+    },
+    autoBackupState: async () => runner,
+    setTrayWords: async () => {},
+    showToast: async ({ ok, title, message, game, durationMs }) => {
+      toasts.show({
+        notice: { kind: "message", ok: ok ?? null, title, message },
+        game: game ?? null,
+        cloud: null,
+        durationMs: durationMs ?? 12_000,
+      });
     },
     onEvent: async (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    onAutoBackup: async (listener) => {
+      autoListeners.add(listener);
+      return () => autoListeners.delete(listener);
+    },
+    onAutoBackupState: async () => () => {},
+    onHiddenToTray: async (listener) => {
+      hiddenListeners.add(listener);
+      return () => hiddenListeners.delete(listener);
+    },
+    onShortcutBackup: async () => () => {},
     minimize: async () => {},
-    close: async () => {},
+    // The window stays: only the note of the tray is shown.
+    close: async () => {
+      const { minimizeToTray, periodicSync } = settings;
+      const why = { minimizeToTray, periodicSync, autoBackup: autoProfiles() };
+      if (minimizeToTray || why.autoBackup.length > 0) hiddenListeners.forEach((listener) => listener(why));
+    },
     startDragging: async () => {},
     startResizing: async () => {},
   };

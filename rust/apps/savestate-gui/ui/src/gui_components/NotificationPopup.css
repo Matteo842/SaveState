@@ -1,0 +1,110 @@
+/* NotificationPopup.css — NotificationCard of common/themes.py in both
+   themes, with the margins of NotificationPopup (gui/gui_utils.py).
+   Colours in 08-ui-ux.md §16. */
+
+.notification-card {
+  --note-bg: #26272a;
+  --note-border: #3a3c41;
+  --note-app: #a9acb3;
+  --note-close: #7d8088;
+  --note-title: #ffffff;
+  --note-text: #c9cbd1;
+  --note-synced: #6bb8f5;
+  --note-failed: #f0a23b;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 370px;
+  padding: 11px 15px 14px;
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
+  border-radius: 16px;
+  /* The window ends 14 px from the card: a shadow that fits there. */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 12.667px; /* 9.5 pt */
+  text-align: left;
+  cursor: default;
+  user-select: none;
+}
+
+[data-theme="light"] .notification-card {
+  --note-bg: #ffffff;
+  --note-border: #e4e6eb;
+  --note-app: #5a5d66;
+  --note-close: #9a9da5;
+  --note-title: #17181c;
+  --note-text: #5a5d66;
+  --note-synced: #2f6fb3;
+  --note-failed: #c77700;
+}
+
+.notification-header,
+.notification-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-app {
+  flex: 1;
+  color: var(--note-app);
+}
+
+.notification-close {
+  color: var(--note-close);
+  font-size: 12px; /* 9 pt */
+}
+
+.notification-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notification-game {
+  flex: none;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.notification-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.notification-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--note-title);
+  font-size: 15.333px; /* 11.5 pt */
+  font-weight: 600;
+}
+
+.notification-message {
+  color: var(--note-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.notification-cloud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  color: var(--note-app);
+  font-weight: 500;
+}
+
+.notification-cloud.synced {
+  color: var(--note-synced);
+}
+
+.notification-cloud.failed {
+  color: var(--note-failed);
+}

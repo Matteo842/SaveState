@@ -201,6 +201,35 @@ fn settings_and_password_are_saved_apart() {
 }
 
 #[test]
+fn differs_from_3x_online_sync_needs_settings_not_a_connection() {
+    // 3.x allowed "Sync backups online" only with an open connection and
+    // the internet reachable: never offline, never with only a home NAS.
+    let state = |cloud: &serde_json::Value| {
+        let view = Fixture::new(cloud).open().online_sync().expect("view");
+        (view.available, view.code)
+    };
+    assert!(!state(&json!({})).0);
+    let empty = json!({"active_provider": "webdav"});
+    assert_eq!(state(&empty), (false, Some("cloudNotConfigured")));
+    let unknown = json!({"active_provider": "floppy"});
+    assert_eq!(state(&unknown), (false, Some("cloudNotConfigured")));
+    // Nothing listens there: the upload itself tries again later.
+    let nas = json!({"active_provider": "webdav", "webdav_url": "http://127.0.0.1:9/dav"});
+    assert_eq!(state(&nas), (true, None));
+    let no_password = json!({"active_provider": "ftp", "ftp_host": "nas", "ftp_username": "bob"});
+    assert_eq!(state(&no_password), (false, Some("cloudMissingPassword")));
+
+    // A 3.x password still in clear counts, and the file is not changed.
+    let old = json!({
+        "active_provider": "ftp", "ftp_host": "nas", "ftp_username": "bob", "ftp_password": "pw"
+    });
+    let fixture = Fixture::new(&old);
+    assert!(fixture.open().online_sync().expect("view").available);
+    let file = fixture.config().join("cloud_settings.json");
+    assert_eq!(fs::read_to_string(file).expect("read"), old.to_string());
+}
+
+#[test]
 fn a_git_repository_outside_the_sandbox_is_refused() {
     let outside = tempfile::tempdir().expect("temp dir");
     let fixture = Fixture::new(&json!({

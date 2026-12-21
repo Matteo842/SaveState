@@ -23,6 +23,7 @@ mod edit;
 mod emulators;
 mod error;
 mod events;
+mod game_process;
 mod guard;
 mod icons;
 mod launch;
@@ -34,22 +35,26 @@ mod steam;
 mod update;
 mod views;
 
-pub use auto_backup::{AUTO_BACKUP_LOCK_FILE_NAME, AutoBackupLock, ServiceHost};
+pub use auto_backup::{
+    AUTO_BACKUP_LOCK_FILE_NAME, AutoBackupLock, BackgroundView, NoticeProfile, ServiceHost,
+};
 pub use cloud::{
     CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
+    OnlineSyncView,
 };
 pub use config_files::ConfigMoveReport;
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
 pub use edit::{
-    AutoBackupView, LANGUAGE_CHOICES, OverridesView, ProfileEdit, ProfileEditView, SettingsEdit,
-    SettingsView,
+    AutoBackupEdit, AutoBackupView, LANGUAGE_CHOICES, MIN_INTERVAL_WITH_SYNC_MINUTES,
+    OverridesView, ProfileEdit, ProfileEditView, SettingsEdit, SettingsView,
 };
 pub use emulators::{
     EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, RomFolderRequest,
 };
 pub use error::{ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
+pub use game_process::pickable_programs;
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
 pub use icons::IconChange;
 pub use launch::{
@@ -67,6 +72,8 @@ pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
 pub use ss_platform::autostart::{
     Autostart, MemoryRegistry, RunKey, XdgAutostart, system_autostart,
 };
+/// The process list (the real one for the window, fakes for tests).
+pub use ss_platform::process::{ProcessList, SystemProcesses};
 /// The scheduler types the GUI and the command line need.
 pub use ss_scheduler::{
     NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal, StatusView, SyncKind, Trigger,

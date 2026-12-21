@@ -5,6 +5,9 @@
 
 import type {
   AppInfo,
+  AutostartState,
+  AutostartView,
+  BackgroundView,
   BackupRequest,
   BackupRow,
   DeleteReport,
@@ -20,6 +23,7 @@ import type {
   JobReport,
   NewGroup,
   NewProfile,
+  OnlineSyncView,
   ProfileEdit,
   ProfileEditView,
   ProfileRow,
@@ -27,10 +31,13 @@ import type {
   RestorePreview,
   RestoreRequest,
   RomFolderRequest,
+  RunnerState,
+  SchedulerEvent,
   ServiceEvent,
   SettingsEdit,
   SettingsView,
-  ToastContent,
+  ShortcutBackupView,
+  ToastArgs,
 } from "./types";
 import { asErrorView } from "./types";
 
@@ -94,8 +101,25 @@ export interface Service {
   updateSettings(edit: SettingsEdit): Promise<void>;
   /** Saved at once; used at the next start. */
   setLanguage(code: string): Promise<void>;
-  showToast(content: ToastContent): Promise<void>;
+  /** Saved at once (the question of the profile editor). */
+  setMinimizeToTray(on: boolean): Promise<void>;
+  /** Names for "Game process:", system programs left out. */
+  runningPrograms(): Promise<string[]>;
+  onlineSync(): Promise<OnlineSyncView>;
+  autostartState(): Promise<AutostartState>;
+  /** Changes the real entry of the system; returns what it is now. */
+  setAutostart(on: boolean): Promise<AutostartView>;
+  autoBackupState(): Promise<RunnerState>;
+  /** The words of the tray menu, in the language of the page. */
+  setTrayWords(show: string, exit: string): Promise<void>;
+  showToast(content: ToastArgs): Promise<void>;
   onEvent(listener: (event: ServiceEvent) => void): Promise<() => void>;
+  onAutoBackup(listener: (event: SchedulerEvent) => void): Promise<() => void>;
+  onAutoBackupState(listener: (state: RunnerState) => void): Promise<() => void>;
+  /** The X hid the window: SaveState is still open in the tray. */
+  onHiddenToTray(listener: (why: BackgroundView) => void): Promise<() => void>;
+  /** A `--backup` run (desktop shortcut, launcher script) ended. */
+  onShortcutBackup(listener: (result: ShortcutBackupView) => void): Promise<() => void>;
   minimize(): Promise<void>;
   close(): Promise<void>;
   startDragging(): Promise<void>;
@@ -207,8 +231,20 @@ async function tauriService(): Promise<Service> {
     settingsForEdit: () => call("settings_for_edit"),
     updateSettings: (edit) => call("update_settings", { edit }),
     setLanguage: (code) => call("set_language", { code }),
+    setMinimizeToTray: (on) => call("set_minimize_to_tray", { on }),
+    runningPrograms: () => call("running_programs"),
+    onlineSync: () => call("online_sync"),
+    autostartState: () => call("autostart_state"),
+    setAutostart: (on) => call("set_autostart", { on }),
+    autoBackupState: () => call("auto_backup_state"),
+    setTrayWords: (show, exit) => call("set_tray_words", { show, exit }),
     showToast: (content) => call("show_toast", { content }),
     onEvent: (listener) => listen<ServiceEvent>("service-event", (event) => listener(event.payload)),
+    onAutoBackup: (listener) => listen<SchedulerEvent>("auto-backup", (event) => listener(event.payload)),
+    onAutoBackupState: (listener) => listen<RunnerState>("auto-backup-state", (event) => listener(event.payload)),
+    onHiddenToTray: (listener) => listen<BackgroundView>("hidden-to-tray", (event) => listener(event.payload)),
+    onShortcutBackup: (listener) =>
+      listen<ShortcutBackupView>("shortcut-backup-finished", (event) => listener(event.payload)),
     minimize: () => window.minimize(),
     close: () => window.close(),
     startDragging: () => window.startDragging(),

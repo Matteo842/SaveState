@@ -6,7 +6,8 @@ import { useMemo, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type GroupEditView, type IconChange, type ProfileRow } from "../api/types";
 import { tr } from "../common/i18n";
-import { SpinBox, sizeOptions } from "../gui_components/ProfileEditor";
+import { sizeOptions } from "../gui_components/ProfileEditor";
+import { SpinBox } from "../gui_components/SpinBox";
 import { IconRow } from "../gui_components/ProfileIcon";
 import { Dialog, type MessageOptions } from "./Dialog";
 

@@ -325,9 +325,11 @@ fn autostart_with_a_sandbox_only_in_a_file_inside_it() {
         .set_autostart(&registry, true, Some(&exe))
         .expect_err("registry");
     assert!(matches!(error, ServiceError::NotWithSandbox(_)));
+    assert!(service.check_autostart(&registry).is_err());
     let file = XdgAutostart {
         dir: fixture.root.join("xdg-config/autostart"),
     };
+    assert!(service.check_autostart(&file).is_ok());
     let view = service.set_autostart(&file, true, Some(&exe)).expect("on");
     assert!(view.on);
     assert!(

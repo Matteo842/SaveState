@@ -1500,5 +1500,18 @@
   "{0} saves your games next to the ROM files, and SaveState never searches your disks on its own.\n\nChoose the folder that holds your ROMs: SaveState reads it and up to two levels of subfolders, and remembers it for next time.": "{0} хранит сохранения рядом с файлами ROM, а SaveState никогда сам не ищет по вашим дискам.\n\nВыберите папку с вашими ROM: SaveState прочитает её и не более двух уровней вложенных папок и запомнит её на следующий раз.",
   "{0} - ROM Folder": "{0} — папка ROM",
   "Choose ROM Folder...": "Выбрать папку ROM...",
-  "Select {0} ROMs Folder": "Выберите папку ROM для {0}"
+  "Select {0} ROMs Folder": "Выберите папку ROM для {0}",
+  "Another SaveState is already making the automatic backups.": "Автобэкапы уже делает другой SaveState.",
+  "Automatic backup is not running: {0}": "Автобэкап не работает: {0}",
+  "{0}: save folder not found.": "{0}: папка сохранений не найдена.",
+  "{0}: backup folder not found.": "{0}: папка бэкапов не найдена.",
+  "{0}: not enough free space for the backup.": "{0}: недостаточно свободного места для бэкапа.",
+  "{0}: the saves are larger than the size limit.": "{0}: сохранения превышают лимит размера.",
+  "{0}: no save files found.": "{0}: файлы сохранений не найдены.",
+  "This is a test configuration: the real startup entry stays as it is.": "Это тестовая конфигурация: настоящая запись автозапуска не меняется.",
+  "Now another copy of SaveState starts:\n{0}": "Сейчас запускается другая копия SaveState:\n{0}",
+  "Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab.": "Windows держит эту запись отключённой: включите её в Диспетчере задач на вкладке \"Автозагрузка\".",
+  "Name of the game's program (e.g. Game.exe). The one found from this profile is shown in green; then come the running programs, those using most memory first. You can also type a name.": "Имя программы игры (напр. Game.exe). Найденная для этого профиля выделена зелёным; затем идут запущенные программы, сначала те, что занимают больше памяти. Имя можно также ввести вручную.",
+  "Reload the running programs (most memory first, system programs hidden)": "Перезагрузить список запущенных программ (сначала занимающие больше памяти, системные скрыты)",
+  "Choose the game's program for the automatic backup: write its name or pick it from the list.": "Укажите программу игры для автобэкапа: введите её имя или выберите из списка."
 }

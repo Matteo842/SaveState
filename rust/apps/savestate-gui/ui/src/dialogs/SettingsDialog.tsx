@@ -5,17 +5,20 @@
 // settings and comes with the first-launch step.
 //
 // 4.0 saves what its engine uses: backup folder, limits, compression, space
-// check, shortened paths, game icons, language. Portable mode, update
-// check, global drag effect, tray and start at login are shown as they are
-// in settings.json but cannot be changed yet ("Not Implemented").
+// check, shortened paths, game icons, language, tray and start at login
+// (the real entry of the system, not a value of settings.json). Portable
+// mode, update check and global drag effect are shown as they are in
+// settings.json but cannot be changed yet ("Not Implemented").
 
 import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import type { SettingsView } from "../api/types";
+import type { AutostartState, SettingsView } from "../api/types";
 import { asErrorView } from "../api/types";
+import { escapeHtml } from "../common/format";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
-import { SpinBox, sizeOptions } from "../gui_components/ProfileEditor";
+import { sizeOptions } from "../gui_components/ProfileEditor";
+import { SpinBox } from "../gui_components/SpinBox";
 import { Icon } from "../gui_components/svg_icons";
 import { type MessageOptions, yesNo } from "./Dialog";
 
@@ -46,6 +49,11 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
   const [view, setView] = useState<SettingsView | null>(null);
   const [selector, setSelector] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [autostart, setAutostart] = useState<AutostartState | null>(null);
+  /** The check box, when the user changed it. */
+  const [startChoice, setStartChoice] = useState<boolean | null>(null);
+  /** The user agreed to turn automatic backup off everywhere. */
+  const [disableAutoBackup, setDisableAutoBackup] = useState(false);
   const callbacks = useRef({ onDone, addLog });
   useEffect(() => {
     callbacks.current = { onDone, addLog };
@@ -60,6 +68,10 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
         callbacks.current.addLog(`settings: ${asErrorView(error).message}`);
         if (live) callbacks.current.onDone(null);
       });
+    service
+      .autostartState()
+      .then((state) => live && setAutostart(state))
+      .catch((error) => callbacks.current.addLog(`autostart: ${asErrorView(error).message}`));
     return () => {
       live = false;
     };
@@ -73,6 +85,75 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
     if (picked) change({ backupBaseDir: picked });
   };
 
+  // Automatic backup and the periodic cloud sync work only while SaveState
+  // stays open, so they keep "Minimize to tray" on.
+  const autoProfiles = disableAutoBackup ? [] : view.autoBackupProfiles;
+  const tray = view.minimizeToTray || view.periodicSync || autoProfiles.length > 0;
+  const switchTray = async (minimizeToTray: boolean) => {
+    if (minimizeToTray || autoProfiles.length === 0) {
+      change({ minimizeToTray });
+      if (minimizeToTray) setDisableAutoBackup(false);
+      return;
+    }
+    const list = autoProfiles.map((name) => `• ${escapeHtml(name)}`).join("<br>");
+    const answer = await ask({
+      title: tr("Disable automatic backup?"),
+      text:
+        `${tr("Automatic backup needs SaveState to keep running in the system tray after you close the window.")}<br><br>` +
+        tr(
+          '<b>The following profile(s) have automatic backup enabled:</b><br><br>{0}<br><br>Turn off "Minimize to tray on close" and <b>disable automatic backup on all listed profiles?</b>',
+          list,
+        ),
+      rich: true,
+      icon: "warning",
+      buttons: yesNo(false),
+    });
+    if (answer !== "yes") return;
+    setDisableAutoBackup(true);
+    change({ minimizeToTray: false });
+  };
+  let trayTooltip = "";
+  if (view.periodicSync) {
+    trayTooltip = tr("Forced ON because Periodic Sync is enabled in Cloud settings");
+  } else if (autoProfiles.length > 0) {
+    const names = autoProfiles.slice(0, 4).join(", ");
+    trayTooltip = tr(
+      "Required while automatic backup is enabled on: {0}. Uncheck to disable automatic backup on those profiles.",
+      autoProfiles.length > 4 ? `${names}, +${autoProfiles.length - 4}` : names,
+    );
+  }
+
+  const startReal = autostart?.view ?? null;
+  const startOn = startChoice ?? startReal?.on ?? false;
+  let startTooltip = "";
+  if (autostart?.problem?.code === "notWithSandbox" || autostart?.problem?.code === "outsideSandbox") {
+    startTooltip = tr("This is a test configuration: the real startup entry stays as it is.");
+  } else if (autostart?.problem) {
+    startTooltip = autostart.problem.message;
+  } else if (startReal?.otherProgram) {
+    startTooltip = tr("Now another copy of SaveState starts:\n{0}", startReal.entry);
+  } else if (startReal?.turnedOffBySystem) {
+    startTooltip = tr("Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab.");
+  }
+
+  /** The startup entry is of the system, not of settings.json: saved apart. */
+  const saveAutostart = async () => {
+    if (!startReal || startChoice === null || startChoice === startReal.on) return;
+    try {
+      const now = await service.setAutostart(startChoice);
+      if (startChoice && now.turnedOffBySystem) {
+        await ask({
+          title: tr("Start on login"),
+          text: tr("Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab."),
+          icon: "warning",
+        });
+      }
+    } catch (error) {
+      addLog(`autostart: ${asErrorView(error).message}`);
+      await ask({ title: tr("Start on login"), text: tr("Could not update the startup entry."), icon: "warning" });
+    }
+  };
+
   const save = async () => {
     setSaving(true);
     const edit = {
@@ -84,11 +165,14 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
       checkFreeSpace: view.checkFreeSpace,
       shortenPaths: view.shortenPaths,
       showProfileIcons: view.showProfileIcons,
+      minimizeToTray: tray,
+      disableAutoBackup,
     };
     try {
       for (;;) {
         try {
           await service.updateSettings(edit);
+          await saveAutostart();
           onDone(view);
           return;
         } catch (error) {
@@ -276,12 +360,26 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
           <fieldset className="group sub-group">
             <legend>{tr("System Tray")}</legend>
             <div className="settings-box">
-              <FrozenCheck checked={view.minimizeToTray} label={tr("Minimize to tray on close")} tooltip={tooltip()} />
-              <FrozenCheck
-                checked={false}
-                label={WINDOWS ? tr("Start with Windows (minimized to tray)") : tr("Start on login (minimized to tray)")}
-                tooltip={tooltip()}
-              />
+              <label className="check-row" title={trayTooltip}>
+                <input
+                  type="checkbox"
+                  checked={tray}
+                  disabled={view.periodicSync}
+                  onChange={(event) => void switchTray(event.target.checked)}
+                />
+                {tr("Minimize to tray on close")}
+              </label>
+              {autostart?.problem?.code !== "autostartUnsupported" && (
+                <label className="check-row" title={startTooltip}>
+                  <input
+                    type="checkbox"
+                    checked={startOn}
+                    disabled={!startReal || autostart?.problem !== null}
+                    onChange={(event) => setStartChoice(event.target.checked)}
+                  />
+                  {WINDOWS ? tr("Start with Windows (minimized to tray)") : tr("Start on login (minimized to tray)")}
+                </label>
+              )}
             </div>
           </fieldset>
           <fieldset className="group sub-group">

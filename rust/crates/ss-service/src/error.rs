@@ -84,6 +84,11 @@ pub enum ServiceError {
     /// GUI or another command line).
     #[error("automatic backup already runs for this configuration ({0})")]
     AutoBackupRunning(PathBuf),
+    /// "When the game is closed" without a program to watch.
+    #[error("no game process to watch was chosen")]
+    NoGameProcess,
+    #[error(transparent)]
+    ProcessList(#[from] ss_platform::process::ProcessError),
     /// The program the shortcuts and scripts launch was not found.
     #[error(transparent)]
     AppExe(#[from] ss_platform::exe::AppExeError),
@@ -161,6 +166,11 @@ impl ServiceError {
             Self::CloudLink(_) => "cloudLink",
             Self::BackupFolderMissing(_) => "backupFolderMissing",
             Self::AutoBackupRunning(_) => "autoBackupRunning",
+            Self::NoGameProcess => "noGameProcess",
+            Self::ProcessList(ss_platform::process::ProcessError::Unsupported) => {
+                "processListUnsupported"
+            }
+            Self::ProcessList(_) => "processList",
             Self::AppExe(_) => "appExeNotFound",
             Self::NoDesktopFolder => "noDesktopFolder",
             Self::Shortcut(_) => "shortcut",

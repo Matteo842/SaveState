@@ -2,8 +2,10 @@
 //! passes the page's calls to `ss-service`; the page itself is React
 //! (`ui/`). What 3.x did in `main.py` (single instance, start-up) is here:
 //! `--backup "<profile>"` (desktop shortcuts, Playnite and Heroic scripts)
-//! runs without a window and exits; otherwise the single instance of
-//! `ss-service` (no plugin) decides whether this start opens the window.
+//! runs without a window, shows its result and exits; otherwise the single
+//! instance of `ss-service` (no plugin) decides whether this start opens
+//! the window. `--minimized` (start with the system) opens it hidden in the
+//! tray.
 //!
 //! Development safety: the program runs only on a sandbox, a copy of the
 //! configuration made by `make-sandbox` (`--config-dir <sandbox>/config`,
@@ -14,22 +16,32 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod args;
+mod background;
 mod commands;
 mod drop_payload;
 mod icon_protocol;
 mod toast;
+mod tray;
 #[cfg(windows)]
 mod webview2_files;
 mod window_state;
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use ss_service::{AppService, ErrorView, InstanceMessage, InstanceStart, Sandbox, ServiceConfig};
-use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+use ss_service::{
+    AppService, ErrorView, InstanceListener, InstanceMessage, InstanceStart, Sandbox,
+    ServiceConfig, ShortcutBackupView,
 };
+use tauri::{
+    AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent,
+};
+
+use crate::background::Background;
+use crate::toast::{Game, Notice, Toasts};
+use crate::tray::Tray;
 
 pub const MAIN_LABEL: &str = "main";
 
@@ -50,6 +62,40 @@ pub struct AppState {
     pub started: Instant,
     /// `--exit-when-ready`: quit once the window is shown (start-up timing).
     pub exit_when_ready: bool,
+    /// `--minimized`, until the page is ready for the first time.
+    pub start_minimized: AtomicBool,
+    pub background: Background,
+    pub toasts: Toasts,
+    pub tray: Tray,
+    /// A `--backup` process: end with this code after the notification.
+    pub exit_after_toasts: Option<i32>,
+    quitting: AtomicBool,
+}
+
+impl AppState {
+    fn new(service: Result<(AppService, PathBuf), ErrorView>, args: &args::Args) -> Self {
+        let (service, root) = match service {
+            Ok((service, root)) => (Ok(Arc::new(service)), Some(root)),
+            Err(error) => (Err(error), None),
+        };
+        Self {
+            webview_data_dir: root.unwrap_or_else(exe_dir).join("webview-data"),
+            window_state_file: args
+                .config_dir
+                .as_ref()
+                .filter(|_| service.is_ok())
+                .map(|dir| dir.join(window_state::FILE_NAME)),
+            service,
+            started: Instant::now(),
+            exit_when_ready: args.exit_when_ready,
+            start_minimized: AtomicBool::new(false),
+            background: Background::default(),
+            toasts: Toasts::default(),
+            tray: Tray::default(),
+            exit_after_toasts: None,
+            quitting: AtomicBool::new(false),
+        }
+    }
 }
 
 fn open_service(args: &args::Args) -> Result<(AppService, PathBuf), ErrorView> {
@@ -135,7 +181,7 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Brings the main window to the front (a second start, as 3.x `show`).
-fn show_main_window(app: &AppHandle) {
+pub fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
         let _ = window.unminimize();
         let _ = window.show();
@@ -152,14 +198,95 @@ fn on_instance_message(app: &AppHandle, line: &str) {
         show_main_window(app);
     }
     if let InstanceMessage::BackupFinished(result) = message {
-        // Phase 5: the stacked notification. For now the log and an event
-        // the page can listen to.
-        eprintln!("Backup from a shortcut: {result}");
+        show_shortcut_result(app, &result);
+        // The page reads the list again.
         let _ = app.emit("shortcut-backup-finished", result);
     }
 }
 
-#[allow(clippy::too_many_lines, reason = "the list of the commands")]
+/// The notification of a `--backup` run (`ShortcutBackupView` as JSON).
+fn show_shortcut_result(app: &AppHandle, result: &serde_json::Value) {
+    let state = app.state::<AppState>();
+    let game = result
+        .get("profile")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|name| state.service.as_ref().ok()?.notice_profile(name))
+        .as_ref()
+        .and_then(Game::of);
+    let notice = Notice::Shortcut {
+        result: result.clone(),
+    };
+    toast::show(app, notice, game, toast::DURATION_MS, None);
+}
+
+/// Ends SaveState ("Exit" of the tray menu, or closing the window when
+/// nothing needs it): the scheduler and a running job stop first.
+pub fn quit(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if state.quitting.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window(MAIN_LABEL) {
+        let _ = window.hide();
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        state.background.stop(state.service.as_deref().ok());
+        app.exit(0);
+    });
+}
+
+/// The X of the main window: hidden in the tray when something needs
+/// SaveState to go on (the setting, automatic backup, the periodic sync)
+/// and the desktop has a tray; otherwise SaveState ends, so a window can
+/// never be lost.
+fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
+    let app = window.app_handle();
+    let state = app.state::<AppState>();
+    if let Some(file) = &state.window_state_file {
+        window_state::save(window, file);
+    }
+    api.prevent_close();
+    let background = state
+        .service
+        .as_ref()
+        .ok()
+        .map(|service| service.background())
+        .filter(|background| background.keeps_running() && state.tray.is_usable());
+    match background {
+        Some(background) => {
+            let _ = window.hide();
+            // The page says why SaveState is still there.
+            let _ = app.emit("hidden-to-tray", background);
+        }
+        None => quit(app),
+    }
+}
+
+/// `--backup` without another SaveState: the notification of this process,
+/// then the end. Without it (no `WebView2`, no screen) the result is
+/// printed.
+fn show_backup_result(args: &args::Args, view: &ShortcutBackupView, code: i32) -> ! {
+    let mut state = AppState::new(open_service(args), args);
+    state.exit_after_toasts = Some(code);
+    let result = serde_json::to_value(view).unwrap_or_default();
+    let app = builder(state)
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            std::thread::spawn(move || show_shortcut_result(&handle, &result));
+            Ok(())
+        })
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => {
+            app.run_return(|_, _| {});
+        }
+        Err(error) => eprintln!("The notification could not open: {error}"),
+    }
+    std::process::exit(code);
+}
+
 fn main() {
     let started = Instant::now();
     let args = args::parse(std::env::args_os().skip(1));
@@ -168,12 +295,13 @@ fn main() {
         // No window: back up, tell the open SaveState, exit 0 or 1.
         let service = open_service(&args).map(|(service, _)| service);
         let run = ss_service::run_shortcut_backup(service, args.config_dir.as_deref(), profile);
-        if !run.delivered {
-            for line in ss_service::shortcut_summary(&run.view) {
-                eprintln!("{line}");
-            }
+        if run.delivered {
+            std::process::exit(run.exit_code());
         }
-        std::process::exit(run.exit_code());
+        for line in ss_service::shortcut_summary(&run.view) {
+            eprintln!("{line}");
+        }
+        show_backup_result(&args, &run.view, run.exit_code());
     }
     let forwarded: Vec<String> = std::env::args_os()
         .skip(1)
@@ -188,30 +316,40 @@ fn main() {
             None
         }
     };
-    let (service, sandbox_root) = match open_service(&args) {
-        Ok((service, root)) => (Ok(Arc::new(service)), Some(root)),
-        Err(error) => (Err(error), None),
-    };
-    let webview_data_dir = sandbox_root.as_ref().map_or_else(
-        || exe_dir().join("webview-data"),
-        |root| root.join("webview-data"),
-    );
-    let window_state_file = args
-        .config_dir
-        .as_ref()
-        .filter(|_| service.is_ok())
-        .map(|dir| dir.join(window_state::FILE_NAME));
+    let mut state = AppState::new(open_service(&args), &args);
+    state.started = started;
+    state.start_minimized = AtomicBool::new(launch.minimized);
+    let result = builder(state)
+        .setup(move |app| {
+            start_window(app.handle(), instance)?;
+            Ok(())
+        })
+        .run(tauri::generate_context!());
+    if let Err(error) = result {
+        eprintln!("SaveState could not start: {error}");
+        std::process::exit(1);
+    }
+}
 
-    let result = tauri::Builder::default()
+fn start_window(app: &AppHandle, instance: Option<InstanceListener>) -> tauri::Result<()> {
+    if let Err(error) = tray::create(app) {
+        eprintln!("SaveState runs without the tray icon: {error}");
+    }
+    create_main_window(app)?;
+    if let Some(listener) = instance {
+        let handle = app.clone();
+        listener.serve(move |line| on_instance_message(&handle, &line));
+    }
+    Ok(())
+}
+
+/// What the window and a `--backup` notification share.
+#[allow(clippy::too_many_lines, reason = "the list of the commands")]
+fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
+    tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol(icon_protocol::SCHEME, icon_protocol::handle)
-        .manage(AppState {
-            service,
-            webview_data_dir,
-            window_state_file,
-            started,
-            exit_when_ready: args.exit_when_ready,
-        })
+        .manage(state)
         .invoke_handler(tauri::generate_handler![
             commands::window_ready,
             commands::app_info,
@@ -252,29 +390,24 @@ fn main() {
             commands::update_settings,
             commands::set_language,
             commands::show_toast,
+            commands::toast_content,
+            commands::toast_ready,
+            commands::toast_native,
+            commands::set_tray_words,
+            commands::auto_backup_state,
+            commands::running_programs,
+            commands::online_sync,
+            commands::set_minimize_to_tray,
+            commands::autostart_state,
+            commands::set_autostart,
         ])
-        .on_window_event(|window, event| {
-            if window.label() == MAIN_LABEL && matches!(event, WindowEvent::CloseRequested { .. }) {
-                let state = window.state::<AppState>();
-                if let Some(file) = &state.window_state_file {
-                    window_state::save(window, file);
-                }
-                // The toasts go with the main window.
-                window.app_handle().exit(0);
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } if window.label() == MAIN_LABEL => {
+                close_main_window(window, api);
             }
-        })
-        .setup(move |app| {
-            create_main_window(app.handle())?;
-            if let Some(listener) = instance {
-                let handle = app.handle().clone();
-                listener.serve(move |line| on_instance_message(&handle, &line));
+            WindowEvent::Destroyed if window.label().starts_with(toast::LABEL_PREFIX) => {
+                toast::closed(window.app_handle(), window.label());
             }
-            Ok(())
+            _ => {}
         })
-        .run(tauri::generate_context!());
-
-    if let Err(error) = result {
-        eprintln!("SaveState could not start: {error}");
-        std::process::exit(1);
-    }
 }

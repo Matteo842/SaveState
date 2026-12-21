@@ -4,7 +4,11 @@
 mod common;
 
 use common::{Call, World, mins, profile_json, profiles, secs};
-use ss_scheduler::{BackupOutcome, NextRun, SchedulerEvent, Trigger};
+use std::time::Duration;
+
+use ss_scheduler::{
+    BackupOutcome, NextRun, RecordedEvents, Scheduler, SchedulerEvent, Trigger, Tuning,
+};
 
 fn interval(mode: &str, minutes: u32) -> String {
     format!(r#"{{"enabled": true, "mode": "{mode}", "interval_minutes": {minutes}}}"#)
@@ -372,4 +376,49 @@ fn a_shorter_interval_takes_effect_from_the_last_look() {
     )]));
     world.run_for(mins(2));
     assert_eq!(world.backups_of("Zelda"), 1);
+}
+
+#[test]
+fn a_reload_is_read_at_once_by_the_running_loop() {
+    // The real clock and the real loop: the window calls `reload` after the
+    // user saved a profile, and must not wait for the minute check.
+    let world = World::new(&[]);
+    let changed = profiles(&[profile_json(
+        "Alpha",
+        &world.path("alpha"),
+        r#"{"enabled": true, "mode": "interval_fixed", "interval_minutes": 60}"#,
+    )]);
+    let host = std::sync::Arc::clone(&world.host);
+    let signal = ss_scheduler::Signal::new();
+    let events = RecordedEvents::default();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let mut scheduler = Scheduler::new(
+                std::sync::Arc::new(ss_scheduler::SystemClock::new()),
+                Box::new(world.processes.clone()),
+                Box::new(ss_scheduler::NoFeed),
+                Tuning::default(),
+            );
+            ss_scheduler::run(&mut scheduler, host.as_ref(), &events, &signal);
+        });
+        let watching = |expected: &[&str]| {
+            let start = std::time::Instant::now();
+            while start.elapsed() < Duration::from_secs(20) {
+                let seen = events.take().iter().any(|event| {
+                    matches!(event, SchedulerEvent::Watching { profiles } if profiles == expected)
+                });
+                if seen {
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            false
+        };
+        let before = watching(&[]);
+        world.host.snapshot.lock().expect("lock").profiles = changed;
+        signal.reload();
+        let after = watching(&["Alpha"]);
+        signal.stop();
+        assert!(before && after);
+    });
 }

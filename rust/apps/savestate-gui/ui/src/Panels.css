@@ -264,8 +264,72 @@
   min-width: 0;
 }
 
-.process-row .text-input {
+/* The program of the game: a text field with a list (editable QComboBox). */
+.process-field {
+  position: relative;
+  display: flex;
   flex: 1;
+  min-width: 0;
+}
+
+.process-field .text-input {
+  flex: 1;
+  padding-right: 24px;
+}
+
+.process-arrow {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 20px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.process-arrow::after {
+  content: "";
+  display: block;
+  margin: 2px auto 0;
+  width: 0;
+  border: 5px solid transparent;
+  border-top-color: var(--text);
+  border-bottom: none;
+}
+
+.sub-group.dimmed .process-arrow::after {
+  border-top-color: var(--dimmed-text);
+}
+
+.process-list {
+  position: fixed;
+  z-index: 20;
+  overflow-y: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--text);
+}
+
+.process-list li {
+  padding: 2px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.process-list li.detected {
+  color: #4caf50;
+  font-weight: 700;
+}
+
+/* Not the accent color of Qt: the green name must stay readable. */
+.process-list li.active {
+  background: var(--button-hover-bg);
 }
 
 .process-row .panel-button {

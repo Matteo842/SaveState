@@ -11,7 +11,11 @@ quello che il sistema si aspetta.
     diventano `game.exe` e `game`), come la 3.x;
   - `SystemProcesses`: Windows tramite `sysinfo`; Linux leggendo `/proc`
     (nome del processo e primo argomento, così si trovano anche i giochi
-    lanciati con Wine o Proton). Solo lettura: nessun processo viene chiuso.
+    lanciati con Wine o Proton). Solo lettura: nessun processo viene chiuso;
+  - `running_programs`: i programmi dell'utente con la loro memoria, per
+    l'elenco nell'editor del profilo.
+- **Tray** (`src/tray.rs`): dice se il desktop ha un tray. Windows sempre;
+  Linux lo chiede a `org.kde.StatusNotifierWatcher` (`gdbus` o `busctl`).
 - **Collegamenti di backup** (`src/shortcut.rs`): il collegamento sul
   desktop che lancia `SaveState --backup "<profilo>"`. Stessi nomi di file
   della 3.x (`Backup - <nome>.lnk`, `SaveState-Backup-<nome>.desktop`,
@@ -62,9 +66,9 @@ quello che il sistema si aspetta.
   Windows. Non scrive niente: la cache è in `ss-service`.
 - **Notifiche native** (`src/notify.rs`): solo per Wayland, dove la finestra
   di notifica di SaveState non si può posizionare (`notify-send`, poi
-  `gdbus`). Pronte ma non ancora usate: le userà la fase 5.
+  `gdbus`). Le usa la finestra (`savestate-gui/src/toast.rs`).
 
-**Stato:** fase 4, pezzo 4. Usato da `ss-scheduler` (processi) e da
+**Stato:** fase 5, pezzo 2. Usato da `ss-scheduler` (processi) e da
 `ss-service` (`src/platform.rs`, `src/launch.rs`), quindi da `savestate-cli`
 (`shortcut`, `playnite-script`, `heroic-script`, `autostart`, `open-folder`,
 `--backup`) e dal programma con la finestra (`--backup` e un solo avvio).
@@ -156,7 +160,8 @@ plugin è stato tolto dal programma con la finestra.
 | `src/open.rs` | aprire una cartella nel file manager |
 | `src/icon.rs` | icona persistente per i collegamenti |
 | `src/game_icon/` | icona di un gioco: `pe.rs` (programmi Windows), `raster.rs` (immagini e SVG), `linux.rs` (temi, AppImage), `steam.rs` |
-| `src/notify.rs` | notifiche native (solo Wayland, fase 5) |
+| `src/notify.rs` | notifiche native (solo Wayland) |
+| `src/tray.rs` | il desktop ha un tray? |
 | `src/exe.rs` | `--backup`, `--minimized`, quale programma lanciare |
 | `src/quote.rs` | come si proteggono i testi per Windows, `cmd.exe`, PowerShell, `sh`, `.desktop` |
 | `src/fsx.rs` | scrittura sicura di un file (temporaneo e poi rinomina) |

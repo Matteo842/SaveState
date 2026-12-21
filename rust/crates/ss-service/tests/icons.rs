@@ -213,6 +213,7 @@ fn a_picked_icon_is_stored_replaced_and_reset() {
             name: view.name,
             path: view.path,
             overrides: view.overrides,
+            auto_backup: None,
             icon,
         })
     };

@@ -16,6 +16,7 @@
 //!   message channel to it.
 //! - [`quote`]: the quoting rules of the formats above.
 //! - [`steam`]: where Steam is installed, from the registry (read only).
+//! - [`tray`]: whether the desktop shows tray icons.
 //!
 //! Tests never write to the real desktop, autostart folder or registry:
 //! every function takes the folder (or a [`autostart::RegistryValues`])
@@ -36,3 +37,4 @@ pub mod quote;
 pub mod scripts;
 pub mod shortcut;
 pub mod steam;
+pub mod tray;

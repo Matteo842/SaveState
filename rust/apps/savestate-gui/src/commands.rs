@@ -7,23 +7,25 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use ss_service::{
-    AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView,
-    EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest, GroupEdit,
-    GroupEditView, JobReport, NewGroup, NewProfile, ProfileDeleted, ProfileEdit, ProfileEditView,
-    ProfileRow, RestorePreview, RestoreRequest, RomFolderRequest, ServiceEvent, SettingsEdit,
-    SettingsView, ShortcutRequest,
+    AppInfo, AppService, AutostartView, BackupChoices, BackupRow, DeleteReport, Detection,
+    DropView, EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest,
+    GroupEdit, GroupEditView, JobReport, NewGroup, NewProfile, OnlineSyncView, ProfileDeleted,
+    ProfileEdit, ProfileEditView, ProfileRow, RestorePreview, RestoreRequest, RomFolderRequest,
+    ServiceError, ServiceEvent, SettingsEdit, SettingsView, ShortcutRequest, SystemProcesses,
 };
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::AppState;
+use crate::background::RunnerState;
 use crate::drop_payload::{self, DropArgs};
-use crate::toast::{self, ToastContent};
+use crate::toast::{self, Game, Notice, ToastContent};
 
 type Answer<T> = Result<T, ErrorView>;
 
@@ -57,12 +59,22 @@ impl EventSink for PageEvents {
     }
 }
 
-/// The page has painted its first frame: show the window. Returns the
-/// milliseconds since the program started (written to the log).
+/// The page has painted its first frame: show the window (with
+/// `--minimized` it stays in the tray, or minimized when the desktop has no
+/// tray) and start automatic backup. Returns the milliseconds since the
+/// program started (written to the log).
 #[tauri::command]
 pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> Answer<u64> {
-    window.show().map_err(|error| failure("internal", &error))?;
-    let _ = window.set_focus();
+    if !state.start_minimized.swap(false, Ordering::SeqCst) {
+        window.show().map_err(|error| failure("internal", &error))?;
+        let _ = window.set_focus();
+    } else if !state.tray.is_usable() {
+        let _ = window.minimize();
+        window.show().map_err(|error| failure("internal", &error))?;
+    }
+    if let Ok(service) = &state.service {
+        state.background.start(window.app_handle(), service);
+    }
     let millis = u64::try_from(state.started.elapsed().as_millis()).unwrap_or(u64::MAX);
     println!("window ready after {millis} ms");
     if state.exit_when_ready {
@@ -70,7 +82,7 @@ pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> 
         std::thread::spawn(move || {
             // Left on screen briefly so an outside tool can see it.
             std::thread::sleep(Duration::from_millis(1500));
-            app.exit(0);
+            crate::quit(&app);
         });
     }
     Ok(millis)
@@ -352,12 +364,14 @@ pub async fn check_new_profile_name(name: String, state: State<'_, AppState>) ->
 #[tauri::command]
 pub async fn create_profile(profile: NewProfile, state: State<'_, AppState>) -> Answer<String> {
     let service = service(&state)?;
-    blocking(move || {
+    let answer = blocking(move || {
         service
             .create_profile(&profile)
             .map_err(|error| error.view())
     })
-    .await
+    .await;
+    state.background.reload();
+    answer
 }
 
 /// Saves the profiles of the emulator games picked in the game list.
@@ -367,12 +381,14 @@ pub async fn create_emulator_profiles(
     state: State<'_, AppState>,
 ) -> Answer<EmulatorProfilesAdded> {
     let service = service(&state)?;
-    blocking(move || {
+    let answer = blocking(move || {
         service
             .create_emulator_profiles(&request)
             .map_err(|error| error.view())
     })
-    .await
+    .await;
+    state.background.reload();
+    answer
 }
 
 /// The ROM folder chosen for an emulator that saves next to the ROMs: its
@@ -410,7 +426,10 @@ pub async fn profile_for_edit(
 #[tauri::command]
 pub async fn update_profile(edit: ProfileEdit, state: State<'_, AppState>) -> Answer<String> {
     let service = service(&state)?;
-    blocking(move || service.update_profile(&edit).map_err(|error| error.view())).await
+    let answer =
+        blocking(move || service.update_profile(&edit).map_err(|error| error.view())).await;
+    state.background.reload();
+    answer
 }
 
 /// The profiles deleted together, and the ones that could not be.
@@ -429,7 +448,7 @@ pub async fn delete_profiles(
     state: State<'_, AppState>,
 ) -> Answer<ProfilesDeleted> {
     let service = service(&state)?;
-    blocking(move || {
+    let answer = blocking(move || {
         let mut result = ProfilesDeleted {
             deleted: Vec::new(),
             failed: Vec::new(),
@@ -442,7 +461,9 @@ pub async fn delete_profiles(
         }
         Ok(result)
     })
-    .await
+    .await;
+    state.background.reload();
+    answer
 }
 
 /// Saves a profile note; an empty text removes it.
@@ -476,14 +497,18 @@ pub async fn group_for_edit(
 #[tauri::command]
 pub async fn create_group(group: NewGroup, state: State<'_, AppState>) -> Answer<String> {
     let service = service(&state)?;
-    blocking(move || service.add_group(&group).map_err(|error| error.view())).await
+    let answer = blocking(move || service.add_group(&group).map_err(|error| error.view())).await;
+    state.background.reload();
+    answer
 }
 
 /// Saves a group and returns its name.
 #[tauri::command]
 pub async fn update_group(edit: GroupEdit, state: State<'_, AppState>) -> Answer<String> {
     let service = service(&state)?;
-    blocking(move || service.update_group(&edit).map_err(|error| error.view())).await
+    let answer = blocking(move || service.update_group(&edit).map_err(|error| error.view())).await;
+    state.background.reload();
+    answer
 }
 
 /// Puts the backup shortcut on the desktop (with a sandbox: in its
@@ -605,7 +630,10 @@ pub async fn settings_for_edit(state: State<'_, AppState>) -> Answer<SettingsVie
 #[tauri::command]
 pub async fn update_settings(edit: SettingsEdit, state: State<'_, AppState>) -> Answer<()> {
     let service = service(&state)?;
-    blocking(move || service.update_settings(&edit).map_err(|error| error.view())).await
+    let answer =
+        blocking(move || service.update_settings(&edit).map_err(|error| error.view())).await;
+    state.background.reload();
+    answer
 }
 
 /// The language selector: used at the next start.
@@ -616,8 +644,153 @@ pub async fn set_language(code: String, state: State<'_, AppState>) -> Answer<()
         .map_err(|error| error.view())
 }
 
+/// "Minimize to tray on close" alone, from the profile editor.
+#[tauri::command]
+pub async fn set_minimize_to_tray(on: bool, state: State<'_, AppState>) -> Answer<()> {
+    let service = service(&state)?;
+    let answer = blocking(move || {
+        service
+            .set_minimize_to_tray(on)
+            .map_err(|error| error.view())
+    })
+    .await;
+    state.background.reload();
+    answer
+}
+
+/// The running programs the user can pick as the game.
+#[tauri::command]
+pub async fn running_programs() -> Answer<Vec<String>> {
+    blocking(|| {
+        ss_service::pickable_programs(&SystemProcesses::new()).map_err(|error| error.view())
+    })
+    .await
+}
+
+/// Whether "Sync backups online" can work now.
+#[tauri::command]
+pub async fn online_sync(state: State<'_, AppState>) -> Answer<OnlineSyncView> {
+    let service = service(&state)?;
+    blocking(move || service.online_sync().map_err(|error| error.view())).await
+}
+
+/// Whether this SaveState makes the automatic backups.
+#[tauri::command]
+pub async fn auto_backup_state(state: State<'_, AppState>) -> Answer<RunnerState> {
+    Ok(state.background.state())
+}
+
+/// The words of the tray menu, in the user's language.
+#[tauri::command]
+pub async fn set_tray_words(show: String, exit: String, state: State<'_, AppState>) -> Answer<()> {
+    state.tray.set_words(&show, &exit);
+    Ok(())
+}
+
+/// "Start with the system" as it is now.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutostartState {
+    /// `None`: this system has no such entry, or it cannot be read.
+    view: Option<AutostartView>,
+    /// Why there is no `view`, or why it can only be looked at (a sandbox).
+    problem: Option<ErrorView>,
+}
+
+#[tauri::command]
+pub async fn autostart_state(state: State<'_, AppState>) -> Answer<AutostartState> {
+    let service = service(&state)?;
+    blocking(move || {
+        let read = || {
+            let entry = ss_service::system_autostart()?;
+            let view = service.autostart_status(entry.as_ref(), None)?;
+            Ok((view, service.check_autostart(entry.as_ref()).err()))
+        };
+        Ok(match read() {
+            Ok((view, problem)) => AutostartState {
+                view: Some(view),
+                problem: problem.map(|error| error.view()),
+            },
+            Err(error) => {
+                let error: ServiceError = error;
+                AutostartState {
+                    view: None,
+                    problem: Some(error.view()),
+                }
+            }
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn set_autostart(on: bool, state: State<'_, AppState>) -> Answer<AutostartView> {
+    let service = service(&state)?;
+    blocking(move || {
+        ss_service::system_autostart()
+            .map_err(ServiceError::from)
+            .and_then(|entry| service.set_autostart(entry.as_ref(), on, None))
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// A notification with words of the page.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ToastArgs {
+    /// The green or red mark; missing = plain information.
+    ok: Option<bool>,
+    title: String,
+    message: String,
+    /// The profile it is about, for its icon.
+    game: Option<Game>,
+    duration_ms: Option<u32>,
+}
+
 /// A notification in the corner of the screen (backup done or failed).
 #[tauri::command]
-pub async fn show_toast(content: ToastContent, app: AppHandle) -> Answer<()> {
-    toast::show(&app, &content).map_err(|error| failure("toast", &error))
+pub async fn show_toast(content: ToastArgs, app: AppHandle) -> Answer<()> {
+    let notice = Notice::Message {
+        ok: content.ok,
+        title: content.title,
+        message: content.message,
+    };
+    let duration = content.duration_ms.unwrap_or(toast::DURATION_MS);
+    toast::show(&app, notice, content.game, duration, None);
+    Ok(())
+}
+
+/// A notification page asks what to show.
+#[tauri::command]
+pub async fn toast_content(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Answer<Option<ToastContent>> {
+    Ok(state.toasts.content(window.label()))
+}
+
+/// A notification page is drawn, `height` tall.
+#[tauri::command]
+pub async fn toast_ready(height: f64, window: WebviewWindow) -> Answer<()> {
+    toast::ready(window.app_handle(), window.label(), height);
+    Ok(())
+}
+
+/// The words of a notification, for the desktop's own ones (Wayland).
+#[tauri::command]
+pub async fn toast_native(
+    title: String,
+    body: String,
+    duration_ms: u32,
+    window: WebviewWindow,
+) -> Answer<()> {
+    toast::show_native(
+        window.app_handle(),
+        window.label(),
+        title,
+        body,
+        duration_ms,
+    );
+    Ok(())
 }

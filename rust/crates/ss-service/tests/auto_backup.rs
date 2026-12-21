@@ -366,3 +366,16 @@ fn the_status_runs_nothing() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn a_notification_knows_the_backups_kept_of_the_profile() {
+    let fixture = Fixture::new(&every_minute(true), None);
+    let service = fixture.open();
+    service
+        .auto_backup(alpha(&service), &NoEvents)
+        .expect("backup");
+    let notice = service.notice_profile("Alpha").expect("Alpha");
+    assert_eq!((notice.kept, notice.max_backups), (Some(1), 5));
+    assert_eq!(notice.folder.as_deref(), Some("Alpha"));
+    assert_eq!(service.notice_profile("Nobody"), None);
+}
