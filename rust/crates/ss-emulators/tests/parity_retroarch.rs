@@ -90,6 +90,9 @@ fn paths(game: &Value) -> Vec<&str> {
 }
 
 fn check(name: &str, want: &Scan) {
+    if fixture::skipped_on_this_host(FAMILY, name) {
+        return;
+    }
     let (old, new) = run(name);
     assert_eq!(new["recognize"], old["recognize"], "{name}: recognition");
     let old_scans = old["scans"].as_array().expect("scans");
@@ -339,6 +342,7 @@ fn differs_from_3x_states_join_their_game() {
 /// none next to the program; 3.x did not look there and showed the
 /// default folder instead of the one chosen in `RetroArch`.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_settings_in_appdata() {
     check(
         "appdata-config",

@@ -176,6 +176,7 @@
   },
   {
    "name": "portable",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/ares/ares.exe",
@@ -251,6 +252,7 @@
   },
   {
    "name": "localappdata",
+   "windows_host_only": true,
    "env": {
     "LOCALAPPDATA": "localappdata"
    },
@@ -313,6 +315,7 @@
   },
   {
    "name": "appdata",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/ares/ares.exe",
@@ -497,6 +500,7 @@
   },
   {
    "name": "systems",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/ares/ares.exe",
@@ -572,6 +576,7 @@
   },
   {
    "name": "same-names",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/ares/ares.exe",
@@ -607,6 +612,7 @@
   },
   {
    "name": "no-final-slash",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/ares/ares.exe",

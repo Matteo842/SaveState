@@ -211,6 +211,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn portable_and_moved_in_settings() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe = tmp.path().join("vita3k");
@@ -230,6 +231,26 @@ mod tests {
         )
         .expect("write");
         assert_eq!(Vita3k::find_games(Some(&exe), &ctx)[0].save_folder, folder);
+    }
+
+    #[test]
+    fn linux_moved_in_settings() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let home = tmp.path().join("home");
+        save(&home.join(".local/share/Vita3K/Vita3K"), "PCSE00002");
+        let moved = tmp.path().join("MattÃ¨o Vita");
+        let folder = save(&moved, "PCSA00003");
+        let config = home.join(".config/Vita3K");
+        fs::create_dir_all(&config).expect("mkdir");
+        let value = moved.to_string_lossy().replace('\\', "/");
+        fs::write(config.join("config.yml"), format!("pref-path: {value}/\n")).expect("write");
+        let ctx = EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", home.to_str().expect("utf-8"))]),
+        };
+        let games = Vita3k::find_games(None, &ctx);
+        assert_eq!(games[0].save_folder, folder);
+        assert_eq!(games.len(), 2);
     }
 
     #[test]

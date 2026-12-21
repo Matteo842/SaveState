@@ -654,6 +654,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn wii_banner_and_moved_nand() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let ctx = windows(tmp.path());
@@ -681,6 +682,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn registry_user_folder_and_documents() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let mut ctx = windows(tmp.path());
@@ -709,6 +711,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn custom_gci_folder_without_region() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let ctx = windows(tmp.path());

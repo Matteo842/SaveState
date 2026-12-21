@@ -482,6 +482,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn system_folders_joined_as_ares_does() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();
@@ -508,6 +509,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn games_of_the_saves_folder() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();

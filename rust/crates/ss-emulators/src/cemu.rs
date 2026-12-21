@@ -333,6 +333,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn custom_mlc_and_title_cache() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let ctx = windows(tmp.path());

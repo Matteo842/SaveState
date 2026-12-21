@@ -203,6 +203,7 @@
   },
   {
    "name": "settings-paths",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/ymir/ymir-sdl3.exe",

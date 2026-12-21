@@ -3,6 +3,7 @@
  "worlds": [
   {
    "name": "portable-with-launcher",
+   "windows_host_only": true,
    "tree": [
     { "file": "emus/k5/kyty_emulator.exe" },
     { "file": "emus/k5/launcher.exe" },
@@ -20,6 +21,7 @@
   },
   {
    "name": "programdata-ini-qt-escapes",
+   "windows_host_only": true,
    "env": { "PROGRAMDATA": "programdata" },
    "tree": [
     { "file": "emus/k5/kyty_emulator.exe" },
@@ -48,6 +50,7 @@
   },
   {
    "name": "launcher-in-subfolder",
+   "windows_host_only": true,
    "tree": [
     { "file": "emus/kyty/kyty_emulator.exe" },
     { "file": "emus/kyty/launcher/launcher.exe" },

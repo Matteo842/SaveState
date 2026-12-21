@@ -152,6 +152,7 @@
   },
   {
    "name": "settings-folders",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/flycast/flycast.exe",

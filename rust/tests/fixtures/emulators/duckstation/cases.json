@@ -80,6 +80,7 @@
   },
   {
    "name": "settings-card-folder",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "home/Documents/DuckStation/settings.ini",

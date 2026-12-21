@@ -383,6 +383,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn saves_next_to_roms_from_prefs_and_drives() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();

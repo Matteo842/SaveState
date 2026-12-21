@@ -58,6 +58,7 @@
   },
   {
    "name": "custom-sdmc",
+   "windows_host_only": true,
    "tree": [
     {"file": "appdata/Azahar/config/qt-config.ini", "text": "[Data%20Storage]\nuse_custom_storage\\default=false\nuse_custom_storage=true\nsdmc_directory={ROOT_FWD}/E/Matt\\xe8o 3DS/\n"},
     {"file": "E/Mattèo 3DS/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00030700/data/00000001/main", "text": "x"},

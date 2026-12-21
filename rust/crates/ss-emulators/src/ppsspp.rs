@@ -195,6 +195,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn installed_txt_chooses_the_memory_stick() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe = tmp.path().join("ppsspp");

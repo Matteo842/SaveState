@@ -115,6 +115,7 @@
   },
   {
    "name": "registry-and-documents",
+   "windows_host_only": true,
    "os": "windows",
    "registry": {
     "HKCU\\Software\\Dolphin Emulator\\UserConfigPath": "G/Dolphin User",
@@ -190,6 +191,7 @@
   },
   {
    "name": "moved-in-settings",
+   "windows_host_only": true,
    "os": "windows",
    "tree": [
     {

@@ -331,6 +331,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn names_from_installed_games_saves_and_ids() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let emu = tmp.path().join("emu");

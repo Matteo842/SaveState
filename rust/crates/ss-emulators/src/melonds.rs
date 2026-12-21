@@ -398,6 +398,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn save_names_beside_recent_roms() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let ctx = windows(tmp.path());
@@ -424,6 +425,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn save_folder_absolute_or_relative_to_the_executable() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let ctx = windows(tmp.path());
@@ -440,6 +442,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn save_folder_set_reads_only_that_folder() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();
@@ -478,6 +481,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn next_to_roms_recent_roms_last_folder_and_instances() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();

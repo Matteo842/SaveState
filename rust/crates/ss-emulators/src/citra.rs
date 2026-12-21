@@ -341,9 +341,24 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn portable_user_and_custom_sdmc() {
+        portable_and_custom_sdmc(windows);
+    }
+
+    #[test]
+    fn linux_portable_user_and_custom_sdmc() {
+        portable_and_custom_sdmc(|root| EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", root.join("home").to_str().expect("utf-8"))]),
+        });
+    }
+
+    /// A portable `user` folder and an SD card folder of its settings, under
+    /// the rules of `system` (portable on every system).
+    fn portable_and_custom_sdmc(system: fn(&Path) -> EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let ctx = windows(tmp.path());
+        let ctx = system(tmp.path());
         let exe_dir = tmp.path().join("emus/citra");
         let portable = save(&exe_dir.join("user/sdmc"), "00030700");
         let custom = tmp.path().join("E/3DS sdmc");

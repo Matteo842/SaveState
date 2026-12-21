@@ -193,7 +193,23 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn hdd_moved_in_vfs_yml() {
+        hdd_moved(windows);
+    }
+
+    #[test]
+    fn linux_hdd_moved_in_vfs_yml() {
+        hdd_moved(|root| EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", root.join("home").to_str().expect("utf-8"))]),
+        });
+    }
+
+    /// `dev_hdd0` moved in `vfs.yml` next to the executable, under the
+    /// rules of `system` (the executable's folder is a data folder on
+    /// Windows and Linux).
+    fn hdd_moved(system: fn(&Path) -> EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe = tmp.path().join("rpcs3");
         fs::create_dir_all(exe.join("config")).expect("mkdir");
@@ -207,7 +223,7 @@ mod tests {
             moved.to_string_lossy().replace('\\', "/")
         );
         fs::write(exe.join("config/vfs.yml"), yml).expect("write");
-        let games = Rpcs3::find_games(Some(&exe), &windows(tmp.path()));
+        let games = Rpcs3::find_games(Some(&exe), &system(tmp.path()));
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].save_folder, folder);
 
@@ -217,7 +233,7 @@ mod tests {
             tmp.path().join("D").to_string_lossy().replace('\\', "/")
         );
         fs::write(exe.join("config/vfs.yml"), yml).expect("write");
-        assert_eq!(Rpcs3::find_games(Some(&exe), &windows(tmp.path())).len(), 1);
+        assert_eq!(Rpcs3::find_games(Some(&exe), &system(tmp.path())).len(), 1);
     }
 
     #[test]

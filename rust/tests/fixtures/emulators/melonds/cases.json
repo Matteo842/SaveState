@@ -3,6 +3,7 @@
  "worlds": [
   {
    "name": "recent-roms",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/melonDS/melonDS.exe",
@@ -51,6 +52,7 @@
   },
   {
    "name": "legacy-ini",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/melonDS/melonDS.exe",
@@ -86,6 +88,7 @@
   },
   {
    "name": "settings-folders",
+   "windows_host_only": true,
    "env": {
     "LOCALAPPDATA": "localappdata"
    },
@@ -128,6 +131,7 @@
   },
   {
    "name": "save-folder",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/melonDS/melonDS.exe",
@@ -209,6 +213,7 @@
   },
   {
    "name": "archive-zst-instances",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/melonDS/melonDS.exe",
@@ -256,6 +261,7 @@
   },
   {
    "name": "names",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/melonDS/melonDS.exe",

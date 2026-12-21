@@ -80,6 +80,9 @@ fn holds(folder: &str, save: &str) -> bool {
 }
 
 fn check(name: &str, scans: &[Scan]) {
+    if fixture::skipped_on_this_host(FAMILY, name) {
+        return;
+    }
     let (old, new) = run(name);
     assert_eq!(new["recognize"], old["recognize"], "{name}: recognition");
     let old_scans = old["scans"].as_array().expect("scans");
@@ -254,6 +257,7 @@ fn differs_from_3x_xenia_layout_without_profiles() {
 /// full path in Canary's file, relative in Xenia's): 3.x did not read the
 /// settings files and found nothing.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_xenia_content_root_setting() {
     check(
         "settings-content-root",

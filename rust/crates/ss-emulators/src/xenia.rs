@@ -450,7 +450,23 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn content_root_from_the_settings_and_canary_storage_root() {
+        content_and_storage_root(windows);
+    }
+
+    #[test]
+    fn linux_content_root_from_the_settings_and_canary_storage_root() {
+        content_and_storage_root(|root| EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", root.join("home").to_str().expect("utf-8"))]),
+        });
+    }
+
+    /// Both settings next to the executable, under the rules of `system`
+    /// (an executable's folder with `portable.txt` or a settings file is a
+    /// storage root on Windows and Linux).
+    fn content_and_storage_root(system: fn(&Path) -> EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe = tmp.path().join("xenia");
         write(&exe.join("portable.txt"), b"");
@@ -473,7 +489,7 @@ mod tests {
             &moved.join("content/B13EBABEBABEBABE/4D530919/00000001/a/x"),
             b"x",
         );
-        let ctx = windows(tmp.path());
+        let ctx = system(tmp.path());
         let names = |exe: &Path| -> Vec<String> {
             Xenia::find_games(Some(exe), &ctx)
                 .iter()

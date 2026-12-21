@@ -33,6 +33,7 @@
   },
   {
    "name": "legacy-settings-next-to-exe",
+   "windows_host_only": true,
    "os": "windows",
    "tree": [
     {
@@ -117,6 +118,7 @@
   },
   {
    "name": "appdata-settings-and-cache",
+   "windows_host_only": true,
    "os": "windows",
    "tree": [
     {

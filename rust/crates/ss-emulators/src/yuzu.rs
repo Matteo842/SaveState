@@ -299,6 +299,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn custom_nand_from_settings_is_searched_once() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let ctx = windows(tmp.path());

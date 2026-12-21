@@ -94,6 +94,9 @@ fn strs(value: &Value) -> Vec<String> {
 }
 
 fn check(name: &str, want: &Scan) {
+    if fixture::skipped_on_this_host(FAMILY, name) {
+        return;
+    }
     let (old, new) = run(name);
     assert_eq!(new["recognize"], old["recognize"], "{name}: recognition");
     let old_scans = old["scans"].as_array().expect("scans");

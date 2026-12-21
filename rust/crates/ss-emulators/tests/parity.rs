@@ -96,6 +96,13 @@ fn check(name: &str, expected: &[Expected]) {
 
 /// [`check`] for the worlds of `family`.
 fn check_in(family: &str, name: &str, expected: &[Expected]) {
+    if !fixture::skipped_on_this_host(family, name) {
+        compare(family, name, expected);
+    }
+}
+
+/// [`check_in`] on a world this computer can run.
+fn compare(family: &str, name: &str, expected: &[Expected]) {
     let (old, new) = run(family, name);
     // The fixture `.lnk` files hold Windows drive paths: only checked on
     // Windows (3.x reads shortcuts only there too).
@@ -290,6 +297,7 @@ fn differs_from_3x_yuzu_portable_user_folder() {
 /// (`C:/Users/Matt\xe8o/nand`). 3.x used the text as it was, so a NAND
 /// folder moved to a path with accents was never found.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_custom_nand_with_qt_escapes() {
     check(
         "custom-nand-qt5-escape",
@@ -476,6 +484,7 @@ fn differs_from_3x_shadps4_linux_data_folder() {
 /// saveDataPath` up to v0.20, `config.json` `General.home_dir` from
 /// v0.21) are found; 3.x did not read the settings.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_shadps4_moved_in_settings() {
     check_in(
         "shadps4",
@@ -542,6 +551,7 @@ fn kyty_every_world_is_checked() {
 /// looked for it only next to the emulator, missed the installed game and
 /// showed the save title (`ASTRO`). 4.0 also looks in the dropped folder.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_kyty_ini_next_to_the_launcher() {
     check_in(
         "kyty",
@@ -636,6 +646,7 @@ fn differs_from_3x_ppsspp_other_save_names() {
 /// The memory stick folder chosen in PPSSPP's settings is written in
 /// `installed.txt` next to the executable; 3.x did not read it.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_ppsspp_installed_txt() {
     check_in(
         "ppsspp",
@@ -691,6 +702,7 @@ fn differs_from_3x_rpcs3_two_users() {
 /// RPCS3 can move its hard disk (`config/vfs.yml`, `/dev_hdd0/`); 3.x
 /// did not read it.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_rpcs3_moved_in_vfs_yml() {
     check_in(
         "rpcs3",
@@ -723,6 +735,7 @@ fn differs_from_3x_vita3k_portable_fs() {
 /// `pref-path`) is read; homebrew saves (`VITASHELL`, not `PCS…`/`NPS…`)
 /// are listed. 3.x did neither.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_vita3k_moved_in_settings_and_homebrew() {
     let base = "E/Mattèo Vita/ux0/user/00/savedata";
     check_in(
@@ -1159,8 +1172,10 @@ fn differs_from_3x_cemu_every_storage_folder() {
         "appdata-settings-and-cache",
         &extra(&["F/mlc/usr/save/00050000/10145d00/user/80000001"]),
     );
-    let (_, new) = run("cemu", "appdata-settings-and-cache");
-    assert_eq!(new["scans"][0]["games"][0]["name"], "Super Mario 3D World");
+    if !fixture::skipped_on_this_host("cemu", "appdata-settings-and-cache") {
+        let (_, new) = run("cemu", "appdata-settings-and-cache");
+        assert_eq!(new["scans"][0]["games"][0]["name"], "Super Mario 3D World");
+    }
     check_in(
         "cemu",
         "linux-xdg-flatpak",
@@ -1248,6 +1263,9 @@ fn differs_from_3x_mgba_every_folder_of_the_settings() {
         "linux",
         &extra(&["home/flatpak saves/Minish Cap.sav"]),
     );
+    if fixture::skipped_on_this_host("mgba", "savegame-path") {
+        return;
+    }
     let (_, new) = run("mgba", "savegame-path");
     let names: Vec<&str> = new["scans"][0]["games"]
         .as_array()
@@ -1324,6 +1342,7 @@ fn differs_from_3x_sameboy_every_folder() {
 /// entries with the same id (only one could become a profile). 4.0 makes
 /// them one profile with both files.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_sameboy_one_profile_per_game() {
     let sav = "<ROOT>/GB ROMs/Zelda DX.sav".to_owned();
     let srm = "<ROOT>/GB ROMs/Zelda DX.srm".to_owned();

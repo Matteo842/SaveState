@@ -998,10 +998,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn config_places_per_system() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();
-        let home = root.join("home");
         // Windows: `%APPDATA%\retroarch.cfg`, `:` still the program folder.
         let appdata = root.join("appdata");
         let exe = root.join("ra");
@@ -1016,6 +1016,13 @@ mod tests {
         // The file next to the program wins.
         write(&exe.join(CONFIG), b"savefile_directory = \"default\"\n");
         assert_eq!(found(RetroArch::find_games(Some(&exe), &win)).len(), 0);
+    }
+
+    #[test]
+    fn config_places_per_system_linux_and_macos() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = tmp.path();
+        let home = root.join("home");
         // Linux Flatpak: defaults in its config folder.
         let flatpak = home
             .join(".var/app")
@@ -1041,6 +1048,22 @@ mod tests {
             found(RetroArch::find_games(Some(&inside), &mac))[0].1,
             "Zelda"
         );
+    }
+
+    #[test]
+    fn linux_save_folder_of_the_config() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let home = tmp.path().join("home");
+        let custom = tmp.path().join("custom");
+        write(&custom.join("Snes9x/Mario.srm"), b"x");
+        write(
+            &home.join(".config/retroarch").join(CONFIG),
+            format!("savefile_directory = \"{}\"\n", custom.display()).as_bytes(),
+        );
+        let linux = ctx(Os::Linux, &[("HOME", &home)]);
+        let got = found(RetroArch::find_games(None, &linux));
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].1, "Mario");
     }
 
     #[test]

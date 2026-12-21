@@ -92,6 +92,15 @@ impl WebDavServer {
                                         == Some(wanted.as_str())
                                 });
                                 if !allowed {
+                                    // Read the request body before refusing,
+                                    // as real servers do. Otherwise the
+                                    // connection may be closed with the
+                                    // body still unread, the system answers
+                                    // with a reset, and on Windows the reset
+                                    // can reach the client before the 401
+                                    // (a connect error instead of an auth
+                                    // error, seen once in CI).
+                                    drain(request.into_body()).await;
                                     let mut refused =
                                         hyper::Response::new(dav_server::body::Body::empty());
                                     *refused.status_mut() = hyper::StatusCode::UNAUTHORIZED;
@@ -121,6 +130,14 @@ impl WebDavServer {
     pub fn url(&self) -> &str {
         &self.url
     }
+}
+
+/// Reads `body` to its end, dropping the data.
+async fn drain(mut body: hyper::body::Incoming) {
+    use hyper::body::Body as _;
+    while let Some(Ok(_)) =
+        std::future::poll_fn(|cx| std::pin::Pin::new(&mut body).poll_frame(cx)).await
+    {}
 }
 
 impl Drop for WebDavServer {

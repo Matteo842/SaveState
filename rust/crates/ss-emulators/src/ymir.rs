@@ -709,9 +709,24 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn settings_move_folders_and_images() {
+        settings_move(windows);
+    }
+
+    #[test]
+    fn linux_settings_move_folders_and_images() {
+        settings_move(|root| EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", root.join("home").to_str().expect("utf-8"))]),
+        });
+    }
+
+    /// `Ymir.toml` of a profile folder moving its folders and images, under
+    /// the rules of `system`.
+    fn settings_move(system: fn(&Path) -> EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let ctx = windows(tmp.path());
+        let ctx = system(tmp.path());
         let root = tmp.path().join("ymir");
         let elsewhere = tmp.path().join("saturn");
         write(

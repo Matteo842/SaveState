@@ -169,6 +169,7 @@
   },
   {
    "name": "ini-absolute",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/xbased/xbased.exe",
@@ -463,6 +464,7 @@
   },
   {
    "name": "config-variable",
+   "windows_host_only": true,
    "env": {
     "XBASED_CONFIG": "cfg/xbased-alt.ini"
    },

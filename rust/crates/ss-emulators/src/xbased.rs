@@ -359,12 +359,24 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn hdd_line_and_config_variable() {
+        hdd_line_and_config_variable_of(Os::Windows);
+    }
+
+    #[test]
+    fn linux_hdd_line_and_config_variable() {
+        hdd_line_and_config_variable_of(Os::Linux);
+    }
+
+    /// The same settings under the rules of `os` (the data folders are
+    /// given, so only the paths of the settings follow the system).
+    fn hdd_line_and_config_variable_of(os: Os) {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();
         let exe = root.join("xbased");
         write(&exe.join(SETTINGS), b"scale=2\nhdd=disks\\main\n");
-        let c = ctx(Os::Windows, &[]);
+        let c = ctx(os, &[]);
         let data = root.join("appdata").join("xbased");
         write(&data.join(SETTINGS), b"hdd=..\\disks\\main\n");
         assert_eq!(
@@ -381,7 +393,7 @@ mod tests {
         let other = root.join("other.ini");
         let absolute = root.join("abs hdd");
         write(&other, format!("hdd={}\n", absolute.display()).as_bytes());
-        let c = ctx(Os::Windows, &[(CONFIG_VAR, &other)]);
+        let c = ctx(os, &[(CONFIG_VAR, &other)]);
         assert_eq!(hdd_dirs(&exe, Some(&exe), &c), [absolute]);
     }
 

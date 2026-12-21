@@ -292,6 +292,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn windows_sram_folder_from_conf() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();

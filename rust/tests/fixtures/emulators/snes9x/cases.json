@@ -31,6 +31,7 @@
   },
   {
    "name": "conf-sram-dir",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/snes9x/snes9x.conf",

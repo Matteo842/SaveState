@@ -198,12 +198,30 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn moved_folders_from_the_settings() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let user = tmp.path().join("appdata/shadPS4");
-        fs::create_dir_all(&user).expect("mkdir");
-        let old_root = tmp.path().join("D/PS4 saves");
-        let new_home = tmp.path().join("E/Mattèo/home");
+        let ctx = windows(tmp.path());
+        moved_folders(tmp.path(), &tmp.path().join("appdata/shadPS4"), &ctx);
+    }
+
+    #[test]
+    fn linux_moved_folders_from_the_settings() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let home = tmp.path().join("home");
+        let ctx = EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", home.to_str().expect("utf-8"))]),
+        };
+        moved_folders(tmp.path(), &home.join(".local/share/shadPS4"), &ctx);
+    }
+
+    /// Both save folders moved in the settings of the user folder `user`,
+    /// under the rules of `ctx`.
+    fn moved_folders(tmp: &Path, user: &Path, ctx: &EmuContext) {
+        fs::create_dir_all(user).expect("mkdir");
+        let old_root = tmp.join("D/PS4 saves");
+        let new_home = tmp.join("E/Mattèo/home");
         save(&old_root.join("1/CUSA00001/A"));
         save(&new_home.join("1/savedata/CUSA00002/A"));
         let toml_path = old_root.to_str().expect("utf-8").replace('\\', "\\\\");
@@ -216,7 +234,7 @@ mod tests {
         .expect("write");
         let json = serde_json::json!({"General": {"home_dir": new_home}});
         fs::write(user.join("config.json"), json.to_string()).expect("write");
-        let games = ShadPs4::find_games(None, &windows(tmp.path()));
+        let games = ShadPs4::find_games(None, ctx);
         let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
         assert_eq!(names, ["THE PLAYROOM", "KILLZONE SHADOW FALL"]);
     }

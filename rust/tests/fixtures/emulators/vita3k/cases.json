@@ -43,6 +43,7 @@
   },
   {
    "name": "moved-in-settings-and-homebrew",
+   "windows_host_only": true,
    "tree": [
     { "file": "emus/vita3k/config.yml", "text": "gdb-port: 2159\npref-path: {ROOT_FWD}/E/Mattèo Vita/\nshow-gui: true\n" },
     { "file": "E/Mattèo Vita/ux0/user/00/savedata/PCSB00001/data.bin", "text": "x" },

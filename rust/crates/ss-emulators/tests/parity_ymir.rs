@@ -348,6 +348,9 @@ fn differs_from_3x_per_game_and_settings_images() {
     );
     covers_3x("per-game", &old, &new, &[]);
 
+    if fixture::skipped_on_this_host(FAMILY, "settings-paths") {
+        return;
+    }
     let (old, new) = run("settings-paths");
     assert_eq!(old, []);
     assert_eq!(

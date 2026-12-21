@@ -635,6 +635,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn folders_of_the_settings() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe = tmp.path().join("flycast");
@@ -657,6 +658,36 @@ mod tests {
             files,
             [
                 vec![exe.join("arcade").join("ikaruga.zip.nvmem")],
+                vec![vmus.join("vmu_save_A1.bin")],
+            ]
+        );
+    }
+
+    #[test]
+    fn linux_folders_of_the_settings() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let home = tmp.path().join("home");
+        let vmus = tmp.path().join("VMU");
+        let arcade = tmp.path().join("arcade saves");
+        write(
+            &home.join(".config/flycast/emu.cfg"),
+            format!(
+                "[config]\nDreamcast.VMUPath = {}\nDreamcast.SavePath = {}\n",
+                vmus.display(),
+                arcade.display()
+            )
+            .as_bytes(),
+        );
+        write(&vmus.join("vmu_save_A1.bin"), b"new");
+        write(&home.join(".local/share/flycast/vmu_save_A1.bin"), b"old");
+        write(&arcade.join("ikaruga.zip.nvmem"), b"x");
+        let linux = ctx(Os::Linux, &[("HOME", &home)]);
+        let games = found(Flycast::find_games(None, &linux));
+        let files: Vec<Vec<PathBuf>> = games.into_iter().map(|g| g.2).collect();
+        assert_eq!(
+            files,
+            [
+                vec![arcade.join("ikaruga.zip.nvmem")],
                 vec![vmus.join("vmu_save_A1.bin")],
             ]
         );

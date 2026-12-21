@@ -170,8 +170,9 @@ mod tests {
     use super::*;
     use crate::EmulatorGame;
 
-    #[test]
-    fn card_folder_and_slot_cards_from_the_settings() {
+    /// The card folder and a slot card of `settings.ini` next to the
+    /// executable (portable on every system), under the rules of `ctx`.
+    fn card_folder_and_slot_cards(ctx: &EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe_dir = tmp.path().join("duckstation");
         let cards = tmp.path().join("PS1 cards");
@@ -190,14 +191,27 @@ mod tests {
         .expect("write");
         std::fs::write(cards.join("Final Fantasy VII (USA)_1.mcd"), b"").expect("write");
         std::fs::write(other.join("Slot 2.mcd"), b"").expect("write");
-        let ctx = EmuContext {
-            os: Os::Windows,
-            environ: Environ::from_pairs([("USERPROFILE", "")]),
-        };
-        let EmulatorScan::Games(games) = DUCKSTATION.find(Some(&exe_dir), &ctx) else {
+        let EmulatorScan::Games(games) = DUCKSTATION.find(Some(&exe_dir), ctx) else {
             panic!("games");
         };
         let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
         assert_eq!(names, ["Final Fantasy VII", "Slot 2"]);
+    }
+
+    #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
+    fn card_folder_and_slot_cards_from_the_settings() {
+        card_folder_and_slot_cards(&EmuContext {
+            os: Os::Windows,
+            environ: Environ::from_pairs([("USERPROFILE", "")]),
+        });
+    }
+
+    #[test]
+    fn linux_card_folder_and_slot_cards_from_the_settings() {
+        card_folder_and_slot_cards(&EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", "")]),
+        });
     }
 }

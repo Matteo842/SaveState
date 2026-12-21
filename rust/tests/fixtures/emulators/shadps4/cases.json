@@ -42,6 +42,7 @@
   },
   {
    "name": "moved-in-settings",
+   "windows_host_only": true,
    "tree": [
     { "file": "appdata/shadPS4/config.toml", "text": "[General]\nlogType = \"sync\"\n\n[GUI]\ninstallDirs = []\nsaveDataPath = \"{ROOT_FWD}/D/PS4 saves\"\n" },
     { "file": "appdata/shadPS4/config.json", "text": "{\n    \"General\": {\n        \"addon_install_dir\": \"\",\n        \"home_dir\": \"{ROOT_FWD}/E/Mattèo/home\"\n    }\n}\n" },

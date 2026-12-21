@@ -781,6 +781,7 @@ mod tests {
     /// Mednaffe on Windows: next to `mednafen.exe`, or `mednafen.exe` in
     /// the folder kept in its `mednaffe.conf`. Its games carry its key.
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn mednaffe_finds_the_mednafen_it_starts() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let front = tmp.path().join("mednaffe");
@@ -807,6 +808,24 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tempdir");
         let home = tmp.path().join("home");
         write(&home.join(".mednafen/sav/Sonic.sav"), "x");
+        let ctx = EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", home.to_str().expect("utf-8"))]),
+        };
+        let games = games_of(MEDNAFEN.find_games(Some(Path::new("/usr/bin")), &ctx));
+        assert_eq!(names_of(&games), ["Sonic"]);
+    }
+
+    #[test]
+    fn linux_save_folder_of_the_settings() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let home = tmp.path().join("home");
+        let saves = tmp.path().join("Mednafen saves");
+        write(
+            &home.join(".mednafen/mednafen.cfg"),
+            &format!("filesys.path_sav {}\n", saves.display()),
+        );
+        write(&saves.join("Sonic.sav"), "x");
         let ctx = EmuContext {
             os: Os::Linux,
             environ: Environ::from_pairs([("HOME", home.to_str().expect("utf-8"))]),

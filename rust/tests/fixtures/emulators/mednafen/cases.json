@@ -93,6 +93,7 @@
   },
   {
    "name": "config-absolute-path",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/mednafen/mednafen.cfg",
@@ -344,6 +345,7 @@
   },
   {
    "name": "mednaffe-conf",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/medn-1.32/sav/Sonic the Hedgehog (USA, Europe).bb5459bf19132d4dc1340654c17331df.sav",

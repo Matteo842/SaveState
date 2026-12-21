@@ -45,6 +45,15 @@
 //! a synthetic Dreamcast VMU image; `bup` a synthetic Saturn backup RAM
 //! image (`size` `int`, `4M` ... `32M`; `interleaved`; saves `[name,
 //! comment, data bytes]`).
+//!
+//! `"windows_host_only": true` marks a Windows world whose settings (or
+//! registry values) hold a path of the world that Windows rules must read
+//! as absolute. On Linux and macOS the temporary folder has no drive
+//! letter, so those rules rightly ignore the path and the world cannot
+//! give its Windows result there: the tests skip it
+//! ([`skipped_on_this_host`]) and the Windows CI job checks it. The same
+//! settings on Linux are covered by the Linux worlds and the Linux unit
+//! tests of each family.
 
 use std::fs::{self, File};
 use std::io::Read;
@@ -62,6 +71,32 @@ use crate::{EmuContext, EmulatorScan, Emulators};
 /// `rust/tests/fixtures`.
 fn fixtures_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures")
+}
+
+/// True when world `name` of `rust/tests/fixtures/emulators/<family>` is
+/// marked `"windows_host_only"` and this is not Windows: the caller skips
+/// it (see the module comment). Says so on the test output.
+///
+/// # Panics
+/// The family has no readable `cases.json` or no world `name`.
+pub fn skipped_on_this_host(family: &str, name: &str) -> bool {
+    if cfg!(windows) {
+        return false;
+    }
+    let path = fixtures_dir().join(format!("emulators/{family}/cases.json"));
+    let spec: Value = serde_json::from_str(
+        &fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())),
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let world = spec["worlds"]
+        .as_array()
+        .and_then(|worlds| worlds.iter().find(|w| w["name"] == name))
+        .unwrap_or_else(|| panic!("{family}: no world {name}"));
+    let skipped = world["windows_host_only"].as_bool().unwrap_or(false);
+    if skipped {
+        eprintln!("{family}/{name}: Windows paths in the settings, checked only on Windows");
+    }
+    skipped
 }
 
 /// The synthetic PS2 memory card `name` (`basic`, `nested`, `empty`, ...)

@@ -162,6 +162,27 @@ mod tests {
     }
 
     #[test]
+    fn linux_hdd_from_the_settings_absolute() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let home = tmp.path().join("home");
+        let ctx = EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", home.to_str().expect("utf-8"))]),
+        };
+        let dir = home.join(".local/share/xemu/xemu");
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let hdd = tmp.path().join("Xbox disks").join("xbox_hdd.qcow2");
+        std::fs::create_dir_all(hdd.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&hdd, b"").expect("write");
+        std::fs::write(
+            dir.join(SETTINGS),
+            format!("[sys.files]\nhdd_path = '{}'\n", hdd.display()),
+        )
+        .expect("write");
+        assert_eq!(hdd_path(None, &ctx), Some(hdd));
+    }
+
+    #[test]
     fn profile_save_is_one_title_of_the_disk() {
         let hdd = PathBuf::from("xbox_hdd.qcow2");
         assert_eq!(

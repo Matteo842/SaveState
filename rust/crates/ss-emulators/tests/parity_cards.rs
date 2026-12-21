@@ -106,6 +106,9 @@ fn expected_new(family: &str, old: &Value, new: &Value) -> Value {
 /// [`expected_new`] says; the games only 4.0 finds are exactly the ones on
 /// `extra_paths` (each of them gives at least one).
 fn check(family: &str, name: &str, extra_paths: &[&str]) {
+    if fixture::skipped_on_this_host(family, name) {
+        return;
+    }
     let (old, new) = run(family, name);
     assert_eq!(new["recognize"], old["recognize"], "{name}: recognition");
     let old_scans = old["scans"].as_array().expect("scans");
@@ -195,6 +198,7 @@ fn differs_from_3x_pcsx2_portable() {
 /// cards; the default `memcards` folder (where 3.x looked) is still
 /// listed.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_pcsx2_card_folder_from_settings() {
     check(
         "pcsx2",
@@ -317,6 +321,7 @@ fn differs_from_3x_duckstation_localappdata() {
 /// was never found. The default `memcards` (where 3.x looked) is still
 /// listed.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_duckstation_card_folder_from_settings() {
     check(
         "duckstation",

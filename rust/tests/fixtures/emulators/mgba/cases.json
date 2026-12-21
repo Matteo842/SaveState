@@ -31,6 +31,7 @@
   },
   {
    "name": "savegame-path",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "appdata/mGBA/config.ini",
@@ -62,6 +63,7 @@
   },
   {
    "name": "recent-roms",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "appdata/mGBA/qt.ini",
@@ -93,6 +95,7 @@
   },
   {
    "name": "portable",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/mgba/portable.ini",

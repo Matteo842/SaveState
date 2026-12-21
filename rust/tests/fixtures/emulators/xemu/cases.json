@@ -3,6 +3,7 @@
  "worlds": [
   {
    "name": "portable",
+   "windows_host_only": true,
    "tree": [
     {
      "file": "emus/xemu/xemu.toml",

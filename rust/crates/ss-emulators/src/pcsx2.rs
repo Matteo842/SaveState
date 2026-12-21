@@ -259,15 +259,35 @@ mod tests {
         }
     }
 
+    /// Linux rules: the data folder is given to `card_places`, so only the
+    /// paths of the settings follow the system.
+    fn linux(root: &Path) -> EmuContext {
+        let home = root.join("home");
+        EmuContext {
+            os: Os::Linux,
+            environ: Environ::from_pairs([("HOME", home.to_str().expect("utf-8"))]),
+        }
+    }
+
     fn write(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(path, text).expect("write");
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn card_folder_and_slots_from_the_settings() {
+        card_folder_and_slots(windows);
+    }
+
+    #[test]
+    fn linux_card_folder_and_slots_from_the_settings() {
+        card_folder_and_slots(linux);
+    }
+
+    fn card_folder_and_slots(system: fn(&Path) -> EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let ctx = windows(tmp.path());
+        let ctx = system(tmp.path());
         let root = tmp.path().join("pcsx2");
         let elsewhere = tmp.path().join("cards");
         write(
@@ -288,9 +308,19 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn old_pcsx2_uses_its_folder_only_when_not_default() {
+        old_pcsx2_folder(windows);
+    }
+
+    #[test]
+    fn linux_old_pcsx2_uses_its_folder_only_when_not_default() {
+        old_pcsx2_folder(linux);
+    }
+
+    fn old_pcsx2_folder(system: fn(&Path) -> EmuContext) {
         let tmp = tempfile::tempdir().expect("tempdir");
-        let ctx = windows(tmp.path());
+        let ctx = system(tmp.path());
         let root = tmp.path().join("pcsx2");
         let custom = tmp.path().join("old cards");
         let settings = |default: &str| {

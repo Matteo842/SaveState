@@ -60,6 +60,7 @@
   },
   {
    "name": "eglantine-custom-nand",
+   "windows_host_only": true,
    "tree": [
     { "file": "appdata/eglantine/config/qt-config.ini", "text": "[Data%20Storage]\nnand_directory\\default=false\nnand_directory={ROOT_FWD}/Switch Data/nand/\nuse_virtual_sd=true\n" },
     { "save": "Switch Data/nand", "title": "0100000000010000" },
@@ -80,6 +81,7 @@
   },
   {
    "name": "custom-nand-qt5-escape",
+   "windows_host_only": true,
    "tree": [
     { "file": "appdata/eden/config/qt-config.ini", "text": "[Data%20Storage]\nnand_directory\\default=false\nnand_directory={ROOT_FWD}/Matt\\xe8o/nand/\n" },
     { "save": "Mattèo/nand", "title": "0100000000010000" },

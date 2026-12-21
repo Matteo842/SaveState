@@ -45,6 +45,7 @@
   },
   {
    "name": "installed-txt",
+   "windows_host_only": true,
    "tree": [
     { "file": "emus/ppsspp/installed.txt", "text": "{ROOT}\\E\\Mattèo PSP\n" },
     { "file": "E/Mattèo PSP/PSP/SAVEDATA/ULUS10041DATA00/PARAM.SFO", "sfo": { "TITLE": "Fixture Racer" } },

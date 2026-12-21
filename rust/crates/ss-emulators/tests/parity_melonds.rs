@@ -79,6 +79,9 @@ fn strs(value: &Value) -> Vec<String> {
 }
 
 fn check(name: &str, want: &Scan) {
+    if fixture::skipped_on_this_host(FAMILY, name) {
+        return;
+    }
     let (old, new) = run(name);
     assert_eq!(new["recognize"], old["recognize"], "{name}: recognition");
     let old_scans = old["scans"].as_array().expect("scans");
@@ -213,6 +216,7 @@ fn melonds_same_as_3x_when_settings_point_at_the_roms() {
 /// `%LOCALAPPDATA%\melonDS\melonDS`. Layton and Elite Beat Agents are new;
 /// what 3.x found stays.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_melonds_reads_its_settings() {
     check(
         "legacy-ini",
@@ -305,6 +309,7 @@ fn differs_from_3x_melonds_no_guessed_folders() {
 /// name next to it: both were missed. The save of a second melonDS window
 /// (`.sav.2`) is in the game's profile (3.x did not see it).
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_melonds_archives_and_other_windows() {
     let mut tetris = sav(NDS, "Tetris DS (USA)");
     tetris.push(format!("<ROOT>/{NDS}/Tetris DS (USA).sav.2"));
@@ -332,6 +337,7 @@ fn differs_from_3x_melonds_archives_and_other_windows() {
 /// profile). 4.0 cleans the name as for `DeSmuME`, mGBA and Snes9x and
 /// keeps the whole ROM name when two would be the same.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_melonds_names_like_other_rom_emulators() {
     let mk = sav(NDS, "Mario Kart DS (USA, Australia)");
     let nsmb = sav(NDS, "New Super Mario Bros. (Europe) (En,Fr,De,Es,It)");

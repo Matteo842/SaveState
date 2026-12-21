@@ -75,6 +75,9 @@ fn root_rel(path: &str) -> String {
 }
 
 fn check(name: &str, want: &Scan) {
+    if fixture::skipped_on_this_host(FAMILY, name) {
+        return;
+    }
     let (old, new) = run(name);
     assert_eq!(new["recognize"], old["recognize"], "{name}: recognition");
     let old_scans = old["scans"].as_array().expect("scans");
@@ -260,6 +263,7 @@ fn saves_folder_of_the_settings() {
 /// it. Save states (`.bs1`, `.bsu`) and `desktop.ini` are not; a folder
 /// that is not a system (`Shaders`) is not looked at.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_every_save_ending_of_ares() {
     let mut games = common_games();
     games.insert(
@@ -309,6 +313,7 @@ fn differs_from_3x_missing_saves_folder_is_no_games() {
 /// 3.x list), files at the top of the saves folder, the DIP switches
 /// `.dip`.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_systems_of_ares() {
     check(
         "systems",
@@ -353,6 +358,7 @@ fn differs_from_3x_systems_of_ares() {
 /// (3.x: always the system, and its profile name was the same for both,
 /// so only one could become a profile).
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_same_names() {
     check(
         "same-names",
@@ -379,6 +385,7 @@ fn differs_from_3x_same_names() {
 /// system to it as text (`SavesGame Boy`), and writes there; 3.x looked
 /// in `Saves/Game Boy`.
 #[test]
+#[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
 fn differs_from_3x_saves_folder_joined_as_ares_does() {
     check(
         "no-final-slash",

@@ -207,6 +207,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn saves_from_settings_recent_roms_and_portable() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let root = tmp.path();
@@ -259,6 +260,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "Windows paths in the settings: Windows only")]
     fn differs_from_3x_save_folder_key_is_savegame_path() {
         // 3.x read `[ports.qt] savedir`, a key mGBA never writes (the save
         // folder is `savegamePath`, `src/core/config.c`), so a chosen save

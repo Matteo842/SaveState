@@ -51,6 +51,7 @@
   },
   {
    "name": "moved-in-vfs-yml",
+   "windows_host_only": true,
    "tree": [
     { "file": "emus/rpcs3/config/vfs.yml", "text": "$(EmulatorDir): \"\"\n/dev_hdd0/: {ROOT_FWD}/D/PS3 hdd/\n/dev_hdd1/: $(EmulatorDir)dev_hdd1/\n" },
     { "file": "D/PS3 hdd/home/00000001/savedata/BLUS30443-SAVE00/PARAM.SFO", "sfo": { "TITLE": "Fixture Souls" } },
