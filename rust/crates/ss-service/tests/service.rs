@@ -681,7 +681,9 @@ fn settings_are_shown_with_3x_defaults_and_saved() {
     let view = service.settings_for_edit();
     assert_eq!(view.max_backups, 2);
     assert!(view.shorten_paths && view.global_drag && view.show_profile_icons);
-    assert!(!view.minimize_to_tray && !view.check_updates && !view.portable);
+    assert!(!view.minimize_to_tray && !view.portable);
+    // A missing `check_updates_on_startup` means on (Matteo, 2026-12-21).
+    assert!(view.check_updates);
     assert_eq!(view.language, "auto");
 
     let new_dir = fixture.root.join("backups-new");

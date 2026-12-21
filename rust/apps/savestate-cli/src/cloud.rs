@@ -336,7 +336,7 @@ fn list(service: &AppService) -> Result<bool, String> {
     }
     for folder in folders {
         let mut line = format!(
-            "{}  {} backups, {}",
+            "{}  {} backup(s), {}",
             folder.name,
             folder.backups,
             size(folder.size)

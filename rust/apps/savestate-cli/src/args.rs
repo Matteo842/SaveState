@@ -48,6 +48,23 @@ pub enum Command {
     },
     Platform(PlatformCommand),
     Update(UpdateCommand),
+    Manage(ManageCommand),
+}
+
+/// The Manage Backups actions: lock, unlock, delete.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ManageCommand {
+    /// `lock <profile> <zip>`: the rotation never deletes this backup.
+    Lock { profile: String, archive: PathBuf },
+    /// `unlock <profile>`: the profile has no locked backup any more.
+    Unlock { profile: String },
+    /// `delete-backup <profile> <zip>...`; without `yes` only shows what
+    /// would be deleted.
+    Delete {
+        profile: String,
+        archives: Vec<PathBuf>,
+        yes: bool,
+    },
 }
 
 /// `update check|install`: SaveState updates itself from GitHub.
@@ -100,7 +117,7 @@ pub enum AutostartAction {
     Off,
 }
 
-const SANDBOX_ONLY: &str = "--sandbox goes with cloud, auto-backup, update and the shortcut, script and autostart commands only";
+const SANDBOX_ONLY: &str = "--sandbox goes with cloud, auto-backup, update, lock, unlock, delete-backup and the shortcut, script and autostart commands only";
 const FOLDER_EXE_ONLY: &str =
     "--folder and --exe go with shortcut, the script, autostart and update commands only";
 
@@ -112,6 +129,9 @@ const PLATFORM_COMMANDS: [&str; 5] = [
     "autostart",
     "open-folder",
 ];
+
+/// First words of the [`ManageCommand`]s.
+const MANAGE_COMMANDS: [&str; 3] = ["lock", "unlock", "delete-backup"];
 
 /// `auto-backup <action>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -188,6 +208,9 @@ const VALUE_OPTIONS: [&str; 4] = ["--set", "--profile", "--new", "--save-path"];
 /// # Errors
 /// A message for the user: unknown argument, missing value, wrong number of
 /// names.
+// One flat pass over the arguments, then one check per command family:
+// splitting it would only move the same checks apart.
+#[allow(clippy::too_many_lines)]
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let mut config_dir = None;
     let mut sandbox = None;
@@ -260,13 +283,15 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let is_auto = first == Some("auto-backup");
     let is_platform = first.is_some_and(|word| PLATFORM_COMMANDS.contains(&word));
     let is_update = first == Some("update");
+    let is_manage = first.is_some_and(|word| MANAGE_COMMANDS.contains(&word));
     if !is_cloud && let Some((option, _)) = values.first() {
         return Err(format!("{option} goes with cloud only"));
     }
-    if !is_cloud && !is_auto && !is_platform && !is_update && sandbox.is_some() {
+    let takes_sandbox = is_cloud || is_auto || is_platform || is_update || is_manage;
+    if !takes_sandbox && sandbox.is_some() {
         return Err(SANDBOX_ONLY.to_owned());
     }
-    if (is_cloud || is_auto || is_platform || is_update) && archive.is_some() {
+    if takes_sandbox && archive.is_some() {
         return Err("--archive goes with restore only".to_owned());
     }
     if !is_platform && (folder.is_some() || (exe.is_some() && !is_update)) {
@@ -280,6 +305,8 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
         Command::Platform(platform(&words, &flags, folder, exe)?)
     } else if is_update {
         Command::Update(update(&words[1..], &flags, exe)?)
+    } else if is_manage {
+        Command::Manage(manage(&words, &flags)?)
     } else {
         command(words, &flags, archive.is_some())?
     };
@@ -460,6 +487,39 @@ fn update(
         [] => Err("update needs an action: check, install".to_owned()),
         [action] => Err(format!("unknown update action: {action}")),
         [_, extra, ..] => Err(format!("unknown argument: {extra}")),
+    }
+}
+
+/// `lock <profile> <zip>`, `unlock <profile>`,
+/// `delete-backup <profile> <zip>... [--yes]`.
+fn manage(words: &[String], flags: &[String]) -> Result<ManageCommand, String> {
+    match words {
+        [name, profile, archive] if name == "lock" => {
+            allow(flags, &[])?;
+            Ok(ManageCommand::Lock {
+                profile: profile.clone(),
+                archive: PathBuf::from(archive),
+            })
+        }
+        [name, ..] if name == "lock" => {
+            Err("lock needs a profile name and one of its backups (a .zip)".to_owned())
+        }
+        [name, profile] if name == "unlock" => {
+            allow(flags, &[])?;
+            Ok(ManageCommand::Unlock {
+                profile: profile.clone(),
+            })
+        }
+        [name, ..] if name == "unlock" => Err("unlock needs exactly one profile name".to_owned()),
+        [_, profile, archives @ ..] if !archives.is_empty() => {
+            allow(flags, &["--yes"])?;
+            Ok(ManageCommand::Delete {
+                profile: profile.clone(),
+                archives: archives.iter().map(PathBuf::from).collect(),
+                yes: has(flags, "--yes"),
+            })
+        }
+        _ => Err("delete-backup needs a profile name and one or more of its backups".to_owned()),
     }
 }
 
@@ -665,6 +725,50 @@ fn text(arg: OsString) -> Result<String, String> {
         .map_err(|arg| format!("not valid text: {}", arg.to_string_lossy()))
 }
 
+/// Makes every path option absolute, from the current folder. The sandbox
+/// refuses relative paths (they would change meaning with the folder), the
+/// single-instance channel is named after the configuration folder, and a
+/// relative `--save-path` would end up in a profile.
+///
+/// # Errors
+/// The current folder cannot be read.
+pub fn make_absolute(args: &mut Args) -> Result<(), String> {
+    fn fix(path: &mut PathBuf) -> Result<(), String> {
+        if !path.is_absolute() {
+            *path = std::path::absolute(&*path)
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+        Ok(())
+    }
+    let mut paths: Vec<&mut PathBuf> = Vec::new();
+    paths.extend(args.config_dir.as_mut());
+    paths.extend(args.sandbox.as_mut());
+    match &mut args.command {
+        Command::Restore { archive, .. } => paths.extend(archive.as_mut()),
+        Command::Manage(ManageCommand::Lock { archive, .. }) => paths.push(archive),
+        Command::Manage(ManageCommand::Delete { archives, .. }) => {
+            paths.extend(archives.iter_mut());
+        }
+        Command::Cloud(CloudCommand::Link { save_paths, .. }) => {
+            paths.extend(save_paths.iter_mut());
+        }
+        Command::Platform(PlatformCommand::Shortcut { folder, exe, .. }) => {
+            paths.extend(folder.as_mut());
+            paths.extend(exe.as_mut());
+        }
+        Command::Platform(
+            PlatformCommand::PlayniteScript { exe, .. }
+            | PlatformCommand::HeroicScript { exe, .. }
+            | PlatformCommand::Autostart { exe, .. },
+        )
+        | Command::Update(UpdateCommand::Check { exe, .. } | UpdateCommand::Install { exe, .. }) => {
+            paths.extend(exe.as_mut());
+        }
+        _ => {}
+    }
+    paths.into_iter().try_for_each(fix)
+}
+
 fn path_value(args: &mut impl Iterator<Item = OsString>, option: &str) -> Result<PathBuf, String> {
     args.next()
         .map(PathBuf::from)
@@ -847,6 +951,82 @@ mod tests {
             parse_words(&["cloud", "configure", "ftp", "--set", "ftp_password=x"]).unwrap_err();
         assert!(error.contains("never"), "{error}");
         assert!(parse_words(&["cloud", "configure", "ftp", "--password", "x"]).is_err());
+    }
+
+    #[test]
+    fn lock_unlock_and_delete_backups() {
+        assert_eq!(
+            command(&["lock", "Game", "b.zip"]),
+            Command::Manage(ManageCommand::Lock {
+                profile: "Game".to_owned(),
+                archive: PathBuf::from("b.zip"),
+            })
+        );
+        assert_eq!(
+            command(&["unlock", "Game"]),
+            Command::Manage(ManageCommand::Unlock {
+                profile: "Game".to_owned()
+            })
+        );
+        assert_eq!(
+            command(&["delete-backup", "Game", "a.zip", "b.zip", "--yes"]),
+            Command::Manage(ManageCommand::Delete {
+                profile: "Game".to_owned(),
+                archives: vec![PathBuf::from("a.zip"), PathBuf::from("b.zip")],
+                yes: true,
+            })
+        );
+        assert!(parse_words(&["lock", "Game"]).is_err());
+        assert!(parse_words(&["unlock", "Game", "x.zip"]).is_err());
+        assert!(parse_words(&["delete-backup", "Game"]).is_err());
+        assert!(parse_words(&["lock", "Game", "b.zip", "--yes"]).is_err());
+        let args = parse_words(&["unlock", "Game", "--sandbox", "box"]).unwrap();
+        assert_eq!(args.sandbox, Some(PathBuf::from("box")));
+    }
+
+    #[test]
+    fn path_options_become_absolute() {
+        let mut args = parse_words(&[
+            "--config-dir",
+            "cfg",
+            "--sandbox",
+            "box",
+            "shortcut",
+            "Game",
+            "--folder",
+            "desk",
+            "--exe",
+            "S.exe",
+        ])
+        .unwrap();
+        make_absolute(&mut args).unwrap();
+        let here = std::env::current_dir().unwrap();
+        assert_eq!(args.config_dir, Some(here.join("cfg")));
+        assert_eq!(args.sandbox, Some(here.join("box")));
+        assert_eq!(
+            args.command,
+            Command::Platform(PlatformCommand::Shortcut {
+                profile: "Game".to_owned(),
+                folder: Some(here.join("desk")),
+                exe: Some(here.join("S.exe")),
+            })
+        );
+
+        let mut link =
+            parse_words(&["cloud", "link", "F", "--new", "N", "--save-path", "s"]).unwrap();
+        make_absolute(&mut link).unwrap();
+        let Command::Cloud(CloudCommand::Link { save_paths, .. }) = link.command else {
+            panic!("{:?}", link.command);
+        };
+        assert_eq!(save_paths, [here.join("s")]);
+
+        let absolute = here.join("x.zip");
+        let mut restore =
+            parse_words(&["restore", "G", "--archive", absolute.to_str().unwrap()]).unwrap();
+        make_absolute(&mut restore).unwrap();
+        assert!(
+            matches!(restore.command, Command::Restore { archive: Some(ref a), .. } if *a == absolute)
+        );
     }
 
     #[test]

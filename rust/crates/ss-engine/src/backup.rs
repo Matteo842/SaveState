@@ -7,9 +7,11 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use jiff::ZonedDateTime;
 use ss_archive::{
-    ArchiveError, BackupRequest, Observer, RotationReport, UnreadableFile, UnreadablePolicy,
-    WrittenBackup, plan_sources, remove_stale_temporary_files, rotate, write_backup,
+    ArchiveError, BackupRequest, Observer, RotationReport, TEMPORARY_SUFFIX, UnreadableFile,
+    UnreadablePolicy, WrittenBackup, backup_file_name, plan_sources, remove_stale_temporary_files,
+    rotate, write_backup,
 };
 use ss_model::{
     EffectiveSettings, FolderName, Profile, ProfileId, SaveProfile, SizeLimit, effective_settings,
@@ -24,6 +26,10 @@ use crate::select::{Skipped, select};
 
 /// `Backup_*.zip.tmp` files older than this are left by a crash and removed.
 const STALE_TEMPORARY_AFTER: Duration = Duration::from_hours(1);
+
+/// How many seconds past the clock a backup name may move when the names
+/// of the seconds before are taken (see [`free_backup_time`]).
+const MAX_NAME_SHIFT: u64 = 60;
 
 /// What started the backup. It changes nothing in the backup itself; it
 /// goes to the log and to the events the GUI shows.
@@ -321,7 +327,7 @@ fn run_job(
     unreadable: UnreadablePolicy,
     observer: &mut dyn Observer,
 ) -> Result<BackupDone, ArchiveError> {
-    let now = ctx.clock.now();
+    let now = free_backup_time(&job.profile_dir, &job.folder, ctx.clock.now());
     let request = BackupRequest {
         profile_name: &job.profile_name,
         folder: &job.folder,
@@ -371,6 +377,33 @@ fn run_job(
         rotation,
         stale_removed,
     })
+}
+
+/// The time that names the backup: `now`, or the first later second whose
+/// `Backup_<folder>_<YYYYMMDD_HHMMSS>.zip` (and its `.tmp`) is free. Names
+/// count seconds, so two backups of one profile in the same second (two
+/// shortcuts, two profiles sharing a backup folder in one Backup All) would
+/// get the same name. 3.x wrote the second zip over the first
+/// (`core_logic.py` `zipfile.ZipFile(archive_path, 'w')`); here both are kept
+/// and the name format does not change. After [`MAX_NAME_SHIFT`] taken
+/// seconds `now` is returned and the writer reports the name as taken.
+fn free_backup_time(profile_dir: &Path, folder: &FolderName, now: ZonedDateTime) -> ZonedDateTime {
+    let mut time = now.clone();
+    for _ in 0..MAX_NAME_SHIFT {
+        let name = backup_file_name(folder, &time);
+        let taken = profile_dir.join(&name).exists()
+            || profile_dir
+                .join(format!("{name}{TEMPORARY_SUFFIX}"))
+                .exists();
+        if !taken {
+            return time;
+        }
+        match time.checked_add(Duration::from_secs(1)) {
+            Ok(next) => time = next,
+            Err(_) => break,
+        }
+    }
+    now
 }
 
 /// Turns the progress of one job into the progress of the whole plan.

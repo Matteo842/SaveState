@@ -186,10 +186,14 @@ pub(crate) fn changed(
             None => Some(Change::SharedFolderFirstLook),
         };
     }
+    // The name holds whole seconds, so the file time is cut to whole
+    // seconds too: a save written earlier in the second of the backup is
+    // in it, not newer (else every such backup was made twice). A save
+    // written later in that same second is left to the mark.
     let newer = print
         .newest()
         .and_then(|time| Timestamp::try_from(time).ok())
-        .is_some_and(|time| time > backup);
+        .is_some_and(|time| time.as_second() > backup.as_second());
     if newer {
         return Some(Change::NewerThanBackup);
     }
@@ -270,6 +274,25 @@ mod tests {
         let print = Fingerprint::read(std::slice::from_ref(&file));
         assert_eq!(changed(&print, Some(backup), None, false), None);
         set_time(&file, sys(backup) + Duration::from_secs(60));
+        let print = Fingerprint::read(&[file]);
+        assert_eq!(
+            changed(&print, Some(backup), None, false),
+            Some(Change::NewerThanBackup)
+        );
+    }
+
+    /// The backup name holds whole seconds (`..._100000.zip` for a backup
+    /// at 10:00:00.8): a save written at 10:00:00.5 is in that backup.
+    #[test]
+    fn a_save_from_the_second_of_the_backup_is_not_newer() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.sav");
+        fs::write(&file, b"x").unwrap();
+        let backup: Timestamp = "2026-12-20T10:00:00Z".parse().unwrap();
+        set_time(&file, sys(backup) + Duration::from_millis(500));
+        let print = Fingerprint::read(std::slice::from_ref(&file));
+        assert_eq!(changed(&print, Some(backup), None, false), None);
+        set_time(&file, sys(backup) + Duration::from_secs(1));
         let print = Fingerprint::read(&[file]);
         assert_eq!(
             changed(&print, Some(backup), None, false),

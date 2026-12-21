@@ -21,6 +21,7 @@ lavorare e come provare che la versione Rust fa le stesse cose (o meglio).
 | [07-tauri-e-velocita.md](07-tauri-e-velocita.md) | Tauri 2 spiegato per chi viene da egui, analisi di Anker Launcher, come fare un'app istantanea, obiettivi di avvio e peso, revisione UI/UX |
 | [08-ui-ux.md](08-ui-ux.md) | Ogni schermata della 3.4 con screenshot (`ui-3.4/`) e misure lette dal codice, testi tagliati in DE/RU, cambiamenti decisi da Matteo, note per React |
 | [09-mappa-nomi.md](09-mappa-nomi.md) | Dove è finito cosa: ogni file della 3.x (`config.py`, `core_logic.py`, `SaveState_gui.py`, …) e il suo posto nella 4.0 |
+| [10-uscita-fase-4.md](10-uscita-fase-4.md) | Controllo di uscita della fase 4: ogni funzione della 3.x senza finestra e il comando della CLI 4.0, cosa resta per la fase 5, i rinvii raccolti dai pezzi 1-5 |
 
 ## Sintesi in 10 punti
 

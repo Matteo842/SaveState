@@ -156,6 +156,10 @@ Ognuna ha un test con il nome che inizia per `differs_from_3x_`.
   contava nella rotazione e poteva spingere fuori uno completo. Qui il
   profilo si ferma ed elenca i percorsi mancanti; l'utente può scegliere di
   continuare senza (opzione `MissingPaths::Skip`).
+- **Due backup nello stesso secondo.** Il nome ha la data al secondo
+  (`Backup_<cartella>_<AAAAMMGG_HHMMSS>.zip`): la 3.x scriveva il secondo
+  zip sopra il primo. Qui il nome passa al primo secondo libero (fino a 60
+  secondi dopo), così restano tutti e due e il formato del nome non cambia.
 - **`locked_backups.json` rovinato.** La 3.x lo leggeva come "nessun backup
   bloccato" e la rotazione poteva cancellare il backup bloccato. Qui la
   rotazione non parte finché il file non si legge di nuovo.

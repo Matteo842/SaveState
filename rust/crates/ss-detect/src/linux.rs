@@ -3302,9 +3302,9 @@ mod tests {
         );
     }
 
-    /// Bug b, the compatdata half: a folder `❶` next to the AppID folders
+    /// Bug b, the compatdata half: a folder `❶` next to the app id folders
     /// made `int()` raise in the sort, and 3.x skipped the whole Proton
-    /// search for non-Steam games. Now `❶` is not an AppID and prefix
+    /// search for non-Steam games. Now `❶` is not an app id and prefix
     /// `123` is kept. (Linux only: the engine joins POSIX paths.)
     #[cfg(unix)]
     #[test]

@@ -11,6 +11,7 @@ mod config;
 mod doctor;
 mod export;
 mod list;
+mod manage;
 mod platform;
 mod restore;
 mod text;
@@ -34,6 +35,10 @@ Commands:
   restore <profile>          restore the newest backup (of each member, for a group)
       --archive <zip>        restore this backup instead
       --yes                  really restore; without it nothing is changed
+  lock <profile> <zip>       lock this backup: the rotation never deletes it
+  unlock <profile>           the profile has no locked backup any more
+  delete-backup <profile> <zip>...  delete backups of the profile (locked ones are kept)
+      --yes                  really delete; without it nothing is changed
   export-json                what was read from the configuration, as JSON
   doctor                     version, folders in use, problems found
   cloud status               the cloud settings (never a password)
@@ -80,7 +85,8 @@ Commands:
 
 Options:
   --config-dir <folder>      use this configuration folder
-  --sandbox <folder>         cloud, auto-backup, --backup, shortcut, scripts, autostart, update:
+  --sandbox <folder>         cloud, auto-backup, --backup, shortcut, scripts, autostart, update,
+                             lock, unlock, delete-backup:
                              refuse writes outside this folder, keep passwords in memory
   --help, --version
 
@@ -88,7 +94,13 @@ Put -- before a profile name that starts with -.";
 
 fn main() -> ExitCode {
     let args = match args::parse(std::env::args_os().skip(1)) {
-        Ok(args) => args,
+        Ok(mut args) => {
+            if let Err(message) = args::make_absolute(&mut args) {
+                eprintln!("{message}");
+                return ExitCode::FAILURE;
+            }
+            args
+        }
         Err(message) => {
             eprintln!("{message}\n\n{USAGE}");
             return ExitCode::from(2);
@@ -112,6 +124,7 @@ fn main() -> ExitCode {
         )),
         Command::Platform(command) => platform::run(args.config_dir, args.sandbox, command),
         Command::Update(command) => update::run(args.config_dir, args.sandbox, command),
+        Command::Manage(command) => manage::run(args.config_dir, args.sandbox, command),
         command => config::open(args.config_dir).and_then(|store| match command {
             Command::List { profile } => list::run(&store, profile.as_deref()),
             Command::Backup {
@@ -138,7 +151,8 @@ fn main() -> ExitCode {
             | Command::AutoBackup(_)
             | Command::ShortcutBackup { .. }
             | Command::Platform(_)
-            | Command::Update(_) => Ok(true),
+            | Command::Update(_)
+            | Command::Manage(_) => Ok(true),
         }),
     };
     match result {

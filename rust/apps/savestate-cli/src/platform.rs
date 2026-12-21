@@ -11,11 +11,14 @@ use ss_service::{
 
 use crate::args::{AutostartAction, PlatformCommand};
 
-fn message(error: &ServiceError) -> String {
+pub fn message(error: &ServiceError) -> String {
     format!("{error} [{}]", error.code())
 }
 
-fn open(config_dir: Option<PathBuf>, sandbox: Option<PathBuf>) -> Result<AppService, ServiceError> {
+pub fn open(
+    config_dir: Option<PathBuf>,
+    sandbox: Option<PathBuf>,
+) -> Result<AppService, ServiceError> {
     AppService::open(ServiceConfig {
         config_dir,
         sandbox_root: sandbox,
@@ -39,7 +42,7 @@ pub fn shortcut_backup(config_dir: Option<&Path>, sandbox: Option<PathBuf>, prof
 }
 
 /// The id of the profile (or group, or group member) with this name.
-fn profile_id(service: &AppService, name: &str) -> Result<String, String> {
+pub fn profile_id(service: &AppService, name: &str) -> Result<String, String> {
     service
         .profiles()
         .into_iter()

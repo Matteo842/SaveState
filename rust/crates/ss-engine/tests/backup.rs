@@ -521,6 +521,78 @@ fn temporary_files_left_by_a_crash_are_removed_after_a_backup() {
     assert!(!stale.exists());
 }
 
+/// A clock that never moves: every backup happens in the same second.
+struct StoppedClock;
+
+impl ss_engine::Clock for StoppedClock {
+    fn now(&self) -> jiff::ZonedDateTime {
+        "2026-12-12T17:05:50+01:00[+01:00]".parse().expect("time")
+    }
+}
+
+/// The text of `save.dat` inside a backup.
+fn saved_text(zip_path: &std::path::Path) -> String {
+    use std::io::Read;
+    let mut zip = zip::ZipArchive::new(File::open(zip_path).expect("open zip")).expect("zip");
+    let mut text = String::new();
+    zip.by_name("Game/save.dat")
+        .expect("entry")
+        .read_to_string(&mut text)
+        .expect("read");
+    text
+}
+
+/// 3.x names a backup by the second (`core_logic.py:1742`) and opens it with
+/// `zipfile.ZipFile(archive_path, 'w')`: a second backup in the same second
+/// replaced the first one. 4.0 moves the name to the next free second, so
+/// both are kept and the name format stays the 3.x one.
+#[test]
+fn differs_from_3x_backups_in_the_same_second_are_all_kept() {
+    let mut world = World::new();
+    world.ctx = world.ctx.with_clock(StoppedClock);
+    let save = world.save("Game/save.dat", "first");
+    let game = world.add_profile("Game", vec![save.parent().unwrap().to_path_buf()]);
+
+    let mut written = Vec::new();
+    for text in ["first", "second", "third"] {
+        fs::write(&save, text).unwrap();
+        let done = back_up(&world, &[game]).remove(0).result.expect("backup");
+        written.push(done.written.path);
+    }
+
+    assert_eq!(
+        world.backups_of("Game"),
+        [
+            "Backup_Game_20261212_170550.zip",
+            "Backup_Game_20261212_170551.zip",
+            "Backup_Game_20261212_170552.zip",
+        ]
+    );
+    let texts: Vec<String> = written.iter().map(|path| saved_text(path)).collect();
+    assert_eq!(texts, ["first", "second", "third"]);
+}
+
+/// A backup still being written (`.zip.tmp`) holds its name too.
+#[test]
+fn a_backup_being_written_holds_its_second() {
+    let mut world = World::new();
+    world.ctx = world.ctx.with_clock(StoppedClock);
+    let save = world.save("Game/save.dat", "first");
+    let game = world.add_profile("Game", vec![save.parent().unwrap().to_path_buf()]);
+    let dir = world.profile_dir("Game");
+    fs::create_dir_all(&dir).unwrap();
+    let writing = dir.join("Backup_Game_20261212_170550.zip.tmp");
+    fs::write(&writing, "").unwrap();
+
+    let done = back_up(&world, &[game]).remove(0).result.expect("backup");
+
+    assert_eq!(
+        done.written.path.file_name().unwrap(),
+        "Backup_Game_20261212_170551.zip"
+    );
+    assert!(writing.exists(), "a fresh .tmp is not removed");
+}
+
 /// Keeps a save impossible to read while it lives, like a game that holds
 /// its file open (no sharing on Windows, no permissions on Linux).
 struct LockedSave {

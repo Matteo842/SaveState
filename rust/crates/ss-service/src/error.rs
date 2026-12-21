@@ -16,7 +16,9 @@ pub enum ServiceError {
     /// One backup or restore at a time, as in 3.x.
     #[error("another backup or restore is running")]
     Busy,
-    #[error("no profile with id {0:?}")]
+    /// The text is what was asked for: an id, a name (`--backup`) or a
+    /// backup folder (cloud link), so the message names none of them.
+    #[error("no profile {0:?}")]
     UnknownProfile(String),
     /// A write outside the sandbox folder was refused (development safety
     /// net: the GUI must never touch real saves or real backups by mistake).

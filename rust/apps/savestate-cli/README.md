@@ -6,8 +6,13 @@ della futura GUI: stessi controlli, stessa rotazione, stesso ripristino. Non
 viene distribuito da solo: l'eseguibile finale `SaveState.exe` conterrà gli
 stessi comandi sotto `SaveState.exe cli ...`.
 
-**Stato:** fase 1 fatta: `list`, `backup`, `restore`, `export-json`,
-`doctor`. Arriveranno più avanti `detect` e `migrate`.
+**Stato:** fase 1: `list`, `backup`, `restore`, `export-json`, `doctor`.
+Fase 4: `lock`, `unlock`, `delete-backup`, `cloud ...`, `auto-backup ...`,
+`--backup`, `shortcut`, `playnite-script`, `heroic-script`, `autostart`,
+`open-folder`, `update ...` (l'elenco completo con `--help`; cosa fa la CLI
+rispetto alla 3.x: `docs/rust-rewrite/10-uscita-fase-4.md`). `detect` non
+c'è ancora (vedi lo stesso documento); `migrate` non serve: la 4.0 legge e
+scrive i file della 3.x così come sono.
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-archive`, `ss-engine`, più `jiff`
 (date) e `serde_json`. Nei test: `tempfile`. Gli argomenti si leggono senza
@@ -27,6 +32,9 @@ librerie esterne (`src/args.rs`).
 | `restore <profilo>` | **mostra** cosa verrebbe ripristinato dall'ultimo backup (di ogni membro, per un gruppo) |
 | `restore <profilo> --yes` | ripristina davvero |
 | `restore <profilo> --archive <zip> --yes` | ripristina uno zip scelto |
+| `lock <profilo> <zip>` | blocca quel backup: la rotazione non lo cancella mai (uno per profilo, come la 3.x) |
+| `unlock <profilo>` | il profilo non ha più un backup bloccato |
+| `delete-backup <profilo> <zip>...` | **mostra** quali backup verrebbero cancellati; con `--yes` li cancella (quello bloccato resta) |
 | `export-json` | quello che la 4.0 ha letto dalla configurazione, in JSON |
 | `doctor` | versione, cartelle in uso, stato dei file, spazio libero, avanzi di un crash |
 
@@ -37,6 +45,9 @@ Opzioni:
 - `--skip-missing` (con `backup`): continua senza i percorsi che non esistono.
 - `--skip-unreadable` (con `backup`): continua senza i file che non si aprono.
 - `--` prima di un nome di profilo che comincia con `-`.
+- I percorsi (`--config-dir`, `--sandbox`, `--archive`, `--folder`, `--exe`,
+  `--save-path`, gli zip di `lock` e `delete-backup`) possono essere
+  relativi: valgono dalla cartella in cui si lancia il comando.
 
 Codici di uscita: `0` tutto fatto, `1` qualcosa è fallito o è stato saltato,
 `2` comando scritto male.
@@ -87,8 +98,10 @@ Stampa:
 | `src/restore.rs` | `restore` |
 | `src/export.rs` | `export-json` |
 | `src/doctor.rs` | `doctor` |
+| `src/manage.rs` | `lock`, `unlock`, `delete-backup` (tramite `ss-service`) |
 | `src/text.rs` | dimensioni (`1.5 MB`), date, motivi dei profili saltati |
 | `tests/cli.rs` | avvia il programma vero in una cartella temporanea e controlla cosa stampa e cosa cambia sul disco |
+| `tests/manage.rs` | `lock`, `unlock`, `delete-backup` su una sandbox temporanea |
 
 ## Prova
 

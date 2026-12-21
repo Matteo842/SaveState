@@ -110,6 +110,34 @@ fn backup_as_the_shortcuts_run_it() {
     assert!(out.contains("[unknownProfile]"), "{out}");
 }
 
+/// `--config-dir config --sandbox .` typed inside the sandbox folder: the
+/// relative paths are taken from the current folder (they were refused as
+/// "outside the sandbox" before).
+#[test]
+fn relative_folders_work_with_the_sandbox() {
+    let sandbox = Sandbox::new();
+    let home = sandbox.root().join("home");
+    let output = Command::new(env!("CARGO_BIN_EXE_savestate-cli"))
+        .current_dir(sandbox.root())
+        .args([
+            "--config-dir",
+            "config",
+            "--sandbox",
+            ".",
+            "--backup",
+            "Celeste",
+        ])
+        .env("LOCALAPPDATA", &home)
+        .env("XDG_DATA_HOME", &home)
+        .env("HOME", &home)
+        .output()
+        .expect("run");
+    let text = String::from_utf8_lossy(&output.stdout).into_owned()
+        + &String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "{text}");
+    assert!(text.contains("OK Celeste: "), "{text}");
+}
+
 #[test]
 fn shortcut_into_a_sandbox_folder() {
     let sandbox = Sandbox::new();
