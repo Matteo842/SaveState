@@ -12,6 +12,7 @@ mod platform;
 mod ps2mc;
 mod sources;
 mod titles;
+mod updater;
 mod xemu;
 
 use std::process::ExitCode;
@@ -56,6 +57,10 @@ Tasks:
                   autostart code inside a sandbox and save the text it
                   writes in rust/tests/parity/platform/; same options as
                   parity-export.
+  parity-updater  Run the 3.x updater's tag order and asset choice
+                  (_compare_tags, _pick_release_asset) inside a sandbox and
+                  save the answers in rust/tests/parity/updater/; same
+                  options as parity-export. No network call.
   cloud-parity    Upload the same profile folder with the 3.x WebDAV, FTP and
                   Google Drive code and with ss-cloud, each to a local test
                   server or fake Google (rust/target/cloud-parity/), and
@@ -85,6 +90,9 @@ fn main() -> ExitCode {
         }
         Some("parity-platform") => {
             platform::Options::parse(&args[1..]).and_then(|o| platform::run(&o))
+        }
+        Some("parity-updater") => {
+            updater::Options::parse(&args[1..]).and_then(|o| updater::run(&o))
         }
         Some("cloud-parity") => cloud::Options::parse(&args[1..]).and_then(|o| cloud::run(&o)),
         Some("convert-title-maps") => {

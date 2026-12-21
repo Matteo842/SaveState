@@ -104,7 +104,7 @@ pub fn run(options: &Options) -> Result<(), String> {
     Ok(())
 }
 
-fn python_user_site(python: &str) -> Result<String, String> {
+pub(crate) fn python_user_site(python: &str) -> Result<String, String> {
     let output = Command::new(python)
         .args(["-c", "import site; print(site.getusersitepackages())"])
         .output()

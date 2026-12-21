@@ -83,3 +83,17 @@ fine riga LF). Scrive solo nella sandbox `rust/target/platform-sandbox/`
 (cancellata alla fine, `--keep-sandbox` per tenerla) e nel file JSON: mai il
 Desktop, il registro o la cartella autostart veri. Stesse opzioni di
 `parity-export`.
+
+## `cargo xtask parity-updater`
+
+Fa girare due funzioni pure dell'updater 3.x (`managers/update_manager.py`):
+`_compare_tags` su ogni coppia di una lista fissa di tag (quelli usati da
+SaveState, gli esempi del codice, pre-release, testo rotto) e
+`_pick_release_asset` per Windows e Linux su liste fisse di file. Salva le
+risposte in `rust/tests/parity/updater/updater.json`, che legge
+`crates/ss-updater/tests/parity_3x.rs`: stesso ordine per ogni coppia, tranne
+quelle con una pre-release (differenza voluta, test `differs_from_3x_*`).
+
+Nessuna richiesta di rete e nessun download: solo le due funzioni, nella
+sandbox `rust/target/updater-sandbox/` (cancellata alla fine,
+`--keep-sandbox` per tenerla). Stesse opzioni di `parity-export`.

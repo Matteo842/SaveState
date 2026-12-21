@@ -27,6 +27,7 @@ mod launch;
 mod library;
 mod platform;
 mod service;
+mod update;
 mod views;
 
 pub use auto_backup::{AUTO_BACKUP_LOCK_FILE_NAME, AutoBackupLock, ServiceHost};
@@ -60,6 +61,14 @@ pub use ss_platform::autostart::{
 /// The scheduler types the GUI and the command line need.
 pub use ss_scheduler::{
     NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal, StatusView, SyncKind, Trigger,
+};
+/// The updater types the GUI and the command line need.
+pub use ss_updater::{
+    CancelToken, Progress, Restart, UpdateError, Updater, UpdaterConfig, confirm_started,
+};
+pub use update::{
+    CHECK_UPDATES_DEFAULT, CHECK_UPDATES_KEY, InstallView, SKIP_UPDATE_TAG_KEY,
+    UpdateInstalledView, UpdateView, finish_update,
 };
 pub use views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,

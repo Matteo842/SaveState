@@ -29,6 +29,9 @@ ss-store = { path = "../../crates/ss-store" }
 tempfile.workspace = true
 # A local WebDAV server for the cloud command tests.
 ss-cloud-testkit = { path = "../../crates/ss-cloud-testkit" }
+# The fake GitHub and test key of the update tests; also turns on, in the
+# test build of this binary only, the SAVESTATE_UPDATER_TEST_* variables.
+ss-updater = { path = "../../crates/ss-updater", features = ["local-test-server"] }
 
 [lints]
 workspace = true

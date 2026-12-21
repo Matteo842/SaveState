@@ -22,6 +22,7 @@ ss-platform = { path = "../ss-platform" }
 ss-scheduler = { path = "../ss-scheduler" }
 ss-sources = { path = "../ss-sources" }
 ss-store = { path = "../ss-store" }
+ss-updater = { path = "../ss-updater" }
 thiserror.workspace = true
 
 [dev-dependencies]
@@ -32,6 +33,8 @@ ss-xemu = { path = "../ss-xemu" }
 tempfile.workspace = true
 # A local WebDAV server for the cloud commands' tests.
 ss-cloud-testkit = { path = "../ss-cloud-testkit" }
+# The fake GitHub and test key of the update tests (test builds only).
+ss-updater = { path = "../ss-updater", features = ["local-test-server"] }
 
 [lints]
 workspace = true

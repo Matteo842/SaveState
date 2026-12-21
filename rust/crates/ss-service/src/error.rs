@@ -96,6 +96,9 @@ pub enum ServiceError {
     /// None of the save paths of the profile exists.
     #[error("no save folder of {0:?} exists")]
     SaveFolderMissing(String),
+    /// Checking or installing an update of SaveState failed.
+    #[error(transparent)]
+    Update(#[from] ss_updater::UpdateError),
 }
 
 /// What the GUI receives when a command fails.
@@ -146,6 +149,7 @@ impl ServiceError {
             Self::NotWithSandbox(_) => "notWithSandbox",
             Self::OpenFolder(_) => "openFolder",
             Self::SaveFolderMissing(_) => "folderNotFound",
+            Self::Update(error) => error.code(),
         }
     }
 

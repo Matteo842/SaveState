@@ -14,6 +14,7 @@ mod list;
 mod platform;
 mod restore;
 mod text;
+mod update;
 
 use std::process::ExitCode;
 
@@ -69,10 +70,17 @@ Commands:
   open-folder [<profile>]    show the backup folder (of the profile) in the file manager
       --saves                the profile's save folder instead
       --print                only print the folder
+  update check               ask GitHub whether a newer stable SaveState is out
+      --json                 as JSON
+  update install             download it, check its signature, replace the program;
+                             without --yes nothing is changed
+      --yes                  really install it
+      --exe <program>        update: replace this program instead of the SaveState
+                             next to this one
 
 Options:
   --config-dir <folder>      use this configuration folder
-  --sandbox <folder>         cloud, auto-backup, --backup, shortcut, scripts, autostart:
+  --sandbox <folder>         cloud, auto-backup, --backup, shortcut, scripts, autostart, update:
                              refuse writes outside this folder, keep passwords in memory
   --help, --version
 
@@ -103,6 +111,7 @@ fn main() -> ExitCode {
             &profile,
         )),
         Command::Platform(command) => platform::run(args.config_dir, args.sandbox, command),
+        Command::Update(command) => update::run(args.config_dir, args.sandbox, command),
         command => config::open(args.config_dir).and_then(|store| match command {
             Command::List { profile } => list::run(&store, profile.as_deref()),
             Command::Backup {
@@ -128,7 +137,8 @@ fn main() -> ExitCode {
             | Command::Cloud(_)
             | Command::AutoBackup(_)
             | Command::ShortcutBackup { .. }
-            | Command::Platform(_) => Ok(true),
+            | Command::Platform(_)
+            | Command::Update(_) => Ok(true),
         }),
     };
     match result {

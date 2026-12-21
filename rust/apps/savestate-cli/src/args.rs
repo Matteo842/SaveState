@@ -47,6 +47,17 @@ pub enum Command {
         profile: String,
     },
     Platform(PlatformCommand),
+    Update(UpdateCommand),
+}
+
+/// `update check|install`: SaveState updates itself from GitHub.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateCommand {
+    /// Is a newer stable release out? `json`: as JSON.
+    Check { json: bool, exe: Option<PathBuf> },
+    /// Download, verify and put it in place of the program (`exe`, default
+    /// this SaveState); without `yes` only shows what would happen.
+    Install { yes: bool, exe: Option<PathBuf> },
 }
 
 /// The commands that talk to the operating system.
@@ -89,10 +100,9 @@ pub enum AutostartAction {
     Off,
 }
 
-const SANDBOX_ONLY: &str =
-    "--sandbox goes with cloud, auto-backup and the shortcut, script and autostart commands only";
+const SANDBOX_ONLY: &str = "--sandbox goes with cloud, auto-backup, update and the shortcut, script and autostart commands only";
 const FOLDER_EXE_ONLY: &str =
-    "--folder and --exe go with shortcut, the script and autostart commands only";
+    "--folder and --exe go with shortcut, the script, autostart and update commands only";
 
 /// First words of the [`PlatformCommand`]s.
 const PLATFORM_COMMANDS: [&str; 5] = [
@@ -249,16 +259,17 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let is_cloud = first == Some("cloud");
     let is_auto = first == Some("auto-backup");
     let is_platform = first.is_some_and(|word| PLATFORM_COMMANDS.contains(&word));
+    let is_update = first == Some("update");
     if !is_cloud && let Some((option, _)) = values.first() {
         return Err(format!("{option} goes with cloud only"));
     }
-    if !is_cloud && !is_auto && !is_platform && sandbox.is_some() {
+    if !is_cloud && !is_auto && !is_platform && !is_update && sandbox.is_some() {
         return Err(SANDBOX_ONLY.to_owned());
     }
-    if (is_cloud || is_auto || is_platform) && archive.is_some() {
+    if (is_cloud || is_auto || is_platform || is_update) && archive.is_some() {
         return Err("--archive goes with restore only".to_owned());
     }
-    if !is_platform && (folder.is_some() || exe.is_some()) {
+    if !is_platform && (folder.is_some() || (exe.is_some() && !is_update)) {
         return Err(FOLDER_EXE_ONLY.to_owned());
     }
     let mut command = if is_cloud {
@@ -267,6 +278,8 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
         Command::AutoBackup(auto_backup(&words[1..], &flags)?)
     } else if is_platform {
         Command::Platform(platform(&words, &flags, folder, exe)?)
+    } else if is_update {
+        Command::Update(update(&words[1..], &flags, exe)?)
     } else {
         command(words, &flags, archive.is_some())?
     };
@@ -420,6 +433,33 @@ fn auto_backup(words: &[String], flags: &[String]) -> Result<AutoBackupCommand, 
             })
         }
         other => Err(format!("unknown auto-backup action: {other}")),
+    }
+}
+
+/// `update check [--json]` or `update install [--yes]`.
+fn update(
+    words: &[String],
+    flags: &[String],
+    exe: Option<PathBuf>,
+) -> Result<UpdateCommand, String> {
+    match words {
+        [action] if action == "check" => {
+            allow(flags, &["--json"])?;
+            Ok(UpdateCommand::Check {
+                json: has(flags, "--json"),
+                exe,
+            })
+        }
+        [action] if action == "install" => {
+            allow(flags, &["--yes"])?;
+            Ok(UpdateCommand::Install {
+                yes: has(flags, "--yes"),
+                exe,
+            })
+        }
+        [] => Err("update needs an action: check, install".to_owned()),
+        [action] => Err(format!("unknown update action: {action}")),
+        [_, extra, ..] => Err(format!("unknown argument: {extra}")),
     }
 }
 
@@ -867,5 +907,30 @@ mod tests {
         );
         let args = parse_words(&["--sandbox", "box", "auto-backup", "status"]).unwrap();
         assert_eq!(args.sandbox, Some(PathBuf::from("box")));
+    }
+
+    #[test]
+    fn update_commands() {
+        assert_eq!(
+            command(&["update", "check"]),
+            Command::Update(UpdateCommand::Check {
+                json: false,
+                exe: None
+            })
+        );
+        assert_eq!(
+            command(&["update", "install", "--yes", "--exe", "S/SaveState.exe"]),
+            Command::Update(UpdateCommand::Install {
+                yes: true,
+                exe: Some(PathBuf::from("S/SaveState.exe"))
+            })
+        );
+        let with_sandbox = parse_words(&["--sandbox", "box", "update", "check", "--json"]).unwrap();
+        assert_eq!(with_sandbox.sandbox, Some(PathBuf::from("box")));
+        assert!(parse_words(&["update"]).is_err());
+        assert!(parse_words(&["update", "now"]).is_err());
+        assert!(parse_words(&["update", "check", "--yes"]).is_err());
+        assert!(parse_words(&["update", "install", "--folder", "x"]).is_err());
+        assert!(parse_words(&["list", "--exe", "x"]).is_err());
     }
 }

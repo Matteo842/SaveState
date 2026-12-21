@@ -303,7 +303,7 @@ impl AppService {
             max_backups: settings.max_backups,
             compression: settings.compression.as_str().to_string(),
             check_free_space: settings.check_free_space,
-            check_updates: flag(CHECK_UPDATES, false),
+            check_updates: flag(CHECK_UPDATES, crate::update::CHECK_UPDATES_DEFAULT),
             global_drag: flag(GLOBAL_DRAG, true),
             shorten_paths: flag(SHORTEN_PATHS, true),
             minimize_to_tray: flag(MINIMIZE_TO_TRAY, false),

@@ -1,0 +1,56 @@
+[package]
+name = "ss-updater"
+description = "Updates SaveState from GitHub releases: version check, download, minisign check, program swap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Tests only (the crate's own tests, ss-service and savestate-cli turn it
+# on as a dev-dependency): connections go to this computer only
+# (127.0.0.1, ::1), plain http is allowed there, `testing` (fake GitHub
+# server, test key) is built, and the SAVESTATE_UPDATER_TEST_* variables
+# may replace the GitHub address and the public key. A release build with
+# it on does not compile (see lib.rs).
+local-test-server = ["dep:minisign"]
+
+[dependencies]
+# Release answers of the GitHub API.
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror.workspace = true
+# The download folder, removed when the update ends (also on failure).
+tempfile.workspace = true
+# Takes SaveState.exe out of the Windows zip.
+zip.workspace = true
+# Signature check of the downloaded file: verification only, no dependencies.
+minisign-verify = "0.3"
+# HTTPS client, the same stack as ss-cloud: small, blocking, TLS by rustls.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# Tests only (feature local-test-server): signs the fake releases.
+minisign = { version = "0.11", optional = true }
+
+# Windows: the Authenticode check of the new SaveState.exe (WinVerifyTrust,
+# the unsafe call is in src/authenticode.rs).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_WinTrust", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+# The crate's own tests run with the test feature (fake server, test key).
+ss-updater = { path = ".", features = ["local-test-server"] }
+
+# A tiny program that plays "the new SaveState" in the restart tests.
+[[bin]]
+name = "ss-updater-fake-app"
+path = "tests/support/fake_app.rs"
+required-features = ["local-test-server"]
+test = false
+doc = false
+
+[lints]
+workspace = true
