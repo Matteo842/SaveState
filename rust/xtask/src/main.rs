@@ -8,6 +8,7 @@ mod cloud;
 mod detect;
 mod emulators;
 mod parity;
+mod platform;
 mod ps2mc;
 mod sources;
 mod titles;
@@ -51,6 +52,10 @@ Tasks:
                   family) on synthetic emulator folders inside a sandbox
                   and save the results in rust/tests/parity/emulators/;
                   same options as parity-export.
+  parity-platform Run the 3.x shortcut, Playnite/Heroic script and
+                  autostart code inside a sandbox and save the text it
+                  writes in rust/tests/parity/platform/; same options as
+                  parity-export.
   cloud-parity    Upload the same profile folder with the 3.x WebDAV, FTP and
                   Google Drive code and with ss-cloud, each to a local test
                   server or fake Google (rust/target/cloud-parity/), and
@@ -77,6 +82,9 @@ fn main() -> ExitCode {
         Some("parity-detect") => detect::Options::parse(&args[1..]).and_then(|o| detect::run(&o)),
         Some("parity-emulators") => {
             emulators::Options::parse(&args[1..]).and_then(|o| emulators::run(&o))
+        }
+        Some("parity-platform") => {
+            platform::Options::parse(&args[1..]).and_then(|o| platform::run(&o))
         }
         Some("cloud-parity") => cloud::Options::parse(&args[1..]).and_then(|o| cloud::run(&o)),
         Some("convert-title-maps") => {

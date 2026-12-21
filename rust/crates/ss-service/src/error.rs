@@ -79,6 +79,23 @@ pub enum ServiceError {
     /// GUI or another command line).
     #[error("automatic backup already runs for this configuration ({0})")]
     AutoBackupRunning(PathBuf),
+    /// The program the shortcuts and scripts launch was not found.
+    #[error(transparent)]
+    AppExe(#[from] ss_platform::exe::AppExeError),
+    #[error("cannot find the desktop folder")]
+    NoDesktopFolder,
+    #[error(transparent)]
+    Shortcut(#[from] ss_platform::shortcut::ShortcutError),
+    #[error(transparent)]
+    Autostart(#[from] ss_platform::autostart::AutostartError),
+    /// A system setting cannot be changed while a sandbox guards the writes.
+    #[error("{0} cannot be changed with a sandbox")]
+    NotWithSandbox(&'static str),
+    #[error(transparent)]
+    OpenFolder(#[from] ss_platform::open::OpenError),
+    /// None of the save paths of the profile exists.
+    #[error("no save folder of {0:?} exists")]
+    SaveFolderMissing(String),
 }
 
 /// What the GUI receives when a command fails.
@@ -119,6 +136,16 @@ impl ServiceError {
             Self::CloudLink(_) => "cloudLink",
             Self::BackupFolderMissing(_) => "backupFolderMissing",
             Self::AutoBackupRunning(_) => "autoBackupRunning",
+            Self::AppExe(_) => "appExeNotFound",
+            Self::NoDesktopFolder => "noDesktopFolder",
+            Self::Shortcut(_) => "shortcut",
+            Self::Autostart(ss_platform::autostart::AutostartError::Unsupported(_)) => {
+                "autostartUnsupported"
+            }
+            Self::Autostart(_) => "autostart",
+            Self::NotWithSandbox(_) => "notWithSandbox",
+            Self::OpenFolder(_) => "openFolder",
+            Self::SaveFolderMissing(_) => "folderNotFound",
         }
     }
 

@@ -25,8 +25,6 @@ tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2"
 # Opens folders in Explorer / the file manager (Rust side only).
 tauri-plugin-opener = "2"
-# A second start brings the open window to the front (as 3.x).
-tauri-plugin-single-instance = "2.5"
 
 # Windows: the paths of dropped files from WebView2 (same versions as Tauri
 # 2.13 uses, so the types match) and the Steam folder from the registry.

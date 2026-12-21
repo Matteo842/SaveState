@@ -1,0 +1,952 @@
+{
+  "names": [
+    {
+      "name": "Celeste",
+      "shortcut_file_name": "Celeste"
+    },
+    {
+      "name": "Hollow Knight",
+      "shortcut_file_name": "Hollow Knight"
+    },
+    {
+      "name": "Ori and the Will of the Wisps",
+      "shortcut_file_name": "Ori and the Will of the Wisps"
+    },
+    {
+      "name": "Pokémon Rosso",
+      "shortcut_file_name": "Pokémon Rosso"
+    },
+    {
+      "name": "Name: With/Bad*Chars?",
+      "shortcut_file_name": "Name WithBadChars"
+    },
+    {
+      "name": "  spaced  ",
+      "shortcut_file_name": "spaced"
+    },
+    {
+      "name": "",
+      "shortcut_file_name": "profilo_backup"
+    },
+    {
+      "name": "<>:\"/\\|?*",
+      "shortcut_file_name": "profilo_backup"
+    },
+    {
+      "name": "100% Orange Juice",
+      "shortcut_file_name": "100% Orange Juice"
+    },
+    {
+      "name": "Say \"hi\"",
+      "shortcut_file_name": "Say hi"
+    },
+    {
+      "name": "Baldur's Gate 3",
+      "shortcut_file_name": "Baldur's Gate 3"
+    },
+    {
+      "name": "A & B $HOME",
+      "shortcut_file_name": "A & B $HOME"
+    },
+    {
+      "name": "Back`tick",
+      "shortcut_file_name": "Back`tick"
+    },
+    {
+      "name": "Tab\tName",
+      "shortcut_file_name": "Tab\tName"
+    }
+  ],
+  "playnite": [
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Celeste",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Celeste\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Hollow Knight",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Hollow Knight\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Ori and the Will of the Wisps",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Ori and the Will of the Wisps\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Pokémon Rosso",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Pokémon Rosso\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Name: With/Bad*Chars?",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Name: With/Bad*Chars?\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "  spaced  ",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"  spaced  \"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "<>:\"/\\|?*",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"<>:\"/\\|?*\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "100% Orange Juice",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"100% Orange Juice\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Say \"hi\"",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Say \"hi\"\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Baldur's Gate 3",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Baldur's Gate 3\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "A & B $HOME",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"A & B $HOME\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Back`tick",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Back`tick\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Tab\tName",
+      "script": "Start-Process -FilePath \"C:\\Games\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Tab\tName\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Celeste",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Celeste\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Hollow Knight",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Hollow Knight\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Ori and the Will of the Wisps",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Ori and the Will of the Wisps\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Pokémon Rosso",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Pokémon Rosso\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Name: With/Bad*Chars?",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Name: With/Bad*Chars?\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "  spaced  ",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"  spaced  \"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "<>:\"/\\|?*",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"<>:\"/\\|?*\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "100% Orange Juice",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"100% Orange Juice\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Say \"hi\"",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Say \"hi\"\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Baldur's Gate 3",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Baldur's Gate 3\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "A & B $HOME",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"A & B $HOME\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Back`tick",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Back`tick\"' -WindowStyle Hidden"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Tab\tName",
+      "script": "Start-Process -FilePath \"C:\\Program Files\\SaveState\\SaveState.exe\" -ArgumentList '--backup \"Tab\tName\"' -WindowStyle Hidden"
+    }
+  ],
+  "heroic": [
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Celeste",
+      "file_name": "savestate_backup_Celeste.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Celeste\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Hollow Knight",
+      "file_name": "savestate_backup_Hollow Knight.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Hollow Knight\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "savestate_backup_Ori and the Will of the Wisps.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Ori and the Will of the Wisps\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Pokémon Rosso",
+      "file_name": "savestate_backup_Pokémon Rosso.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Pokémon Rosso\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "savestate_backup_Name WithBadChars.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Name: With/Bad*Chars?\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "  spaced  ",
+      "file_name": "savestate_backup_spaced.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"  spaced  \"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "",
+      "file_name": "savestate_backup_profilo_backup.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "<>:\"/\\|?*",
+      "file_name": "savestate_backup_profilo_backup.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"<>:\"/\\|?*\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "100% Orange Juice",
+      "file_name": "savestate_backup_100% Orange Juice.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"100% Orange Juice\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Say \"hi\"",
+      "file_name": "savestate_backup_Say hi.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Say \"hi\"\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Baldur's Gate 3",
+      "file_name": "savestate_backup_Baldur's Gate 3.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Baldur's Gate 3\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "A & B $HOME",
+      "file_name": "savestate_backup_A & B $HOME.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"A & B $HOME\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "name": "Back`tick",
+      "file_name": "savestate_backup_Back`tick.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Games\\SaveState\\SaveState.exe\" --backup \"Back`tick\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Celeste",
+      "file_name": "savestate_backup_Celeste.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Celeste\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Hollow Knight",
+      "file_name": "savestate_backup_Hollow Knight.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Hollow Knight\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "savestate_backup_Ori and the Will of the Wisps.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Ori and the Will of the Wisps\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Pokémon Rosso",
+      "file_name": "savestate_backup_Pokémon Rosso.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Pokémon Rosso\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "savestate_backup_Name WithBadChars.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Name: With/Bad*Chars?\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "  spaced  ",
+      "file_name": "savestate_backup_spaced.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"  spaced  \"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "",
+      "file_name": "savestate_backup_profilo_backup.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "<>:\"/\\|?*",
+      "file_name": "savestate_backup_profilo_backup.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"<>:\"/\\|?*\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "100% Orange Juice",
+      "file_name": "savestate_backup_100% Orange Juice.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"100% Orange Juice\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Say \"hi\"",
+      "file_name": "savestate_backup_Say hi.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Say \"hi\"\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Baldur's Gate 3",
+      "file_name": "savestate_backup_Baldur's Gate 3.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Baldur's Gate 3\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "A & B $HOME",
+      "file_name": "savestate_backup_A & B $HOME.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"A & B $HOME\"\r\n"
+    },
+    {
+      "os": "windows",
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "name": "Back`tick",
+      "file_name": "savestate_backup_Back`tick.bat",
+      "text": "@echo off\r\nstart \"\" /B \"C:\\Program Files\\SaveState\\SaveState.exe\" --backup \"Back`tick\"\r\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Celeste",
+      "file_name": "savestate_backup_Celeste.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Celeste\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Hollow Knight",
+      "file_name": "savestate_backup_Hollow Knight.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Hollow Knight\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "savestate_backup_Ori and the Will of the Wisps.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Ori and the Will of the Wisps\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Pokémon Rosso",
+      "file_name": "savestate_backup_Pokémon Rosso.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Pokémon Rosso\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "savestate_backup_Name WithBadChars.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Name: With/Bad*Chars?\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "  spaced  ",
+      "file_name": "savestate_backup_spaced.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"  spaced  \" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "",
+      "file_name": "savestate_backup_profilo_backup.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "<>:\"/\\|?*",
+      "file_name": "savestate_backup_profilo_backup.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"<>:\"/\\|?*\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "100% Orange Juice",
+      "file_name": "savestate_backup_100% Orange Juice.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"100% Orange Juice\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Say \"hi\"",
+      "file_name": "savestate_backup_Say hi.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Say \"hi\"\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Baldur's Gate 3",
+      "file_name": "savestate_backup_Baldur's Gate 3.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Baldur's Gate 3\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "A & B $HOME",
+      "file_name": "savestate_backup_A & B $HOME.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"A & B $HOME\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/opt/SaveState/SaveState",
+      "name": "Back`tick",
+      "file_name": "savestate_backup_Back`tick.sh",
+      "text": "#!/bin/bash\n\"/opt/SaveState/SaveState\" --backup \"Back`tick\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Celeste",
+      "file_name": "savestate_backup_Celeste.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Celeste\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Hollow Knight",
+      "file_name": "savestate_backup_Hollow Knight.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Hollow Knight\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "savestate_backup_Ori and the Will of the Wisps.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Ori and the Will of the Wisps\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Pokémon Rosso",
+      "file_name": "savestate_backup_Pokémon Rosso.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Pokémon Rosso\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "savestate_backup_Name WithBadChars.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Name: With/Bad*Chars?\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "  spaced  ",
+      "file_name": "savestate_backup_spaced.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"  spaced  \" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "",
+      "file_name": "savestate_backup_profilo_backup.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "<>:\"/\\|?*",
+      "file_name": "savestate_backup_profilo_backup.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"<>:\"/\\|?*\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "100% Orange Juice",
+      "file_name": "savestate_backup_100% Orange Juice.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"100% Orange Juice\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Say \"hi\"",
+      "file_name": "savestate_backup_Say hi.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Say \"hi\"\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Baldur's Gate 3",
+      "file_name": "savestate_backup_Baldur's Gate 3.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Baldur's Gate 3\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "A & B $HOME",
+      "file_name": "savestate_backup_A & B $HOME.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"A & B $HOME\" &\n"
+    },
+    {
+      "os": "unix",
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "name": "Back`tick",
+      "file_name": "savestate_backup_Back`tick.sh",
+      "text": "#!/bin/bash\n\"/home/me/Apps/Save State.AppImage\" --backup \"Back`tick\" &\n"
+    }
+  ],
+  "desktop_shortcut": [
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Celeste",
+      "file_name": "SaveState-Backup-Celeste.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Celeste\nComment=Runs the SaveState backup for the profile 'Celeste'\nExec=/opt/SaveState/SaveState --backup \"Celeste\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Hollow Knight",
+      "file_name": "SaveState-Backup-Hollow Knight.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Hollow Knight\nComment=Runs the SaveState backup for the profile 'Hollow Knight'\nExec=/opt/SaveState/SaveState --backup \"Hollow Knight\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "SaveState-Backup-Ori and the Will of the Wisps.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Ori and the Will of the Wisps\nComment=Runs the SaveState backup for the profile 'Ori and the Will of the Wisps'\nExec=/opt/SaveState/SaveState --backup \"Ori and the Will of the Wisps\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Pokémon Rosso",
+      "file_name": "SaveState-Backup-Pokémon Rosso.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Pokémon Rosso\nComment=Runs the SaveState backup for the profile 'Pokémon Rosso'\nExec=/opt/SaveState/SaveState --backup \"Pokémon Rosso\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "SaveState-Backup-Name WithBadChars.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Name WithBadChars\nComment=Runs the SaveState backup for the profile 'Name: With/Bad*Chars?'\nExec=/opt/SaveState/SaveState --backup \"Name: With/Bad*Chars?\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "  spaced  ",
+      "file_name": "SaveState-Backup-spaced.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup spaced\nComment=Runs the SaveState backup for the profile '  spaced  '\nExec=/opt/SaveState/SaveState --backup \"  spaced  \"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile ''\nExec=/opt/SaveState/SaveState --backup \"\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "<>:\"/\\|?*",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile '<>:\"/\\|?*'\nExec=/opt/SaveState/SaveState --backup \"<>:\"/\\|?*\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "100% Orange Juice",
+      "file_name": "SaveState-Backup-100% Orange Juice.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup 100% Orange Juice\nComment=Runs the SaveState backup for the profile '100% Orange Juice'\nExec=/opt/SaveState/SaveState --backup \"100% Orange Juice\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Say \"hi\"",
+      "file_name": "SaveState-Backup-Say hi.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Say hi\nComment=Runs the SaveState backup for the profile 'Say \"hi\"'\nExec=/opt/SaveState/SaveState --backup \"Say \"hi\"\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Baldur's Gate 3",
+      "file_name": "SaveState-Backup-Baldur's Gate 3.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Baldur's Gate 3\nComment=Runs the SaveState backup for the profile 'Baldur's Gate 3'\nExec=/opt/SaveState/SaveState --backup \"Baldur's Gate 3\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "A & B $HOME",
+      "file_name": "SaveState-Backup-A & B $HOME.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup A & B $HOME\nComment=Runs the SaveState backup for the profile 'A & B $HOME'\nExec=/opt/SaveState/SaveState --backup \"A & B $HOME\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Back`tick",
+      "file_name": "SaveState-Backup-Back`tick.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Back`tick\nComment=Runs the SaveState backup for the profile 'Back`tick'\nExec=/opt/SaveState/SaveState --backup \"Back`tick\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Celeste",
+      "file_name": "SaveState-Backup-Celeste.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Celeste\nComment=Runs the SaveState backup for the profile 'Celeste'\nExec=/opt/SaveState/SaveState --backup \"Celeste\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Hollow Knight",
+      "file_name": "SaveState-Backup-Hollow Knight.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Hollow Knight\nComment=Runs the SaveState backup for the profile 'Hollow Knight'\nExec=/opt/SaveState/SaveState --backup \"Hollow Knight\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "SaveState-Backup-Ori and the Will of the Wisps.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Ori and the Will of the Wisps\nComment=Runs the SaveState backup for the profile 'Ori and the Will of the Wisps'\nExec=/opt/SaveState/SaveState --backup \"Ori and the Will of the Wisps\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Pokémon Rosso",
+      "file_name": "SaveState-Backup-Pokémon Rosso.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Pokémon Rosso\nComment=Runs the SaveState backup for the profile 'Pokémon Rosso'\nExec=/opt/SaveState/SaveState --backup \"Pokémon Rosso\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "SaveState-Backup-Name WithBadChars.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Name WithBadChars\nComment=Runs the SaveState backup for the profile 'Name: With/Bad*Chars?'\nExec=/opt/SaveState/SaveState --backup \"Name: With/Bad*Chars?\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "  spaced  ",
+      "file_name": "SaveState-Backup-spaced.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup spaced\nComment=Runs the SaveState backup for the profile '  spaced  '\nExec=/opt/SaveState/SaveState --backup \"  spaced  \"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile ''\nExec=/opt/SaveState/SaveState --backup \"\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "<>:\"/\\|?*",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile '<>:\"/\\|?*'\nExec=/opt/SaveState/SaveState --backup \"<>:\"/\\|?*\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "100% Orange Juice",
+      "file_name": "SaveState-Backup-100% Orange Juice.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup 100% Orange Juice\nComment=Runs the SaveState backup for the profile '100% Orange Juice'\nExec=/opt/SaveState/SaveState --backup \"100% Orange Juice\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Say \"hi\"",
+      "file_name": "SaveState-Backup-Say hi.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Say hi\nComment=Runs the SaveState backup for the profile 'Say \"hi\"'\nExec=/opt/SaveState/SaveState --backup \"Say \"hi\"\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Baldur's Gate 3",
+      "file_name": "SaveState-Backup-Baldur's Gate 3.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Baldur's Gate 3\nComment=Runs the SaveState backup for the profile 'Baldur's Gate 3'\nExec=/opt/SaveState/SaveState --backup \"Baldur's Gate 3\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "A & B $HOME",
+      "file_name": "SaveState-Backup-A & B $HOME.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup A & B $HOME\nComment=Runs the SaveState backup for the profile 'A & B $HOME'\nExec=/opt/SaveState/SaveState --backup \"A & B $HOME\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "icon": null,
+      "name": "Back`tick",
+      "file_name": "SaveState-Backup-Back`tick.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Back`tick\nComment=Runs the SaveState backup for the profile 'Back`tick'\nExec=/opt/SaveState/SaveState --backup \"Back`tick\"\nPath=/opt/SaveState\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Celeste",
+      "file_name": "SaveState-Backup-Celeste.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Celeste\nComment=Runs the SaveState backup for the profile 'Celeste'\nExec=/home/me/Apps/Save State.AppImage --backup \"Celeste\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Hollow Knight",
+      "file_name": "SaveState-Backup-Hollow Knight.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Hollow Knight\nComment=Runs the SaveState backup for the profile 'Hollow Knight'\nExec=/home/me/Apps/Save State.AppImage --backup \"Hollow Knight\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "SaveState-Backup-Ori and the Will of the Wisps.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Ori and the Will of the Wisps\nComment=Runs the SaveState backup for the profile 'Ori and the Will of the Wisps'\nExec=/home/me/Apps/Save State.AppImage --backup \"Ori and the Will of the Wisps\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Pokémon Rosso",
+      "file_name": "SaveState-Backup-Pokémon Rosso.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Pokémon Rosso\nComment=Runs the SaveState backup for the profile 'Pokémon Rosso'\nExec=/home/me/Apps/Save State.AppImage --backup \"Pokémon Rosso\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "SaveState-Backup-Name WithBadChars.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Name WithBadChars\nComment=Runs the SaveState backup for the profile 'Name: With/Bad*Chars?'\nExec=/home/me/Apps/Save State.AppImage --backup \"Name: With/Bad*Chars?\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "  spaced  ",
+      "file_name": "SaveState-Backup-spaced.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup spaced\nComment=Runs the SaveState backup for the profile '  spaced  '\nExec=/home/me/Apps/Save State.AppImage --backup \"  spaced  \"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile ''\nExec=/home/me/Apps/Save State.AppImage --backup \"\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "<>:\"/\\|?*",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile '<>:\"/\\|?*'\nExec=/home/me/Apps/Save State.AppImage --backup \"<>:\"/\\|?*\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "100% Orange Juice",
+      "file_name": "SaveState-Backup-100% Orange Juice.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup 100% Orange Juice\nComment=Runs the SaveState backup for the profile '100% Orange Juice'\nExec=/home/me/Apps/Save State.AppImage --backup \"100% Orange Juice\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Say \"hi\"",
+      "file_name": "SaveState-Backup-Say hi.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Say hi\nComment=Runs the SaveState backup for the profile 'Say \"hi\"'\nExec=/home/me/Apps/Save State.AppImage --backup \"Say \"hi\"\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Baldur's Gate 3",
+      "file_name": "SaveState-Backup-Baldur's Gate 3.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Baldur's Gate 3\nComment=Runs the SaveState backup for the profile 'Baldur's Gate 3'\nExec=/home/me/Apps/Save State.AppImage --backup \"Baldur's Gate 3\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "A & B $HOME",
+      "file_name": "SaveState-Backup-A & B $HOME.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup A & B $HOME\nComment=Runs the SaveState backup for the profile 'A & B $HOME'\nExec=/home/me/Apps/Save State.AppImage --backup \"A & B $HOME\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": "/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png",
+      "name": "Back`tick",
+      "file_name": "SaveState-Backup-Back`tick.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Back`tick\nComment=Runs the SaveState backup for the profile 'Back`tick'\nExec=/home/me/Apps/Save State.AppImage --backup \"Back`tick\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Celeste",
+      "file_name": "SaveState-Backup-Celeste.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Celeste\nComment=Runs the SaveState backup for the profile 'Celeste'\nExec=/home/me/Apps/Save State.AppImage --backup \"Celeste\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Hollow Knight",
+      "file_name": "SaveState-Backup-Hollow Knight.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Hollow Knight\nComment=Runs the SaveState backup for the profile 'Hollow Knight'\nExec=/home/me/Apps/Save State.AppImage --backup \"Hollow Knight\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Ori and the Will of the Wisps",
+      "file_name": "SaveState-Backup-Ori and the Will of the Wisps.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Ori and the Will of the Wisps\nComment=Runs the SaveState backup for the profile 'Ori and the Will of the Wisps'\nExec=/home/me/Apps/Save State.AppImage --backup \"Ori and the Will of the Wisps\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Pokémon Rosso",
+      "file_name": "SaveState-Backup-Pokémon Rosso.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Pokémon Rosso\nComment=Runs the SaveState backup for the profile 'Pokémon Rosso'\nExec=/home/me/Apps/Save State.AppImage --backup \"Pokémon Rosso\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Name: With/Bad*Chars?",
+      "file_name": "SaveState-Backup-Name WithBadChars.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Name WithBadChars\nComment=Runs the SaveState backup for the profile 'Name: With/Bad*Chars?'\nExec=/home/me/Apps/Save State.AppImage --backup \"Name: With/Bad*Chars?\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "  spaced  ",
+      "file_name": "SaveState-Backup-spaced.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup spaced\nComment=Runs the SaveState backup for the profile '  spaced  '\nExec=/home/me/Apps/Save State.AppImage --backup \"  spaced  \"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile ''\nExec=/home/me/Apps/Save State.AppImage --backup \"\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "<>:\"/\\|?*",
+      "file_name": "SaveState-Backup-profilo_backup.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup profilo_backup\nComment=Runs the SaveState backup for the profile '<>:\"/\\|?*'\nExec=/home/me/Apps/Save State.AppImage --backup \"<>:\"/\\|?*\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "100% Orange Juice",
+      "file_name": "SaveState-Backup-100% Orange Juice.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup 100% Orange Juice\nComment=Runs the SaveState backup for the profile '100% Orange Juice'\nExec=/home/me/Apps/Save State.AppImage --backup \"100% Orange Juice\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Say \"hi\"",
+      "file_name": "SaveState-Backup-Say hi.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Say hi\nComment=Runs the SaveState backup for the profile 'Say \"hi\"'\nExec=/home/me/Apps/Save State.AppImage --backup \"Say \"hi\"\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Baldur's Gate 3",
+      "file_name": "SaveState-Backup-Baldur's Gate 3.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Baldur's Gate 3\nComment=Runs the SaveState backup for the profile 'Baldur's Gate 3'\nExec=/home/me/Apps/Save State.AppImage --backup \"Baldur's Gate 3\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "A & B $HOME",
+      "file_name": "SaveState-Backup-A & B $HOME.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup A & B $HOME\nComment=Runs the SaveState backup for the profile 'A & B $HOME'\nExec=/home/me/Apps/Save State.AppImage --backup \"A & B $HOME\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "icon": null,
+      "name": "Back`tick",
+      "file_name": "SaveState-Backup-Back`tick.desktop",
+      "text": "[Desktop Entry]\nType=Application\nName=Backup Back`tick\nComment=Runs the SaveState backup for the profile 'Back`tick'\nExec=/home/me/Apps/Save State.AppImage --backup \"Back`tick\"\nPath=/home/me/Apps\nTerminal=false\nCategories=Utility;\nIcon=document-save"
+    }
+  ],
+  "autostart": [
+    {
+      "exe": "C:\\Games\\SaveState\\SaveState.exe",
+      "windows_command": "\"C:\\Games\\SaveState\\SaveState.exe\" --minimized"
+    },
+    {
+      "exe": "C:\\Program Files\\SaveState\\SaveState.exe",
+      "windows_command": "\"C:\\Program Files\\SaveState\\SaveState.exe\" --minimized"
+    },
+    {
+      "exe": "/opt/SaveState/SaveState",
+      "desktop_file": "[Desktop Entry]\nType=Application\nName=SaveState\nComment=Start SaveState minimized to the system tray\nExec=/opt/SaveState/SaveState --minimized\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+    },
+    {
+      "exe": "/home/me/Apps/Save State.AppImage",
+      "desktop_file": "[Desktop Entry]\nType=Application\nName=SaveState\nComment=Start SaveState minimized to the system tray\nExec=\"/home/me/Apps/Save State.AppImage\" --minimized\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+    }
+  ]
+}

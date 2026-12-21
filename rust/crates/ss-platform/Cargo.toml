@@ -1,6 +1,6 @@
 [package]
 name = "ss-platform"
-description = "Operating system services: for now only the list of running processes"
+description = "Operating system services: processes, shortcuts, launcher scripts, start with the system, open folder, single instance"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,14 +9,33 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Single instance: named pipes (Windows) and abstract Unix sockets (Linux)
+# behind one API, without unsafe code of ours.
+interprocess = "2.4"
+# A stable id for the instance name (user + configuration folder).
+sha2.workspace = true
+thiserror.workspace = true
 
 # Windows: the process list from the system (Toolhelp/NtQuerySystemInformation)
 # without unsafe code of ours. Only the "system" part of the crate.
+# The `.lnk` writer of the shell (IShellLinkW, the COM calls are in
+# src/lnk_windows.rs), the Run key (winreg) and the Desktop folder (dirs).
 [target.'cfg(windows)'.dependencies]
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] }
+winreg = "0.56"
+dirs = "7"
+
+# Unix: the user id (instance name, peer check).
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["process"] }
 
 [dev-dependencies]
+# Reads the 3.x texts recorded by `cargo xtask parity-platform`.
+serde_json.workspace = true
 tempfile.workspace = true
+# Reads back the shortcuts written here (the same reader as the drop).
+ss-sources = { path = "../ss-sources" }
 
 [lints]
 workspace = true

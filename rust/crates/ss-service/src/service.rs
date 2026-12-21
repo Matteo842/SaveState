@@ -484,7 +484,7 @@ impl AppService {
         )
     }
 
-    fn run_backup_plan(
+    pub(crate) fn run_backup_plan(
         &self,
         ctx: &AppContext,
         ids: &[ProfileId],

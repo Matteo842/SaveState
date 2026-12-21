@@ -41,7 +41,67 @@ pub enum Command {
     Doctor,
     Cloud(CloudCommand),
     AutoBackup(AutoBackupCommand),
+    /// `--backup <profile>`: what desktop shortcuts and launcher scripts
+    /// run (the same as `SaveState.exe --backup`).
+    ShortcutBackup {
+        profile: String,
+    },
+    Platform(PlatformCommand),
 }
+
+/// The commands that talk to the operating system.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlatformCommand {
+    /// `shortcut <profile>`: the backup shortcut, on the desktop or in `--folder`.
+    Shortcut {
+        profile: String,
+        folder: Option<PathBuf>,
+        exe: Option<PathBuf>,
+    },
+    /// `playnite-script <profile>`: print the Playnite line.
+    PlayniteScript {
+        profile: String,
+        exe: Option<PathBuf>,
+    },
+    /// `heroic-script <profile>`: write the Heroic script.
+    HeroicScript {
+        profile: String,
+        exe: Option<PathBuf>,
+    },
+    /// `autostart status|on|off`.
+    Autostart {
+        action: AutostartAction,
+        exe: Option<PathBuf>,
+    },
+    /// `open-folder [<profile>]`: the backup folder (`--saves`: the save
+    /// folder); `--print` only prints it.
+    OpenFolder {
+        profile: Option<String>,
+        saves: bool,
+        print: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutostartAction {
+    Status,
+    On,
+    Off,
+}
+
+const SANDBOX_ONLY: &str =
+    "--sandbox goes with cloud, auto-backup and the shortcut, script and autostart commands only";
+const FOLDER_EXE_ONLY: &str =
+    "--folder and --exe go with shortcut, the script and autostart commands only";
+
+/// First words of the [`PlatformCommand`]s.
+const PLATFORM_COMMANDS: [&str; 5] = [
+    "shortcut",
+    "playnite-script",
+    "heroic-script",
+    "autostart",
+    "open-folder",
+];
 
 /// `auto-backup <action>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +182,9 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let mut config_dir = None;
     let mut sandbox = None;
     let mut archive = None;
+    let mut folder = None;
+    let mut exe = None;
+    let mut backup = None;
     let mut values: Vec<(String, String)> = Vec::new();
     let mut flags = Vec::new();
     let mut words = Vec::new();
@@ -137,6 +200,14 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
             Some("--config-dir") => config_dir = Some(path_value(&mut args, "--config-dir")?),
             Some("--archive") => archive = Some(path_value(&mut args, "--archive")?),
             Some("--sandbox") => sandbox = Some(path_value(&mut args, "--sandbox")?),
+            Some("--folder") => folder = Some(path_value(&mut args, "--folder")?),
+            Some("--exe") => exe = Some(path_value(&mut args, "--exe")?),
+            Some("--backup") => {
+                let name = args
+                    .next()
+                    .ok_or_else(|| "--backup needs a profile name after it".to_owned())?;
+                backup = Some(text(name)?);
+            }
             Some(option) if VALUE_OPTIONS.contains(&option) => {
                 let option = option.to_owned();
                 let value = args
@@ -165,21 +236,37 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
         });
     }
 
-    let is_cloud = words.first().map(String::as_str) == Some("cloud");
-    let is_auto = words.first().map(String::as_str) == Some("auto-backup");
+    if let Some(profile) = backup {
+        let others = archive.is_some() || folder.is_some() || exe.is_some() || !values.is_empty();
+        backup_alone(&words, &flags, others)?;
+        return Ok(Args {
+            config_dir,
+            sandbox,
+            command: Command::ShortcutBackup { profile },
+        });
+    }
+    let first = words.first().map(String::as_str);
+    let is_cloud = first == Some("cloud");
+    let is_auto = first == Some("auto-backup");
+    let is_platform = first.is_some_and(|word| PLATFORM_COMMANDS.contains(&word));
     if !is_cloud && let Some((option, _)) = values.first() {
         return Err(format!("{option} goes with cloud only"));
     }
-    if !is_cloud && !is_auto && sandbox.is_some() {
-        return Err("--sandbox goes with cloud and auto-backup only".to_owned());
+    if !is_cloud && !is_auto && !is_platform && sandbox.is_some() {
+        return Err(SANDBOX_ONLY.to_owned());
     }
-    if (is_cloud || is_auto) && archive.is_some() {
+    if (is_cloud || is_auto || is_platform) && archive.is_some() {
         return Err("--archive goes with restore only".to_owned());
+    }
+    if !is_platform && (folder.is_some() || exe.is_some()) {
+        return Err(FOLDER_EXE_ONLY.to_owned());
     }
     let mut command = if is_cloud {
         Command::Cloud(cloud(&words[1..], &flags, values)?)
     } else if is_auto {
         Command::AutoBackup(auto_backup(&words[1..], &flags)?)
+    } else if is_platform {
+        Command::Platform(platform(&words, &flags, folder, exe)?)
     } else {
         command(words, &flags, archive.is_some())?
     };
@@ -301,6 +388,18 @@ fn cloud(
 }
 
 /// `auto-backup run` or `auto-backup status [--json]`.
+/// `--backup <profile>` is the whole command line (besides the folders).
+fn backup_alone(words: &[String], flags: &[String], other_options: bool) -> Result<(), String> {
+    if let Some(word) = words.first() {
+        return Err(format!("--backup takes no command: {word}"));
+    }
+    allow(flags, &[])?;
+    if other_options {
+        return Err("--backup takes only --config-dir and --sandbox".to_owned());
+    }
+    Ok(())
+}
+
 fn auto_backup(words: &[String], flags: &[String]) -> Result<AutoBackupCommand, String> {
     let (action, rest) = match words.split_first() {
         Some((action, rest)) => (action.as_str(), rest),
@@ -321,6 +420,79 @@ fn auto_backup(words: &[String], flags: &[String]) -> Result<AutoBackupCommand, 
             })
         }
         other => Err(format!("unknown auto-backup action: {other}")),
+    }
+}
+
+/// `shortcut`, `playnite-script`, `heroic-script`, `autostart`, `open-folder`.
+fn platform(
+    words: &[String],
+    flags: &[String],
+    folder: Option<PathBuf>,
+    exe: Option<PathBuf>,
+) -> Result<PlatformCommand, String> {
+    let (name, rest) = words
+        .split_first()
+        .map(|(name, rest)| (name.as_str(), rest))
+        .ok_or("no command")?;
+    if folder.is_some() && name != "shortcut" {
+        return Err("--folder goes with shortcut only".to_owned());
+    }
+    if exe.is_some() && name == "open-folder" {
+        return Err("--exe does not go with open-folder".to_owned());
+    }
+    let one_profile = |rest: &[String]| -> Result<String, String> {
+        <[String; 1]>::try_from(rest.to_vec())
+            .map(|[profile]| profile)
+            .map_err(|_| format!("{name} needs exactly one profile name"))
+    };
+    match name {
+        "shortcut" => {
+            allow(flags, &[])?;
+            Ok(PlatformCommand::Shortcut {
+                profile: one_profile(rest)?,
+                folder,
+                exe,
+            })
+        }
+        "playnite-script" => {
+            allow(flags, &[])?;
+            Ok(PlatformCommand::PlayniteScript {
+                profile: one_profile(rest)?,
+                exe,
+            })
+        }
+        "heroic-script" => {
+            allow(flags, &[])?;
+            Ok(PlatformCommand::HeroicScript {
+                profile: one_profile(rest)?,
+                exe,
+            })
+        }
+        "autostart" => {
+            allow(flags, &[])?;
+            let action = match rest {
+                [action] if action == "status" => AutostartAction::Status,
+                [action] if action == "on" => AutostartAction::On,
+                [action] if action == "off" => AutostartAction::Off,
+                _ => return Err("autostart needs one action: status, on, off".to_owned()),
+            };
+            Ok(PlatformCommand::Autostart { action, exe })
+        }
+        _ => {
+            allow(flags, &["--saves", "--print"])?;
+            if rest.len() > 1 {
+                return Err("open-folder takes at most one profile name".to_owned());
+            }
+            let saves = has(flags, "--saves");
+            if saves && rest.is_empty() {
+                return Err("open-folder --saves needs a profile name".to_owned());
+            }
+            Ok(PlatformCommand::OpenFolder {
+                profile: rest.first().cloned(),
+                saves,
+                print: has(flags, "--print"),
+            })
+        }
     }
 }
 
@@ -513,6 +685,46 @@ mod tests {
         );
         assert_eq!(command(&["doctor"]), Command::Doctor);
         assert_eq!(command(&["export-json"]), Command::ExportJson);
+    }
+
+    #[test]
+    fn shortcut_backup_and_platform_commands() {
+        assert_eq!(
+            command(&["--backup", "Hollow Knight"]),
+            Command::ShortcutBackup {
+                profile: "Hollow Knight".to_owned()
+            }
+        );
+        assert!(parse_words(&["--backup", "A", "list"]).is_err());
+        assert!(parse_words(&["--backup"]).is_err());
+        assert_eq!(
+            command(&["shortcut", "A", "--folder", "desk", "--exe", "S.exe"]),
+            Command::Platform(PlatformCommand::Shortcut {
+                profile: "A".to_owned(),
+                folder: Some(PathBuf::from("desk")),
+                exe: Some(PathBuf::from("S.exe")),
+            })
+        );
+        assert_eq!(
+            command(&["autostart", "on"]),
+            Command::Platform(PlatformCommand::Autostart {
+                action: AutostartAction::On,
+                exe: None
+            })
+        );
+        assert_eq!(
+            command(&["open-folder", "A", "--saves", "--print"]),
+            Command::Platform(PlatformCommand::OpenFolder {
+                profile: Some("A".to_owned()),
+                saves: true,
+                print: true
+            })
+        );
+        assert!(parse_words(&["heroic-script", "A", "--folder", "x"]).is_err());
+        assert!(parse_words(&["list", "--exe", "x"]).is_err());
+        assert!(parse_words(&["autostart", "maybe"]).is_err());
+        assert!(parse_words(&["open-folder", "--saves"]).is_err());
+        assert!(parse_words(&["--sandbox", "box", "shortcut", "A"]).is_ok());
     }
 
     #[test]

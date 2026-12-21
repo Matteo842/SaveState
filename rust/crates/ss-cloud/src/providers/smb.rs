@@ -256,7 +256,7 @@ impl SmbProvider {
             finished.stderr.trim().to_owned()
         };
         if text.is_empty() {
-            text = "gio mount failed".to_owned();
+            "gio mount failed".clone_into(&mut text);
         }
         gio_result(&uri, &text)
     }

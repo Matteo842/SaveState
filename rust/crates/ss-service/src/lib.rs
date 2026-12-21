@@ -23,7 +23,9 @@ mod emulators;
 mod error;
 mod events;
 mod guard;
+mod launch;
 mod library;
+mod platform;
 mod service;
 mod views;
 
@@ -43,8 +45,18 @@ pub use emulators::{
 pub use error::{ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
+pub use launch::{
+    InstanceListener, InstanceMessage, InstanceStart, LaunchArgs, ShortcutBackupView, ShortcutRun,
+    instance_name, launch_args, run_shortcut_backup, shortcut_summary, start_instance,
+};
 pub use library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
+pub use platform::{AutostartView, ShortcutRequest};
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
+/// The start-with-the-system entries (the real one for the command line
+/// and the window, fakes for tests).
+pub use ss_platform::autostart::{
+    Autostart, MemoryRegistry, RunKey, XdgAutostart, system_autostart,
+};
 /// The scheduler types the GUI and the command line need.
 pub use ss_scheduler::{
     NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal, StatusView, SyncKind, Trigger,

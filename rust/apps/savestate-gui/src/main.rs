@@ -1,6 +1,9 @@
 //! SaveState 4.0 window (Tauri 2). This program only opens the window and
 //! passes the page's calls to `ss-service`; the page itself is React
-//! (`ui/`). What 3.x did in `main.py` (single instance, start-up) is here.
+//! (`ui/`). What 3.x did in `main.py` (single instance, start-up) is here:
+//! `--backup "<profile>"` (desktop shortcuts, Playnite and Heroic scripts)
+//! runs without a window and exits; otherwise the single instance of
+//! `ss-service` (no plugin) decides whether this start opens the window.
 //!
 //! Development safety: the program runs only on a sandbox, a copy of the
 //! configuration made by `make-sandbox` (`--config-dir <sandbox>/config`,
@@ -22,8 +25,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
-use ss_service::{AppService, ErrorView, Sandbox, ServiceConfig};
-use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use ss_service::{AppService, ErrorView, InstanceMessage, InstanceStart, Sandbox, ServiceConfig};
+use tauri::{
+    AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+};
 
 pub const MAIN_LABEL: &str = "main";
 
@@ -128,9 +133,59 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Brings the main window to the front (a second start, as 3.x `show`).
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_LABEL) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// A message from another SaveState process (see `ss_service::launch`).
+fn on_instance_message(app: &AppHandle, line: &str) {
+    let Some(message) = InstanceMessage::parse(line) else {
+        return;
+    };
+    if message.shows_window() {
+        show_main_window(app);
+    }
+    if let InstanceMessage::BackupFinished(result) = message {
+        // Phase 5: the stacked notification. For now the log and an event
+        // the page can listen to.
+        eprintln!("Backup from a shortcut: {result}");
+        let _ = app.emit("shortcut-backup-finished", result);
+    }
+}
+
 fn main() {
     let started = Instant::now();
     let args = args::parse(std::env::args_os().skip(1));
+    let launch = ss_service::launch_args(std::env::args_os().skip(1));
+    if let Some(profile) = &launch.backup {
+        // No window: back up, tell the open SaveState, exit 0 or 1.
+        let service = open_service(&args).map(|(service, _)| service);
+        let run = ss_service::run_shortcut_backup(service, args.config_dir.as_deref(), profile);
+        if !run.delivered {
+            for line in ss_service::shortcut_summary(&run.view) {
+                eprintln!("{line}");
+            }
+        }
+        std::process::exit(run.exit_code());
+    }
+    let forwarded: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    let instance = match ss_service::start_instance(args.config_dir.as_deref(), &forwarded) {
+        // The open SaveState comes to the front instead.
+        InstanceStart::Forwarded => return,
+        InstanceStart::First(listener) => Some(listener),
+        InstanceStart::Failed(error) => {
+            eprintln!("SaveState runs without the single-instance channel: {error}");
+            None
+        }
+    };
     let (service, sandbox_root) = match open_service(&args) {
         Ok((service, root)) => (Ok(Arc::new(service)), Some(root)),
         Err(error) => (Err(error), None),
@@ -146,14 +201,6 @@ fn main() {
         .map(|dir| dir.join(window_state::FILE_NAME));
 
     let result = tauri::Builder::default()
-        // Must be the first plugin: a second start is passed here and exits.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window(MAIN_LABEL) {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
-        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(AppState {
@@ -194,9 +241,7 @@ fn main() {
             commands::show_toast,
         ])
         .on_window_event(|window, event| {
-            if window.label() == MAIN_LABEL
-                && matches!(event, WindowEvent::CloseRequested { .. })
-            {
+            if window.label() == MAIN_LABEL && matches!(event, WindowEvent::CloseRequested { .. }) {
                 let state = window.state::<AppState>();
                 if let Some(file) = &state.window_state_file {
                     window_state::save(window, file);
@@ -205,8 +250,12 @@ fn main() {
                 window.app_handle().exit(0);
             }
         })
-        .setup(|app| {
+        .setup(move |app| {
             create_main_window(app.handle())?;
+            if let Some(listener) = instance {
+                let handle = app.handle().clone();
+                listener.serve(move |line| on_instance_message(&handle, &line));
+            }
             Ok(())
         })
         .run(tauri::generate_context!());

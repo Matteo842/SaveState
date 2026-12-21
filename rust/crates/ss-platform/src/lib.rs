@@ -1,6 +1,33 @@
-//! `ss-platform`: what SaveState asks of the operating system. For now
-//! only [`process`], the names of the running programs, used by the
-//! automatic backup "when the game closes". Shortcuts, start with the
-//! system, notifications and single instance come later (phase 4, piece 4).
+//! `ss-platform`: what SaveState asks of the operating system.
+//!
+//! - [`process`]: the names of the running programs (automatic backup
+//!   "when the game closes").
+//! - [`exe`]: which program shortcuts and scripts launch (`SaveState.exe`,
+//!   the `.AppImage`), and the `--backup` / `--minimized` arguments.
+//! - [`shortcut`]: the desktop shortcut `--backup "<profile>"` (`.lnk`,
+//!   `.desktop`); [`icon`]: its icon.
+//! - [`scripts`]: the Playnite and Heroic "after the game exits" scripts.
+//! - [`autostart`]: start with the system, hidden in the tray.
+//! - [`open`]: show a folder in the file manager.
+//! - [`notify`]: native notifications, only for Wayland.
+//! - [`instance`]: one SaveState per user and configuration, with a
+//!   message channel to it.
+//! - [`quote`]: the quoting rules of the formats above.
+//!
+//! Tests never write to the real desktop, autostart folder or registry:
+//! every function takes the folder (or a [`autostart::RegistryValues`])
+//! to work on.
 
+pub mod autostart;
+pub mod exe;
+mod fsx;
+pub mod icon;
+pub mod instance;
+#[cfg(windows)]
+mod lnk_windows;
+pub mod notify;
+pub mod open;
 pub mod process;
+pub mod quote;
+pub mod scripts;
+pub mod shortcut;

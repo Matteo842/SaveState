@@ -11,6 +11,7 @@ mod config;
 mod doctor;
 mod export;
 mod list;
+mod platform;
 mod restore;
 mod text;
 
@@ -20,6 +21,7 @@ use args::Command;
 
 const USAGE: &str = "\
 Usage: savestate-cli [--config-dir <folder>] <command>
+       savestate-cli [--config-dir <folder>] --backup <profile>
 
 Commands:
   list                       the profiles, with their number of backups
@@ -54,11 +56,24 @@ Commands:
                              (the profiles' \"Automatic Backup\" settings, as in the GUI)
   auto-backup status         what would run when; nothing is run
       --json                 as JSON
+  --backup <profile>         what desktop shortcuts and Playnite/Heroic scripts run:
+                             back up (a cleaned 3.x name works too), tell the open
+                             SaveState; exit code 1 when not backed up
+  shortcut <profile>         write the desktop shortcut that runs --backup <profile>
+      --folder <folder>      write it there instead of the desktop
+  playnite-script <profile>  print the line for Playnite's \"after exiting a game\" script
+  heroic-script <profile>    write <backup folder>/.savestate/scripts/savestate_backup_<profile>
+  autostart status|on|off    start SaveState with the system, in the tray (--minimized)
+      --exe <program>        shortcut, scripts, autostart: launch this program
+                             (default: the SaveState program next to this one)
+  open-folder [<profile>]    show the backup folder (of the profile) in the file manager
+      --saves                the profile's save folder instead
+      --print                only print the folder
 
 Options:
   --config-dir <folder>      use this configuration folder
-  --sandbox <folder>         cloud, auto-backup: refuse writes outside this folder,
-                             keep passwords in memory
+  --sandbox <folder>         cloud, auto-backup, --backup, shortcut, scripts, autostart:
+                             refuse writes outside this folder, keep passwords in memory
   --help, --version
 
 Put -- before a profile name that starts with -.";
@@ -82,6 +97,12 @@ fn main() -> ExitCode {
         }
         Command::Cloud(cloud) => cloud::run(args.config_dir, args.sandbox, cloud),
         Command::AutoBackup(action) => auto_backup::run(args.config_dir, args.sandbox, action),
+        Command::ShortcutBackup { profile } => Ok(platform::shortcut_backup(
+            args.config_dir.as_deref(),
+            args.sandbox,
+            &profile,
+        )),
+        Command::Platform(command) => platform::run(args.config_dir, args.sandbox, command),
         command => config::open(args.config_dir).and_then(|store| match command {
             Command::List { profile } => list::run(&store, profile.as_deref()),
             Command::Backup {
@@ -102,9 +123,12 @@ fn main() -> ExitCode {
                 doctor::run(&store);
                 Ok(true)
             }
-            Command::Help | Command::Version | Command::Cloud(_) | Command::AutoBackup(_) => {
-                Ok(true)
-            }
+            Command::Help
+            | Command::Version
+            | Command::Cloud(_)
+            | Command::AutoBackup(_)
+            | Command::ShortcutBackup { .. }
+            | Command::Platform(_) => Ok(true),
         }),
     };
     match result {

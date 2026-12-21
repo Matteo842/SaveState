@@ -66,3 +66,20 @@ sceglierne un altro.
 Quando cambiano le fixture o il codice Python della 3.x. I file in
 `rust/tests/parity/` vanno nel repository: un cambio di comportamento della
 3.x si vede nel diff.
+
+## `cargo xtask parity-platform`
+
+Fa girare il codice 3.x dei collegamenti, degli script Playnite/Heroic e
+dell'avvio con il sistema (`common/shortcut_utils.py`,
+`common/autostart_utils.py`) su percorsi del programma e nomi di profilo
+fissi, e salva il testo che scrive in `rust/tests/parity/platform/platform.json`.
+Lo legge `crates/ss-platform/tests/parity_3x.rs`: ogni caso deve essere
+uguale, tranne quelli in `DIFFERS` (differenze volute, ognuna con il suo test
+`differs_from_3x_*`).
+
+La 3.x gira come programma pacchettizzato; Python gira su Windows, quindi i
+casi Linux (`.sh`, `.desktop`) sono simulati (`platform.system()` sostituito,
+fine riga LF). Scrive solo nella sandbox `rust/target/platform-sandbox/`
+(cancellata alla fine, `--keep-sandbox` per tenerla) e nel file JSON: mai il
+Desktop, il registro o la cartella autostart veri. Stesse opzioni di
+`parity-export`.
