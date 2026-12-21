@@ -167,6 +167,24 @@ criteri di uscita, non le date.
   impostazioni, cloud, controller, log, aggiornamenti, primo avvio.
 - Traduzioni: stessi `lang/*.json`; i testi nuovi seguono il flusso attuale.
 - Controllo automatico dei testi tagliati (screenshot per lingua).
+- Divisa in 7 pezzi (2026-12-21), una sessione alla volta, perché toccano
+  quasi tutti gli stessi file della GUI:
+  1. **Menu del profilo e gruppi**: note, elimina, crea/modifica/sciogli
+     gruppo, collegamento, script Playnite/Heroic, icone dei giochi.
+  2. **Backup automatico, notifiche, tray**: riquadro dell'editor,
+     pianificatore nella finestra (`ServiceHost`, `auto_backup.lock`),
+     notifica del risultato di `--backup`, icona nell'area di notifica,
+     `--minimized`, "Avvia con il sistema".
+  3. **Cloud Sync**: pannello, configurazione dei provider, Google Drive.
+  4. **Steam, Minecraft, drop multiplo**: gestione Steam, mondi, più file
+     insieme e librerie Playnite/Heroic, passi extra degli emulatori.
+  5. **Aggiornamenti, primo avvio, portable, log**: finestra aggiornamenti
+     (`confirm_started`, `finish_update`), recupero della configurazione,
+     modalità portable, pannello e file di log.
+  6. **Controller**: pannello, focus, badge dei tasti.
+  7. **Rifiniture**: lista nel `README.md` della GUI, testi tagliati per
+     lingua, velocità di avvio; poi via il blocco "solo sandbox", con l'OK
+     di Matteo, per l'uso vero.
 - **Uscita**: Matteo usa la 4.0 come app principale per due settimane.
 
 ### Fase 6 — Beta, passaggio, rilascio (2–4 settimane)

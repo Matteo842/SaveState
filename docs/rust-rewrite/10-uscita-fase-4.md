@@ -206,8 +206,8 @@ appena cancellato ancora aperto); mai visto in CI, non toccato.
   (`AUTO_BACKUP_PROCESS_BLACKLIST_*`).
 - Finestra aggiornamenti, controllo all'avvio, "salta questa versione";
   `confirm_started()` subito in `main` e `finish_update` in background
-  (senza, un aggiornamento con riavvio torna sempre indietro). Il primo
-  avvio chiede il controllo aggiornamenti (spento di default).
+  (senza, un aggiornamento con riavvio torna sempre indietro). Il
+  controllo all'avvio è acceso di default (scelta di Matteo, 2026-12-21).
 - I punti del §3 qui sopra.
 
 ### Fase 6/7 — rilascio
