@@ -111,8 +111,18 @@ pub fn tree(dir: &Path) -> BTreeMap<String, String> {
             if path.is_dir() {
                 pending.push(path);
             } else {
-                let text = String::from_utf8_lossy(&fs::read(&path).expect("read")).into_owned();
-                found.insert(relative(dir, &path), text);
+                match fs::read(&path) {
+                    Ok(bytes) => {
+                        let text = String::from_utf8_lossy(&bytes).into_owned();
+                        found.insert(relative(dir, &path), text);
+                    }
+                    // On Windows a file just deleted can stay in the list
+                    // for a moment (seen as `.SAVESTATE-PREVIOUS-....tmp`).
+                    // A save that is really missing still fails the test:
+                    // it is not in the result.
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(error) => panic!("{}: {error}", path.display()),
+                }
             }
         }
         if empty && folder != dir {
