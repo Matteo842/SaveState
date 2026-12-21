@@ -4,20 +4,20 @@
 // `handle_profile_edit_save`). Same fields, sizes and messages as 3.4
 // (08-ui-ux.md §6).
 //
-// 4.0 saves name, save path and the profile's own backup settings. The
-// icon and the automatic backup are shown as they are in the profile but
-// cannot be changed yet ("Not Implemented"): their engine pieces (icon
-// extraction, scheduler, process list, cloud) are later steps.
+// 4.0 saves icon, name, save path and the profile's own backup settings.
+// The automatic backup is shown as it is in the profile but cannot be
+// changed yet ("Not Implemented"): it is a later step.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Service } from "../api/service";
-import type { OverridesView, ProfileEditView } from "../api/types";
+import type { IconChange, OverridesView, ProfileEditView } from "../api/types";
 import { asErrorView } from "../api/types";
 import { tr } from "../common/i18n";
 import type { MessageOptions } from "../dialogs/Dialog";
 import overridesIllustration from "@icons/overrides_illustration.png";
 import autoBackupIllustration from "@icons/auto_backup_illustration.png";
-import { FileGlyph, Icon } from "./svg_icons";
+import { IconRow } from "./ProfileIcon";
+import { Icon } from "./svg_icons";
 
 /** Max source size choices (3.x `override_size_options`, same as Settings). */
 export function sizeOptions(current: number): { label: string; value: number }[] {
@@ -47,8 +47,8 @@ interface Props {
   service: Service;
   profileId: string;
   showIcon: boolean;
-  /** Browser preview: the fake letter icon (the real icons are not in 4.0 yet). */
-  icon: (size: number) => ReactNode;
+  /** `icon` of its row in the table. */
+  iconKey: string | null;
   notPorted: string;
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
@@ -111,12 +111,13 @@ export function SpinBox({
   );
 }
 
-export function ProfileEditor({ service, profileId, showIcon, icon, notPorted, ask, addLog, onDone }: Props) {
+export function ProfileEditor({ service, profileId, showIcon, iconKey, notPorted, ask, addLog, onDone }: Props) {
   const [view, setView] = useState<ProfileEditView | null>(null);
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
   const [warning, setWarning] = useState<ProfileEditView["pathWarning"]>(null);
   const [overrides, setOverrides] = useState<OverridesView | null>(null);
+  const [icon, setIcon] = useState<IconChange | null>(null);
   const [saving, setSaving] = useState(false);
   // The latest callbacks, so loading runs once per profile (MainWindow
   // passes new arrows at each render).
@@ -161,7 +162,7 @@ export function ProfileEditor({ service, profileId, showIcon, icon, notPorted, a
   const save = async () => {
     setSaving(true);
     try {
-      const saved = await service.updateProfile({ id: view.id, name, path, overrides });
+      const saved = await service.updateProfile({ id: view.id, name, path, overrides, icon });
       onDone(saved);
     } catch (error) {
       const problem = asErrorView(error);
@@ -240,24 +241,16 @@ export function ProfileEditor({ service, profileId, showIcon, icon, notPorted, a
       <legend>{tr("Edit Profile")}</legend>
       <div className="panel-body editor-body">
         {showIcon && (
-          <div className="editor-row icon-row">
-            <span className="field-label">{tr("Icon:")}</span>
-            <div className="icon-preview">{icon(48) ?? <FileGlyph size={40} />}</div>
-            <NotPorted
-              tooltip={`${tr(
-                "Pick a custom image (PNG, JPG, ICO, BMP, WEBP, SVG) or steal the icon from a program / shortcut (.exe, .dll, .lnk, .desktop, .AppImage)",
-              )}\n${notPorted}`}
-            >
-              <button type="button" className="panel-button icon-button" disabled>
-                {tr("Change Icon...")}
-              </button>
-            </NotPorted>
-            <NotPorted tooltip={`${tr("Remove the custom icon and use the automatically detected one")}\n${notPorted}`}>
-              <button type="button" className="panel-button icon-button" disabled>
-                {tr("Reset")}
-              </button>
-            </NotPorted>
-          </div>
+          <IconRow
+            service={service}
+            ask={ask}
+            id={view.id}
+            iconKey={iconKey}
+            hasCustomIcon={view.hasCustomIcon}
+            isGroup={false}
+            change={icon}
+            onChange={setIcon}
+          />
         )}
         <div className="editor-row">
           <span className="field-label">{tr("Name:")}</span>

@@ -16,6 +16,7 @@
 mod args;
 mod commands;
 mod drop_payload;
+mod icon_protocol;
 mod toast;
 #[cfg(windows)]
 mod webview2_files;
@@ -158,6 +159,7 @@ fn on_instance_message(app: &AppHandle, line: &str) {
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "the list of the commands")]
 fn main() {
     let started = Instant::now();
     let args = args::parse(std::env::args_os().skip(1));
@@ -202,7 +204,7 @@ fn main() {
 
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        .register_asynchronous_uri_scheme_protocol(icon_protocol::SCHEME, icon_protocol::handle)
         .manage(AppState {
             service,
             webview_data_dir,
@@ -235,6 +237,17 @@ fn main() {
             commands::emulator_rom_folder,
             commands::profile_for_edit,
             commands::update_profile,
+            commands::delete_profiles,
+            commands::set_note,
+            commands::group_for_edit,
+            commands::create_group,
+            commands::update_group,
+            commands::create_backup_shortcut,
+            commands::playnite_script,
+            commands::heroic_script,
+            commands::open_scripts_folder,
+            commands::pick_icon,
+            commands::icon_preview,
             commands::settings_for_edit,
             commands::update_settings,
             commands::set_language,

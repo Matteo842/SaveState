@@ -6,6 +6,8 @@
 //!   the `.AppImage`), and the `--backup` / `--minimized` arguments.
 //! - [`shortcut`]: the desktop shortcut `--backup "<profile>"` (`.lnk`,
 //!   `.desktop`); [`icon`]: its icon.
+//! - [`game_icon`]: the icon of a game, from its program, shortcut or a
+//!   picture.
 //! - [`scripts`]: the Playnite and Heroic "after the game exits" scripts.
 //! - [`autostart`]: start with the system, hidden in the tray.
 //! - [`open`]: show a folder in the file manager.
@@ -22,6 +24,7 @@
 pub mod autostart;
 pub mod exe;
 mod fsx;
+pub mod game_icon;
 pub mod icon;
 pub mod instance;
 #[cfg(windows)]

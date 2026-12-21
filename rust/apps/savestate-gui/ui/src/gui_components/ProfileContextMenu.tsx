@@ -1,7 +1,8 @@
 // ProfileContextMenu.tsx — the right-click menu of the profile table (3.x
 // `MainWindow._on_profile_table_context_menu`). Same items in the same
-// order; only "Edit Profile" works in 4.0 so far, the others keep their
-// place, disabled, with the "Not Implemented" tooltip.
+// order, in three versions: a profile, a group, several rows. "Upload to
+// Cloud" comes with the cloud step: 3.x shows it only while a cloud is
+// connected, which cannot happen here yet.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ProfileRow } from "../api/types";
@@ -12,10 +13,21 @@ interface Item {
   label: string;
   icon?: ReactNode;
   tooltip?: string;
-  onClick?: () => void;
+  onClick: () => void;
 }
 
 type Entry = Item | "separator";
+
+export interface MenuActions {
+  edit: (row: ProfileRow) => void;
+  note: (row: ProfileRow) => void;
+  createGroup: () => void;
+  editGroup: (row: ProfileRow) => void;
+  ungroup: (row: ProfileRow) => void;
+  shortcut: (row: ProfileRow) => void;
+  playnite: (row: ProfileRow) => void;
+  heroic: (row: ProfileRow) => void;
+}
 
 interface Props {
   row: ProfileRow;
@@ -23,65 +35,92 @@ interface Props {
   selectionCount: number;
   x: number;
   y: number;
-  notPorted: string;
-  onEdit: (row: ProfileRow) => void;
+  actions: MenuActions;
   onClose: () => void;
 }
 
 /** Playnite exists only on Windows (3.x checks `platform.system()`). */
 const WINDOWS = typeof navigator !== "undefined" && /windows/i.test(navigator.userAgent);
 
-export function ProfileContextMenu({ row, selectionCount, x, y, notPorted, onEdit, onClose }: Props) {
+export function ProfileContextMenu({ row, selectionCount, x, y, actions, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ left: x, top: y });
-  const off = (label: string, icon?: ReactNode, tooltip?: string): Item => ({
-    label,
-    icon,
-    tooltip: tooltip ? `${tooltip}\n${notPorted}` : notPorted,
-  });
-  const note = off(
-    row.note ? tr("Edit Note") : tr("Add Note"),
-    <Icon name="note" size={16} />,
-    tr("Add or edit a text note for this profile"),
-  );
-  const shortcutIcon = <Icon name="desktopShortcut" size={16} />;
-  const playniteIcon = <Icon name="playnite" size={16} />;
-  const heroicIcon = <Icon name="heroic" size={16} />;
+  const note: Item = {
+    label: row.note ? tr("Edit Note") : tr("Add Note"),
+    icon: <Icon name="note" size={16} />,
+    tooltip: tr("Add or edit a text note for this profile"),
+    onClick: () => actions.note(row),
+  };
+  const launchers = (group: boolean): Entry[] => [
+    {
+      label: tr("Create Backup Shortcut"),
+      icon: <Icon name="desktopShortcut" size={16} />,
+      tooltip: group
+        ? tr("Creates a desktop shortcut to quickly backup all profiles in this group")
+        : tr("Creates a desktop shortcut to quickly run a backup for this profile"),
+      onClick: () => actions.shortcut(row),
+    },
+    ...(WINDOWS
+      ? [
+          {
+            label: tr("Playnite Script"),
+            icon: <Icon name="playnite" size={16} />,
+            tooltip: group
+              ? tr("Generate a script to auto-backup this group when games close in Playnite")
+              : tr("Generate a script to auto-backup when this game closes in Playnite"),
+            onClick: () => actions.playnite(row),
+          },
+        ]
+      : []),
+    {
+      label: tr("Heroic Script"),
+      icon: <Icon name="heroic" size={16} />,
+      tooltip: group
+        ? tr("Generate a script file to auto-backup this group when games close in Heroic")
+        : tr("Generate a script file to auto-backup when this game closes in Heroic"),
+      onClick: () => actions.heroic(row),
+    },
+  ];
 
-  const entries: Entry[] = row.isGroup
-    ? [
-        off(tr("Edit Group"), <FolderGlyph size={16} />, tr("Edit the profiles in this group")),
-        off(tr("Ungroup"), undefined, tr("Dissolve this group, making member profiles visible again")),
-        "separator",
-        note,
-        "separator",
-        off(tr("Create Backup Shortcut"), shortcutIcon, tr("Creates a desktop shortcut to quickly backup all profiles in this group")),
-        ...(WINDOWS
-          ? [off(tr("Playnite Script"), playniteIcon, tr("Generate a script to auto-backup this group when games close in Playnite"))]
-          : []),
-        off(tr("Heroic Script"), heroicIcon, tr("Generate a script file to auto-backup this group when games close in Heroic")),
-      ]
-    : [
-        { label: tr("Edit Profile"), onClick: () => onEdit(row) },
-        "separator",
-        note,
-        "separator",
-        ...(selectionCount > 1
-          ? [
-              off(
-                tr("Create Group ({0} profiles)", selectionCount),
-                <FolderGlyph size={16} />,
-                tr("Create a group containing the selected profiles"),
-              ),
-              "separator" as const,
-            ]
-          : []),
-        off(tr("Create Backup Shortcut"), shortcutIcon, tr("Creates a desktop shortcut to quickly run a backup for this profile")),
-        ...(WINDOWS
-          ? [off(tr("Playnite Script"), playniteIcon, tr("Generate a script to auto-backup when this game closes in Playnite"))]
-          : []),
-        off(tr("Heroic Script"), heroicIcon, tr("Generate a script file to auto-backup when this game closes in Heroic")),
-      ];
+  // As 3.x, the group version only when the group alone is selected.
+  const entries: Entry[] =
+    row.isGroup && selectionCount === 1
+      ? [
+          {
+            label: tr("Edit Group"),
+            icon: <FolderGlyph size={16} />,
+            tooltip: tr("Edit the profiles in this group"),
+            onClick: () => actions.editGroup(row),
+          },
+          {
+            label: tr("Ungroup"),
+            tooltip: tr("Dissolve this group, making member profiles visible again"),
+            onClick: () => actions.ungroup(row),
+          },
+          "separator",
+          note,
+          "separator",
+          ...launchers(true),
+        ]
+      : [
+          // 3.x opened the profile editor on a group here, without its values.
+          { label: tr("Edit Profile"), onClick: () => (row.isGroup ? actions.editGroup(row) : actions.edit(row)) },
+          "separator",
+          note,
+          "separator",
+          ...(selectionCount > 1
+            ? [
+                {
+                  label: tr("Create Group ({0} profiles)", selectionCount),
+                  icon: <FolderGlyph size={16} />,
+                  tooltip: tr("Create a group containing the selected profiles"),
+                  onClick: actions.createGroup,
+                },
+                "separator" as const,
+              ]
+            : []),
+          ...launchers(row.isGroup),
+        ];
 
   // Keep the menu inside the window (Qt moves it the same way).
   useLayoutEffect(() => {
@@ -120,12 +159,9 @@ export function ProfileContextMenu({ row, selectionCount, x, y, notPorted, onEdi
             key={entry.label}
             type="button"
             role="menuitem"
-            // aria-disabled, not disabled: a disabled button shows no tooltip.
-            className={`context-item ${entry.onClick ? "" : "disabled"}`}
-            aria-disabled={!entry.onClick}
+            className="context-item"
             title={entry.tooltip}
             onClick={() => {
-              if (!entry.onClick) return;
               onClose();
               entry.onClick();
             }}

@@ -37,7 +37,8 @@
 
 /* ---- Inputs as the 3.x QSS: #3C3C3C, border #555, radius 3 ---- */
 .panel-group .text-input,
-.panel-group .combo {
+.panel-group .combo,
+.group-dialog .combo {
   height: 26px;
   min-width: 0;
   padding: 0 6px;
@@ -54,12 +55,14 @@
 }
 
 .panel-group .text-input:focus,
-.panel-group .combo:focus {
+.panel-group .combo:focus,
+.group-dialog .combo:focus {
   outline: none;
   border-color: var(--accent);
 }
 
-.panel-group .combo {
+.panel-group .combo,
+.group-dialog .combo {
   width: 100%;
   appearance: none;
   padding-right: 22px;
@@ -72,16 +75,19 @@
   background-repeat: no-repeat;
 }
 
-.panel-group .combo option {
+.panel-group .combo option,
+.group-dialog .combo option {
   background: var(--input-bg);
   color: var(--text);
 }
 
-.panel-group .spin-input {
+.panel-group .spin-input,
+.group-dialog .spin-input {
   width: 100%;
 }
 
-.panel-group .spin-input::-webkit-inner-spin-button {
+.panel-group .spin-input::-webkit-inner-spin-button,
+.group-dialog .spin-input::-webkit-inner-spin-button {
   opacity: 1;
   height: 22px;
 }
@@ -202,7 +208,8 @@
 }
 
 .icon-row .icon-button {
-  width: 106px;
+  min-width: 106px;
+  padding: 0 10px;
   height: 32px;
 }
 
@@ -516,18 +523,9 @@
   white-space: nowrap;
 }
 
-.context-item:hover:not(.disabled) {
+.context-item:hover {
   background: var(--menu-hover-bg);
   color: var(--menu-hover-text);
-}
-
-.context-item.disabled {
-  color: var(--menu-disabled-text);
-}
-
-.context-item.disabled img,
-.context-item.disabled svg {
-  filter: grayscale(1) opacity(0.45);
 }
 
 .context-icon {
@@ -540,4 +538,132 @@
   height: 1px;
   margin: 3px 6px;
   background: var(--menu-separator);
+}
+
+/* ---- Note of a profile (note_popup_widget.py) ---- */
+.note-popup {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 288px;
+  min-height: 61px;
+  max-height: 245px;
+  padding: 5px 7px 7px;
+  background: rgba(25, 25, 25, 0.67);
+  border: 1px solid rgba(120, 120, 120, 0.47);
+  border-radius: 8px;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.note-title {
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.note-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-text {
+  min-height: 38px;
+  max-height: 169px;
+  padding: 2px 6px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-popup.editing {
+  pointer-events: auto;
+  background: #1e1e1e;
+  border: 2px solid #c4a000;
+}
+
+textarea.note-text {
+  height: 120px;
+  padding: 4px 6px;
+  overflow-y: auto;
+  resize: none;
+  background: #141414;
+  border: 1px solid #555555;
+  border-radius: 4px;
+  outline: none;
+  color: #ffffff;
+  font: inherit;
+  user-select: text;
+}
+
+.note-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.note-buttons button {
+  height: 25px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.note-cancel {
+  background: #444444;
+  color: #dddddd;
+}
+
+.note-cancel:hover {
+  background: #555555;
+}
+
+.note-save {
+  background: #c4a000;
+  color: #1a1a1a;
+  font-weight: 700;
+}
+
+.note-save:hover {
+  background: #d4b400;
+}
+
+[data-theme="light"] .note-popup {
+  background: rgba(240, 240, 240, 0.6);
+  border-color: rgba(140, 140, 140, 0.6);
+  color: #1a1a1a;
+}
+
+[data-theme="light"] .note-popup.editing {
+  background: #ffffff;
+  border-color: #4f46e5;
+}
+
+[data-theme="light"] textarea.note-text {
+  background: #fafafa;
+  border-color: #cccccc;
+  color: #1a1a1a;
+}
+
+[data-theme="light"] .note-cancel {
+  background: #cccccc;
+  color: #333333;
+}
+
+[data-theme="light"] .note-cancel:hover {
+  background: #bbbbbb;
+}
+
+[data-theme="light"] .note-save {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+[data-theme="light"] .note-save:hover {
+  background: #4338ca;
 }

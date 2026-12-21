@@ -5,6 +5,7 @@ import {
   backupLabel,
   baseName,
   displayNameFromBackup,
+  escapeHtml,
   formatDateTime,
   formatSize,
   parseLocal,
@@ -17,6 +18,7 @@ function row(overrides: Partial<ProfileRow>): ProfileRow {
     isGroup: false,
     favorite: false,
     note: null,
+    icon: null,
     backupCount: 0,
     lastBackup: null,
     members: [],
@@ -27,6 +29,10 @@ function row(overrides: Partial<ProfileRow>): ProfileRow {
 }
 
 describe("format", () => {
+  it("keeps a profile name from becoming markup", () => {
+    expect(escapeHtml(`Tom & <b>"Jerry"</b>`)).not.toMatch(/[<>"]/);
+    expect(escapeHtml("Tom & Jerry")).toBe("Tom &amp; Jerry");
+  });
   it("reads local ISO times without a time zone", () => {
     const date = parseLocal("2026-12-12T09:20:05");
     expect(date?.getHours()).toBe(9);

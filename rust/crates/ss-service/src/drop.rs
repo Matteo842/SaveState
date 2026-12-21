@@ -31,8 +31,8 @@ use crate::service::AppService;
 
 /// 3.x profile fields for the game icon (kept for 3.x and for the icons of
 /// a later 4.0 step).
-const GAME_EXECUTABLE: &str = "game_executable";
-const GAME_INSTALL_DIR: &str = "game_install_dir";
+pub(crate) const GAME_EXECUTABLE: &str = "game_executable";
+pub(crate) const GAME_INSTALL_DIR: &str = "game_install_dir";
 
 /// One game to add: the input of the save-folder search and of the new
 /// profile (`DetectionRequest` of `ss-sources`, sent to the page and back).

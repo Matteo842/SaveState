@@ -9,6 +9,8 @@ import type {
   BackupRow,
   EmulatorGameGroup,
   EmulatorGameView,
+  GroupSettingsEdit,
+  IconChange,
   JobReport,
   ProfileOutcome,
   ProfileRow,
@@ -18,7 +20,7 @@ import type {
 } from "./types";
 
 /** The colored letter squares of the 3.4 screenshot (fake game icons). */
-export const MOCK_ICON_COLORS: Record<string, string> = {
+const MOCK_ICON_COLORS: Record<string, string> = {
   "Hollow Lantern": "#E0883A",
   "Pixel Knights": "#3DAA4F",
   "Starfall Odyssey": "#4A7BD0",
@@ -43,6 +45,17 @@ interface MockProfile {
   backups: number[];
   locked?: number;
   members?: string[];
+  /** The picture picked with "Change Icon...". */
+  customIcon?: string;
+  groupSettings?: GroupSettingsEdit;
+}
+
+/** A square with a letter, as a picture address. */
+function letterIcon(letter: string, color: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x=".5" y=".5" width="15" height="15" rx="3" fill="${color}"/>` +
+    `<text x="8" y="11.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff" font-family="Segoe UI, Arial, sans-serif">${letter}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 const PROFILES: MockProfile[] = [
@@ -136,12 +149,27 @@ export function mockService(): Service {
       isGroup: Boolean(profile.members),
       favorite: favorites.get(profile.name) ?? false,
       note: profile.note ?? null,
+      icon: profile.customIcon ?? (MOCK_ICON_COLORS[profile.name] ? "mock" : null),
       backupCount: all.length,
       lastBackup: all[0]?.time ?? null,
       members: (profile.members ?? []).map((name) => ({ id: name, name, unsupported: null })),
       unsupported: null,
       listError: null,
     };
+  };
+
+  let picks = 0;
+  const PICKED_ICON = letterIcon("★", "#A10808");
+  const changeIcon = (profile: MockProfile, change: IconChange | null) => {
+    if (change) profile.customIcon = change.kind === "set" ? PICKED_ICON : undefined;
+  };
+  const rename = (profile: MockProfile, name: string) => {
+    if (profile.name === name) return;
+    if (!profile.members) backups.set(name, backups.get(profile.name) ?? []);
+    favorites.set(name, favorites.get(profile.name) ?? false);
+    if (MOCK_ICON_COLORS[profile.name]) MOCK_ICON_COLORS[name] = MOCK_ICON_COLORS[profile.name];
+    for (const group of PROFILES) group.members = group.members?.map((member) => (member === profile.name ? name : member));
+    profile.name = name;
   };
 
   const names = (ids: string[]) =>
@@ -360,7 +388,7 @@ export function mockService(): Service {
           processNames: profile.autoProcess ? [profile.autoProcess] : [],
           syncOnline: false,
         },
-        hasCustomIcon: false,
+        hasCustomIcon: Boolean(profile.customIcon),
       };
     },
     updateProfile: async (edit) => {
@@ -375,8 +403,8 @@ export function mockService(): Service {
       if (edit.path.toLowerCase().startsWith("c:\\mock\\backups")) {
         throw { code: "pathInsideBackup", message: "inside", details: [edit.path] };
       }
-      backups.set(name, backups.get(profile.name) ?? []);
-      profile.name = name;
+      changeIcon(profile, edit.icon);
+      rename(profile, name);
       if (edit.overrides.enabled) {
         const { maxBackups, compression, maxSourceSizeMb, checkFreeSpace } = edit.overrides;
         profile.overrides = { maxBackups, compression, maxSourceSizeMb, checkFreeSpace };
@@ -396,7 +424,85 @@ export function mockService(): Service {
     setLanguage: async (code) => {
       settings = { ...settings, language: code };
     },
-    mockIconColor: (name) => MOCK_ICON_COLORS[name],
+    deleteProfiles: async (ids) => {
+      const deleted = [];
+      for (const id of ids) {
+        const index = PROFILES.findIndex((row) => row.name === id);
+        if (index < 0) continue;
+        const [gone] = PROFILES.splice(index, 1);
+        const kept = backups.get(id)?.length ?? 0;
+        deleted.push({
+          name: gone.name,
+          wasGroup: Boolean(gone.members),
+          ungrouped: gone.members ?? [],
+          groupDeleted: null,
+          backupFolder: gone.members ? null : `C:\\Mock\\Backups\\${gone.name}`,
+          backupFolderRemoved: !gone.members && kept === 0,
+          backupsKept: kept,
+        });
+      }
+      return { deleted, failed: [] };
+    },
+    setNote: async (id, text) => {
+      const profile = PROFILES.find((row) => row.name === id);
+      if (profile) profile.note = text.trim() || undefined;
+    },
+    groupForEdit: async (id) => {
+      const group = PROFILES.find((row) => row.name === id && row.members);
+      if (id !== null && !group) throw { code: "notAGroup", message: "not a group", details: [id] };
+      const defaults = {
+        enabled: false,
+        maxBackups: settings.maxBackups,
+        compression: settings.compression,
+        maxSourceSizeMb: settings.maxSourceSizeMb,
+      };
+      const free = (name: string) => !PROFILES.some((row) => row !== group && row.members?.includes(name));
+      return {
+        group: group?.name ?? null,
+        name: group?.name ?? "",
+        hasCustomIcon: Boolean(group?.customIcon),
+        icon: group?.customIcon ?? null,
+        profiles: PROFILES.filter((row) => !row.members && free(row.name)).map((row) => ({
+          id: row.name,
+          name: row.name,
+          member: group?.members?.includes(row.name) ?? false,
+        })),
+        takenNames: PROFILES.filter((row) => row !== group).map((row) => row.name),
+        settings: group?.groupSettings ?? defaults,
+        defaults,
+      };
+    },
+    createGroup: async (group) => {
+      const made: MockProfile = { name: group.name, favorite: false, backups: [], members: group.members };
+      changeIcon(made, group.icon);
+      PROFILES.push(made);
+      return group.name;
+    },
+    updateGroup: async (edit) => {
+      const group = PROFILES.find((row) => row.name === edit.group);
+      if (!group) throw { code: "unknownProfile", message: "no group", details: [edit.group] };
+      if (edit.members) group.members = edit.members;
+      if (edit.settings) group.groupSettings = edit.settings;
+      changeIcon(group, edit.icon);
+      if (edit.name) rename(group, edit.name);
+      return group.name;
+    },
+    createBackupShortcut: async (id) => `C:\\Mock\\Desktop\\Backup - ${id}.lnk`,
+    playniteScript: async (id) =>
+      `Start-Process -FilePath "C:\\Mock\\SaveState\\SaveState.exe" -ArgumentList '--backup "${id}"' -WindowStyle Hidden`,
+    heroicScript: async (id) => `C:\\Mock\\Backups\\.savestate\\scripts\\savestate_backup_${id.replace(/ /g, "_")}.bat`,
+    openScriptsFolder: async () => {},
+    // Every other pick is a file that is not a picture, to see the message.
+    pickIcon: async () => {
+      picks += 1;
+      return picks % 2 ? "C:\\Mock\\picture.png" : "C:\\Mock\\notes.txt";
+    },
+    iconPreview: async (path) => {
+      if (path.endsWith(".txt")) throw { code: "icon", message: "not a picture", details: [] };
+      return PICKED_ICON;
+    },
+    iconUrl: (id, key, _size, automatic) =>
+      key.startsWith("data:") && !automatic ? key : letterIcon(id[0]?.toUpperCase() ?? "?", MOCK_ICON_COLORS[id] ?? "#777777"),
     showToast: async (content) => {
       console.info("toast", content);
     },

@@ -54,6 +54,7 @@
   --grid-line: #333333;
   --row-selected-bg: #2a2a2a;
   --row-selected-text: #ffffff;
+  --cell-hover-bg: #353535;
   --row-selected-bar: #a10808;
 
   --scroll-track: #2d2d2d;
@@ -211,6 +212,7 @@
   --grid-line: #dde0e5;
   --row-selected-bg: #e0e4ff;
   --row-selected-text: #1f2024;
+  --cell-hover-bg: #d0d0d0;
   --row-selected-bar: #4f46e5;
 
   --scroll-track: transparent;

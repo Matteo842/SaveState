@@ -219,6 +219,7 @@ fn a_group_is_made_changed_and_deleted_without_its_members() {
             name: Some("Bundle".to_owned()),
             members: Some(vec!["Beta".to_owned()]),
             settings: Some(GroupSettingsEdit::default()),
+            icon: None,
         })
         .expect("edit");
     let mut shown = names(&service);

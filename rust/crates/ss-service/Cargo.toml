@@ -12,6 +12,8 @@ publish.workspace = true
 jiff.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
+# Names of the cached and custom icon files.
+sha2.workspace = true
 ss-archive = { path = "../ss-archive" }
 ss-cloud = { path = "../ss-cloud" }
 ss-detect = { path = "../ss-detect" }

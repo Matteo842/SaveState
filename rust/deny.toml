@@ -10,11 +10,11 @@ all-features = true
 # Defaults: known vulnerabilities fail the check, unmaintained crates are reported.
 ignore = [
     # "Unmaintained" notices (not vulnerabilities) for the D-Bus crates that
-    # Tauri's opener and single-instance plugins pull in on Linux, through
-    # zbus 5. No newer version exists yet. Recheck when Tauri updates zbus.
-    { id = "RUSTSEC-2026-0370", reason = "zvariant via zbus (Tauri plugins), Linux only, no upgrade available" },
-    { id = "RUSTSEC-2026-0371", reason = "zbus_names via zbus (Tauri plugins), Linux only, no upgrade available" },
-    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via zbus (Tauri plugins), Linux only, no upgrade available" },
+    # the keyring of ss-cloud (secret-service) pulls in on Linux, through
+    # zbus 5. No newer version exists yet. Recheck when it updates zbus.
+    { id = "RUSTSEC-2026-0370", reason = "zvariant via zbus (keyring), Linux only, no upgrade available" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names via zbus (keyring), Linux only, no upgrade available" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive via zbus (keyring), Linux only, no upgrade available" },
     # "Unmaintained" notice for chrono, used only by dav-server: the local
     # WebDAV test server of ss-cloud-testkit (tests and xtask, never shipped).
     { id = "RUSTSEC-2026-0543", reason = "chrono via dav-server, test server only, never shipped" },

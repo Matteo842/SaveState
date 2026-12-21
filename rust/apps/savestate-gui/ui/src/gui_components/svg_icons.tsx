@@ -113,19 +113,6 @@ export function FolderGlyph({ size = 16 }: { size?: number }) {
   );
 }
 
-/** The colored letter square used for profiles without a game icon in the
- *  browser preview (the 3.4 screenshot has the same fake icons). */
-export function LetterIcon({ letter, color, size = 16 }: { letter: string; color: string; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="15" height="15" rx="3" fill={color} />
-      <text x="8" y="11.6" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#FFFFFF" fontFamily="Segoe UI, Arial, sans-serif">
-        {letter}
-      </text>
-    </svg>
-  );
-}
-
 /** A blank document (Qt SP_FileIcon): the editor's icon when the profile
  *  has none. */
 export function FileGlyph({ size = 16 }: { size?: number }) {

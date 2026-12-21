@@ -15,6 +15,15 @@ interprocess = "2.4"
 # A stable id for the instance name (user + configuration folder).
 sha2.workspace = true
 thiserror.workspace = true
+# Game icons (src/game_icon): the picture formats an icon can come in, the
+# frames of `.ico` files and programs, resizing, and writing PNG and ICO.
+# Pure Rust; only the formats the icon picker offers.
+image = { version = "0.25", default-features = false, features = ["bmp", "ico", "jpeg", "png", "webp"] }
+# Draws SVG icons (Linux themes, a picked `.svg`), pure Rust; without the
+# text and embedded-photo parts, which icons do not use.
+resvg = { version = "0.51", default-features = false }
+# Reads `.lnk` and `.desktop` files (the same readers as the drop).
+ss-sources = { path = "../ss-sources" }
 
 # Windows: the process list from the system (Toolhelp/NtQuerySystemInformation)
 # without unsafe code of ours. Only the "system" part of the crate.
@@ -34,8 +43,6 @@ rustix = { workspace = true, features = ["process"] }
 # Reads the 3.x texts recorded by `cargo xtask parity-platform`.
 serde_json.workspace = true
 tempfile.workspace = true
-# Reads back the shortcuts written here (the same reader as the drop).
-ss-sources = { path = "../ss-sources" }
 
 [lints]
 workspace = true

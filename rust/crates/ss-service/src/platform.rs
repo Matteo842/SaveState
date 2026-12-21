@@ -13,17 +13,22 @@ use ss_platform::scripts::{
     ScriptOs, heroic_script, playnite_script, scripts_dir, write_heroic_script,
 };
 use ss_platform::shortcut::{
-    BackupShortcut, ShortcutKind, create_backup_shortcut, default_description, desktop_dir,
+    BackupShortcut, ShortcutIcon, ShortcutKind, create_backup_shortcut, default_description,
+    desktop_dir,
 };
 
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::service::{AppService, profile_id};
 
+/// The folder that stands for the desktop in a sandbox.
+const SANDBOX_DESKTOP: &str = "Desktop";
+
 /// Where a new shortcut goes and what it says.
 #[derive(Debug, Clone, Default)]
 pub struct ShortcutRequest {
-    /// `None` = the desktop.
+    /// `None` = the desktop. With a sandbox that is `Desktop` inside the
+    /// sandbox folder, never the real one.
     pub folder: Option<PathBuf>,
     /// `None` = this SaveState (see `ss_platform::exe::app_exe`).
     pub exe: Option<PathBuf>,
@@ -89,7 +94,17 @@ impl AppService {
         let name = self.profile_name_for_launch(profile)?;
         let folder = match &request.folder {
             Some(folder) => folder.clone(),
-            None => desktop_dir().ok_or(ServiceError::NoDesktopFolder)?,
+            None => match self.sandbox() {
+                Some(sandbox) => {
+                    let folder = sandbox.root().join(SANDBOX_DESKTOP);
+                    std::fs::create_dir_all(&folder).map_err(|source| ServiceError::Io {
+                        path: folder.clone(),
+                        source,
+                    })?;
+                    folder
+                }
+                None => desktop_dir().ok_or(ServiceError::NoDesktopFolder)?,
+            },
         };
         let folder = std::path::absolute(&folder).unwrap_or(folder);
         check(self.sandbox(), &folder)?;
@@ -100,7 +115,11 @@ impl AppService {
                 .clone()
                 .unwrap_or_else(|| default_description(&name)),
             profile: name,
-            icon: ss_platform::icon::shortcut_icon(),
+            // The game's icon when there is one, else SaveState's (3.x
+            // always used its own).
+            icon: self
+                .shortcut_icon_file(profile)
+                .map_or_else(ss_platform::icon::shortcut_icon, ShortcutIcon::File),
         };
         Ok(create_backup_shortcut(
             &folder,
@@ -149,6 +168,15 @@ impl AppService {
             path: dir.join(&script.file_name),
             source,
         })
+    }
+
+    /// Shows the folder of the Heroic scripts in the file manager.
+    ///
+    /// # Errors
+    /// No script was made yet, or no file manager could open it.
+    pub fn open_scripts_folder(&self) -> Result<(), ServiceError> {
+        let root = self.context().settings.backup_base_dir.clone();
+        Ok(ss_platform::open::open_folder(&scripts_dir(&root))?)
     }
 
     /// Whether SaveState starts with the system.

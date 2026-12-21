@@ -1,6 +1,6 @@
 // ProfileListManager.tsx — the Profiles table of the Home
 // (gui_components/profile_list_manager.py in 3.x): favorite star, game
-// icon, name, note icon, Backup Info, and the delete button on the
+// icon, name, note icon, Backup Info, and the delete button on every
 // selected row. One scroll box holds the header (sticky) and the rows, so
 // the scrollbar runs beside both, as in 3.4.
 
@@ -33,7 +33,12 @@ interface Props {
   /** Right click on a row (already selected by then), at the mouse position. */
   onContextMenu?: (row: ProfileRow, x: number, y: number) => void;
   iconFor: (row: ProfileRow) => ReactNode;
-  deleteTooltip: string;
+  /** The trash button of a selected row: deletes the whole selection. */
+  onDelete: () => void;
+  /** The mouse is on a note icon (null = it left), or pressed it. */
+  onNoteHover: (row: ProfileRow, icon: DOMRect | null) => void;
+  onNoteClick: (row: ProfileRow, icon: DOMRect) => void;
+  onScroll: () => void;
   disabled?: boolean;
 }
 
@@ -68,7 +73,10 @@ export function ProfileListManager({
   onOpen,
   onContextMenu,
   iconFor,
-  deleteTooltip,
+  onDelete,
+  onNoteHover,
+  onNoteClick,
+  onScroll,
   disabled,
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -119,6 +127,7 @@ export function ProfileListManager({
       ref={scroller}
       tabIndex={0}
       onKeyDown={onKeyDown}
+      onScroll={onScroll}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget || (event.target as HTMLElement).classList.contains("profile-rows")) {
           onSelectionChange(NO_SELECTION);
@@ -166,20 +175,38 @@ export function ProfileListManager({
                 <Icon name={row.favorite ? "star" : "emptyStar"} size={16} />
               </div>
               <div className="cell col-name" title={row.unsupported ?? undefined}>
-                {icon && <span className="profile-icon">{icon}</span>}
+                {icon}
                 <span className="profile-name">{row.name}</span>
                 {row.note && (
-                  <span className="note-icon" title={row.note}>
+                  <span
+                    className="note-icon"
+                    data-note={row.id}
+                    onMouseEnter={(event) => onNoteHover(row, event.currentTarget.getBoundingClientRect())}
+                    onMouseLeave={() => onNoteHover(row, null)}
+                    onMouseDown={(event) => {
+                      event.stopPropagation();
+                      if (event.button === 0) onNoteClick(row, event.currentTarget.getBoundingClientRect());
+                    }}
+                    onDoubleClick={(event) => event.stopPropagation()}
+                  >
                     <Icon name="note" size={18} />
                   </span>
                 )}
               </div>
               <div className="cell col-info">{backupInfo(row)}</div>
               <div className="cell col-delete">
-                {selected && !multi && (
-                  <span className="delete-profile" title={`${tr("Delete profile '{0}'", row.name)}\n${deleteTooltip}`}>
+                {selected && (
+                  <button
+                    type="button"
+                    className="delete-profile"
+                    tabIndex={-1}
+                    title={tr("Delete profile '{0}'", row.name)}
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onDoubleClick={(event) => event.stopPropagation()}
+                    onClick={onDelete}
+                  >
                     <Icon name="trash" size={16} />
-                  </span>
+                  </button>
                 )}
               </div>
             </div>

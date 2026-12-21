@@ -27,6 +27,9 @@ melonDS, ares, RetroArch): la domanda "dov'è la cartella delle ROM?"
 Modifica profilo (nome, percorso, impostazioni proprie) e impostazioni
 (cartella dei backup, limiti, compressione, controllo dello spazio,
 percorsi accorciati, lingua).
+Fase 5, primo pezzo: icone dei giochi (automatiche e scelte, con cache),
+note dei profili, dati per la finestra dei gruppi, icona del gioco sul
+collegamento.
 Fase 4 (per la CLI, pronti per la GUI della fase 5): cancellazione di
 profili e gruppi, gruppi (crea, rinomina, membri, impostazioni), ripristino
 di uno zip senza profilo, importazione della configurazione dallo specchio
@@ -38,7 +41,8 @@ GUI).
 `ss-sources`, `ss-detect`, `ss-emulators`, `ss-platform`, più
 `jiff` (date locali), `serde`, `serde_json`, `thiserror`. `ureq` e
 `rustls` (con *ring*) per lo store Steam: la stessa pila HTTPS di
-`ss-cloud` e `ss-updater`, quindi nessun crate nuovo nell'albero. Nei test:
+`ss-cloud` e `ss-updater`, quindi nessun crate nuovo nell'albero. `sha2`
+(già nel workspace) dà il nome ai file delle icone. Nei test:
 `tempfile` e `flate2` (il `level.dat` gzip dei mondi Minecraft di prova).
 
 **Riferimenti:** `docs/rust-rewrite/02-architettura-rust.md` §7,
@@ -74,9 +78,11 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
 | `src/profiles.rs` | cancellazione di profili e gruppi; gruppi: crea, rinomina, membri, impostazioni (3.x `handle_delete_profile`, `create_group_profile`, `update_group_profile`) |
+| `src/icons.rs` | da dove viene l'icona di un profilo, icona scelta dall'utente (`custom_icons`), cache (`icon_cache`), icone dei collegamenti (`shortcut_icons`) |
 | `src/config_files.rs` | importazione della configurazione dallo specchio `.savestate` e modalità portable sì/no (3.x `handle_import_config_from_backup`, `save_settings`) |
 | `src/steam.rs` | cartella di Steam, giochi installati, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
+| `tests/icons.rs` | icone, note, finestra dei gruppi e collegamento su una sandbox |
 | `tests/profiles.rs` | cancellazione, gruppi, zip senza profilo, importazione, portable, Steam Cloud (con uno store finto locale), Minecraft |
 
 ## Messaggi e traduzioni
@@ -139,6 +145,10 @@ motore per ora sono in inglese.
   (`backup_folder_name`), non `<backup>/<nome>`; stella e nota del profilo
   cancellato spariscono con lui; un membro che non esiste è un errore (la
   3.x lo saltava in silenzio).
+- **Icone** (test `differs_from_3x_*`): un programma senza icona non ferma
+  la ricerca; l'icona scelta si copia solo al salvataggio; la cache si
+  rinnova quando il gioco cambia e sta nella cartella di configurazione,
+  non tra i backup. Un `profile_notes.json` rotto non viene sovrascritto.
 - **Importare dallo specchio**: tutti i file si leggono prima di scriverne
   uno (un file rotto ferma tutto); le impostazioni importate tengono il
   segno "portable" del posto in cui vanno. **Portable**: sposta anche le

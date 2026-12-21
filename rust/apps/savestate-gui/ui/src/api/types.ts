@@ -34,6 +34,8 @@ export interface ProfileRow {
   isGroup: boolean;
   favorite: boolean;
   note: string | null;
+  /** Set when the profile may have an icon (`Service.iconUrl`); changes with it. */
+  icon: string | null;
   backupCount: number;
   lastBackup: string | null;
   members: MemberRow[];
@@ -284,6 +286,8 @@ export interface ProfileEdit {
   name: string;
   path: string;
   overrides: OverridesView;
+  /** null = the icon stays as it is. */
+  icon: IconChange | null;
 }
 
 /** The settings panel (ss-service `SettingsView`). */
@@ -311,6 +315,71 @@ export interface SettingsEdit {
   compression: string;
   checkFreeSpace: boolean;
   shortenPaths: boolean;
+  showProfileIcons: boolean;
+}
+
+/** A new custom icon (a picture, program or shortcut), or back to the automatic one. */
+export type IconChange = { kind: "set"; path: string } | { kind: "reset" };
+
+/** What the deletion of one profile did (ss-service `ProfileDeleted`). */
+export interface ProfileDeleted {
+  name: string;
+  wasGroup: boolean;
+  /** Members of a deleted group: visible again. */
+  ungrouped: string[];
+  /** The group that went with its last member. */
+  groupDeleted: string | null;
+  backupFolder: string | null;
+  backupFolderRemoved: boolean;
+  backupsKept: number;
+}
+
+export interface ProfilesDeleted {
+  deleted: ProfileDeleted[];
+  failed: ErrorView[];
+}
+
+export interface GroupSettingsEdit {
+  enabled: boolean;
+  maxBackups: number | null;
+  compression: string | null;
+  maxSourceSizeMb: number | null;
+}
+
+/** The group dialog (ss-service `GroupEditView`). */
+export interface GroupEditView {
+  /** null = a new group. */
+  group: string | null;
+  name: string;
+  hasCustomIcon: boolean;
+  icon: string | null;
+  profiles: { id: string; name: string; member: boolean }[];
+  /** Names the group cannot have. */
+  takenNames: string[];
+  settings: GroupSettingsEdit;
+  defaults: GroupSettingsEdit;
+}
+
+export interface NewGroup {
+  name: string;
+  members: string[];
+  settings: GroupSettingsEdit | null;
+  icon: IconChange | null;
+}
+
+/** null = unchanged. */
+export interface GroupEdit extends Omit<NewGroup, "name" | "members"> {
+  group: string;
+  name: string | null;
+  members: string[] | null;
+}
+
+/** The names of the file kinds in the icon picker. */
+export interface IconFilterNames {
+  sources: string;
+  images: string;
+  programs: string;
+  all: string;
 }
 
 /** An answer that is not an ErrorView (a broken bridge, a bug) becomes one. */

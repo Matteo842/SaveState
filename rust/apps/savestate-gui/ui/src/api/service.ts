@@ -14,11 +14,16 @@ import type {
   EmulatorProfiles,
   EmulatorProfilesAdded,
   GameRequest,
+  GroupEdit,
+  GroupEditView,
+  IconFilterNames,
   JobReport,
+  NewGroup,
   NewProfile,
   ProfileEdit,
   ProfileEditView,
   ProfileRow,
+  ProfilesDeleted,
   RestorePreview,
   RestoreRequest,
   RomFolderRequest,
@@ -63,13 +68,33 @@ export interface Service {
   profileForEdit(profile: string): Promise<ProfileEditView>;
   /** Returns the saved name (ids of a 3.x file change at the first save). */
   updateProfile(edit: ProfileEdit): Promise<string>;
+  /** Deletes profiles and groups; backups and group members stay. */
+  deleteProfiles(profiles: string[]): Promise<ProfilesDeleted>;
+  /** An empty text removes the note. */
+  setNote(profile: string, text: string): Promise<void>;
+  /** null = the values for a new group. */
+  groupForEdit(group: string | null): Promise<GroupEditView>;
+  /** Returns the id of the new group. */
+  createGroup(group: NewGroup): Promise<string>;
+  /** Returns the saved name. */
+  updateGroup(edit: GroupEdit): Promise<string>;
+  /** Returns the path of the shortcut on the desktop. */
+  createBackupShortcut(profile: string, description: string): Promise<string>;
+  playniteScript(profile: string): Promise<string>;
+  /** Writes the script file and returns its path. */
+  heroicScript(profile: string): Promise<string>;
+  openScriptsFolder(): Promise<void>;
+  pickIcon(title: string, filters: IconFilterNames): Promise<string | null>;
+  /** The picked file as a picture address, before it is saved. */
+  iconPreview(path: string, size: number): Promise<string>;
+  /** The address of a profile's icon (`key` = `ProfileRow.icon`), for an
+   *  <img>. `automatic` = the icon it has without its custom one. */
+  iconUrl(profile: string, key: string, size: number, automatic?: boolean): string;
   settingsForEdit(): Promise<SettingsView>;
   updateSettings(edit: SettingsEdit): Promise<void>;
   /** Saved at once; used at the next start. */
   setLanguage(code: string): Promise<void>;
   showToast(content: ToastContent): Promise<void>;
-  /** Browser preview only: the color of the fake letter icon of a profile. */
-  mockIconColor?(name: string): string | undefined;
   onEvent(listener: (event: ServiceEvent) => void): Promise<() => void>;
   minimize(): Promise<void>;
   close(): Promise<void>;
@@ -121,7 +146,7 @@ export function insideTauri(): boolean {
 }
 
 async function tauriService(): Promise<Service> {
-  const { invoke } = await import("@tauri-apps/api/core");
+  const { convertFileSrc, invoke } = await import("@tauri-apps/api/core");
   const { listen } = await import("@tauri-apps/api/event");
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
 
@@ -162,6 +187,23 @@ async function tauriService(): Promise<Service> {
     emulatorRomFolder: (request) => call("emulator_rom_folder", { request }),
     profileForEdit: (profile) => call("profile_for_edit", { profile }),
     updateProfile: (edit) => call("update_profile", { edit }),
+    deleteProfiles: (profiles) => call("delete_profiles", { profiles }),
+    setNote: (profile, text) => call("set_note", { profile, text }),
+    groupForEdit: (group) => call("group_for_edit", { group }),
+    createGroup: (group) => call("create_group", { group }),
+    updateGroup: (edit) => call("update_group", { edit }),
+    createBackupShortcut: (profile, description) => call("create_backup_shortcut", { profile, description }),
+    playniteScript: (profile) => call("playnite_script", { profile }),
+    heroicScript: (profile) => call("heroic_script", { profile }),
+    openScriptsFolder: () => call("open_scripts_folder"),
+    pickIcon: (title, filters) => call("pick_icon", { title, filters }),
+    iconPreview: async (path, size) => {
+      const png = new Uint8Array(await call<ArrayBuffer>("icon_preview", { path, size }));
+      return `data:image/png;base64,${btoa(Array.from(png, (byte) => String.fromCharCode(byte)).join(""))}`;
+    },
+    // Real pixels: a sharp icon also at 125% or 200%.
+    iconUrl: (profile, key, size, automatic) =>
+      `${convertFileSrc(profile, "icon")}?size=${Math.ceil(size * devicePixelRatio)}&v=${key}${automatic ? "&automatic" : ""}`,
     settingsForEdit: () => call("settings_for_edit"),
     updateSettings: (edit) => call("update_settings", { edit }),
     setLanguage: (code) => call("set_language", { code }),

@@ -17,14 +17,13 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 ss-archive = { path = "../../crates/ss-archive" }
 ss-model = { path = "../../crates/ss-model" }
+ss-platform = { path = "../../crates/ss-platform" }
 ss-service = { path = "../../crates/ss-service" }
 ss-sources = { path = "../../crates/ss-sources" }
 ss-store = { path = "../../crates/ss-store" }
 tauri = { version = "2.13", features = [] }
-# File picker for "Load from ZIP..." (Rust side only, the page has no access).
+# File picker for "Load from ZIP...", "Browse...", "Change Icon..." (Rust side only, the page has no access).
 tauri-plugin-dialog = "2"
-# Opens folders in Explorer / the file manager (Rust side only).
-tauri-plugin-opener = "2"
 
 # Windows: the paths of dropped files from WebView2 (same versions as Tauri
 # 2.13 uses, so the types match).

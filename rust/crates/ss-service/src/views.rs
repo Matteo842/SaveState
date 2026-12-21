@@ -37,6 +37,10 @@ pub struct ProfileRow {
     pub favorite: bool,
     /// The profile note (`profile_notes.json`).
     pub note: Option<String>,
+    /// Set when there may be an icon to ask for
+    /// (`AppService::profile_icon`); it changes when the icon does. The
+    /// list does not look for the icon itself: that would make it wait.
+    pub icon: Option<String>,
     /// For a group: the backups of all its members.
     pub backup_count: usize,
     pub last_backup: Option<String>,

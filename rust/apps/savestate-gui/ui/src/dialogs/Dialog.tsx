@@ -17,6 +17,9 @@ interface DialogProps {
   className?: string;
 }
 
+/** The open dialogs, the top one last: only it answers to Esc. */
+const open: symbol[] = [];
+
 export function Dialog({ title, onClose, minWidth, width, height, children, className }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
   // The latest onClose, so the effect below runs only once: running it at
@@ -27,15 +30,22 @@ export function Dialog({ title, onClose, minWidth, width, height, children, clas
     close.current = onClose;
   });
   useEffect(() => {
+    const me = Symbol("dialog");
+    open.push(me);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
+      if (event.key === "Escape" && open.at(-1) === me) {
+        // Not the dialog below, which becomes the top one now.
+        event.stopImmediatePropagation();
         close.current();
       }
     };
     window.addEventListener("keydown", onKey, true);
-    box.current?.focus();
-    return () => window.removeEventListener("keydown", onKey, true);
+    // A field with autoFocus keeps it.
+    if (!box.current?.contains(document.activeElement)) box.current?.focus();
+    return () => {
+      open.splice(open.indexOf(me), 1);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, []);
   return (
     <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()}>

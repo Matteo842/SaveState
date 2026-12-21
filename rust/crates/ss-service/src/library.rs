@@ -4,9 +4,9 @@
 //!
 //! Temporary home. The plan (`02-architettura-rust.md` §3.2) moves this
 //! state into one `library.json` owned by `ss-store`; until that exists the
-//! GUI reads the 3.x files here and writes favorites and locks back **in
-//! the 3.x format**, so 3.x and 4.0 keep agreeing on them. Notes are read
-//! only for now.
+//! GUI reads the 3.x files here and writes favorites, profile notes and locks back **in
+//! the 3.x format**, so 3.x and 4.0 keep agreeing on them. The notes of
+//! backups are read only for now.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -93,6 +93,33 @@ pub(crate) fn write_favorite(
     write_json(&path, &Value::Object(object))
 }
 
+/// Saves the note of a profile or group, or removes it when `text` is
+/// empty. Spaces around the text are dropped, as in 3.x.
+///
+/// # Errors
+/// `profile_notes.json` exists but cannot be understood (3.x took it for
+/// empty, so the next note erased all the others: test
+/// `differs_from_3x_a_broken_notes_file_is_never_overwritten`), or the
+/// file cannot be written.
+pub(crate) fn write_profile_note(
+    config_dir: &Path,
+    profile_name: &str,
+    text: &str,
+) -> Result<(), ServiceError> {
+    let path = config_dir.join(PROFILE_NOTES_FILE_NAME);
+    let mut notes = read_strictly(&path)?;
+    let text = text.trim();
+    if text.is_empty() {
+        if notes.remove(profile_name).is_none() {
+            return Ok(());
+        }
+    } else {
+        notes.insert(profile_name.to_string(), Value::String(text.to_string()));
+    }
+    notes.sort_keys();
+    write_json(&path, &Value::Object(notes))
+}
+
 /// Locks `archive` for `profile_name` (one locked backup per profile), or
 /// unlocks the profile with `None`. Like 3.x, the locked zip is also made
 /// read-only, so it cannot be deleted by mistake outside SaveState.
@@ -106,14 +133,7 @@ pub(crate) fn write_lock(
     archive: Option<&Path>,
 ) -> Result<(), ServiceError> {
     let path = config_dir.join(LOCKED_BACKUPS_FILE_NAME);
-    let mut root = match fs::read(&path) {
-        Ok(bytes) => parse_object(&bytes).ok_or_else(|| ServiceError::Io {
-            path: path.clone(),
-            source: io::Error::new(io::ErrorKind::InvalidData, "not a JSON object"),
-        })?,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Map::new(),
-        Err(source) => return Err(ServiceError::Io { path, source }),
-    };
+    let mut root = read_strictly(&path)?;
     let locked = root
         .entry("locked")
         .or_insert_with(|| Value::Object(Map::new()));
@@ -231,6 +251,25 @@ pub(crate) fn set_read_only(path: &Path, read_only: bool) -> io::Result<()> {
     Ok(())
 }
 
+/// The object in a file that will be written again: missing = empty, but
+/// a broken file is an error, so nothing in it is lost.
+fn read_strictly(path: &Path) -> Result<Map<String, Value>, ServiceError> {
+    let failed = |source: io::Error| ServiceError::Io {
+        path: path.to_path_buf(),
+        source,
+    };
+    match fs::read(path) {
+        Ok(bytes) => parse_object(&bytes).ok_or_else(|| {
+            failed(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "not a JSON object",
+            ))
+        }),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Map::new()),
+        Err(source) => Err(failed(source)),
+    }
+}
+
 fn read_object(path: &Path) -> Map<String, Value> {
     fs::read(path)
         .ok()
@@ -290,6 +329,35 @@ mod tests {
             read_favorites(dir.path()).into_iter().collect::<Vec<_>>(),
             [("Alpha".to_string(), true)]
         );
+    }
+
+    #[test]
+    fn notes_are_trimmed_sorted_and_removed_when_empty() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        write_profile_note(dir.path(), "Zeta", "  after the\nboss \n").expect("write");
+        write_profile_note(dir.path(), "Alpha", "è finito").expect("write");
+        let text = fs::read_to_string(dir.path().join(PROFILE_NOTES_FILE_NAME)).expect("read");
+        assert_eq!(
+            text,
+            "{\n    \"Alpha\": \"è finito\",\n    \"Zeta\": \"after the\\nboss\"\n}"
+        );
+        write_profile_note(dir.path(), "Zeta", " \n ").expect("remove");
+        write_profile_note(dir.path(), "Nobody", "").expect("nothing to remove");
+        assert_eq!(
+            read_profile_notes(dir.path())
+                .into_keys()
+                .collect::<Vec<_>>(),
+            ["Alpha"]
+        );
+    }
+
+    #[test]
+    fn differs_from_3x_a_broken_notes_file_is_never_overwritten() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(PROFILE_NOTES_FILE_NAME);
+        fs::write(&path, "{ broken").expect("write");
+        assert!(write_profile_note(dir.path(), "Game", "x").is_err());
+        assert_eq!(fs::read_to_string(&path).expect("read"), "{ broken");
     }
 
     #[test]

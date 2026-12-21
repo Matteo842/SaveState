@@ -55,6 +55,11 @@ quello che il sistema si aspetta.
   `~/.local/share/icons/hicolor/256x256/apps/io.github.matteo842.savestate.png`
   (come `ensure_persistent_icon` della 3.x: resta anche se l'AppImage si
   sposta); su Windows l'icona dentro il programma.
+- **Icona di un gioco** (`src/game_icon/`): letta da un programma `.exe` o
+  `.dll`, un collegamento, un'immagine (PNG, JPG, BMP, ICO, WEBP, SVG),
+  dalla cache di Steam o, su Linux, da file `.desktop`, `.AppImage` e temi
+  di icone. Legge i formati direttamente, senza passare dalla shell di
+  Windows. Non scrive niente: la cache è in `ss-service`.
 - **Notifiche native** (`src/notify.rs`): solo per Wayland, dove la finestra
   di notifica di SaveState non si può posizionare (`notify-send`, poi
   `gdbus`). Pronte ma non ancora usate: le userà la fase 5.
@@ -68,6 +73,10 @@ quello che il sistema si aspetta.
 
 Ogni differenza ha un test che si chiama `differs_from_3x_*`:
 
+- icone: le icone piccole non vengono ingrandite; il programma si cerca
+  anche nelle sottocartelle del gioco; si legge anche la cache nuova di
+  Steam (`librarycache/<appid>/`); un `.desktop` conta solo se avvia
+  davvero quel programma;
 - processi: un percorso Windows si taglia alla cartella anche su Linux; un
   elenco che non si legge è un errore, non "non gira niente";
 - nomi dei file dei collegamenti: anche i caratteri di controllo (tab,
@@ -123,7 +132,9 @@ Playnite/Heroic o nel registro veri.
 | `winreg` (solo Windows, MIT) | Leggere e scrivere il valore `Run` del registro senza `unsafe` nostro |
 | `dirs` (solo Windows, MIT/Apache-2.0) | La cartella Desktop vera dell'utente (anche spostata o su `OneDrive`) |
 | `rustix` con `process` (solo Linux, già nel workspace) | L'utente corrente (`geteuid`) per il nome del canale e il controllo dell'altro capo |
-| `ss-sources` (solo nei test) | Rileggere i collegamenti scritti con lo stesso lettore del trascinamento |
+| `image` (MIT/Apache-2.0, solo BMP, ICO, JPEG, PNG, WebP) | Leggere e ridimensionare le icone, scrivere PNG e ICO. Tutto Rust |
+| `resvg` (MIT/Apache-2.0, senza testo e senza immagini esterne) | Disegnare le icone SVG alla misura giusta (temi Linux e icone scelte dall'utente). Tutto Rust |
+| `ss-sources` | Leggere i collegamenti (`.lnk`, `.desktop`) quando si cerca l'icona; nei test rilegge quelli scritti |
 
 **Perché non `tauri-plugin-single-instance`:** passa solo gli argomenti di
 un secondo avvio della finestra. Il processo di `--backup` invece non apre
@@ -144,6 +155,7 @@ plugin è stato tolto dal programma con la finestra.
 | `src/instance.rs` | un solo SaveState: canale, messaggi, risposta `ok` |
 | `src/open.rs` | aprire una cartella nel file manager |
 | `src/icon.rs` | icona persistente per i collegamenti |
+| `src/game_icon/` | icona di un gioco: `pe.rs` (programmi Windows), `raster.rs` (immagini e SVG), `linux.rs` (temi, AppImage), `steam.rs` |
 | `src/notify.rs` | notifiche native (solo Wayland, fase 5) |
 | `src/exe.rs` | `--backup`, `--minimized`, quale programma lanciare |
 | `src/quote.rs` | come si proteggono i testi per Windows, `cmd.exe`, PowerShell, `sh`, `.desktop` |

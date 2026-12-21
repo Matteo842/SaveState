@@ -1,17 +1,27 @@
 // MainWindow.tsx — the Home (SaveState_gui.py + gui/gui_handlers.py in
 // 3.x): custom title bar, Profiles table, Actions, General, Cloud Sync, log
-// button and status bar, at the 3.4 sizes (08-ui-ux.md §3). Backup,
-// Restore, Manage Backups and Open Backup Folder work; features not ported
-// yet keep their place, disabled, with a tooltip saying so.
+// button and status bar, at the 3.4 sizes (08-ui-ux.md §3). Features not
+// ported yet keep their place, disabled, with a tooltip saying so.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Service } from "./api/service";
-import type { AppInfo, DropArgs, ErrorView, JobReport, ProfileOutcome, ProfileRow, ServiceEvent, Theme } from "./api/types";
+import type {
+  AppInfo,
+  DropArgs,
+  ErrorView,
+  JobReport,
+  ProfileOutcome,
+  ProfileRow,
+  ServiceEvent,
+  SettingsView,
+  Theme,
+} from "./api/types";
 import { asErrorView } from "./api/types";
-import { baseName } from "./common/format";
+import { baseName, escapeHtml } from "./common/format";
 import { tr } from "./common/i18n";
 import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
-import { GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
+import { GroupDialog, GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
+import { ScriptDialog } from "./dialogs/ScriptDialog";
 import { SettingsPanel } from "./dialogs/SettingsDialog";
 import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
@@ -19,13 +29,14 @@ import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
 import { type DropDeps, handleDrop, handleNewProfile } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
-import { ProfileContextMenu } from "./gui_components/ProfileContextMenu";
+import { type MenuActions, ProfileContextMenu } from "./gui_components/ProfileContextMenu";
+import { NOTE_HIDE_DELAY, type NoteAnchor, NotePopupWidget } from "./gui_components/NotePopupWidget";
 import { ProfileEditor } from "./gui_components/ProfileEditor";
+import { RowIcon } from "./gui_components/ProfileIcon";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
 import {
   CloseGlyph,
   Icon,
-  LetterIcon,
   ManageBackupsIcon,
   MinimizeGlyph,
 } from "./gui_components/svg_icons";
@@ -81,6 +92,9 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const [modal, setModal] = useState<Modal>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [menu, setMenu] = useState<{ row: ProfileRow; x: number; y: number } | null>(null);
+  const [note, setNote] = useState<{ anchor: NoteAnchor; editing: boolean } | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [showIcons, setShowIcons] = useState(info.showProfileIcons);
   const [search, setSearch] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [log, setLog] = useState<string[]>(() => [
@@ -139,7 +153,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   // Ctrl+F opens the search, Esc closes it (decision 8).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (modal || messageBox || panel) return;
+      if (modal || messageBox || panel || note?.editing) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setSearch((current) => current ?? "");
@@ -150,7 +164,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modal, messageBox, panel, search]);
+  }, [modal, messageBox, panel, note, search]);
 
   const visibleRows = useMemo(() => {
     const term = (search ?? "").trim().toLowerCase();
@@ -163,11 +177,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const hasProfiles = profiles.length > 0;
   const busy = job !== null;
 
-  const iconFor = (row: ProfileRow, size = 16): ReactNode => {
-    if (!info.showProfileIcons || service.real) return null; // game icons: not in 4.0 yet
-    const color = service.mockIconColor?.(row.name);
-    return color ? <LetterIcon letter={row.name[0]?.toUpperCase() ?? "?"} color={color} size={size} /> : null;
-  };
+  const iconFor = (row: ProfileRow): ReactNode => <RowIcon service={service} row={row} size={16} show={showIcons} />;
 
   const showError = (title: string, error: unknown) => {
     const view: ErrorView = asErrorView(error);
@@ -440,6 +450,205 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     }
   };
 
+  // ---- Delete (3.x handle_delete_profile) --------------------------------
+  const deleteSelected = async () => {
+    const targets = selectedRows;
+    if (targets.length === 0) return;
+    const groups = targets.filter((row) => row.isGroup).length;
+    const [first] = targets;
+    let title: string;
+    let text: string;
+    if (targets.length > 1) {
+      const names = targets.slice(0, 5).map((row) => `• ${escapeHtml(row.name)}`);
+      let list = names.join("<br>");
+      if (targets.length > 5) list += tr("<br>• ... and {0} more", targets.length - 5);
+      title = tr("Confirm Multiple Deletion");
+      text = tr(
+        "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br><b>This does not delete already created backup files.</b>",
+        targets.length,
+        list,
+        groups ? tr("<br><br><b>Note:</b> {0} group(s) will be ungrouped (members become visible).", groups) : "",
+      );
+    } else if (first.isGroup) {
+      title = tr("Confirm Group Deletion");
+      text = tr(
+        "Are you sure you want to delete the group '{0}'?<br><br><b>This group contains {1} profile(s).</b><br><br>The member profiles will NOT be deleted - they will become visible again.",
+        escapeHtml(first.name),
+        first.members.length,
+      );
+    } else {
+      title = tr("Confirm Deletion");
+      text = tr(
+        "Are you sure you want to delete the profile '{0}'?<br><br><b>This does not delete already created backup files.</b>",
+        escapeHtml(first.name),
+      );
+    }
+    const answer = await ask({ title, text, rich: true, icon: "warning", buttons: yesNo(false) });
+    if (answer !== "yes") return;
+    try {
+      const result = await service.deleteProfiles(targets.map((row) => row.id));
+      for (const failed of result.failed) addLog(`delete: ${failed.message}`);
+      const [done] = result.deleted;
+      if (targets.length > 1) {
+        setStatus(
+          result.failed.length
+            ? tr("Deleted {0} profile(s), {1} failed.", result.deleted.length, result.failed.length)
+            : tr("Deleted {0} profile(s).", result.deleted.length),
+        );
+      } else if (!done) {
+        await showError(tr("Error"), result.failed[0]);
+      } else if (done.wasGroup) {
+        setStatus(tr("Group '{0}' deleted ({1} profiles now visible).", done.name, done.ungrouped.length));
+      } else if (done.backupFolderRemoved) {
+        setStatus(tr("Profile '{0}' deleted (empty backup folder removed).", done.name));
+      } else if (done.backupsKept > 0) {
+        setStatus(tr("Profile '{0}' deleted (backup files preserved).", done.name));
+      } else {
+        setStatus(tr("Profile '{0}' deleted.", done.name));
+      }
+    } catch (error) {
+      await showError(tr("Error"), error);
+    }
+    await reload();
+  };
+
+  // ---- Notes ---------------------------------------------------------------
+  const closeNote = useCallback(() => {
+    clearTimeout(noteTimer.current);
+    setNote(null);
+  }, []);
+  const noteAnchor = (row: ProfileRow, place: { left: number; top: number; bottom: number }): NoteAnchor => ({
+    id: row.id,
+    name: row.name,
+    text: row.note ?? "",
+    left: place.left,
+    top: place.top,
+    bottom: place.bottom,
+  });
+  const hoverNote = (row: ProfileRow, icon: DOMRect | null) => {
+    if (note?.editing || menu) return;
+    clearTimeout(noteTimer.current);
+    if (icon) setNote({ anchor: noteAnchor(row, icon), editing: false });
+    else noteTimer.current = setTimeout(() => setNote((shown) => (shown?.editing ? shown : null)), NOTE_HIDE_DELAY);
+  };
+  const editNote = (row: ProfileRow, icon?: DOMRect) => {
+    clearTimeout(noteTimer.current);
+    // From the menu: under the note icon, or under the name of the row.
+    const line = document.querySelector(`[data-id="${CSS.escape(row.id)}"] .col-name`)?.getBoundingClientRect();
+    const mark = document.querySelector(`[data-note="${CSS.escape(row.id)}"]`)?.getBoundingClientRect();
+    const place = icon ?? mark ?? (line && { left: line.left + line.width / 3, top: line.top, bottom: line.bottom });
+    if (place) setNote({ anchor: noteAnchor(row, place), editing: true });
+  };
+  const saveNote = async (id: string, text: string) => {
+    try {
+      await service.setNote(id, text);
+      await reload();
+    } catch (error) {
+      await showError(tr("Save Error"), error);
+    }
+  };
+
+  // ---- Groups ----------------------------------------------------------------
+  const openGroupDialog = async (group: ProfileRow | null) => {
+    try {
+      const view = await service.groupForEdit(group?.id ?? null);
+      const preselected = selectedRows.map((row) => row.id);
+      setModal({
+        kind: "element",
+        element: (
+          <GroupDialog
+            service={service}
+            view={view}
+            preselected={preselected}
+            showIcon={showIcons}
+            ask={ask as (options: MessageOptions) => Promise<string | null>}
+            onDone={(result) => {
+              setModal(null);
+              if (!result) return;
+              setStatus(result.status);
+              void selectByName(result.name);
+            }}
+          />
+        ),
+      });
+    } catch (error) {
+      await showError(tr("Error"), error);
+    }
+  };
+
+  const ungroup = async (row: ProfileRow) => {
+    const answer = await ask({
+      title: tr("Confirm Ungroup"),
+      text: tr(
+        "Are you sure you want to ungroup '{0}'?\n\nThis will dissolve the group and make its {1} member profile(s) visible again.\nThe member profiles will NOT be deleted.",
+        row.name,
+        row.members.length,
+      ),
+      icon: "question",
+      buttons: yesNo(false),
+    });
+    if (answer !== "yes") return;
+    try {
+      const result = await service.deleteProfiles([row.id]);
+      const [done] = result.deleted;
+      if (done) setStatus(tr("Ungrouped '{0}' - {1} profiles now visible", done.name, done.ungrouped.length));
+      else await showError(tr("Ungroup Failed"), result.failed[0]);
+    } catch (error) {
+      await showError(tr("Ungroup Failed"), error);
+    }
+    await reload();
+  };
+
+  // ---- Shortcut and launcher scripts -----------------------------------------
+  const createShortcut = async (row: ProfileRow) => {
+    try {
+      const path = await service.createBackupShortcut(row.id, tr("Runs the SaveState backup for the profile '{0}'", row.name));
+      addLog(`shortcut: ${path}`);
+      await ask({
+        title: tr("Shortcut Creation"),
+        text: path.endsWith(".desktop")
+          ? tr("Desktop file for '{0}' created successfully on the desktop.", row.name)
+          : tr("Shortcut for '{0}' created successfully on the desktop.", row.name),
+        icon: "information",
+      });
+    } catch (error) {
+      const problem = asErrorView(error);
+      addLog(`shortcut: ${problem.message}`);
+      await ask({
+        title: tr("Error Creating Shortcut"),
+        text:
+          problem.code === "noDesktopFolder"
+            ? tr("Unable to find Desktop folder.")
+            : tr("Shortcut creation error: {0}", problem.message),
+        icon: "critical",
+      });
+    }
+  };
+
+  const showScript = async (kind: "playnite" | "heroic", row: ProfileRow) => {
+    try {
+      const text = await (kind === "playnite" ? service.playniteScript(row.id) : service.heroicScript(row.id));
+      setModal({
+        kind: "element",
+        element: (
+          <ScriptDialog
+            kind={kind}
+            profile={row.name}
+            text={text}
+            onOpenFolder={() => {
+              service.openScriptsFolder().catch((error) => addLog(`open folder: ${asErrorView(error).message}`));
+            }}
+            onClose={() => setModal(null)}
+          />
+        ),
+      });
+    } catch (error) {
+      const problem = asErrorView(error);
+      addLog(`${kind} script: ${problem.message}`);
+      await ask({ title: tr("Error"), text: tr("Failed to generate script: {0}", problem.message), icon: "critical" });
+    }
+  };
+
   // ---- New profile: from a drop (shortcut, link, folder) or "New Profile..."
   const creationDeps = (): DropDeps => ({
     service,
@@ -471,7 +680,12 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     setPanel(null);
     if (savedName === null) return;
     setStatus(tr("Profile '{0}' updated.", savedName));
-    // The editor reports the saved name; names are unique, so find the row by it.
+    await selectByName(savedName);
+  };
+
+  /** Loads the rows again and selects one. Names are unique; the ids of a
+   *  3.x file change at the first save. */
+  const selectByName = async (savedName: string) => {
     const rows = await service.listProfiles().catch(() => null);
     if (!rows) return;
     setProfiles(rows);
@@ -479,12 +693,24 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     setSelection(row ? { ids: [row.id], anchor: row.id } : NO_SELECTION);
   };
 
-  const settingsDone = (saved: boolean) => {
+  const settingsDone = (saved: SettingsView | null) => {
     setPanel(null);
     if (saved) {
+      setShowIcons(saved.showProfileIcons);
       setStatus(tr("Settings saved."));
       void reload();
     }
+  };
+
+  const menuActions: MenuActions = {
+    edit: editProfile,
+    note: (row) => editNote(row),
+    createGroup: () => void openGroupDialog(null),
+    editGroup: (row) => void openGroupDialog(row),
+    ungroup: (row) => void ungroup(row),
+    shortcut: (row) => void createShortcut(row),
+    playnite: (row) => void showScript("playnite", row),
+    heroic: (row) => void showScript("heroic", row),
   };
 
   const onDropped = (drop: DropArgs, overlay: (text: string | null) => void) => handleDrop(drop, overlay, creationDeps());
@@ -545,11 +771,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           <ProfileEditor
             service={service}
             profileId={panel.id}
-            showIcon={info.showProfileIcons}
-            icon={(size) => {
-              const row = profiles.find((candidate) => candidate.id === panel.id);
-              return row ? iconFor(row, size) : null;
-            }}
+            showIcon={showIcons}
+            iconKey={profiles.find((row) => row.id === panel.id)?.icon ?? null}
             notPorted={notPorted}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
@@ -577,9 +800,17 @@ export function MainWindow({ service, info, firstTheme }: Props) {
                 onSelectionChange={setSelection}
                 onToggleFavorite={toggleFavorite}
                 onOpen={openSaveFolder}
-                onContextMenu={(row, x, y) => setMenu({ row, x, y })}
+                onContextMenu={(row, x, y) => {
+                  closeNote();
+                  setMenu({ row, x, y });
+                }}
                 iconFor={iconFor}
-                deleteTooltip={notPorted}
+                onDelete={() => void deleteSelected()}
+                onNoteHover={hoverNote}
+                onNoteClick={editNote}
+                onScroll={() => {
+                  if (note && !note.editing) closeNote();
+                }}
                 disabled={busy}
               />
             )}
@@ -733,9 +964,17 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           selectionCount={selection.ids.includes(menu.row.id) ? selection.ids.length : 1}
           x={menu.x}
           y={menu.y}
-          notPorted={notPorted}
-          onEdit={editProfile}
+          actions={menuActions}
           onClose={() => setMenu(null)}
+        />
+      )}
+      {note && (
+        <NotePopupWidget
+          key={`${note.anchor.id}-${note.editing}`}
+          anchor={note.anchor}
+          editing={note.editing}
+          onSave={(text) => void saveNote(note.anchor.id, text)}
+          onClose={closeNote}
         />
       )}
       {modal?.kind === "element" && modal.element}

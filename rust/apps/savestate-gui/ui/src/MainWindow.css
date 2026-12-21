@@ -533,15 +533,47 @@ button:disabled .inline-svg {
   text-overflow: ellipsis;
 }
 
+/* 26 x 26, icon 18. */
 .note-icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-right: 2px;
   margin-left: auto;
-  padding-right: 6px;
+  border-radius: 4px;
 }
 
+.note-icon:hover {
+  background: var(--cell-hover-bg);
+}
+
+/* 24 x 24, icon 16 (profile_list_manager.py `_create_delete_button`). */
 .delete-profile {
   display: inline-flex;
-  opacity: 0.45;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 4px;
+}
+
+.delete-profile:hover {
+  background: var(--cell-hover-bg);
+  border-color: #888888;
+}
+
+.delete-profile:active {
+  background: var(--titlebar-close-hover);
+}
+
+.game-icon {
+  object-fit: contain;
 }
 
 /* Selected: #2A2A2A and a 4 px accent bar under the row (single) or on

@@ -5,9 +5,9 @@
 // settings and comes with the first-launch step.
 //
 // 4.0 saves what its engine uses: backup folder, limits, compression, space
-// check, shortened paths, language. Portable mode, update check, global
-// drag effect, tray, start at login and game icons are shown as they are in
-// settings.json but cannot be changed yet ("Not Implemented").
+// check, shortened paths, game icons, language. Portable mode, update
+// check, global drag effect, tray and start at login are shown as they are
+// in settings.json but cannot be changed yet ("Not Implemented").
 
 import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
@@ -24,8 +24,8 @@ interface Props {
   notPorted: string;
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
-  /** Saved (true) or Exit (false). */
-  onDone: (saved: boolean) => void;
+  /** The saved values, or null for Exit. */
+  onDone: (saved: SettingsView | null) => void;
 }
 
 const WINDOWS = typeof navigator !== "undefined" && /windows/i.test(navigator.userAgent);
@@ -58,7 +58,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
       .then((loaded) => live && setView(loaded))
       .catch((error) => {
         callbacks.current.addLog(`settings: ${asErrorView(error).message}`);
-        if (live) callbacks.current.onDone(false);
+        if (live) callbacks.current.onDone(null);
       });
     return () => {
       live = false;
@@ -83,12 +83,13 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
       compression: view.compression,
       checkFreeSpace: view.checkFreeSpace,
       shortenPaths: view.shortenPaths,
+      showProfileIcons: view.showProfileIcons,
     };
     try {
       for (;;) {
         try {
           await service.updateSettings(edit);
-          onDone(true);
+          onDone(view);
           return;
         } catch (error) {
           const problem = asErrorView(error);
@@ -286,7 +287,14 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
           <fieldset className="group sub-group">
             <legend>{tr("Profile Appearance")}</legend>
             <div className="settings-box">
-              <FrozenCheck checked={view.showProfileIcons} label={tr("Show game icons in profile list")} tooltip={tooltip()} />
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={view.showProfileIcons}
+                  onChange={(event) => change({ showProfileIcons: event.target.checked })}
+                />
+                {tr("Show game icons in profile list")}
+              </label>
             </div>
           </fieldset>
         </div>
@@ -294,7 +302,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
         <div className="panel-buttons">
           <LanguageButton language={currentLanguage()} onClick={() => setSelector(true)} />
           <span className="panel-stretch" />
-          <button type="button" className="panel-button" onClick={() => onDone(false)}>
+          <button type="button" className="panel-button" onClick={() => onDone(null)}>
             {tr("Exit")}
           </button>
           <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>

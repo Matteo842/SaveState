@@ -528,6 +528,7 @@ fn edit_of(service: &AppService, name: &str) -> ss_service::ProfileEdit {
         name: view.name,
         path: view.path,
         overrides: view.overrides,
+        icon: None,
     }
 }
 
@@ -695,6 +696,7 @@ fn settings_are_shown_with_3x_defaults_and_saved() {
         compression: "maximum".into(),
         check_free_space: true,
         shorten_paths: false,
+        show_profile_icons: false,
     };
     let error = service.update_settings(&edit).expect_err("missing");
     assert_eq!(error.view().code, "pathNotFound");
@@ -710,7 +712,7 @@ fn settings_are_shown_with_3x_defaults_and_saved() {
     assert_eq!(view.max_source_size_mb, 1024);
     assert_eq!(view.compression, "maximum");
     assert!(view.check_free_space);
-    assert!(!view.shorten_paths);
+    assert!(!view.shorten_paths && !view.show_profile_icons);
     // Keys 4.0 does not change yet stay as they were.
     let text = fs::read_to_string(fixture.config().join("settings.json")).expect("read");
     assert!(text.contains("\"theme\": \"dark\""));
@@ -733,6 +735,7 @@ fn settings_refuse_empty_and_outside_sandbox_folders() {
         compression: "standard".into(),
         check_free_space: true,
         shorten_paths: true,
+        show_profile_icons: true,
     };
     assert_eq!(
         service

@@ -4,7 +4,7 @@
 //!
 //! Each screen has two calls: one gives the page the values to show, one
 //! checks and saves what the user changed. Only what the 4.0 engine
-//! already uses is saved; the rest (automatic backup, icons, tray, updates,
+//! already uses is saved; the rest (automatic backup, tray, updates,
 //! portable mode, ...) is shown as it is in the file and never changed
 //! here, so 3.x keeps working with it.
 
@@ -24,6 +24,9 @@ use ss_sources::names::sanitize_profile_name;
 use crate::drop::save_path;
 use crate::error::ServiceError;
 use crate::guard::check;
+use crate::icons::{
+    IconChange, custom_icon, remove_custom_icon, set_custom_icon, store_custom_icon,
+};
 use crate::library::rename_profile_entries;
 use crate::service::{AppService, profile_id};
 
@@ -39,8 +42,6 @@ const CHECK_UPDATES: &str = "check_updates_on_startup";
 const SHOW_ICONS: &str = "show_profile_icons";
 const MINIMIZE_TO_TRAY: &str = "minimize_to_tray_on_close";
 const LANGUAGE: &str = "language";
-/// Profile keys of a custom icon (3.x `custom_icon_path`, older `icon`).
-const CUSTOM_ICON_KEYS: [&str; 2] = ["custom_icon_path", "icon"];
 
 /// Backup settings of a profile as the editor shows them: the profile's own
 /// values when they are on, else the global values the backup really uses
@@ -93,6 +94,9 @@ pub struct ProfileEdit {
     pub name: String,
     pub path: String,
     pub overrides: OverridesView,
+    /// `None` = the icon stays as it is.
+    #[serde(default)]
+    pub icon: Option<IconChange>,
 }
 
 /// What the settings panel shows.
@@ -119,6 +123,10 @@ pub struct SettingsView {
 }
 
 /// What the user saves in the settings panel (only what 4.0 uses).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the 3.x check boxes, one each"
+)]
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsEdit {
@@ -131,6 +139,7 @@ pub struct SettingsEdit {
     pub compression: String,
     pub check_free_space: bool,
     pub shorten_paths: bool,
+    pub show_profile_icons: bool,
 }
 
 impl AppService {
@@ -191,18 +200,12 @@ impl AppService {
             path_warning,
             overrides,
             auto_backup,
-            has_custom_icon: CUSTOM_ICON_KEYS.iter().any(|key| {
-                found
-                    .extra
-                    .get(*key)
-                    .and_then(Value::as_str)
-                    .is_some_and(|text| !text.is_empty())
-            }),
+            has_custom_icon: custom_icon(&found.extra).is_some(),
         })
     }
 
     /// "Save" in the editor (3.x `handle_profile_edit_save`): name, first
-    /// save path and the profile's own backup settings. Returns the saved
+    /// save path, the profile's own backup settings and its icon. Returns the saved
     /// name. A renamed profile keeps its id, its backup folder, its group,
     /// its favorite star, note and locked backup.
     ///
@@ -252,6 +255,12 @@ impl AppService {
         }
 
         let config_dir = store.location().dir.clone();
+        let icon = edit
+            .icon
+            .as_ref()
+            .map(|change| store_custom_icon(&config_dir, &name, change))
+            .transpose()?;
+        let mut old_icon = None;
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             // Ids are the same on every read, also for a 3.x file
             // (`ProfileId::from_name`).
@@ -259,6 +268,9 @@ impl AppService {
                 return;
             };
             profile.name.clone_from(&name);
+            if let Some(icon) = &icon {
+                old_icon = set_custom_icon(&mut profile.extra, icon.as_deref());
+            }
             if let ProfileKind::Saves(saves) = &mut profile.kind {
                 if !unchanged {
                     set_first_path(&mut saves.source, path.clone());
@@ -272,6 +284,9 @@ impl AppService {
                 }
             }
         })?;
+        if let Some(old_icon) = old_icon {
+            remove_custom_icon(&config_dir, store.profiles(), &old_icon);
+        }
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
         }
@@ -313,7 +328,7 @@ impl AppService {
     }
 
     /// "Save" in the settings panel (3.x `handle_settings_save`): backup
-    /// folder, limits, compression, space check, shortened paths.
+    /// folder, limits, compression, space check, shortened paths, game icons.
     ///
     /// A missing backup folder is an error (`pathNotFound`) unless
     /// `create_dir` says the user agreed to create it. An empty folder is
@@ -361,6 +376,9 @@ impl AppService {
             settings
                 .extra
                 .insert(SHORTEN_PATHS.to_string(), Value::Bool(edit.shorten_paths));
+            settings
+                .extra
+                .insert(SHOW_ICONS.to_string(), Value::Bool(edit.show_profile_icons));
         })?;
         Ok(())
     }

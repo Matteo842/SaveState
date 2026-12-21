@@ -9,16 +9,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use ss_service::{
     AppInfo, AppService, BackupChoices, BackupRow, DeleteReport, Detection, DropView,
-    EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest, JobReport,
-    NewProfile, ProfileEdit, ProfileEditView, ProfileRow, RestorePreview, RestoreRequest,
-    RomFolderRequest, ServiceEvent, SettingsEdit, SettingsView,
+    EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest, GroupEdit,
+    GroupEditView, JobReport, NewGroup, NewProfile, ProfileDeleted, ProfileEdit, ProfileEditView,
+    ProfileRow, RestorePreview, RestoreRequest, RomFolderRequest, ServiceEvent, SettingsEdit,
+    SettingsView, ShortcutRequest,
 };
+use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_opener::OpenerExt;
 
 use crate::AppState;
 use crate::drop_payload::{self, DropArgs};
@@ -224,38 +225,39 @@ pub async fn cancel_job(state: State<'_, AppState>) -> Answer<()> {
     Ok(())
 }
 
-fn open_folder(app: &AppHandle, folder: &Path) -> Answer<()> {
-    if !folder.is_dir() {
-        return Err(failure(
-            "folderNotFound",
-            &format!("{} does not exist", folder.display()),
-        ));
-    }
-    app.opener()
-        .open_path(folder.display().to_string(), None::<&str>)
-        .map_err(|error| failure("open", &error))
-}
-
-#[tauri::command]
-pub async fn open_backup_folder(
+/// Opens a folder in the file manager (`ss-platform`).
+async fn open_folder(
+    state: State<'_, AppState>,
     profile: Option<String>,
-    app: AppHandle,
-    state: State<'_, AppState>,
+    saves: bool,
 ) -> Answer<()> {
-    let folder = service(&state)?.backup_folder(profile.as_deref());
-    open_folder(&app, &folder)
+    let service = service(&state)?;
+    blocking(move || {
+        let folder = service
+            .folder_to_open(profile.as_deref(), saves)
+            .map_err(|error| error.view())?;
+        if !folder.is_dir() {
+            return Err(failure(
+                "folderNotFound",
+                &format!("{} does not exist", folder.display()),
+            ));
+        }
+        service
+            .open_folder(profile.as_deref(), saves)
+            .map(drop)
+            .map_err(|error| error.view())
+    })
+    .await
 }
 
 #[tauri::command]
-pub async fn open_save_folder(
-    profile: String,
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Answer<()> {
-    let folder = service(&state)?
-        .save_folder(&profile)
-        .ok_or_else(|| failure("folderNotFound", &"no save folder of this profile exists"))?;
-    open_folder(&app, &folder)
+pub async fn open_backup_folder(profile: Option<String>, state: State<'_, AppState>) -> Answer<()> {
+    open_folder(state, profile, false).await
+}
+
+#[tauri::command]
+pub async fn open_save_folder(profile: String, state: State<'_, AppState>) -> Answer<()> {
+    open_folder(state, Some(profile), true).await
 }
 
 /// "Load from ZIP...": the system file picker, starting in the profile's
@@ -409,6 +411,188 @@ pub async fn profile_for_edit(
 pub async fn update_profile(edit: ProfileEdit, state: State<'_, AppState>) -> Answer<String> {
     let service = service(&state)?;
     blocking(move || service.update_profile(&edit).map_err(|error| error.view())).await
+}
+
+/// The profiles deleted together, and the ones that could not be.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfilesDeleted {
+    deleted: Vec<ProfileDeleted>,
+    failed: Vec<ErrorView>,
+}
+
+/// Deletes profiles and groups (a deleted group only lets its members go).
+/// Backups are never deleted. One failure does not stop the others.
+#[tauri::command]
+pub async fn delete_profiles(
+    profiles: Vec<String>,
+    state: State<'_, AppState>,
+) -> Answer<ProfilesDeleted> {
+    let service = service(&state)?;
+    blocking(move || {
+        let mut result = ProfilesDeleted {
+            deleted: Vec::new(),
+            failed: Vec::new(),
+        };
+        for profile in &profiles {
+            match service.delete_profile(profile) {
+                Ok(deleted) => result.deleted.push(deleted),
+                Err(error) => result.failed.push(error.view()),
+            }
+        }
+        Ok(result)
+    })
+    .await
+}
+
+/// Saves a profile note; an empty text removes it.
+#[tauri::command]
+pub async fn set_note(profile: String, text: String, state: State<'_, AppState>) -> Answer<()> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .set_note(&profile, &text)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// The values of the group dialog; no group = a new one.
+#[tauri::command]
+pub async fn group_for_edit(
+    group: Option<String>,
+    state: State<'_, AppState>,
+) -> Answer<GroupEditView> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .group_for_edit(group.as_deref())
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// Creates a group and returns its id.
+#[tauri::command]
+pub async fn create_group(group: NewGroup, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || service.add_group(&group).map_err(|error| error.view())).await
+}
+
+/// Saves a group and returns its name.
+#[tauri::command]
+pub async fn update_group(edit: GroupEdit, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || service.update_group(&edit).map_err(|error| error.view())).await
+}
+
+/// Puts the backup shortcut on the desktop (with a sandbox: in its
+/// `Desktop` folder) and returns its path.
+#[tauri::command]
+pub async fn create_backup_shortcut(
+    profile: String,
+    description: String,
+    state: State<'_, AppState>,
+) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || {
+        let request = ShortcutRequest {
+            description: Some(description),
+            ..ShortcutRequest::default()
+        };
+        service
+            .create_backup_shortcut(&profile, &request)
+            .map(|path| path.display().to_string())
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// The line to paste into Playnite.
+#[tauri::command]
+pub async fn playnite_script(profile: String, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .playnite_script(&profile, None)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// Writes the Heroic script and returns its path.
+#[tauri::command]
+pub async fn heroic_script(profile: String, state: State<'_, AppState>) -> Answer<String> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .write_heroic_script(&profile, None)
+            .map(|path| path.display().to_string())
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn open_scripts_folder(state: State<'_, AppState>) -> Answer<()> {
+    let service = service(&state)?;
+    blocking(move || service.open_scripts_folder().map_err(|error| error.view())).await
+}
+
+/// The translated names of the file kinds in the icon picker.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IconFilterNames {
+    sources: String,
+    images: String,
+    programs: String,
+    all: String,
+}
+
+/// "Change Icon...": the system file picker with the 3.x file kinds.
+/// `None` when the user cancels.
+#[tauri::command]
+pub async fn pick_icon(
+    title: String,
+    filters: IconFilterNames,
+    window: WebviewWindow,
+) -> Answer<Option<String>> {
+    const IMAGES: [&str; 7] = ["png", "jpg", "jpeg", "bmp", "webp", "ico", "svg"];
+    const PROGRAMS: &[&str] = if cfg!(windows) {
+        &["exe", "dll", "lnk", "ico"]
+    } else {
+        &["AppImage", "desktop", "exe", "ico"]
+    };
+    let app = window.app_handle().clone();
+    blocking(move || {
+        let sources = [&IMAGES[..], PROGRAMS].concat();
+        Ok(app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title(title)
+            .add_filter(filters.sources, &sources)
+            .add_filter(filters.images, &IMAGES)
+            .add_filter(filters.programs, PROGRAMS)
+            .add_filter(filters.all, &["*"])
+            .blocking_pick_file()
+            .and_then(|path| path.into_path().ok())
+            .map(|path| path.display().to_string()))
+    })
+    .await
+}
+
+/// The picked icon as PNG bytes, before it is saved.
+#[tauri::command]
+pub async fn icon_preview(path: String, size: u32, state: State<'_, AppState>) -> Answer<Response> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .icon_preview(Path::new(&path), size)
+            .map(Response::new)
+            .map_err(|error| error.view())
+    })
+    .await
 }
 
 /// The settings panel: the values to show.

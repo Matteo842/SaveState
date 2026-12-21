@@ -21,8 +21,10 @@ use crate::auto_backup::ConfigStamps;
 use crate::error::{ServiceError, profile_code, profile_details};
 use crate::events::{EventSink, JobKind, ProgressObserver, ServiceEvent};
 use crate::guard::{Sandbox, check};
+use crate::icons::IconPlaces;
 use crate::library::{
     BackupNotes, read_favorites, read_profile_notes, set_read_only, write_favorite, write_lock,
+    write_profile_note,
 };
 use crate::views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
@@ -262,6 +264,19 @@ impl AppService {
         let dir = self.config_dir();
         check(self.sandbox.as_ref(), &dir)?;
         write_favorite(&dir, &name, favorite)
+    }
+
+    /// Saves the note of a profile or group; an empty text removes it.
+    ///
+    /// # Errors
+    /// Unknown profile, outside the sandbox, or the notes file is broken
+    /// or cannot be written.
+    pub fn set_note(&self, profile: &str, text: &str) -> Result<(), ServiceError> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        let dir = self.config_dir();
+        check(self.sandbox.as_ref(), &dir)?;
+        write_profile_note(&dir, &name_of(&ctx, id), text)
     }
 
     /// Locks `archive` (a backup of `profile`), or unlocks the profile.
@@ -704,6 +719,7 @@ fn summary_row(ctx: &AppContext, profile: &Profile) -> ProfileRow {
         is_group: profile.as_group().is_some(),
         favorite: false,
         note: None,
+        icon: IconPlaces::of(profile).key(),
         backup_count,
         last_backup: newest.map(|time| time.to_string()),
         members,

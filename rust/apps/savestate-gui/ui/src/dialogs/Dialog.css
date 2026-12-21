@@ -613,3 +613,207 @@
   background: transparent;
   text-decoration: underline;
 }
+
+/* ---- Create / Edit Profile Group (group-create.png, group-edit.png) ---- */
+.group-dialog .dialog-body {
+  gap: 12px;
+}
+
+.dialog-body hr {
+  flex: none;
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  background: var(--separator-line);
+  border: none;
+}
+
+.group-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+}
+
+.group-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dialog-body .group-name .text-input {
+  flex: none;
+  height: 27px;
+}
+
+.group-dialog .group-members {
+  min-height: 60px;
+}
+
+.group-empty {
+  color: var(--dimmed-text);
+}
+
+.group-count {
+  font-style: italic;
+}
+
+.group-count.error {
+  color: #d32f2f;
+}
+
+.group-count.warning {
+  color: #f57c00;
+}
+
+.group-count.good {
+  color: #388e3c;
+}
+
+.group-settings {
+  flex: none;
+  padding: 2px 14px 10px;
+}
+
+.group-form {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 6px 0 0;
+  padding: 0 6px 0 18px;
+  border: none;
+}
+
+.group-form.dimmed .field-label,
+.group-form.dimmed .combo,
+.group-form.dimmed .text-input {
+  color: var(--dimmed-text);
+}
+
+.group-defaults {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---- Playnite and Heroic scripts ---- */
+.script-dialog .dialog-body {
+  gap: 7px;
+  padding: 14px 20px 16px;
+  overflow-y: auto;
+}
+
+.script-title {
+  font-size: var(--font-size-title);
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+.script-profile {
+  color: var(--status-text);
+  font-size: 12px;
+}
+
+.script-done {
+  color: #388e3c;
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+[data-theme="dark"] .script-done {
+  color: #78c878;
+}
+
+.script-heading {
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+.script-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.script-steps li {
+  display: flex;
+  gap: 6px;
+  counter-increment: step;
+}
+
+.script-steps li::before {
+  content: counter(step) ".";
+  flex: none;
+  width: 20px;
+  color: #0277bd;
+  font-weight: 700;
+  text-align: right;
+}
+
+.heroic .script-steps li::before {
+  color: #a86f00;
+}
+
+[data-theme="dark"] .playnite .script-steps li::before {
+  color: #4fc3f7;
+}
+
+[data-theme="dark"] .heroic .script-steps li::before {
+  color: #e5a00d;
+}
+
+.script-text {
+  flex: none;
+  height: 80px;
+  padding: 8px;
+  resize: none;
+  background: #2d2d2d;
+  border: 1px solid #555555;
+  border-radius: 4px;
+  outline: none;
+  color: #78c878;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.heroic .script-text {
+  height: 50px;
+  color: #e5a00d;
+}
+
+.script-note {
+  color: var(--status-text);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+.dialog-body button.script-copy {
+  min-width: 170px;
+  background: #8b0000;
+  border-color: #8b0000;
+  color: #ffffff;
+  font-weight: 700;
+  white-space: pre;
+}
+
+.dialog-body button.script-copy:hover:enabled {
+  background: #a00000;
+}
+
+.dialog-body button.script-open {
+  background: #4a3800;
+  border-color: #e5a00d;
+  color: #e5a00d;
+  white-space: pre;
+}
+
+.dialog-body button.script-open:hover:enabled {
+  background: #5a4800;
+}

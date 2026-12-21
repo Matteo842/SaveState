@@ -3,6 +3,11 @@
 import { tr } from "./i18n";
 import type { ProfileRow } from "../api/types";
 
+/** Text of the user (a profile name) inside a message with <b> and <br>. */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 /** "2026-12-12T09:20:00" → a local Date (no time zone: the service sends local times). */
 export function parseLocal(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso);

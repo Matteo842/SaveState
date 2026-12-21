@@ -54,6 +54,9 @@ pub enum ServiceError {
     /// Edit Profile: the save path is the backup folder or inside it.
     #[error("{0} is inside the backup folder")]
     PathInsideBackupFolder(PathBuf),
+    /// The picked icon is not a picture, or the program has no icon.
+    #[error(transparent)]
+    Icon(#[from] ss_platform::game_icon::IconError),
     /// A value the page sent is out of range (the 3.x setting name).
     #[error("invalid value for {0}")]
     InvalidValue(&'static str),
@@ -150,6 +153,7 @@ impl ServiceError {
             Self::PathIsRoot(_) => "pathIsRoot",
             Self::PathNotFound(_) => "pathNotFound",
             Self::PathInsideBackupFolder(_) => "pathInsideBackup",
+            Self::Icon(_) => "icon",
             Self::InvalidValue(_) => "invalidValue",
             Self::Io { .. } => "io",
             Self::Cloud(error) => error.code(),

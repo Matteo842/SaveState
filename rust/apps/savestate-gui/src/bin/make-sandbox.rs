@@ -6,6 +6,8 @@
 //!   every write outside this folder is refused;
 //! - `config/`: `settings.json`, `game_save_profiles.json` and the 3.x
 //!   library files (favorites, notes, locks);
+//! - with `--demo`, `games/` (fake programs that hold only an icon) and
+//!   `pictures/` (files for "Change Icon...");
 //! - `saves/`: the save folders the profiles point to;
 //! - `backups/`: the backup folder of the settings.
 //!
@@ -28,6 +30,7 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
+use ss_platform::game_icon::{IconSource, build};
 use ss_service::{
     AppService, BACKUP_NOTES_FILE_NAME, BackupChoices, FAVORITES_FILE_NAME, NoEvents,
     PROFILE_NOTES_FILE_NAME, SANDBOX_MARKER_FILE_NAME, ServiceConfig,
@@ -227,6 +230,55 @@ const DEMO: [(&str, bool, usize); 11] = [
     ("Tidal Echo", false, 2),
 ];
 
+/// The color of the icon in each fake program; the other games have none.
+const DEMO_ICONS: [(&str, &str); 7] = [
+    ("Hollow Lantern", "#5b6ee1"),
+    ("Pixel Knights", "#3fa66a"),
+    ("Starfall Odyssey", "#8e5bd0"),
+    ("Clockwork Garden", "#c98a1b"),
+    ("Lunar Farm", "#d0a92c"),
+    ("Neon Drift", "#d1468f"),
+    ("Rune Forge", "#a8472f"),
+];
+
+/// A square with a star or an H, as an SVG picture.
+fn demo_picture(star: bool, color: &str) -> String {
+    let shape = if star {
+        "M16 5l3 8h8l-6 5 2 9-7-5-7 5 2-9-6-5h8z"
+    } else {
+        "M9 7h5v7h4V7h5v18h-5v-7h-4v7H9z"
+    };
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="6" fill="{color}"/><path d="{shape}" fill="#fff"/></svg>"##
+    )
+}
+
+/// `games/<name>/<name>.exe` for each game with an icon, and `pictures/`.
+fn make_demo_icons(out: &Path) -> Result<BTreeMap<&'static str, PathBuf>, String> {
+    let icon = |svg: &str| IconSource::from_picture(svg.as_bytes()).map_err(|e| e.to_string());
+    let mut programs = BTreeMap::new();
+    for (name, color) in DEMO_ICONS {
+        let dir = out.join("games").join(name);
+        io(fs::create_dir_all(&dir), &dir)?;
+        let program = dir.join(format!("{name}.exe"));
+        let ico = icon(&demo_picture(false, color))?.ico();
+        io(fs::write(&program, build::program(&[(1, &ico)])), &program)?;
+        programs.insert(name, program);
+    }
+    let pictures = out.join("pictures");
+    io(fs::create_dir_all(&pictures), &pictures)?;
+    let star = demo_picture(true, "#a10808");
+    for (file, bytes) in [
+        ("star.svg", star.clone().into_bytes()),
+        ("star.png", icon(&star)?.png(256)),
+        ("not-a-picture.png", b"this is text".to_vec()),
+    ] {
+        let path = pictures.join(file);
+        io(fs::write(&path, bytes), &path)?;
+    }
+    Ok(programs)
+}
+
 fn make_demo(out: &Path, replace: bool) -> Result<(), String> {
     prepare(out, replace, "demo data")?;
     let config = out.join("config");
@@ -240,6 +292,7 @@ fn make_demo(out: &Path, replace: bool) -> Result<(), String> {
             "language": "auto",
         }),
     )?;
+    let programs = make_demo_icons(out)?;
     let mut profiles = Map::new();
     let mut favorites = Map::new();
     for (name, favorite, _) in DEMO {
@@ -254,6 +307,9 @@ fn make_demo(out: &Path, replace: bool) -> Result<(), String> {
             &folder,
         )?;
         let mut entry = json!({ "paths": [folder] });
+        if let Some(program) = programs.get(name) {
+            entry["game_executable"] = json!(program);
+        }
         if matches!(name, "Rune Forge" | "Tidal Echo") {
             entry["member_of_group"] = json!("Weekend Pack");
         }

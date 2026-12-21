@@ -33,6 +33,10 @@ use ss_model::{
 
 use crate::error::ServiceError;
 use crate::guard::check;
+use crate::icons::{
+    IconChange, custom_icon, forget_cached_icon, remove_custom_icon, set_custom_icon,
+    store_custom_icon,
+};
 use crate::library::{remove_profile_entries, rename_profile_entries};
 use crate::service::{AppService, profile_id};
 
@@ -77,6 +81,51 @@ pub struct GroupEdit {
     /// The whole new member list (ids or names), in order.
     pub members: Option<Vec<String>>,
     pub settings: Option<GroupSettingsEdit>,
+    #[serde(default)]
+    pub icon: Option<IconChange>,
+}
+
+/// A group to create.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewGroup {
+    pub name: String,
+    /// Ids or names.
+    pub members: Vec<String>,
+    #[serde(default)]
+    pub settings: Option<GroupSettingsEdit>,
+    #[serde(default)]
+    pub icon: Option<IconChange>,
+}
+
+/// What the group dialog shows, for a new group or an existing one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupEditView {
+    /// `None` for a new group.
+    pub group: Option<String>,
+    pub name: String,
+    pub has_custom_icon: bool,
+    /// See `ProfileRow::icon`.
+    pub icon: Option<String>,
+    /// The profiles that can be in this group: not other groups, not the
+    /// members of other groups. By name.
+    pub profiles: Vec<GroupMemberView>,
+    /// Names of the other profiles and groups, also the hidden members of
+    /// groups: this group cannot have one of them.
+    pub taken_names: Vec<String>,
+    /// The group's values, with the global one where it has none.
+    pub settings: GroupSettingsEdit,
+    /// The global values ("Reset to Defaults").
+    pub defaults: GroupSettingsEdit,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupMemberView {
+    pub id: String,
+    pub name: String,
+    pub member: bool,
 }
 
 impl AppService {
@@ -121,11 +170,23 @@ impl AppService {
             backup_folder_removed: false,
             backups_kept: 0,
         };
+        let mut icons: Vec<_> = custom_icon(&target.extra).into_iter().collect();
         let mut gone_group = None;
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             gone_group = remove_entry(profiles, id);
         })?;
+        if let Some(group) = &gone_group {
+            icons.extend(
+                ctx.profiles
+                    .find_by_name(group)
+                    .and_then(|g| custom_icon(&g.extra)),
+            );
+        }
+        for icon in &icons {
+            remove_custom_icon(&config_dir, store.profiles(), icon);
+        }
         drop(store);
+        forget_cached_icon(&config_dir, id);
         remove_profile_entries(&config_dir, &target.name)?;
         if let Some(group) = &gone_group {
             remove_profile_entries(&config_dir, group)?;
@@ -139,31 +200,124 @@ impl AppService {
         Ok(deleted)
     }
 
-    /// Creates a group of existing profiles. Returns its id.
+    /// The values of the group dialog; `None` = for a new group.
     ///
     /// # Errors
-    /// Empty or taken name, no members, an unknown member, a group as a
-    /// member, a member already in another group, a value out of range,
-    /// outside the sandbox, or the file cannot be saved.
+    /// Unknown group, or not a group.
+    pub fn group_for_edit(&self, group: Option<&str>) -> Result<GroupEditView, ServiceError> {
+        let ctx = self.context();
+        let current = group
+            .map(|group| {
+                let id = profile_id(&ctx, group)?;
+                ctx.profiles
+                    .get(id)
+                    .and_then(|profile| Some((profile, profile.as_group()?)))
+                    .ok_or_else(|| ServiceError::NotAGroup(group.to_string()))
+            })
+            .transpose()?;
+        let id = current.map(|(profile, _)| profile.id);
+        let mut profiles: Vec<GroupMemberView> = ctx
+            .profiles
+            .profiles
+            .iter()
+            .filter(|profile| profile.as_group().is_none())
+            .filter_map(|profile| {
+                let owner = ctx.profiles.group_of(profile.id).map(|group| group.id);
+                (owner.is_none() || owner == id).then(|| GroupMemberView {
+                    id: profile.id.to_string(),
+                    name: profile.name.clone(),
+                    member: owner.is_some(),
+                })
+            })
+            .collect();
+        profiles.sort_by_cached_key(|profile| profile.name.to_lowercase());
+        let defaults = GroupSettingsEdit {
+            enabled: false,
+            max_backups: Some(ctx.settings.max_backups),
+            compression: Some(ctx.settings.compression.as_str().to_string()),
+            max_source_size_mb: Some(ctx.settings.max_source_size.to_3x()),
+        };
+        let settings = current.map_or_else(
+            || defaults.clone(),
+            |(_, group)| {
+                let own = &group.settings;
+                GroupSettingsEdit {
+                    enabled: own.enabled,
+                    max_backups: own.max_backups.or(defaults.max_backups),
+                    compression: own
+                        .compression
+                        .map(|mode| mode.as_str().to_string())
+                        .or_else(|| defaults.compression.clone()),
+                    max_source_size_mb: own
+                        .max_source_size
+                        .map(SizeLimit::to_3x)
+                        .or(defaults.max_source_size_mb),
+                }
+            },
+        );
+        Ok(GroupEditView {
+            group: id.map(|id| id.to_string()),
+            name: current.map_or_else(String::new, |(profile, _)| profile.name.clone()),
+            has_custom_icon: current.is_some_and(|(p, _)| custom_icon(&p.extra).is_some()),
+            icon: current.and_then(|(profile, _)| crate::icons::IconPlaces::of(profile).key()),
+            profiles,
+            taken_names: ctx
+                .profiles
+                .profiles
+                .iter()
+                .filter(|profile| Some(profile.id) != id)
+                .map(|profile| profile.name.clone())
+                .collect(),
+            settings,
+            defaults,
+        })
+    }
+
+    /// [`AppService::add_group`] without an icon.
+    ///
+    /// # Errors
+    /// See [`AppService::add_group`].
     pub fn create_group(
         &self,
         name: &str,
         members: &[String],
         settings: Option<&GroupSettingsEdit>,
     ) -> Result<String, ServiceError> {
-        let name = name.trim();
+        self.add_group(&NewGroup {
+            name: name.to_string(),
+            members: members.to_vec(),
+            settings: settings.cloned(),
+            icon: None,
+        })
+    }
+
+    /// Creates a group of existing profiles. Returns its id.
+    ///
+    /// # Errors
+    /// Empty or taken name, no members, an unknown member, a group as a
+    /// member, a member already in another group, a value out of range, an
+    /// icon that is not one, outside the sandbox, or a file cannot be
+    /// saved.
+    pub fn add_group(&self, new: &NewGroup) -> Result<String, ServiceError> {
+        let name = new.name.trim();
         if name.is_empty() {
             return Err(ServiceError::ProfileNameEmpty);
         }
-        let settings = settings.map(checked_settings).transpose()?;
+        let settings = new.settings.as_ref().map(checked_settings).transpose()?;
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        let config_dir = store.location().dir.clone();
+        check(self.sandbox(), &config_dir)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         let profiles = store.profiles();
         if profiles.find_by_name(name).is_some() {
             return Err(ServiceError::ProfileExists(name.to_string()));
         }
-        let members = checked_members(profiles, members, None)?;
+        let members = checked_members(profiles, &new.members, None)?;
+        let mut extra = Map::new();
+        if let Some(change) = &new.icon {
+            let icon = store_custom_icon(&config_dir, name, change)?;
+            set_custom_icon(&mut extra, icon.as_deref());
+        }
         let id = ProfileId::random();
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             profiles.profiles.push(Profile {
@@ -173,13 +327,13 @@ impl AppService {
                     members,
                     settings: settings.unwrap_or_default(),
                 }),
-                extra: Map::new(),
+                extra,
             });
         })?;
         Ok(id.to_string())
     }
 
-    /// Renames a group, changes its members or its settings. Profiles that
+    /// Renames a group, changes its members, settings or icon. Profiles that
     /// leave the group become visible again. Returns the group's name.
     ///
     /// # Errors
@@ -218,11 +372,20 @@ impl AppService {
             .as_deref()
             .map(|members| checked_members(profiles, members, Some(id)))
             .transpose()?;
+        let icon = edit
+            .icon
+            .as_ref()
+            .map(|change| store_custom_icon(&config_dir, &name, change))
+            .transpose()?;
+        let mut old_icon = None;
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             let Some(profile) = profiles.profiles.iter_mut().find(|p| p.id == id) else {
                 return;
             };
             profile.name.clone_from(&name);
+            if let Some(icon) = &icon {
+                old_icon = set_custom_icon(&mut profile.extra, icon.as_deref());
+            }
             if let ProfileKind::Group(group) = &mut profile.kind {
                 if let Some(members) = members {
                     group.members = members;
@@ -234,6 +397,9 @@ impl AppService {
                 }
             }
         })?;
+        if let Some(old_icon) = old_icon {
+            remove_custom_icon(&config_dir, store.profiles(), &old_icon);
+        }
         drop(store);
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;

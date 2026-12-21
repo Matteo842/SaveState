@@ -12,7 +12,7 @@ I nomi dei file della pagina seguono quelli della 3.x
 `profile_list_manager.py`, ...), così si trova subito il pezzo
 corrispondente.
 
-**Stato:** passo 1 e 2.
+**Stato:** passi 1–7 e primo pezzo della fase 5 (menu del profilo).
 
 - La Home è uguale alla 3.4: misure, barra del titolo, tabella dei
   profili, Azioni, Generale, Cloud Sync, pulsante del log, tema scuro e
@@ -31,14 +31,13 @@ corrispondente.
   sviluppatore, che la 4.0 non ha ancora). Più file insieme e librerie di
   Playnite/Heroic: "Non implementato" (serve la ricerca dei salvataggi per
   ogni gioco).
-- Emulatori (passo 7): trascinare yuzu, Citron, Eden, Eglantine o Lichii
-  (il programma o il suo collegamento) apre "Seleziona gioco ..." come la
+- Emulatori (passo 7): trascinare uno dei 32 emulatori della 3.x (il
+  programma o il suo collegamento) apre "Seleziona gioco ..." come la
   3.4: elenco dei giochi, "Seleziona tutti", e per un gioco salvato in più
   cartelle la seconda pagina con la cartella da usare (la più recente è
   scelta, "Più recente"). Ogni gioco scelto diventa il profilo
   `<emulatore> - <gioco>`; un nome già usato viene saltato. Nessun gioco:
-  il messaggio della 3.x "Nessun profilo di gioco trovato". Gli altri
-  emulatori: "Emulatore riconosciuto" + "Non implementato".
+  il messaggio della 3.x "Nessun profilo di gioco trovato".
 - Cartella delle ROM: mGBA, SameBoy, Snes9x, melonDS, ares e RetroArch
   possono salvare accanto alle ROM. Se non si trova niente, la finestra
   chiede "<emulatore> - Cartella ROM" (con il consiglio per ares e
@@ -55,18 +54,32 @@ corrispondente.
   profilo". Al posto della lista, come la 3.x: nome, percorso dei
   salvataggi (bordo rosso se è dentro la cartella dei backup, arancione se
   non esiste), impostazioni proprie del profilo (numero di backup,
-  compressione, dimensione massima, controllo dello spazio). Icona e
-  backup automatico si vedono come sono nel profilo ma sono disattivati
-  ("Non implementato"): mancano ancora icone, pianificatore, elenco dei
-  processi e cloud. Le altre voci del menu (note, gruppi, collegamento,
-  script Playnite/Heroic) sono disattivate.
+  compressione, dimensione massima, controllo dello spazio) e icona. Il
+  backup automatico si vede com'è nel profilo ma è disattivato ("Non
+  implementato"): è un pezzo successivo.
+- Menu del clic destro completo, nelle tre versioni della 3.4 (profilo,
+  gruppo, più profili): nota, crea gruppo, modifica gruppo, separa,
+  collegamento sul desktop, script Playnite e Heroic. "Carica sul cloud"
+  arriva con il cloud (la 3.x la mostra solo se è collegato).
+- Cestino sulle righe selezionate: cancella tutta la selezione dopo la
+  conferma. I backup restano sempre.
+- Note: anteprima col mouse sopra l'icona, clic per modificare (clic fuori
+  = salva, Esc = annulla).
+- Icone dei giochi: la lista si vede subito e le icone arrivano dopo, dal
+  protocollo `icon` (`src/icon_protocol.rs`). "Cambia icona..." accetta
+  un'immagine, un programma o un collegamento; la scelta si salva solo con
+  "Salva". Si spengono dalle impostazioni. L'icona del gioco va anche sul
+  collegamento sul desktop.
+- In una sandbox il collegamento finisce in `<sandbox>/Desktop`, mai sul
+  Desktop vero. Da questa versione di sviluppo il doppio clic non fa un
+  backup: il programma parte solo con `--config-dir`.
 - Impostazioni (passo 6): l'ingranaggio apre "Impostazioni applicazione"
   al posto della lista. Si salvano: cartella dei backup (se manca, chiede
   se crearla), dimensione massima, numero di backup, compressione,
-  controllo dello spazio, percorsi accorciati. La bandiera apre la scelta
+  controllo dello spazio, percorsi accorciati, icone dei giochi. La bandiera apre la scelta
   della lingua (vale dal prossimo avvio). Modalità portatile,
-  aggiornamenti, effetto di trascinamento, tray, avvio con Windows e
-  icone dei giochi si vedono ma sono disattivati.
+  aggiornamenti, effetto di trascinamento, tray e avvio con Windows si
+  vedono ma sono disattivati.
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
   implementato": Gestisci Steam, Cloud Sync, controller.
 
@@ -87,7 +100,8 @@ tutto: un motivo in più per non usarla sulla configurazione vera.
 La sandbox si crea con `make-sandbox` (`src/bin/make-sandbox.rs`):
 
 - `--demo`: i profili della foto della 3.4, con salvataggi finti piccoli e
-  backup veri. Non legge niente di vero.
+  backup veri. Non legge niente di vero. In `games/` ci sono programmi
+  finti con un'icona, in `pictures/` file per provare "Cambia icona...".
 - `--from-real`: copia la configurazione vera della 3.x **leggendola
   soltanto**. I percorsi dei salvataggi vengono riscritti verso
   `saves/` nella sandbox; la cartella dei backup diventa `backups/` nella
@@ -153,6 +167,7 @@ cambiano tema e lingua.
 | `src/commands.rs` | i comandi che la pagina chiama; il lavoro lungo va su un altro thread |
 | `src/drop_payload.rs` | dal drop della pagina al formato di `ss-sources`; cartella di Steam dal registro |
 | `src/webview2_files.rs` | Windows: i percorsi veri dei file trascinati, chiesti a WebView2 (gestore "ibrido" della fase 0) |
+| `src/icon_protocol.rs` | le icone dei giochi per la pagina (`http://icon.localhost/<id>?size=..`) |
 | `src/toast.rs` | le notifiche in basso a destra (3.x `NotificationPopup`) |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo` o `--from-real`) |
@@ -165,6 +180,8 @@ cambiano tema e lingua.
 | `ui/src/dialogs/EmulatorSelectionDialog.tsx` | "Seleziona gioco ...": i giochi di un emulatore trascinato e la cartella di ognuno (3.x `emulator_selection_dialog.py`) |
 | `ui/src/gui_components/SavePathSelectionDialog.tsx` | "Conferma percorso salvataggi": scelta tra i percorsi trovati |
 | `ui/src/gui_components/ProfileContextMenu.tsx` | il menu del clic destro sulla tabella |
+| `ui/src/gui_components/ProfileIcon.tsx` | l'icona nella tabella e la riga "Icona: Cambia icona... Reimposta" (3.x `icon_extractor.py`) |
+| `ui/src/gui_components/NotePopupWidget.tsx` | la nota di un profilo: anteprima e modifica (3.x `note_popup_widget.py`) |
 | `ui/src/gui_components/ProfileEditor.tsx` | "Modifica profilo" al posto della lista (3.x `show_profile_editor`, `handle_profile_edit_save`) |
 | `ui/src/dialogs/SettingsDialog.tsx` | "Impostazioni applicazione" al posto della lista (3.x `show_settings_panel`, `handle_settings_save`) |
 | `ui/src/gui_components/LanguageSelector.tsx` | pulsante con la bandiera e scelta della lingua (3.x `language_selector.py`) |
@@ -173,7 +190,8 @@ cambiano tema e lingua.
 | `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
 | `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x) |
 | `ui/src/dialogs/RestoreDialog.tsx` | scelta del backup da ripristinare |
-| `ui/src/dialogs/GroupDialog.tsx` | scelta dei membri di un gruppo da ripristinare |
+| `ui/src/dialogs/GroupDialog.tsx` | crea e modifica gruppo; scelta dei membri da ripristinare (3.x `group_dialog.py`) |
+| `ui/src/dialogs/ScriptDialog.tsx` | istruzioni e script per Playnite e Heroic |
 | `ui/src/dialogs/ManageBackupsDialog.tsx` | Gestisci backup: elenco, blocco, cancellazione |
 | `ui/src/dialogs/Dialog.tsx` | finestre di messaggio (Sì/No, OK) dentro la finestra |
 | `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
@@ -183,6 +201,13 @@ cambiano tema e lingua.
 | `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
 | `ui/src/toast.tsx` | il disegno di una notifica |
+
+## Perché queste librerie
+
+La cartella si apre con `ss-platform`, quindi `tauri-plugin-opener` non
+c'è più. Le icone si leggono in `ss-platform` (`image` e `resvg`, spiegate
+nel suo README). `ss-platform` serve qui solo a `make-sandbox`, per creare
+i programmi finti con un'icona.
 
 ## Traduzioni
 
@@ -196,6 +221,13 @@ uniti con `+`, o `cond ? "a" : "b"`) e tradotto in tutti i `lang/*.json`.
 ## Rifiniture da fare a lavori finiti
 
 Decise da Matteo, da fare alla fine della GUI (non prima):
+
+- Cestino nel tema chiaro: bianco su lilla, quasi invisibile (è così anche
+  nella 3.4).
+- "Modifica gruppo": la finestra è alta 600 px, quindi si vedono circa 3
+  profili alla volta (nella 3.4 circa 7, in una finestra più alta).
+- "Copia negli appunti": se la copia non riesce la finestra non lo dice
+  (il testo resta selezionato, si copia con Ctrl+C).
 
 - Il pulsante cartella di "Percorso salvataggi manuale" deve essere come
   gli altri pulsanti, con l'icona SVG giusta.

@@ -26,7 +26,7 @@ use crate::service::AppService;
 const GAME_ID: &str = "id";
 const TITLE_ID: &str = "title_id";
 const FOLDER_LABEL: &str = "label";
-const EMULATOR_EXECUTABLE: &str = "emulator_executable";
+pub(crate) const EMULATOR_EXECUTABLE: &str = "emulator_executable";
 
 /// One save of one game (3.x profile dict of the emulator game list).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
