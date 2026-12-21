@@ -1,7 +1,7 @@
 //! Turning engine values into lines for the terminal.
 
 use jiff::civil::DateTime;
-use ss_engine::{ProfileError, Skipped};
+use ss_service::ServiceError;
 
 /// `512 B`, `1.5 KB`, `3.2 MB`, `1.1 GB` (1 KB = 1024 bytes, as 3.x shows).
 pub fn size(bytes: u64) -> String {
@@ -27,31 +27,11 @@ pub fn time(time: DateTime) -> String {
 }
 
 /// The reason, then one indented line per path or file it is about.
-pub fn problem(problem: &ProfileError) -> Vec<String> {
-    let mut lines = vec![problem.to_string()];
-    match problem {
-        ProfileError::PathsMissing(paths) => {
-            lines.extend(paths.iter().map(|path| format!("    {}", path.display())));
-        }
-        ProfileError::Unreadable(files) => lines.extend(
-            files
-                .iter()
-                .map(|file| format!("    {}: {}", file.path.display(), file.error)),
-        ),
-        _ => {}
-    }
-    lines
-}
-
-/// `Name: reason` plus the detail lines, for a profile left out.
-pub fn skipped(skipped: &Skipped) -> Vec<String> {
-    let name = skipped
-        .profile_name
-        .clone()
-        .unwrap_or_else(|| format!("profile {}", skipped.profile_id));
-    let mut lines = problem(&skipped.problem);
-    lines[0] = format!("{name}: {}", lines[0]);
-    lines
+pub fn service_problem(error: &ServiceError) -> String {
+    let view = error.view();
+    let mut lines = vec![view.message];
+    lines.extend(view.details.iter().map(|line| format!("    {line}")));
+    lines.join("\n")
 }
 
 #[cfg(test)]

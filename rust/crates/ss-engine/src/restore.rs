@@ -63,7 +63,9 @@ pub enum RestoreWarning {
 /// A checked restore of one profile, ready to run.
 #[derive(Debug)]
 pub struct ProfileRestore {
-    pub profile_id: ProfileId,
+    /// `None` for a zip restored without a profile (see
+    /// [`crate::plan_loose_restore`]).
+    pub profile_id: Option<ProfileId>,
     pub profile_name: String,
     pub plan: RestoreJob,
     pub warnings: Vec<RestoreWarning>,
@@ -278,7 +280,7 @@ fn plan_for(
         .into_iter()
         .collect();
     Ok(ProfileRestore {
-        profile_id: profile.id,
+        profile_id: Some(profile.id),
         profile_name: profile.name.clone(),
         plan,
         warnings,

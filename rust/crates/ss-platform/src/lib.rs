@@ -13,6 +13,7 @@
 //! - [`instance`]: one SaveState per user and configuration, with a
 //!   message channel to it.
 //! - [`quote`]: the quoting rules of the formats above.
+//! - [`steam`]: where Steam is installed, from the registry (read only).
 //!
 //! Tests never write to the real desktop, autostart folder or registry:
 //! every function takes the folder (or a [`autostart::RegistryValues`])
@@ -31,3 +32,4 @@ pub mod process;
 pub mod quote;
 pub mod scripts;
 pub mod shortcut;
+pub mod steam;

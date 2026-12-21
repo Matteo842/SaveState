@@ -373,13 +373,17 @@ impl AppService {
 
     /// Forgets the Google sign-in (3.x "Logout": the token is deleted).
     /// The grant is not revoked at Google: 3.x on this computer may still
-    /// use it. Returns whether a sign-in was stored.
+    /// use it. Returns whether a sign-in was stored. A build without a
+    /// Google client never signed in: nothing to forget, not an error.
     ///
     /// # Errors
-    /// No Google client in this build, the keychain failed.
+    /// The keychain failed.
     pub fn cloud_google_logout(&self) -> Result<bool, ServiceError> {
         let google = self.google_setup();
-        let key = SecretKey::google_drive(&google.client()?.client_id);
+        let Ok(client) = google.client() else {
+            return Ok(false);
+        };
+        let key = SecretKey::google_drive(&client.client_id);
         let secrets = self.secret_store()?;
         let stored = secrets
             .get(&key)
@@ -516,13 +520,12 @@ impl AppService {
         });
         let message = match direction {
             CloudDirection::Download => "SaveState: download".to_owned(),
-            _ => format!(
-                "SaveState: sync {}",
-                chosen
+            _ => sync_commit_message(
+                &planned
+                    .actions
                     .iter()
-                    .map(FolderName::as_str)
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                    .map(|action| action.folder().as_str())
+                    .collect::<Vec<_>>(),
             ),
         };
         let mut progress = SinkProgress {
@@ -746,5 +749,37 @@ impl Progress for SinkProgress<'_> {
             done: self.done_before + done,
             total: self.total,
         });
+    }
+}
+
+/// The Git commit message of an upload: the profile folders that have
+/// something sent or deleted, each once (3.x committed one profile at a
+/// time with `SaveState: sync <profile>`; a sync of many profiles named
+/// also those with nothing to send).
+fn sync_commit_message(changed: &[&str]) -> String {
+    let mut names: Vec<&str> = Vec::new();
+    for name in changed {
+        if !names.contains(name) {
+            names.push(name);
+        }
+    }
+    if names.is_empty() {
+        "SaveState: sync".to_owned()
+    } else {
+        format!("SaveState: sync {}", names.join(", "))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_commit_message_names_only_folders_with_changes() {
+        assert_eq!(
+            sync_commit_message(&["Alpha", "Alpha", "Gamma"]),
+            "SaveState: sync Alpha, Gamma"
+        );
+        assert_eq!(sync_commit_message(&[]), "SaveState: sync");
     }
 }

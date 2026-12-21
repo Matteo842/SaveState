@@ -41,9 +41,11 @@ Fase 2: gestore della memory card PS2 fatto (`src/pcsx2.rs`, card in
 | `src/checks.rs` | controlli comuni: cartella dei backup, spazio libero, percorsi mancanti |
 | `src/backup.rs` | piano del backup, esecuzione, rotazione |
 | `src/restore.rs` | elenco dei backup di un profilo, piano del ripristino, esecuzione |
+| `src/loose.rs` | ripristino di uno zip senza profilo, dai percorsi del suo manifest |
 | `src/error.rs` | gli errori, con i dati per costruire il messaggio (niente testo per l'utente) |
 | `tests/backup.rs` | controlli, gruppi, rotazione, backup bloccati, annullamento, avanzamento |
 | `tests/restore.rs` | ripristino di un profilo e di un gruppo, elenco, controlli |
+| `tests/loose.rs` | ripristino di uno zip senza profilo e i suoi rifiuti |
 | `tests/context.rs` | lettura di `locked_backups.json` accanto alle impostazioni |
 | `tests/pcsx2.rs` | memory card PCSX2: ogni punto di partenza, zip della 3.x, card piena o rovinata |
 | `tests/xemu.rs` | disco xemu: ogni punto di partenza, zip della 3.x, gioco sbagliato, disco in sola lettura, ripristino fallito |
@@ -104,6 +106,17 @@ Durante l'esecuzione:
 - **Gruppo**: per ogni membro scelto si ripristina il suo backup più
   recente, come fa la 3.x dopo la scelta dei membri. Un membro senza backup
   viene saltato con il motivo.
+- **Uno zip senza profilo** (`plan_loose_restore`, fase 4): torna nei
+  percorsi scritti nel suo `savestate/manifest.json` (3.x
+  `_handle_standalone_zip_restore`), con gli stessi controlli (niente dentro
+  la cartella dei backup). Rifiutato, con il motivo in
+  `LooseArchiveError`, se manca il manifest o non ha percorsi, se viene da un
+  altro sistema o ha percorsi relativi (test
+  `differs_from_3x_a_zip_from_another_system_is_refused`: la 3.x scriveva un
+  percorso Windows su Linux come cartella con un nome strano), o se è il
+  backup di un emulatore (test
+  `differs_from_3x_an_emulator_backup_needs_its_profile`: serve il gestore
+  del profilo, la 3.x lo ripristinava come cartelle normali).
 
 ## Disco xemu
 

@@ -53,7 +53,9 @@ I casi, in ordine:
 
 `resolve` legge e basta: non crea cartelle. Quello che trova di strano (puntatore
 rotto, "portable" acceso in AppData ma senza puntatore) lo mette in `notes`,
-per `doctor` e per il log.
+per `doctor` e per il log. `portable_pointer_path` dice dove sta il
+puntatore (accanto al programma, o all'AppImage): lo usa `savestate-cli
+portable` per scriverlo o cancellarlo.
 
 ## Salvataggio
 

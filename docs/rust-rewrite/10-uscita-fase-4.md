@@ -29,27 +29,27 @@ build normale chiamerebbe il GitHub vero).
 | Due backup nello stesso secondo | il secondo prende il secondo libero dopo (la 3.x sovrascriveva il primo) | fatto ora |
 | Ripristino (anteprima, staging, ritorno indietro) | `restore <profilo>` (anteprima), `--yes`, `--archive <zip>` | fatto |
 | Ripristino di un gruppo | `restore <gruppo> --yes` | fatto |
-| Ripristino da uno zip qualsiasi senza profilo (dal manifest) | — | gap: il motore non lo fa ancora (fase 5, con il dialogo) |
+| Ripristino da uno zip qualsiasi senza profilo (dal manifest) | `restore --archive <zip>` (anteprima, `--yes`) | fatto (dopo il controllo): zip di un altro sistema o di un emulatore rifiutati, con il motivo |
 | Elenco dei backup | `list <profilo>` (`[locked]` sul bloccato) | fatto |
 | Blocco di un backup | `lock <profilo> <zip>`, `unlock <profilo>` | fatto ora |
 | Cancellazione di backup | `delete-backup <profilo> <zip>... --yes` | fatto ora |
 | Note di profilo e di backup, preferiti | solo GUI (fase 5): servono solo alla lista della Home; `ss-service` le legge già | giustificato |
 | Gestori speciali: PCSX2, xemu, Ymir, DuckStation | `backup` / `restore` scelgono il gestore dal profilo | fatto |
-| Emulatori (32): giochi e profili | solo GUI (fase 5): nella 3.x si creano solo trascinando l'emulatore; motore in `ss-emulators` / `ss-service` | giustificato |
-| Rilevamento dei salvataggi (drop, euristica, INI) | solo GUI (fase 5): nella 3.x solo dal drop; motore in `ss-detect` / `ss-service` (parità 120/120 e 80/80) | giustificato, `detect` da CLI rimandato (§3) |
+| Emulatori (32): giochi e profili | `detect <emulatore>` (giochi trovati), `--add` crea i profili come la finestra propone; la scelta gioco per gioco resta nella GUI (fase 5) | fatto (dopo il controllo) |
+| Rilevamento dei salvataggi (drop, euristica, INI) | `detect <cartella\|programma\|collegamento>` (`--steam-dir`, `--add`): lo stesso giro del drop della GUI | fatto (dopo il controllo) |
 | Sorgenti e launcher (`.lnk`, `.url`, `.desktop`, Steam, Heroic, Playnite) | solo GUI (fase 5): sono il drop; motore in `ss-sources` | giustificato |
-| Steam: giochi installati, utenti | solo GUI (fase 5), motore in `ss-sources` | giustificato |
-| Steam: stato Steam Cloud per gioco | — | gap fase 5: `common/steam_cloud_utils.py` non portato |
-| Minecraft (mondi vanilla e Prism) | — | gap fase 5: `common/minecraft_utils.py` non portato |
-| Nuovo profilo, modifica, eliminazione, gruppi | solo GUI (fase 5): `ss-service` ha nuovo profilo e modifica; eliminazione e gruppi arrivano con la fase 5 | giustificato |
+| Steam: giochi installati, utenti | `steam-games` (giochi); utenti solo GUI (fase 5), motore in `ss-sources` | fatto (dopo il controllo) |
+| Steam: stato Steam Cloud per gioco | `steam-cloud <app id>...`, `steam-games --cloud\|--refresh` (stessa cache `steam_cloud_cache.json`) | fatto (dopo il controllo) |
+| Minecraft (mondi vanilla e Prism) | `minecraft` | fatto (dopo il controllo) |
+| Nuovo profilo, modifica, eliminazione, gruppi | `new-profile`, `delete-profile`, `group create\|rename\|members\|settings\|delete`; la modifica di un profilo resta nella GUI (fase 5), `ss-service` la fa già | fatto (dopo il controllo) |
 | Impostazioni (cartella backup, limiti, compressione) | solo GUI (fase 5): nella 3.x solo dal pannello; `ss-service` `update_settings` c'è | giustificato |
 | Modalità portable: lettura (puntatore, `portable_config_only`) | ogni comando; `doctor` dice quale cartella e perché | fatto |
-| Modalità portable: cambio (spostare i file) | — | gap fase 5 (casella nelle Impostazioni) |
+| Modalità portable: cambio (spostare i file) | `portable on\|off --yes` (`--exe` per la cartella del puntatore) | fatto (dopo il controllo); la casella nelle Impostazioni nella fase 5 |
 | Specchio `.savestate` (scrittura, snapshot) | a ogni salvataggio della configurazione | fatto |
-| Importa la configurazione dallo specchio | — | gap fase 5: pulsante della 3.x (`handle_import_config_from_backup`) |
+| Importa la configurazione dallo specchio | `import-config --yes` | fatto (dopo il controllo); il pulsante nella fase 5 |
 | Export | `export-json` (stessi nomi della 3.x, per il confronto) | fatto |
 | Cloud WebDAV, FTP/FTPS, SMB, Git | `cloud configure <provider>`, `status`, `list`, `upload`, `download`, `sync`, `delete --yes`, `link` | fatto (provato a mano: FTP, SMB come cartella locale, Git) |
-| Cloud Google Drive | `cloud configure google-drive`, `cloud logout` | fatto; la build deve avere il client (`SAVESTATE_GOOGLE_CLIENT_SECRET_JSON`), prova con account vero ancora da fare |
+| Cloud Google Drive | `cloud configure google-drive`, `cloud logout` (senza client nella build: niente da dimenticare, non è un errore) | fatto; la build deve avere il client (`SAVESTATE_GOOGLE_CLIENT_SECRET_JSON`), prova con account vero ancora da fare |
 | Limiti di spazio, numero, banda; collegamento di una cartella | `cloud configure --set <chiave>=<valore>`, `cloud link` | fatto |
 | Auto-backup `interval_changed`, `interval_fixed`, `process_close` | `auto-backup run`, `auto-backup status [--json]` | fatto |
 | Invio al cloud dopo l'auto-backup, sync all'avvio e periodico | `auto-backup run` | fatto |
@@ -97,21 +97,33 @@ build normale chiamerebbe il GitHub vero).
 
 ## 3. Rimasto aperto (non costruito qui)
 
-Ognuno sotto una giornata, ma è lavoro della fase 5.
+Chiuso dopo il controllo (sessione "lacune della CLI"; tolto anche `winreg` dal `Cargo.toml` della GUI). **Fase 4 chiusa il 2026-12-21** (`03-piano-migrazione.md` §7):
 
-- `list`, `backup`, `restore`, `export-json`, `doctor` della CLI chiamano
-  `ss-engine` direttamente, non `ss-service`: quindi non accettano
-  `--sandbox`. Spostarli su `ss-service` (mezza giornata).
-- `detect <cartella|exe>` e nuovo profilo da CLI (02 lo prevede): il
-  servizio c'è, ma la cartella di Steam la legge solo la GUI
-  (`apps/savestate-gui/src/drop_payload.rs` `steam_path`); va spostata in
-  `ss-platform` / `ss-service`.
-- Ripristino da uno zip sfuso (motore).
+- `list`, `backup`, `restore`, `export-json`, `doctor` passano da
+  `ss-service` e accettano `--sandbox` come tutti gli altri comandi.
+  Stessi testi; unica differenza: in `backup` le righe `SKIPPED` arrivano
+  dopo "Backing up ..." (il servizio annuncia il lavoro prima del
+  resoconto).
+- `detect` e `new-profile` da CLI; la cartella di Steam si legge in
+  `ss-platform` (registro, solo lettura) e `ss-service` (`steam_folder`),
+  usata anche dalla GUI.
+- Ripristino da uno zip sfuso (`ss-engine` `plan_loose_restore`,
+  `restore --archive <zip>`).
 - Steam Cloud per gioco, Minecraft, import dallo specchio, cambio della
-  modalità portable, eliminazione profili e gruppi.
-- Piccole cose: a ogni errore d'uso si stampa tutto l'aiuto (un test lo
-  vuole, scelta della fase 1); il commit Git del sync elenca anche i profili
-  senza file; `cloud logout` su una build senza client Google dà errore.
+  modalità portable, eliminazione di profili e gruppi, gruppi.
+- Piccole cose: un errore d'uso stampa la riga dell'errore e il consiglio
+  `savestate-cli --help`, non più tutto l'aiuto (non era una scelta di
+  Matteo, solo il primo modo della fase 1); il commit Git del sync elenca
+  solo le cartelle con file mandati o cancellati; `cloud logout` su una
+  build senza client Google non dà errore.
+
+Resta:
+
+- Il puntatore portable non viene nascosto su Windows (la 3.x lo
+  nascondeva): serve una chiamata di sistema in `ss-platform`.
+- `detect` da CLI non fa la scelta gioco per gioco di un emulatore né
+  chiede la cartella delle ROM: `--add` prende quello che la finestra
+  propone per primo.
 
 ## 4. CI
 
@@ -134,15 +146,46 @@ exe firmato, `SS_UPDATER_SIGNED_EXE`). Workflow non cambiato.
 | clippy su Linux: `AppID` senza apici in un commento | `ss-detect/src/linux.rs:3305` | sistemato ora |
 | test fermo al vecchio default (`check_updates` spento) | `ss-service/tests/service.rs:684` | sistemato ora (default acceso, scelta di Matteo) |
 | due backup nello stesso secondo nel test dell'auto-backup | `ss-service/tests/auto_backup.rs` | sistemato ora (`ss-scheduler`: il confronto con il nome del backup è al secondo intero) |
-| **circa 70 test di `ss-emulators` falliscono su Linux** (anche in CI dal 2026-12-20): simulano Windows (`Os::Windows`) ma scrivono percorsi `/tmp/...` nelle impostazioni finte, che con le regole di Windows non sono assoluti e vengono ignorati | `crates/ss-emulators/src/*.rs` (test `windows(...)`) e `crates/ss-emulators/tests/*` | **aperto**: problema dei test, non del programma; lavoro delle sessioni degli emulatori |
-| una volta su Windows: `a_wrong_password_is_an_auth_error` (WebDAV) | `ss-cloud/src/providers/webdav/tests.rs:145` | da tenere d'occhio: in locale passa sempre |
+| **67 test di `ss-emulators` falliscono su Linux** (anche in CI dal 2026-12-20): simulano Windows (`Os::Windows`) ma scrivono percorsi `/tmp/...` nelle impostazioni finte, che con le regole di Windows non sono assoluti e vengono ignorati | `crates/ss-emulators/src/*.rs` (test `windows(...)`) e `crates/ss-emulators/tests/*` | sistemato ora (sotto): problema dei test, non del programma |
+| una volta su Windows: `a_wrong_password_is_an_auth_error` (WebDAV) | `ss-cloud-testkit/src/lib.rs` (server di prova) | sistemato ora (sotto) |
 
 In WSL (utente root) falliscono anche i test dei file illeggibili di
 `ss-archive` e `ss-engine`: `chmod 000` non ferma root. In CI (utente
 normale) passano.
 
-"Test dei provider verdi in CI" vale solo quando i test di `ss-emulators`
-passano su Linux: fino ad allora la CI resta rossa per quelli.
+**`ss-emulators` su Linux.** Su Linux una cartella temporanea non ha la
+lettera del disco, e nel programma non c'è un livello che porti `C:\` su
+una cartella di prova: le regole di Windows non possono girare lì con un
+percorso nelle impostazioni. Quindi:
+- i mondi di `rust/tests/fixtures/emulators/*/cases.json` che hanno un
+  percorso nelle impostazioni (o nel registro) sono segnati
+  `"windows_host_only": true` (43 su 224, scelti confrontando i risultati
+  4.0 di ogni mondo su Windows e su Linux) e fuori da Windows si saltano
+  (`fixture::skipped_on_this_host`, con un messaggio); 19 test di parità
+  che usano solo quei mondi e 30 test unitari sono `ignore` fuori da
+  Windows, con il motivo scritto. Su Windows (anche in CI) girano tutti
+  come prima, controlli invariati;
+- la copertura Linux delle stesse impostazioni: 16 test nuovi con le
+  regole di Linux, che girano su tutti e due i sistemi. Dove la cartella
+  è la stessa su ogni sistema (accanto all'eseguibile) sono gli stessi
+  controlli del test Windows (DuckStation, PCSX2 ×2, xbased, RPCS3,
+  Xenia, Ymir, Citra); altrove la cartella Linux (shadPS4, Vita3K,
+  RetroArch, Mednafen, Flycast, xemu). Le altre famiglie avevano già un
+  test o un mondo Linux con un percorso nelle impostazioni; `installed.txt`
+  di PPSSPP, `desmume.ini` e `mednaffe.conf` esistono solo su Windows.
+
+**WebDAV.** Il server di prova rispondeva 401 senza leggere il corpo della
+richiesta: la connessione si chiudeva con dati non letti, Windows mandava
+un reset e a volte il reset arrivava prima del 401 (`os error 10053` /
+`10054`: errore di connessione invece di accesso negato). Ora il server
+legge il corpo prima di rifiutare, come i server veri. Prova sotto carico
+(8 processi in parallelo): prima 9 errori di questo test e 6 di
+`differs_from_3x_auth_follows_the_server_challenge` su 320 corse, dopo 0
+su 560.
+
+Restano: con 64 test in parallelo su Windows, `delete_folder` di
+`layout_and_operations_on_a_real_server` può rispondere 207 o 500 (file
+appena cancellato ancora aperto); mai visto in CI, non toccato.
 
 ## 5. Da fare dopo (dalle note dei pezzi 1-5)
 

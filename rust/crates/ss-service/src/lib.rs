@@ -16,6 +16,7 @@
 
 mod auto_backup;
 mod cloud;
+mod config_files;
 mod detect;
 mod drop;
 mod edit;
@@ -26,7 +27,9 @@ mod guard;
 mod launch;
 mod library;
 mod platform;
+mod profiles;
 mod service;
+mod steam;
 mod update;
 mod views;
 
@@ -34,6 +37,7 @@ pub use auto_backup::{AUTO_BACKUP_LOCK_FILE_NAME, AutoBackupLock, ServiceHost};
 pub use cloud::{
     CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
 };
+pub use config_files::ConfigMoveReport;
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
 pub use edit::{
@@ -52,6 +56,7 @@ pub use launch::{
 };
 pub use library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
 pub use platform::{AutostartView, ShortcutRequest};
+pub use profiles::{GroupEdit, GroupSettingsEdit, ProfileDeleted};
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
 /// The start-with-the-system entries (the real one for the command line
 /// and the window, fakes for tests).
@@ -65,6 +70,10 @@ pub use ss_scheduler::{
 /// The updater types the GUI and the command line need.
 pub use ss_updater::{
     CancelToken, Progress, Restart, UpdateError, Updater, UpdaterConfig, confirm_started,
+};
+pub use steam::{
+    MinecraftSourceView, MinecraftWorldView, SteamCloudRow, SteamGameRow, SteamStore,
+    minecraft_worlds_with, steam_folder,
 };
 pub use update::{
     CHECK_UPDATES_DEFAULT, CHECK_UPDATES_KEY, InstallView, SKIP_UPDATE_TAG_KEY,

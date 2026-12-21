@@ -23,10 +23,14 @@ ss-cloud = { path = "../../crates/ss-cloud" }
 ss-engine = { path = "../../crates/ss-engine" }
 ss-model = { path = "../../crates/ss-model" }
 ss-service = { path = "../../crates/ss-service" }
+# The drop payload of `detect` (the same type the window builds).
+ss-sources = { path = "../../crates/ss-sources" }
 ss-store = { path = "../../crates/ss-store" }
 
 [dev-dependencies]
 tempfile.workspace = true
+# Writes the gzip `level.dat` of the Minecraft test world.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 # A local WebDAV server for the cloud command tests.
 ss-cloud-testkit = { path = "../../crates/ss-cloud-testkit" }
 # The fake GitHub and test key of the update tests; also turns on, in the

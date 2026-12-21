@@ -1,112 +1,117 @@
-//! `restore`: shows what would change; with `--yes` it restores.
+//! `restore`: shows what would change; with `--yes` it restores. Through
+//! the service, like the Restore window.
 
 use std::path::Path;
 
-use ss_archive::NoObserver;
-use ss_engine::{
-    AppContext, ProfileRestore, RestoreWarning, plan_latest_restore, plan_profile_restore,
-    run_restore,
-};
-use ss_store::ConfigStore;
+use ss_service::{AppService, NoEvents, OutcomeStatus, RestorePlanView, RestoreRequest};
 
-use crate::config::find;
-use crate::text::{problem, size, skipped};
+use crate::platform::profile_id;
+use crate::text::{service_problem, size};
 
 /// Restores `archive` into a profile, or the newest backup of a profile (of
-/// each member, for a group). Without `yes` nothing is changed. Returns
-/// `false` when a profile was skipped or a restore failed.
+/// each member, for a group). Without a profile, `archive` goes back to the
+/// paths written in its manifest (a loose zip). Without `yes` nothing is
+/// changed. Returns `false` when a profile was skipped or a restore failed.
 ///
 /// # Errors
 /// Unknown profile, or the restore of one archive cannot be planned.
 pub fn run(
-    store: &ConfigStore,
-    name: &str,
+    service: &AppService,
+    name: Option<&str>,
     archive: Option<&Path>,
     yes: bool,
 ) -> Result<bool, String> {
-    let ctx = AppContext::from_store(store);
-    let profile = find(&ctx, name)?;
-    let (restores, skipped_profiles) = if let Some(archive) = archive {
-        let restore = plan_profile_restore(&ctx, profile.id, archive)
-            .map_err(|error| problem(&error).join("\n"))?;
-        (vec![restore], Vec::new())
-    } else {
-        let plan = plan_latest_restore(&ctx, &[profile.id]);
-        (plan.restores, plan.skipped)
+    let request = match (name, archive) {
+        (Some(name), Some(archive)) => RestoreRequest::Archive {
+            profile: profile_id(service, name)?,
+            archive: archive.to_path_buf(),
+        },
+        (Some(name), None) => RestoreRequest::Latest {
+            profiles: vec![profile_id(service, name)?],
+        },
+        (None, Some(archive)) => RestoreRequest::Loose {
+            archive: archive.to_path_buf(),
+        },
+        (None, None) => return Err("restore needs a profile name or --archive <zip>".to_owned()),
     };
+    let preview = service
+        .preview_restore(&request)
+        .map_err(|error| service_problem(&error))?;
 
-    for skip in &skipped_profiles {
-        for (index, line) in skipped(skip).into_iter().enumerate() {
-            if index == 0 {
-                println!("SKIPPED {line}");
-            } else {
-                println!("{line}");
-            }
+    for skip in &preview.skipped {
+        println!(
+            "SKIPPED {}: {}",
+            skip.profile,
+            skip.message.as_deref().unwrap_or_default()
+        );
+        for detail in &skip.details {
+            println!("    {detail}");
         }
     }
-    for restore in &restores {
+    for restore in &preview.restores {
         show(restore);
     }
-    if restores.is_empty() {
+    if preview.restores.is_empty() {
         return Ok(false);
     }
     if !yes {
         println!("Nothing was changed. Run again with --yes to restore.");
-        return Ok(skipped_profiles.is_empty());
+        return Ok(preview.skipped.is_empty());
     }
 
-    let mut all_fine = skipped_profiles.is_empty();
-    for restore in restores {
-        let profile_name = restore.profile_name.clone();
-        match run_restore(restore, &mut NoObserver) {
-            Ok(report) => {
+    let report = service
+        .restore(&request, &NoEvents)
+        .map_err(|error| service_problem(&error))?;
+    let mut all_fine = true;
+    for outcome in &report.results {
+        match outcome.status {
+            // Already printed above.
+            OutcomeStatus::Skipped => all_fine = false,
+            OutcomeStatus::Done => {
                 println!(
-                    "OK {profile_name}: {} file(s), {}",
-                    report.files,
-                    size(report.bytes)
+                    "OK {}: {} file(s), {}",
+                    outcome.profile,
+                    outcome.files.unwrap_or_default(),
+                    size(outcome.bytes.unwrap_or_default())
                 );
-                for leftover in &report.leftovers {
-                    println!(
-                        "    old saves not deleted (can be deleted by hand): {}",
-                        leftover.display()
-                    );
+                for detail in &outcome.details {
+                    println!("    {detail} (can be deleted by hand)");
                 }
             }
-            Err(error) => {
+            OutcomeStatus::Failed => {
                 all_fine = false;
-                println!("FAILED {profile_name}: {error}");
+                println!(
+                    "FAILED {}: {}",
+                    outcome.profile,
+                    outcome.message.as_deref().unwrap_or_default()
+                );
             }
         }
     }
     Ok(all_fine)
 }
 
-fn show(restore: &ProfileRestore) {
+fn show(restore: &RestorePlanView) {
     println!(
         "{} <- {} ({} file(s), {})",
-        restore.profile_name,
-        restore.plan.archive_path().display(),
-        restore.plan.files(),
-        size(restore.plan.bytes())
+        restore.profile,
+        restore.archive,
+        restore.files,
+        size(restore.bytes)
     );
-    for warning in &restore.warnings {
-        match warning {
-            RestoreWarning::OtherProfile { archive_profile } => {
-                println!("    note: this backup was made by the profile {archive_profile:?}");
-            }
-        }
+    if let Some(other) = &restore.other_profile {
+        println!("    note: this backup was made by the profile {other:?}");
     }
-    for target in restore.plan.destinations() {
+    for target in &restore.targets {
         if target.replaced {
             println!(
                 "    {} will be replaced ({} file(s))",
-                target.path.display(),
-                target.files
+                target.destination, target.files
             );
         } else {
             println!(
                 "    {} stays as it is (nothing for it in the backup)",
-                target.path.display()
+                target.destination
             );
         }
     }

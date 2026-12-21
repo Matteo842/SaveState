@@ -1,5 +1,5 @@
-//! Reading the command line. Written by hand: five commands with a few
-//! options do not need a parsing library.
+//! Reading the command line. Written by hand: the commands take a few
+//! options each and do not need a parsing library.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -11,7 +11,7 @@ use ss_engine::{BackupOptions, MissingPaths};
 pub struct Args {
     /// `--config-dir`: use this configuration folder instead of looking for one.
     pub config_dir: Option<PathBuf>,
-    /// `--sandbox`: refuse every write outside this folder (cloud commands).
+    /// `--sandbox`: refuse every write outside this folder (every command).
     pub sandbox: Option<PathBuf>,
     pub command: Command,
 }
@@ -31,7 +31,9 @@ pub enum Command {
         options: BackupOptions,
     },
     Restore {
-        profile: String,
+        /// `None` with `--archive`: the zip goes back to the paths of its
+        /// own manifest (no profile).
+        profile: Option<String>,
         /// `None` = the newest backup (of each member, for a group).
         archive: Option<PathBuf>,
         /// Without `--yes` the restore is only shown, nothing changes.
@@ -49,7 +51,71 @@ pub enum Command {
     Platform(PlatformCommand),
     Update(UpdateCommand),
     Manage(ManageCommand),
+    Profiles(ProfileCommand),
 }
+
+/// Profiles, groups, the configuration as a whole, Steam and Minecraft.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProfileCommand {
+    /// `detect <target>`: what the GUI does with a drop of `target`;
+    /// `add`: also create the profile(s) the window would offer first.
+    Detect {
+        target: PathBuf,
+        steam_dir: Option<PathBuf>,
+        add: bool,
+    },
+    /// `new-profile <name> <save folder>`.
+    NewProfile { name: String, path: PathBuf },
+    /// `delete-profile <profile>`, also a group; without `yes` only shows.
+    DeleteProfile { profile: String, yes: bool },
+    /// `group create <name> <member>... [--set key=value]...`.
+    GroupCreate {
+        name: String,
+        members: Vec<String>,
+        settings: Vec<(String, String)>,
+    },
+    /// `group rename <group> <new name>`.
+    GroupRename { group: String, name: String },
+    /// `group members <group> <member>...`: the whole new list.
+    GroupMembers { group: String, members: Vec<String> },
+    /// `group settings <group> --set key=value... | --off`.
+    GroupSettings {
+        group: String,
+        settings: Vec<(String, String)>,
+        off: bool,
+    },
+    /// `import-config`: the configuration from the `.savestate` mirror.
+    ImportConfig { yes: bool },
+    /// `portable on|off`; `exe`: the program the pointer goes next to.
+    Portable {
+        on: bool,
+        yes: bool,
+        exe: Option<PathBuf>,
+    },
+    /// `steam-games [--cloud] [--refresh]`.
+    SteamGames {
+        cloud: bool,
+        refresh: bool,
+        steam_dir: Option<PathBuf>,
+    },
+    /// `steam-cloud <app id>... [--refresh]`.
+    SteamCloud { app_ids: Vec<String>, refresh: bool },
+    /// `minecraft`: the worlds of the official launcher and of Prism.
+    Minecraft,
+}
+
+/// First words of the [`ProfileCommand`]s.
+const PROFILE_COMMANDS: [&str; 9] = [
+    "detect",
+    "new-profile",
+    "delete-profile",
+    "group",
+    "import-config",
+    "portable",
+    "steam-games",
+    "steam-cloud",
+    "minecraft",
+];
 
 /// The Manage Backups actions: lock, unlock, delete.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -117,9 +183,8 @@ pub enum AutostartAction {
     Off,
 }
 
-const SANDBOX_ONLY: &str = "--sandbox goes with cloud, auto-backup, update, lock, unlock, delete-backup and the shortcut, script and autostart commands only";
 const FOLDER_EXE_ONLY: &str =
-    "--folder and --exe go with shortcut, the script, autostart and update commands only";
+    "--folder and --exe go with shortcut, the script, autostart, update and portable commands only";
 
 /// First words of the [`PlatformCommand`]s.
 const PLATFORM_COMMANDS: [&str; 5] = [
@@ -217,6 +282,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let mut archive = None;
     let mut folder = None;
     let mut exe = None;
+    let mut steam_dir = None;
     let mut backup = None;
     let mut values: Vec<(String, String)> = Vec::new();
     let mut flags = Vec::new();
@@ -235,6 +301,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
             Some("--sandbox") => sandbox = Some(path_value(&mut args, "--sandbox")?),
             Some("--folder") => folder = Some(path_value(&mut args, "--folder")?),
             Some("--exe") => exe = Some(path_value(&mut args, "--exe")?),
+            Some("--steam-dir") => steam_dir = Some(path_value(&mut args, "--steam-dir")?),
             Some("--backup") => {
                 let name = args
                     .next()
@@ -270,7 +337,11 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     }
 
     if let Some(profile) = backup {
-        let others = archive.is_some() || folder.is_some() || exe.is_some() || !values.is_empty();
+        let others = archive.is_some()
+            || folder.is_some()
+            || exe.is_some()
+            || steam_dir.is_some()
+            || !values.is_empty();
         backup_alone(&words, &flags, others)?;
         return Ok(Args {
             config_dir,
@@ -284,18 +355,22 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let is_platform = first.is_some_and(|word| PLATFORM_COMMANDS.contains(&word));
     let is_update = first == Some("update");
     let is_manage = first.is_some_and(|word| MANAGE_COMMANDS.contains(&word));
-    if !is_cloud && let Some((option, _)) = values.first() {
-        return Err(format!("{option} goes with cloud only"));
+    let is_profile = first.is_some_and(|word| PROFILE_COMMANDS.contains(&word));
+    let is_portable = first == Some("portable");
+    if !is_cloud
+        && !is_profile
+        && let Some((option, _)) = values.first()
+    {
+        return Err(format!("{option} goes with cloud and group only"));
     }
-    let takes_sandbox = is_cloud || is_auto || is_platform || is_update || is_manage;
-    if !takes_sandbox && sandbox.is_some() {
-        return Err(SANDBOX_ONLY.to_owned());
-    }
-    if takes_sandbox && archive.is_some() {
+    if first != Some("restore") && archive.is_some() {
         return Err("--archive goes with restore only".to_owned());
     }
-    if !is_platform && (folder.is_some() || (exe.is_some() && !is_update)) {
+    if !is_platform && (folder.is_some() || (exe.is_some() && !is_update && !is_portable)) {
         return Err(FOLDER_EXE_ONLY.to_owned());
+    }
+    if steam_dir.is_some() && !matches!(first, Some("detect" | "steam-games")) {
+        return Err("--steam-dir goes with detect and steam-games only".to_owned());
     }
     let mut command = if is_cloud {
         Command::Cloud(cloud(&words[1..], &flags, values)?)
@@ -307,6 +382,8 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
         Command::Update(update(&words[1..], &flags, exe)?)
     } else if is_manage {
         Command::Manage(manage(&words, &flags)?)
+    } else if is_profile {
+        Command::Profiles(profile_command(&words, &flags, &values, steam_dir, exe)?)
     } else {
         command(words, &flags, archive.is_some())?
     };
@@ -596,6 +673,193 @@ fn platform(
     }
 }
 
+/// `detect`, `new-profile`, `delete-profile`, `group ...`, `import-config`,
+/// `portable`, `steam-games`, `steam-cloud`, `minecraft`.
+fn profile_command(
+    words: &[String],
+    flags: &[String],
+    values: &[(String, String)],
+    steam_dir: Option<PathBuf>,
+    exe: Option<PathBuf>,
+) -> Result<ProfileCommand, String> {
+    let (name, rest) = words
+        .split_first()
+        .map(|(name, rest)| (name.as_str(), rest))
+        .ok_or("no command")?;
+    if name != "group"
+        && let Some((option, _)) = values.first()
+    {
+        return Err(format!("{option} does not go with {name}"));
+    }
+    if exe.is_some() && name != "portable" {
+        return Err(FOLDER_EXE_ONLY.to_owned());
+    }
+    let no_words = |rest: &[String]| match rest.first() {
+        Some(extra) => Err(format!("unknown argument: {extra}")),
+        None => Ok(()),
+    };
+    match name {
+        "detect" => {
+            allow(flags, &["--add"])?;
+            let [target] = <[String; 1]>::try_from(rest.to_vec()).map_err(|_| {
+                "detect needs one folder, program or shortcut (what you would drop)".to_owned()
+            })?;
+            Ok(ProfileCommand::Detect {
+                target: PathBuf::from(target),
+                steam_dir,
+                add: has(flags, "--add"),
+            })
+        }
+        "new-profile" => {
+            allow(flags, &[])?;
+            let [name, path] = <[String; 2]>::try_from(rest.to_vec())
+                .map_err(|_| "new-profile needs a name and a save folder".to_owned())?;
+            Ok(ProfileCommand::NewProfile {
+                name,
+                path: PathBuf::from(path),
+            })
+        }
+        "delete-profile" => {
+            allow(flags, &["--yes"])?;
+            let [profile] = <[String; 1]>::try_from(rest.to_vec())
+                .map_err(|_| "delete-profile needs exactly one profile or group name".to_owned())?;
+            Ok(ProfileCommand::DeleteProfile {
+                profile,
+                yes: has(flags, "--yes"),
+            })
+        }
+        "group" => group(rest, flags, values),
+        "import-config" => {
+            allow(flags, &["--yes"])?;
+            no_words(rest)?;
+            Ok(ProfileCommand::ImportConfig {
+                yes: has(flags, "--yes"),
+            })
+        }
+        "portable" => {
+            allow(flags, &["--yes"])?;
+            let on = match rest {
+                [action] if action == "on" => true,
+                [action] if action == "off" => false,
+                _ => return Err("portable needs one action: on, off".to_owned()),
+            };
+            Ok(ProfileCommand::Portable {
+                on,
+                yes: has(flags, "--yes"),
+                exe,
+            })
+        }
+        "steam-games" => {
+            allow(flags, &["--cloud", "--refresh"])?;
+            no_words(rest)?;
+            Ok(ProfileCommand::SteamGames {
+                cloud: has(flags, "--cloud") || has(flags, "--refresh"),
+                refresh: has(flags, "--refresh"),
+                steam_dir,
+            })
+        }
+        "steam-cloud" => {
+            allow(flags, &["--refresh"])?;
+            if rest.is_empty() {
+                return Err("steam-cloud needs one or more Steam app ids".to_owned());
+            }
+            if let Some(bad) = rest
+                .iter()
+                .find(|id| id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()))
+            {
+                return Err(format!("not a Steam app id: {bad}"));
+            }
+            Ok(ProfileCommand::SteamCloud {
+                app_ids: rest.to_vec(),
+                refresh: has(flags, "--refresh"),
+            })
+        }
+        _ => {
+            allow(flags, &[])?;
+            no_words(rest)?;
+            Ok(ProfileCommand::Minecraft)
+        }
+    }
+}
+
+/// `group create|rename|members|settings|delete ...` (`group delete` is
+/// `delete-profile` of a group).
+fn group(
+    rest: &[String],
+    flags: &[String],
+    values: &[(String, String)],
+) -> Result<ProfileCommand, String> {
+    let settings = || -> Result<Vec<(String, String)>, String> {
+        if let Some((option, _)) = values.iter().find(|(option, _)| option != "--set") {
+            return Err(format!("{option} does not go with group"));
+        }
+        set_pairs(values.to_vec())
+    };
+    match rest {
+        [action, name, members @ ..] if action == "create" => {
+            allow(flags, &[])?;
+            if members.is_empty() {
+                return Err("group create needs a name and one or more profiles".to_owned());
+            }
+            Ok(ProfileCommand::GroupCreate {
+                name: name.clone(),
+                members: members.to_vec(),
+                settings: settings()?,
+            })
+        }
+        [action, group, name] if action == "rename" => {
+            allow(flags, &[])?;
+            settings_none(values)?;
+            Ok(ProfileCommand::GroupRename {
+                group: group.clone(),
+                name: name.clone(),
+            })
+        }
+        [action, group, members @ ..] if action == "members" && !members.is_empty() => {
+            allow(flags, &[])?;
+            settings_none(values)?;
+            Ok(ProfileCommand::GroupMembers {
+                group: group.clone(),
+                members: members.to_vec(),
+            })
+        }
+        [action, group] if action == "settings" => {
+            allow(flags, &["--off"])?;
+            let settings = settings()?;
+            let off = has(flags, "--off");
+            if off != settings.is_empty() {
+                return Err("group settings needs --set key=value... or --off".to_owned());
+            }
+            Ok(ProfileCommand::GroupSettings {
+                group: group.clone(),
+                settings,
+                off,
+            })
+        }
+        [action, group] if action == "delete" => {
+            allow(flags, &["--yes"])?;
+            settings_none(values)?;
+            Ok(ProfileCommand::DeleteProfile {
+                profile: group.clone(),
+                yes: has(flags, "--yes"),
+            })
+        }
+        _ => Err(
+            "group needs an action: create <name> <profile>..., rename <group> <name>, members <group> <profile>..., settings <group>, delete <group>"
+                .to_owned(),
+        ),
+    }
+}
+
+fn settings_none(values: &[(String, String)]) -> Result<(), String> {
+    match values.first() {
+        Some((option, _)) => Err(format!(
+            "{option} goes with group create and group settings only"
+        )),
+        None => Ok(()),
+    }
+}
+
 /// The command named by the first word, with its names and options.
 fn command(words: Vec<String>, flags: &[String], has_archive: bool) -> Result<Command, String> {
     let mut words = words.into_iter();
@@ -644,8 +908,17 @@ fn command(words: Vec<String>, flags: &[String], has_archive: bool) -> Result<Co
         }
         Some("restore") => {
             allow(flags, &["--yes"])?;
-            let [profile] = <[String; 1]>::try_from(rest)
-                .map_err(|_| "restore needs exactly one profile name".to_owned())?;
+            let profile = match <[String; 1]>::try_from(rest) {
+                Ok([profile]) => Some(profile),
+                // A loose zip: its manifest says where it goes.
+                Err(rest) if rest.is_empty() && has_archive => None,
+                Err(_) => {
+                    return Err(
+                        "restore needs exactly one profile name (or only --archive <zip>)"
+                            .to_owned(),
+                    );
+                }
+            };
             // The archive itself is added by `parse`.
             Ok(Command::Restore {
                 profile,
@@ -752,6 +1025,17 @@ pub fn make_absolute(args: &mut Args) -> Result<(), String> {
         Command::Cloud(CloudCommand::Link { save_paths, .. }) => {
             paths.extend(save_paths.iter_mut());
         }
+        Command::Profiles(ProfileCommand::Detect {
+            target, steam_dir, ..
+        }) => {
+            paths.push(target);
+            paths.extend(steam_dir.as_mut());
+        }
+        Command::Profiles(ProfileCommand::NewProfile { path, .. }) => paths.push(path),
+        Command::Profiles(ProfileCommand::Portable { exe, .. }) => paths.extend(exe.as_mut()),
+        Command::Profiles(ProfileCommand::SteamGames { steam_dir, .. }) => {
+            paths.extend(steam_dir.as_mut());
+        }
         Command::Platform(PlatformCommand::Shortcut { folder, exe, .. }) => {
             paths.extend(folder.as_mut());
             paths.extend(exe.as_mut());
@@ -822,9 +1106,17 @@ mod tests {
         assert_eq!(
             command(&["restore", "A", "--archive", "x.zip", "--yes"]),
             Command::Restore {
-                profile: "A".to_owned(),
+                profile: Some("A".to_owned()),
                 archive: Some(PathBuf::from("x.zip")),
                 yes: true,
+            }
+        );
+        assert_eq!(
+            command(&["restore", "--archive", "x.zip"]),
+            Command::Restore {
+                profile: None,
+                archive: Some(PathBuf::from("x.zip")),
+                yes: false,
             }
         );
         assert_eq!(command(&["doctor"]), Command::Doctor);
@@ -1062,7 +1354,24 @@ mod tests {
             &["cloud", "link", "A"],
             &["cloud", "link", "A", "--profile", "P", "--new", "N"],
             &["list", "--set", "a=b"],
-            &["list", "--sandbox", "box"],
+            &["restore", "--yes"],
+            &["detect"],
+            &["detect", "a", "b"],
+            &["new-profile", "Name"],
+            &["delete-profile"],
+            &["group"],
+            &["group", "create", "G"],
+            &["group", "settings", "G"],
+            &["group", "settings", "G", "--off", "--set", "max_backups=2"],
+            &["group", "rename", "G", "N", "--set", "a=b"],
+            &["portable"],
+            &["portable", "maybe"],
+            &["steam-cloud"],
+            &["steam-cloud", "70x"],
+            &["minecraft", "--steam-dir", "s"],
+            &["list", "--steam-dir", "s"],
+            &["detect", "x", "--exe", "y"],
+            &["import-config", "now"],
             &["cloud", "configure", "ftp", "--set", "novalue"],
             &["auto-backup"],
             &["auto-backup", "start"],
@@ -1073,6 +1382,97 @@ mod tests {
         ] {
             assert!(parse_words(words).is_err(), "{words:?}");
         }
+    }
+
+    #[test]
+    fn every_command_takes_the_sandbox() {
+        for words in [
+            &["list"][..],
+            &["backup", "--all"],
+            &["restore", "A"],
+            &["export-json"],
+            &["doctor"],
+            &["detect", "x"],
+            &["minecraft"],
+        ] {
+            let mut with = vec!["--sandbox", "box"];
+            with.extend_from_slice(words);
+            let args = parse_words(&with).unwrap();
+            assert_eq!(args.sandbox, Some(PathBuf::from("box")), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn profile_and_group_commands() {
+        assert_eq!(
+            command(&["detect", "Game.exe", "--steam-dir", "st", "--add"]),
+            Command::Profiles(ProfileCommand::Detect {
+                target: PathBuf::from("Game.exe"),
+                steam_dir: Some(PathBuf::from("st")),
+                add: true,
+            })
+        );
+        assert_eq!(
+            command(&["new-profile", "My Game", "saves"]),
+            Command::Profiles(ProfileCommand::NewProfile {
+                name: "My Game".to_owned(),
+                path: PathBuf::from("saves"),
+            })
+        );
+        assert_eq!(
+            command(&["group", "delete", "Pack", "--yes"]),
+            Command::Profiles(ProfileCommand::DeleteProfile {
+                profile: "Pack".to_owned(),
+                yes: true,
+            })
+        );
+        assert_eq!(
+            command(&[
+                "group",
+                "create",
+                "Pack",
+                "A",
+                "B",
+                "--set",
+                "max_backups=3"
+            ]),
+            Command::Profiles(ProfileCommand::GroupCreate {
+                name: "Pack".to_owned(),
+                members: vec!["A".to_owned(), "B".to_owned()],
+                settings: vec![("max_backups".to_owned(), "3".to_owned())],
+            })
+        );
+        assert_eq!(
+            command(&["group", "settings", "Pack", "--off"]),
+            Command::Profiles(ProfileCommand::GroupSettings {
+                group: "Pack".to_owned(),
+                settings: Vec::new(),
+                off: true,
+            })
+        );
+        assert_eq!(
+            command(&["portable", "on", "--exe", "S.exe", "--yes"]),
+            Command::Profiles(ProfileCommand::Portable {
+                on: true,
+                yes: true,
+                exe: Some(PathBuf::from("S.exe")),
+            })
+        );
+        assert_eq!(
+            command(&["steam-games", "--refresh"]),
+            Command::Profiles(ProfileCommand::SteamGames {
+                cloud: true,
+                refresh: true,
+                steam_dir: None,
+            })
+        );
+        assert_eq!(
+            command(&["steam-cloud", "70", "220"]),
+            Command::Profiles(ProfileCommand::SteamCloud {
+                app_ids: vec!["70".to_owned(), "220".to_owned()],
+                refresh: false,
+            })
+        );
     }
 
     #[test]

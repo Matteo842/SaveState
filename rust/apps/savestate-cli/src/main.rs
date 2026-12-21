@@ -1,5 +1,5 @@
 //! `savestate-cli`: command line of SaveState 4.0, for tests, power users
-//! and diagnostics. Every command goes through the same engine as the GUI.
+//! and diagnostics. Every command goes through `ss-service`, as the GUI.
 //!
 //! Exit codes: 0 = done, 1 = something failed or was skipped, 2 = wrong usage.
 
@@ -13,6 +13,7 @@ mod export;
 mod list;
 mod manage;
 mod platform;
+mod profiles;
 mod restore;
 mod text;
 mod update;
@@ -34,6 +35,7 @@ Commands:
       --skip-unreadable      go on without files that cannot be read
   restore <profile>          restore the newest backup (of each member, for a group)
       --archive <zip>        restore this backup instead
+  restore --archive <zip>    restore a zip of no profile to the folders in its manifest
       --yes                  really restore; without it nothing is changed
   lock <profile> <zip>       lock this backup: the rotation never deletes it
   unlock <profile>           the profile has no locked backup any more
@@ -41,6 +43,31 @@ Commands:
       --yes                  really delete; without it nothing is changed
   export-json                what was read from the configuration, as JSON
   doctor                     version, folders in use, problems found
+  detect <folder|program|shortcut>  what dropping it on the window finds: the game
+                             and its save folders, or the emulator and its games
+      --add                  also create the profile(s) the window offers first
+      --steam-dir <folder>   detect, steam-games: this Steam folder (default: Steam's own)
+  new-profile <name> <save folder>  create a profile
+  delete-profile <profile>   delete a profile or a group (backups and members stay)
+      --yes                  really delete; without it nothing is changed
+  group create <name> <profile>...  make a group of profiles
+  group rename <group> <name>
+  group members <group> <profile>...  the whole new list of members
+  group settings <group>     --set max_backups=N, compression=standard|maximum|stored,
+                             max_source_size_mb=N (-1 = no limit); --off: the members'
+                             own settings again
+  group delete <group>       as delete-profile <group>
+  import-config              take the configuration from <backup folder>/.savestate;
+                             replaced files are kept as .bak copies; --yes to do it
+  portable on|off            keep the configuration in <backup folder>/.savestate
+                             (pointer next to the program) or in the per-user folder;
+                             --yes to do it, --exe <program> for the pointer's folder
+  steam-games                installed Steam games, with the known Steam Cloud status
+      --cloud                ask the Steam store for the games it does not know yet
+      --refresh              ask again for every game
+  steam-cloud <app id>...    the Steam Cloud status (asks the Steam store when unknown)
+      --refresh              ask again even when known
+  minecraft                  Minecraft worlds (official launcher and Prism Launcher)
   cloud status               the cloud settings (never a password)
   cloud configure <provider> make smb, ftp, webdav or git the cloud and change its settings
       --set <key>=<value>    a cloud_settings.json key, for example webdav_url=https://nas/dav
@@ -85,9 +112,8 @@ Commands:
 
 Options:
   --config-dir <folder>      use this configuration folder
-  --sandbox <folder>         cloud, auto-backup, --backup, shortcut, scripts, autostart, update,
-                             lock, unlock, delete-backup:
-                             refuse writes outside this folder, keep passwords in memory
+  --sandbox <folder>         every command: refuse writes outside this folder (the
+                             configuration must be inside it), keep passwords in memory
   --help, --version
 
 Put -- before a profile name that starts with -.";
@@ -102,7 +128,7 @@ fn main() -> ExitCode {
             args
         }
         Err(message) => {
-            eprintln!("{message}\n\n{USAGE}");
+            eprintln!("{message}\nRun savestate-cli --help to see the commands.");
             return ExitCode::from(2);
         }
     };
@@ -125,35 +151,41 @@ fn main() -> ExitCode {
         Command::Platform(command) => platform::run(args.config_dir, args.sandbox, command),
         Command::Update(command) => update::run(args.config_dir, args.sandbox, command),
         Command::Manage(command) => manage::run(args.config_dir, args.sandbox, command),
-        command => config::open(args.config_dir).and_then(|store| match command {
-            Command::List { profile } => list::run(&store, profile.as_deref()),
-            Command::Backup {
-                profiles,
-                all,
-                options,
-            } => backup::run(&store, &profiles, all, options),
-            Command::Restore {
-                profile,
-                archive,
-                yes,
-            } => restore::run(&store, &profile, archive.as_deref(), yes),
-            Command::ExportJson => {
-                export::run(&store);
-                Ok(true)
-            }
-            Command::Doctor => {
-                doctor::run(&store);
-                Ok(true)
-            }
-            Command::Help
-            | Command::Version
-            | Command::Cloud(_)
-            | Command::AutoBackup(_)
-            | Command::ShortcutBackup { .. }
-            | Command::Platform(_)
-            | Command::Update(_)
-            | Command::Manage(_) => Ok(true),
-        }),
+        Command::Profiles(command) => profiles::run(args.config_dir, args.sandbox, command),
+        command => platform::open(args.config_dir, args.sandbox)
+            .map_err(|error| platform::message(&error))
+            .and_then(|service| match command {
+                Command::List { profile } => {
+                    service.read_config(|store| list::run(store, profile.as_deref()))
+                }
+                Command::Backup {
+                    profiles,
+                    all,
+                    options,
+                } => backup::run(&service, &profiles, all, options),
+                Command::Restore {
+                    profile,
+                    archive,
+                    yes,
+                } => restore::run(&service, profile.as_deref(), archive.as_deref(), yes),
+                Command::ExportJson => {
+                    service.read_config(export::run);
+                    Ok(true)
+                }
+                Command::Doctor => {
+                    service.read_config(doctor::run);
+                    Ok(true)
+                }
+                Command::Help
+                | Command::Version
+                | Command::Cloud(_)
+                | Command::AutoBackup(_)
+                | Command::ShortcutBackup { .. }
+                | Command::Platform(_)
+                | Command::Update(_)
+                | Command::Manage(_)
+                | Command::Profiles(_) => Ok(true),
+            }),
     };
     match result {
         Ok(true) => ExitCode::SUCCESS,

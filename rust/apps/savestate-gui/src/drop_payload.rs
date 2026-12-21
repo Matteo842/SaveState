@@ -78,31 +78,10 @@ fn file_uri_path(uri: &str) -> Option<String> {
 }
 
 /// The Steam folder: the registry on Windows (3.x `_find_steam_windows`),
-/// the usual folders on Linux. Read only.
+/// the usual folders on Linux. Read only. The same lookup as the command
+/// line (`ss_service::steam_folder`).
 pub fn steam_path() -> Option<String> {
-    #[cfg(windows)]
-    {
-        use ss_sources::steam::{SteamRegistryKey, steam_path_windows};
-        use winreg::RegKey;
-        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
-        let read = |hive| {
-            let key = RegKey::predef(hive)
-                .open_subkey(r"Software\Valve\Steam")
-                .ok()?;
-            Some(SteamRegistryKey {
-                steam_path: key.get_value("SteamPath").ok(),
-                install_path: key.get_value("InstallPath").ok(),
-            })
-        };
-        steam_path_windows(
-            read(HKEY_CURRENT_USER).as_ref(),
-            read(HKEY_LOCAL_MACHINE).as_ref(),
-        )
-    }
-    #[cfg(not(windows))]
-    {
-        ss_sources::steam::steam_path_linux(&ss_sources::py::Environ::from_process())
-    }
+    ss_service::steam_folder()
 }
 
 #[cfg(test)]

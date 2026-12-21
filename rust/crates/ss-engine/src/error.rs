@@ -118,6 +118,28 @@ pub enum ProfileError {
     /// The Saturn backup RAM or the Ymir backup cannot be used.
     #[error(transparent)]
     Ymir(YmirError),
+    /// A zip restored without a profile cannot be restored from its
+    /// manifest alone.
+    #[error(transparent)]
+    LooseArchive(LooseArchiveError),
+}
+
+/// Why a zip cannot be restored without a profile, from its manifest.
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum LooseArchiveError {
+    #[error("the zip has no savestate/manifest.json: restore it into a profile instead")]
+    NoManifest,
+    #[error("the manifest of the zip cannot be read: {0}")]
+    BadManifest(String),
+    #[error("the manifest names no save path: restore it into a profile instead")]
+    NoPaths,
+    /// Made on another kind of system (`Linux` on Windows, ...).
+    #[error("the backup was made on another system ({0}): restore it into a profile instead")]
+    OtherSystem(String),
+    /// An emulator backup (PCSX2, xemu, Ymir, ...): only its profile knows
+    /// the card, disk or backup RAM it goes into.
+    #[error("the backup was made by the {0} handler: restore it into its profile instead")]
+    EmulatorBackup(String),
 }
 
 /// Why a restore that was planned did not happen. Every case leaves the

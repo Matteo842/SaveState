@@ -97,6 +97,8 @@ pub struct ProfileOutcome {
     pub kept: Option<usize>,
     /// After a backup: how many the rotation keeps.
     pub max_backups: Option<u32>,
+    /// After a backup: the old backups the rotation deleted.
+    pub rotated: Vec<String>,
     pub files: Option<usize>,
     pub bytes: Option<u64>,
 }
@@ -112,6 +114,7 @@ impl ProfileOutcome {
             archive: None,
             kept: None,
             max_backups: None,
+            rotated: Vec::new(),
             files: None,
             bytes: None,
         }

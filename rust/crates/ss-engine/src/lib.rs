@@ -5,7 +5,8 @@
 //! - [`plan_backup`] checks the profiles and writes nothing;
 //!   [`run_backup`] writes the archives, then rotates.
 //! - [`plan_profile_restore`] / [`plan_latest_restore`] check a restore;
-//!   [`run_restore`] runs it.
+//!   [`run_restore`] runs it. [`plan_loose_restore`] checks a zip that
+//!   belongs to no profile, from its manifest.
 //!
 //! Everything the engine reads comes from an [`AppContext`], so tests run
 //! on temporary folders with a fixed clock and a fake disk.
@@ -17,6 +18,7 @@ mod checks;
 mod context;
 mod error;
 mod handler;
+mod loose;
 mod pcsx2;
 mod restore;
 mod select;
@@ -29,8 +31,9 @@ pub use backup::{
 };
 pub use checks::FREE_SPACE_MARGIN;
 pub use context::{AppContext, Clock, Disk, SystemClock, SystemDisk};
-pub use error::{BackupFolderError, PlanError, ProfileError, RestoreFailure};
+pub use error::{BackupFolderError, LooseArchiveError, PlanError, ProfileError, RestoreFailure};
 pub use handler::{MissingHandler, SaveHandler};
+pub use loose::{plan_loose_restore, read_archive_manifest};
 pub use pcsx2::Pcsx2Restore;
 pub use restore::{
     Destination, LatestRestorePlan, ListedBackup, ProfileRestore, RestoreJob, RestoreWarning,

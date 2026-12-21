@@ -1,12 +1,14 @@
-//! `backup`: the same plan and run as every other trigger.
+//! `backup`: through the service, the same plan and run as every other
+//! trigger.
 
-use ss_archive::NoObserver;
-use ss_engine::{AppContext, BackupOptions, Rotation, Trigger, plan_backup, run_backup};
-use ss_model::ProfileId;
-use ss_store::ConfigStore;
+use ss_archive::UnreadablePolicy;
+use ss_engine::{BackupOptions, MissingPaths};
+use ss_service::{
+    AppService, BackupChoices, EventSink, JobKind, OutcomeStatus, ProfileOutcome, ServiceEvent,
+};
 
-use crate::config::find;
-use crate::text::{size, skipped};
+use crate::platform::profile_id;
+use crate::text::{service_problem, size};
 
 /// Backs up the named profiles (a group backs up its members), or every
 /// profile with `all` (Backup All). Returns `false` when a profile was
@@ -15,86 +17,86 @@ use crate::text::{size, skipped};
 /// # Errors
 /// An unknown name (then nothing is backed up), or no plan could be made.
 pub fn run(
-    store: &ConfigStore,
+    service: &AppService,
     names: &[String],
     all: bool,
     options: BackupOptions,
 ) -> Result<bool, String> {
-    let ctx = AppContext::from_store(store);
-    let ids: Vec<ProfileId> = if all {
-        ctx.profiles
-            .profiles
-            .iter()
-            .filter(|profile| profile.as_saves().is_some())
-            .map(|profile| profile.id)
-            .collect()
+    let ids = names
+        .iter()
+        .map(|name| profile_id(service, name))
+        .collect::<Result<Vec<_>, _>>()?;
+    let nothing = if all {
+        !service.read_config(has_saves_profiles)
     } else {
-        names
-            .iter()
-            .map(|name| find(&ctx, name).map(|profile| profile.id))
-            .collect::<Result<_, _>>()?
+        ids.is_empty()
     };
-    if ids.is_empty() {
+    if nothing {
         println!("No profiles to back up.");
         return Ok(true);
     }
-    let plan = plan_backup(&ctx, &ids, Trigger::Cli, options).map_err(|error| error.to_string())?;
+    let choices = BackupChoices {
+        skip_missing: options.missing_paths == MissingPaths::Skip,
+        skip_unreadable: options.unreadable_files == UnreadablePolicy::Skip,
+    };
+    let report = service
+        .backup(&ids, all, choices, &PrintStart)
+        .map_err(|error| service_problem(&error))?;
+    // Skipped profiles come first in the report, as the engine planned them.
+    for outcome in &report.results {
+        print_outcome(outcome);
+    }
+    Ok(report
+        .results
+        .iter()
+        .all(|outcome| outcome.status == OutcomeStatus::Done))
+}
 
-    for skip in &plan.skipped {
-        let mut lines = skipped(skip).into_iter();
-        if let Some(first) = lines.next() {
-            println!("SKIPPED {first}");
-        }
-        for line in lines {
-            println!("{line}");
-        }
-    }
-    if !plan.jobs.is_empty() {
-        println!(
-            "Backing up {} profile(s), {} before compression.",
-            plan.jobs.len(),
-            size(plan.bytes())
-        );
-    }
+fn has_saves_profiles(store: &ss_store::ConfigStore) -> bool {
+    store
+        .profiles()
+        .profiles
+        .iter()
+        .any(|profile| profile.as_saves().is_some())
+}
 
-    let mut all_fine = plan.skipped.is_empty();
-    for outcome in run_backup(&ctx, &plan, &mut NoObserver) {
-        match outcome.result {
-            Ok(done) => {
-                println!(
-                    "OK {}: {} ({})",
-                    outcome.profile_name,
-                    done.written.path.display(),
-                    size(done.written.bytes)
-                );
-                for file in &done.written.skipped {
-                    println!("    left out, unreadable: {}", file.path.display());
-                }
-                match done.rotation {
-                    Rotation::Done(report) => {
-                        for deleted in &report.deleted {
-                            println!("    old backup deleted: {}", deleted.display());
-                        }
-                        for (path, error) in &report.failed {
-                            println!("    old backup not deleted: {}: {error}", path.display());
-                        }
-                    }
-                    Rotation::SkippedLocksUnreadable(reason) => println!(
-                        "    old backups kept: locked_backups.json cannot be read ({reason})"
-                    ),
-                    Rotation::Failed(reason) => println!("    old backups kept: {reason}"),
-                }
-            }
-            Err(error) => {
-                all_fine = false;
-                println!("FAILED {}: {error}", outcome.profile_name);
-                if let ss_archive::ArchiveError::Unreadable(files) = &error {
-                    for file in files {
-                        println!("    {}: {}", file.path.display(), file.error);
-                    }
-                }
-            }
+/// Prints the size of the job when it starts (it can take a while).
+struct PrintStart;
+
+impl EventSink for PrintStart {
+    fn emit(&self, event: ServiceEvent) {
+        if let ServiceEvent::JobStarted {
+            kind: JobKind::Backup,
+            profiles,
+            bytes,
+        } = event
+            && !profiles.is_empty()
+        {
+            println!(
+                "Backing up {} profile(s), {} before compression.",
+                profiles.len(),
+                size(bytes)
+            );
         }
     }
-    Ok(all_fine)
+}
+
+fn print_outcome(outcome: &ProfileOutcome) {
+    let message = outcome.message.as_deref().unwrap_or_default();
+    match outcome.status {
+        OutcomeStatus::Done => println!(
+            "OK {}: {} ({})",
+            outcome.profile,
+            outcome.archive.as_deref().unwrap_or_default(),
+            size(outcome.bytes.unwrap_or_default())
+        ),
+        OutcomeStatus::Skipped => println!("SKIPPED {}: {message}", outcome.profile),
+        OutcomeStatus::Failed => println!("FAILED {}: {message}", outcome.profile),
+    }
+    for detail in &outcome.details {
+        println!("    {detail}");
+    }
+    for deleted in &outcome.rotated {
+        println!("    old backup deleted: {deleted}");
+    }
 }

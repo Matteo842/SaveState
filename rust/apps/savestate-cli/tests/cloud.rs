@@ -133,4 +133,13 @@ fn google_drive_without_client_in_the_build() {
     let shown = text(&output);
     assert!(shown.contains("no Google client ID"), "{shown}");
     assert!(shown.contains("cloudNoGoogleClient"), "{shown}");
+
+    // Nothing was ever signed in: logging out is not an error.
+    let output = run(root, &["cloud", "logout"], "");
+    let shown = text(&output);
+    assert!(output.status.success(), "{shown}");
+    assert!(
+        shown.contains("No Google Drive sign-in was stored"),
+        "{shown}"
+    );
 }

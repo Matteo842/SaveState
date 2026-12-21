@@ -186,7 +186,12 @@ impl ConfigLocation {
 }
 
 /// `.savestate_portable.json` next to the `.AppImage` file when `APPIMAGE`
-/// names an existing file, otherwise next to the program (as 3.x).
+/// names an existing file, otherwise next to the program (as 3.x). Used by
+/// the switch of portable mode, which writes or removes it.
+pub fn portable_pointer_path(env: &Env) -> Option<PathBuf> {
+    pointer_path(env)
+}
+
 fn pointer_path(env: &Env) -> Option<PathBuf> {
     let folder = match &env.appimage {
         Some(appimage) if appimage.is_file() => appimage.parent().map(Path::to_path_buf),

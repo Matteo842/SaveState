@@ -51,10 +51,7 @@ impl Sandbox {
     fn run(&self, args: &[&str], code: i32) -> String {
         let mut command = Command::new(env!("CARGO_BIN_EXE_savestate-cli"));
         command.arg("--config-dir").arg(self.root().join("config"));
-        // `backup` does not take --sandbox (it does not go through ss-service).
-        if args.first() != Some(&"backup") {
-            command.arg("--sandbox").arg(self.root());
-        }
+        command.arg("--sandbox").arg(self.root());
         let output: Output = command.args(args).output().expect("run");
         let text = String::from_utf8_lossy(&output.stdout).into_owned()
             + &String::from_utf8_lossy(&output.stderr);

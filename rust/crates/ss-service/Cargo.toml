@@ -24,6 +24,10 @@ ss-sources = { path = "../ss-sources" }
 ss-store = { path = "../ss-store" }
 ss-updater = { path = "../ss-updater" }
 thiserror.workspace = true
+# Steam Cloud status from the Steam store: the same HTTPS stack as ss-cloud
+# and ss-updater (blocking ureq, rustls with ring), so no new crate.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 
 [dev-dependencies]
 # Reads the saves of the Ymir test images after a restore.
@@ -31,6 +35,8 @@ ss-saturn-bup = { path = "../ss-saturn-bup" }
 # Reads the titles of the xemu test disk after a restore.
 ss-xemu = { path = "../ss-xemu" }
 tempfile.workspace = true
+# Writes the gzip `level.dat` of the Minecraft test worlds.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 # A local WebDAV server for the cloud commands' tests.
 ss-cloud-testkit = { path = "../ss-cloud-testkit" }
 # The fake GitHub and test key of the update tests (test builds only).

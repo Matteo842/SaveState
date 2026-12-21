@@ -27,11 +27,19 @@ melonDS, ares, RetroArch): la domanda "dov'è la cartella delle ROM?"
 Modifica profilo (nome, percorso, impostazioni proprie) e impostazioni
 (cartella dei backup, limiti, compressione, controllo dello spazio,
 percorsi accorciati, lingua).
+Fase 4 (per la CLI, pronti per la GUI della fase 5): cancellazione di
+profili e gruppi, gruppi (crea, rinomina, membri, impostazioni), ripristino
+di uno zip senza profilo, importazione della configurazione dallo specchio
+`.savestate`, modalità portable, giochi Steam con lo stato Steam Cloud,
+mondi di Minecraft, cartella di Steam (`steam_folder`, usata anche dalla
+GUI).
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
-`ss-sources`, `ss-detect`, `ss-emulators`, più
-`jiff` (date locali), `serde`, `serde_json`, `thiserror`. Nei test:
-`tempfile`.
+`ss-sources`, `ss-detect`, `ss-emulators`, `ss-platform`, più
+`jiff` (date locali), `serde`, `serde_json`, `thiserror`. `ureq` e
+`rustls` (con *ring*) per lo store Steam: la stessa pila HTTPS di
+`ss-cloud` e `ss-updater`, quindi nessun crate nuovo nell'albero. Nei test:
+`tempfile` e `flate2` (il `level.dat` gzip dei mondi Minecraft di prova).
 
 **Riferimenti:** `docs/rust-rewrite/02-architettura-rust.md` §7,
 `docs/rust-rewrite/08-ui-ux.md`.
@@ -65,7 +73,11 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
+| `src/profiles.rs` | cancellazione di profili e gruppi; gruppi: crea, rinomina, membri, impostazioni (3.x `handle_delete_profile`, `create_group_profile`, `update_group_profile`) |
+| `src/config_files.rs` | importazione della configurazione dallo specchio `.savestate` e modalità portable sì/no (3.x `handle_import_config_from_backup`, `save_settings`) |
+| `src/steam.rs` | cartella di Steam, giochi installati, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
+| `tests/profiles.rs` | cancellazione, gruppi, zip senza profilo, importazione, portable, Steam Cloud (con uno store finto locale), Minecraft |
 
 ## Messaggi e traduzioni
 
@@ -120,8 +132,25 @@ motore per ora sono in inglese.
   `sameboy_rom_dir`, come ultima scelta, e non lo scriveva mai; le altre
   cartelle scelte le dimenticava. Una cartella senza salvataggi non si
   ricorda: la domanda torna, con il percorso dove non si è trovato niente.
-- **Ripristino da uno zip sfuso** (senza un profilo): il motore non lo fa
-  ancora, quindi nemmeno il servizio.
+- **Cancellare un profilo** (come la 3.x): i backup restano; va via solo
+  la cartella dei backup vuota; un gruppo rimasto senza membri va via
+  anche lui; cancellare un gruppo non cancella i membri. Differenze, ognuna
+  con il suo test `differs_from_3x_`: si controlla la cartella del profilo
+  (`backup_folder_name`), non `<backup>/<nome>`; stella e nota del profilo
+  cancellato spariscono con lui; un membro che non esiste è un errore (la
+  3.x lo saltava in silenzio).
+- **Importare dallo specchio**: tutti i file si leggono prima di scriverne
+  uno (un file rotto ferma tutto); le impostazioni importate tengono il
+  segno "portable" del posto in cui vanno. **Portable**: sposta anche le
+  note dei profili e dei backup; un file già presente con un contenuto
+  diverso resta come `.bak-<data>`. Il puntatore accanto al programma non
+  viene ancora nascosto su Windows (la 3.x lo nascondeva).
+- **Steam Cloud**: una domanda fallita resta "sconosciuta" e si richiede la
+  volta dopo (la 3.x la scriveva come `null` per sempre); una risposta
+  HTTP 429 ferma le domande.
+- **Minecraft (Prism)**: si legge il nome dell'istanza e la cartella delle
+  istanze dalle impostazioni di Prism (la 3.x usava il nome della
+  cartella e la cartella fissa `instances`).
 
 ## Comandi
 

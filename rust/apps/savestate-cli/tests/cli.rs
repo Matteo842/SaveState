@@ -391,7 +391,9 @@ fn wrong_usage_exits_with_2() {
         &["list", "--archive", "x.zip"],
         &["frobnicate"],
     ] {
+        // A short hint, not the whole help.
         let printed = sandbox.ok(args, 2);
-        assert!(printed.contains("Usage: savestate-cli"), "{printed}");
+        assert!(printed.contains("savestate-cli --help"), "{printed}");
+        assert!(!printed.contains("Usage: savestate-cli"), "{printed}");
     }
 }

@@ -12,7 +12,7 @@ use ss_archive::{UnreadablePolicy, list_backups, same_file};
 use ss_engine::{
     AppContext, BackupOptions, JobOutcome, MissingPaths, ProfileError, ProfileRestore, Rotation,
     SaveHandler, Skipped, Trigger, list_profile_backups, plan_backup, plan_latest_restore,
-    plan_profile_restore, run_backup, run_restore,
+    plan_loose_restore, plan_profile_restore, run_backup, run_restore,
 };
 use ss_model::{Profile, ProfileId, ProfileKind};
 use ss_store::{ConfigLocation, ConfigStore, Env, FileStatus, LocationKind};
@@ -55,6 +55,9 @@ pub enum RestoreRequest {
     Archive { profile: String, archive: PathBuf },
     /// The newest backup of each profile (a group stands for its members).
     Latest { profiles: Vec<String> },
+    /// A zip that belongs to no profile, back to the paths written in its
+    /// manifest ("Load from ZIP" with no profile selected).
+    Loose { archive: PathBuf },
 }
 
 pub struct AppService {
@@ -127,6 +130,13 @@ impl AppService {
         true
     }
 
+    /// A read-only look at the configuration as it was read: what the
+    /// command line's `list`, `export-json` and `doctor` print. Writes
+    /// nothing.
+    pub fn read_config<R>(&self, read: impl FnOnce(&ConfigStore) -> R) -> R {
+        read(&self.store())
+    }
+
     pub(crate) fn store(&self) -> MutexGuard<'_, ConfigStore> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -140,7 +150,7 @@ impl AppService {
         self.sandbox.as_ref()
     }
 
-    fn config_dir(&self) -> PathBuf {
+    pub(crate) fn config_dir(&self) -> PathBuf {
         self.store().location().dir.clone()
     }
 
@@ -731,6 +741,11 @@ fn backup_outcome(ctx: &AppContext, outcome: JobOutcome) -> ProfileOutcome {
             }
             match done.rotation {
                 Rotation::Done(report) => {
+                    result.rotated = report
+                        .deleted
+                        .iter()
+                        .map(|path| path.display().to_string())
+                        .collect();
                     for (path, error) in &report.failed {
                         result.details.push(format!(
                             "old backup not deleted: {}: {error}",
@@ -782,6 +797,9 @@ fn plan_request(
             }
             let plan = plan_latest_restore(ctx, &ids);
             Ok((plan.restores, plan.skipped))
+        }
+        RestoreRequest::Loose { archive } => {
+            Ok((vec![plan_loose_restore(ctx, archive)?], Vec::new()))
         }
     }
 }

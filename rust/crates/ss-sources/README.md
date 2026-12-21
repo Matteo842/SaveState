@@ -22,8 +22,10 @@
 
 **Stato:** fase 3. Confrontato con la 3.x sugli stessi file (vedi "Test").
 
-**Dipende da:** `serde_json`, `ss-model`, `thiserror`; su Linux `rustix`
-(per sapere se un file è eseguibile). Nei test: `tempfile`.
+**Dipende da:** `serde_json`, `ss-model`, `thiserror`, `flate2` (con il
+motore `zlib-rs`, solo Rust: apre il `level.dat` gzip dei mondi Minecraft);
+su Linux `rustix` (per sapere se un file è eseguibile). Nei test:
+`tempfile`.
 
 **Non fa:**
 - non cerca la cartella dei salvataggi (è `ss-detect`);
@@ -46,6 +48,8 @@
 | `src/launcher_url.rs` | link dei launcher: è Steam? quale AppID? |
 | `src/launchers.rs` | il file trascinato è un launcher? Playnite e Heroic vengono letti |
 | `src/steam.rs` | Steam: cartella, librerie, giochi, utenti |
+| `src/steam_cloud.rs` | Steam Cloud: la risposta dello store (categoria 23) e la cache `steam_cloud_cache.json` della 3.x |
+| `src/minecraft.rs` | Minecraft: cartelle `saves` del launcher ufficiale e delle istanze di Prism Launcher, nome del mondo dal `level.dat` (NBT) |
 | `src/vdf.rs` | lettore del formato di testo di Steam (VDF / KeyValues) |
 | `src/heroic.rs` | Heroic e i suoi quattro negozi |
 | `src/playnite.rs` | Playnite e il suo database (BSON) |
@@ -128,6 +132,20 @@ Queste sono decisioni di prodotto, non difetti, e restano uguali:
   dedicati), voci di Playnite che non sono giochi (Discord, Wikipedia...);
 - l'ordine dei giochi: Steam nell'ordine delle librerie, Heroic per negozio
   (aggiunti a mano, Epic, GOG, Amazon), un nome ripetuto compare una volta.
+
+## Steam Cloud e Minecraft (fase 4)
+
+- **Steam Cloud**: stessa domanda allo store e stessa cache della 3.x
+  (`steam_cloud_utils.py`). Una risposta mancata non si scrive come "no
+  per sempre": resta sconosciuta e si richiede (test
+  `differs_from_3x_a_failed_answer_is_asked_again`).
+- **Minecraft**: il nome del mondo si legge dal `level.dat` come lo scrive
+  Minecraft (NBT big-endian, gzip o no, testo in "UTF-8 modificato" di
+  Java), con un lettore piccolo che si ferma su file strani invece di
+  leggere all'infinito; la 3.x usava `nbtlib`. Per Prism si leggono
+  `prismlauncher.cfg` (`InstanceDir`) e il nome dell'istanza da
+  `instance.cfg` (test
+  `differs_from_3x_prism_instances_use_their_name_and_folder_setting`).
 
 ## Limiti
 

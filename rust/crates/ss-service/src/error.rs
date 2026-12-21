@@ -101,6 +101,22 @@ pub enum ServiceError {
     /// Checking or installing an update of SaveState failed.
     #[error(transparent)]
     Update(#[from] ss_updater::UpdateError),
+    /// A group was needed (group edit).
+    #[error("{0:?} is not a group")]
+    NotAGroup(String),
+    /// "Cannot add group '{0}' to another group".
+    #[error("{0:?} is a group: a group cannot be inside a group")]
+    NestedGroup(String),
+    /// "Profile '{0}' is already a member of group '{1}'".
+    #[error("{profile:?} is already in the group {group:?}")]
+    AlreadyInGroup { profile: String, group: String },
+    /// "At least one profile must be selected for the group".
+    #[error("a group needs at least one profile")]
+    GroupWithoutMembers,
+    /// Importing the configuration from the `.savestate` mirror, or
+    /// switching portable mode, cannot be done (the reason in English).
+    #[error("{0}")]
+    Config(String),
 }
 
 /// What the GUI receives when a command fails.
@@ -152,6 +168,11 @@ impl ServiceError {
             Self::OpenFolder(_) => "openFolder",
             Self::SaveFolderMissing(_) => "folderNotFound",
             Self::Update(error) => error.code(),
+            Self::NotAGroup(_) => "notAGroup",
+            Self::NestedGroup(_) => "nestedGroup",
+            Self::AlreadyInGroup { .. } => "alreadyInGroup",
+            Self::GroupWithoutMembers => "groupWithoutMembers",
+            Self::Config(_) => "config",
         }
     }
 
@@ -199,6 +220,7 @@ pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
         ProfileError::Card { .. } => "card",
         ProfileError::Xemu(_) => "xemu",
         ProfileError::Ymir(_) => "ymir",
+        ProfileError::LooseArchive(_) => "looseArchive",
     }
 }
 

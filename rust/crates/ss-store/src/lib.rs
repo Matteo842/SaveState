@@ -28,7 +28,7 @@ pub use env::{
 };
 pub use location::{
     BACKUP_CONFIG_DIR_NAME, ConfigLocation, LocationError, LocationKind, LocationNote,
-    PORTABLE_POINTER_FILE_NAME,
+    PORTABLE_POINTER_FILE_NAME, portable_pointer_path,
 };
 pub use locked::{LOCKED_BACKUPS_FILE_NAME, LockedBackups, read_locked_backups};
 pub use stamp::{file_stamp, iso_stamp};

@@ -148,4 +148,5 @@ plugin è stato tolto dal programma con la finestra.
 | `src/exe.rs` | `--backup`, `--minimized`, quale programma lanciare |
 | `src/quote.rs` | come si proteggono i testi per Windows, `cmd.exe`, PowerShell, `sh`, `.desktop` |
 | `src/fsx.rs` | scrittura sicura di un file (temporaneo e poi rinomina) |
+| `src/steam.rs` | lettura (solo lettura) di `SteamPath` e `InstallPath` dal registro di Windows, per trovare Steam (prima la faceva la GUI) |
 | `tests/parity_3x.rs` | confronto con il testo scritto dalla 3.x |

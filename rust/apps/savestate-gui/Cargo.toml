@@ -27,11 +27,10 @@ tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 
 # Windows: the paths of dropped files from WebView2 (same versions as Tauri
-# 2.13 uses, so the types match) and the Steam folder from the registry.
+# 2.13 uses, so the types match).
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows = "0.62"
-winreg = "0.56"
 
 [dev-dependencies]
 tempfile.workspace = true

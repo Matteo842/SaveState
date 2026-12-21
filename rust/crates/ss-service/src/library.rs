@@ -186,6 +186,28 @@ pub(crate) fn rename_profile_entries(
     Ok(())
 }
 
+/// A deleted profile or group loses its favorite star and its note, so a
+/// new profile with the same name starts clean. The locked backup and the
+/// backup notes stay: they belong to the backups, which are kept. 3.x left
+/// the star and the note behind (test
+/// `differs_from_3x_a_deleted_profile_leaves_no_star_or_note`). A file
+/// without the name is not written; a broken file is left alone.
+///
+/// # Errors
+/// A file cannot be written.
+pub(crate) fn remove_profile_entries(config_dir: &Path, name: &str) -> Result<(), ServiceError> {
+    for file in [FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME] {
+        let path = config_dir.join(file);
+        let Some(mut root) = fs::read(&path).ok().and_then(|bytes| parse_object(&bytes)) else {
+            continue;
+        };
+        if root.remove(name).is_some() {
+            write_json(&path, &Value::Object(root))?;
+        }
+    }
+    Ok(())
+}
+
 /// Moves `old` to `new` (replacing a stale `new`). False when `old` is absent.
 fn move_key(object: &mut Map<String, Value>, old: &str, new: &str) -> bool {
     match object.remove(old) {

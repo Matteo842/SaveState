@@ -3809,6 +3809,7 @@ name = "savestate-cli"
 version = "4.0.0-alpha.0"
 dependencies = [
  "ctrlc",
+ "flate2",
  "jiff",
  "open",
  "rpassword",
@@ -3819,6 +3820,7 @@ dependencies = [
  "ss-engine",
  "ss-model",
  "ss-service",
+ "ss-sources",
  "ss-store",
  "ss-updater",
  "tempfile",
@@ -3842,7 +3844,6 @@ dependencies = [
  "tempfile",
  "webview2-com",
  "windows",
- "winreg",
 ]
 
 [[package]]
@@ -4440,7 +4441,9 @@ dependencies = [
 name = "ss-service"
 version = "4.0.0-alpha.0"
 dependencies = [
+ "flate2",
  "jiff",
+ "rustls",
  "serde",
  "serde_json",
  "ss-archive",
@@ -4459,12 +4462,14 @@ dependencies = [
  "ss-xemu",
  "tempfile",
  "thiserror 2.0.21",
+ "ureq",
 ]
 
 [[package]]
 name = "ss-sources"
 version = "4.0.0-alpha.0"
 dependencies = [
+ "flate2",
  "rustix",
  "serde_json",
  "ss-model",
