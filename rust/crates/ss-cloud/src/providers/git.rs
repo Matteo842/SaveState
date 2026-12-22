@@ -194,6 +194,12 @@ impl StorageProvider for GitProvider {
         fs::create_dir_all(&repo).map_err(|e| CloudError::io(&repo, e))?;
         // The repository folder exists now, so git can run inside it.
         self.git_ok(&["--version"], LOCAL_LIMIT)?;
+        // Before `init`: a repository made with a wrong name would pass this
+        // point the second time, and fail only at the first push.
+        self.git_ok(
+            &["check-ref-format", "--branch", &self.options.branch],
+            LOCAL_LIMIT,
+        )?;
         if !repo.join(".git").exists() {
             self.git_ok(&["init"], LOCAL_LIMIT)?;
             // Works on an empty repository with every git version (3.x:

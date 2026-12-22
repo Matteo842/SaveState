@@ -9,13 +9,13 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use jiff::ZonedDateTime;
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ss_cloud::google::GoogleSetup;
-use ss_cloud::google::login::{GoogleLogin, PasteHandle};
+use ss_cloud::google::login::{GoogleLogin, LoginPages, PasteHandle};
 use ss_cloud::link::{LinkRequest, LinkTarget, link_profile};
 use ss_cloud::sync::{
     Action, Direction, ExecuteOptions, LocalFolder, StorageLimit, SyncPlan, SyncPolicy, SyncReport,
@@ -30,10 +30,11 @@ use ss_cloud::{
 use ss_model::{FolderName, ProfileId, ProfileSet};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
 
+use crate::cloud_setup::sandbox_google;
 use crate::error::ServiceError;
-use crate::events::{EventSink, JobKind, ServiceEvent};
+use crate::events::{EventSink, JobKind, PROGRESS_EVERY, ServiceEvent};
 use crate::guard::check;
-use crate::service::AppService;
+use crate::service::{AppService, JobGuard};
 
 /// The cloud settings as the GUI shows them: never a password, only
 /// whether one is stored.
@@ -115,7 +116,7 @@ pub struct OnlineSyncView {
 }
 
 /// Which way a sync goes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CloudDirection {
     Upload,
@@ -177,16 +178,17 @@ impl AppService {
         self
     }
 
-    fn google_setup(&self) -> GoogleSetup {
+    pub(crate) fn google_setup(&self) -> GoogleSetup {
         self.google
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+            .or_else(|| sandbox_google(self.sandbox()?.root()))
             .unwrap_or_default()
     }
 
     /// Whether a Google refresh token is stored for this build's client.
-    fn google_signed_in(&self, google: &GoogleSetup) -> Result<bool, ServiceError> {
+    pub(crate) fn google_signed_in(&self, google: &GoogleSetup) -> Result<bool, ServiceError> {
         let Some(client) = google.client.as_ref() else {
             return Ok(false);
         };
@@ -198,7 +200,7 @@ impl AppService {
             .is_some())
     }
 
-    fn secret_store(&self) -> Result<Arc<dyn SecretStore>, ServiceError> {
+    pub(crate) fn secret_store(&self) -> Result<Arc<dyn SecretStore>, ServiceError> {
         let mut slot = self.secrets.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(store) = slot.as_ref() {
             return Ok(Arc::clone(store));
@@ -227,7 +229,7 @@ impl AppService {
     }
 
     /// Opens `cloud_settings.json`, migrating clear passwords.
-    fn open_cloud(&self) -> Result<OpenedCloudSettings, ServiceError> {
+    pub(crate) fn open_cloud(&self) -> Result<OpenedCloudSettings, ServiceError> {
         let (config_dir, mirror) = self.cloud_dirs()?;
         let secrets = self.secret_store()?;
         Ok(open_cloud_settings(
@@ -399,6 +401,8 @@ impl AppService {
     /// the browser ended on, when it cannot reach this computer's loopback
     /// address. Waits at most `timeout`; [`AppService::cancel`] stops it.
     /// The refresh token goes to the keychain (with a sandbox: to memory).
+    /// The browser shows English pages: see
+    /// [`AppService::cloud_google_login_with`].
     ///
     /// # Errors
     /// Busy, no Google client in this build, the sign-in failed or was
@@ -408,10 +412,24 @@ impl AppService {
         show: &mut dyn FnMut(&str, PasteHandle),
         timeout: Duration,
     ) -> Result<CloudStatusView, ServiceError> {
+        self.cloud_google_login_with(LoginPages::default(), show, timeout)
+    }
+
+    /// [`AppService::cloud_google_login`] with the words of the pages the
+    /// browser shows at the end.
+    ///
+    /// # Errors
+    /// As [`AppService::cloud_google_login`].
+    pub fn cloud_google_login_with(
+        &self,
+        pages: LoginPages,
+        show: &mut dyn FnMut(&str, PasteHandle),
+        timeout: Duration,
+    ) -> Result<CloudStatusView, ServiceError> {
         let job = self.start_job()?;
         let google = self.google_setup();
         let client_id = google.client()?.client_id.clone();
-        let login = GoogleLogin::start(&google)?;
+        let login = GoogleLogin::start(&google)?.with_pages(pages);
         show(login.auth_url(), login.paste_handle());
         let cancel = CancelToken::from_flag(Arc::clone(self.cancel_arc()));
         let tokens = login.wait(&cancel, timeout)?;
@@ -450,7 +468,7 @@ impl AppService {
 
     /// The active provider, connected. Local folders it writes into are
     /// checked against the sandbox first.
-    fn connect_cloud(
+    pub(crate) fn connect_cloud(
         &self,
         settings: &CloudSettings,
     ) -> Result<Box<dyn StorageProvider>, ServiceError> {
@@ -467,12 +485,27 @@ impl AppService {
         Ok(provider)
     }
 
+    /// Git works in a folder of this computer: looking at it while a sync
+    /// changes it would fail or see half of it, so for Git also a look is
+    /// a job. The other providers can be read at any time.
+    pub(crate) fn git_job(
+        &self,
+        settings: &CloudSettings,
+    ) -> Result<Option<JobGuard<'_>>, ServiceError> {
+        if settings.provider() == Some(ProviderKind::Git) {
+            self.start_job().map(Some)
+        } else {
+            Ok(None)
+        }
+    }
+
     /// The profile folders in the cloud.
     ///
     /// # Errors
-    /// Not configured, cannot connect, the listing failed.
+    /// Not configured, cannot connect, the listing failed; for Git, busy.
     pub fn cloud_folders(&self) -> Result<Vec<CloudFolderRow>, ServiceError> {
         let opened = self.open_cloud()?;
+        let _job = self.git_job(&opened.settings)?;
         let mut provider = self.connect_cloud(&opened.settings)?;
         let remote = provider.list()?;
         let ctx = self.context();
@@ -588,6 +621,7 @@ impl AppService {
             done_before: 0,
             current: 0,
             total: total_bytes,
+            last: None,
         };
         let cancel = CancelToken::from_flag(Arc::clone(self.cancel_arc()));
         let report = execute(
@@ -789,6 +823,11 @@ struct SinkProgress<'a> {
     /// Bytes of the current file so far.
     current: u64,
     total: u64,
+    /// When the last event was sent: at most one every
+    /// [`PROGRESS_EVERY`], as for a backup, plus one at the end of each file
+    /// (the server may take long to confirm it, and the bar must not wait on
+    /// an old number).
+    last: Option<Instant>,
 }
 
 impl Progress for SinkProgress<'_> {
@@ -797,8 +836,17 @@ impl Progress for SinkProgress<'_> {
         self.current = 0;
     }
 
-    fn bytes(&mut self, done: u64, _total: u64) {
+    fn bytes(&mut self, done: u64, total: u64) {
         self.current = done;
+        let now = Instant::now();
+        if self
+            .last
+            .is_some_and(|last| now.duration_since(last) < PROGRESS_EVERY)
+            && done < total
+        {
+            return;
+        }
+        self.last = Some(now);
         self.sink.emit(ServiceEvent::JobProgress {
             kind: JobKind::Cloud,
             done: self.done_before + done,

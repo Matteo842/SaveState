@@ -28,6 +28,9 @@ ss-store = { path = "../../crates/ss-store" }
 tauri = { version = "2.13", features = ["linux-ksni", "tray-icon"] }
 # File picker for "Load from ZIP...", "Browse...", "Change Icon..." (Rust side only, the page has no access).
 tauri-plugin-dialog = "2"
+# Opens the Google sign-in page in the browser of the user (as savestate-cli;
+# Tauri already brings this crate).
+open = "5"
 
 # Windows: the paths of dropped files from WebView2 (same versions as Tauri
 # 2.13 uses, so the types match).

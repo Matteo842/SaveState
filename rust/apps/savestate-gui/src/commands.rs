@@ -27,13 +27,13 @@ use crate::background::RunnerState;
 use crate::drop_payload::{self, DropArgs};
 use crate::toast::{self, Game, Notice, ToastContent};
 
-type Answer<T> = Result<T, ErrorView>;
+pub type Answer<T> = Result<T, ErrorView>;
 
-fn service(state: &AppState) -> Answer<Arc<AppService>> {
+pub fn service(state: &AppState) -> Answer<Arc<AppService>> {
     state.service.clone()
 }
 
-fn failure(code: &'static str, message: &impl ToString) -> ErrorView {
+pub fn failure(code: &'static str, message: &impl ToString) -> ErrorView {
     ErrorView {
         code,
         message: message.to_string(),
@@ -42,7 +42,7 @@ fn failure(code: &'static str, message: &impl ToString) -> ErrorView {
 }
 
 /// Runs blocking work on a background thread.
-async fn blocking<T: Send + 'static>(
+pub async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Answer<T> + Send + 'static,
 ) -> Answer<T> {
     tauri::async_runtime::spawn_blocking(work)
@@ -51,7 +51,7 @@ async fn blocking<T: Send + 'static>(
 }
 
 /// Forwards job events to the page as `service-event`.
-struct PageEvents(AppHandle);
+pub struct PageEvents(pub AppHandle);
 
 impl EventSink for PageEvents {
     fn emit(&self, event: ServiceEvent) {

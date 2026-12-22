@@ -152,6 +152,16 @@
   /* Option groups switched off (3.x "disabled_style"). */
   --dimmed-text: #666666;
   --dimmed-input-bg: #2a2a2a;
+
+  /* Cloud panel (3.x colors in the code; the light ones below are darker,
+     3.x used the same pale colors on white). */
+  --cloud-on: #55ff55;
+  --cloud-failed: #ff6666;
+  --cloud-grey: #aaaaaa;
+  --cloud-help: #888888;
+  --cloud-warning: #ffa500;
+  --upload-track: #444444;
+  --usage-fill: #a10808;
 }
 
 /* Language selector: dark in both themes, as 3.x. */
@@ -297,6 +307,14 @@
   --menu-hover-text: #3730a3;
   --menu-disabled-text: #b0b4bd;
   --menu-separator: #e1e3e8;
+
+  --cloud-on: #2e7d32;
+  --cloud-failed: #c62828;
+  --cloud-grey: #7a7d86;
+  --cloud-help: #7a7d86;
+  --cloud-warning: #b45309;
+  --upload-track: #dde0e5;
+  --usage-fill: #a5b4fc;
 
   --path-error-bg: #fdecec;
   --path-warning-bg: #fff4e0;

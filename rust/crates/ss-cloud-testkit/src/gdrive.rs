@@ -313,31 +313,7 @@ impl FakeDrive {
     /// # Errors
     /// The address is not a valid request for this client.
     pub fn authorize(&self, auth_url: &str) -> Result<String, String> {
-        let query = auth_url.split_once('?').map_or("", |(_, q)| q);
-        let params = parse_query(query);
-        let get = |k: &str| params.get(k).cloned().unwrap_or_default();
-        if get("client_id") != CLIENT_ID {
-            return Err("unknown client".to_owned());
-        }
-        if get("response_type") != "code" || get("code_challenge_method") != "S256" {
-            return Err("not a PKCE code request".to_owned());
-        }
-        let redirect = get("redirect_uri");
-        if !redirect.starts_with("http://127.0.0.1:") {
-            return Err("redirect is not a loopback address".to_owned());
-        }
-        let mut state = self.lock();
-        let code = state.id("code-");
-        state
-            .codes
-            .insert(code.clone(), (get("code_challenge"), redirect.clone()));
-        let scope = state.granted_scope.clone();
-        Ok(format!(
-            "{redirect}?state={}&code={}&scope={}",
-            encode(&get("state")),
-            encode(&code),
-            encode(&scope)
-        ))
+        grant(&mut self.lock(), auth_url)
     }
 
     /// The address Google sends the browser to when the user says no.
@@ -707,9 +683,68 @@ fn content_range_start(request: &Request) -> Option<usize> {
     span.split_once('-')?.0.parse().ok()
 }
 
+/// The answer of Google for a user who says yes.
+fn grant(state: &mut State, auth_url: &str) -> Result<String, String> {
+    let query = auth_url.split_once('?').map_or("", |(_, q)| q);
+    let params = parse_query(query);
+    let get = |k: &str| params.get(k).cloned().unwrap_or_default();
+    if get("client_id") != CLIENT_ID {
+        return Err("unknown client".to_owned());
+    }
+    if get("response_type") != "code" || get("code_challenge_method") != "S256" {
+        return Err("not a PKCE code request".to_owned());
+    }
+    let redirect = get("redirect_uri");
+    if !redirect.starts_with("http://127.0.0.1:") {
+        return Err("redirect is not a loopback address".to_owned());
+    }
+    let code = state.id("code-");
+    state
+        .codes
+        .insert(code.clone(), (get("code_challenge"), redirect.clone()));
+    let scope = state.granted_scope.clone();
+    Ok(format!(
+        "{redirect}?state={}&code={}&scope={}",
+        encode(&get("state")),
+        encode(&code),
+        encode(&scope)
+    ))
+}
+
+/// The consent page for a real browser (the `cloud-servers` program): the
+/// two answers of the user are two links.
+fn consent_page(state: &mut State, request: &Request) -> Answer {
+    let auth_url = request.line.trim_start_matches("GET ");
+    let html = match grant(state, auth_url) {
+        Ok(yes) => {
+            let link = |url: &str, text: &str| {
+                format!(
+                    "<p><a href=\"{}\">{text}</a></p>",
+                    url.replace('&', "&amp;")
+                )
+            };
+            format!(
+                "<!doctype html><meta charset=\"utf-8\"><title>Fake Google</title>\
+                 <h1>Fake Google (test)</h1><p>SaveState asks for access to Google Drive.</p>{}{}",
+                link(&yes, "Allow"),
+                link(&FakeDrive::deny(auth_url), "Deny")
+            )
+        }
+        Err(problem) => format!("<!doctype html><h1>Fake Google: {problem}</h1>"),
+    };
+    Answer {
+        status: 200,
+        headers: vec![("Content-Type".into(), "text/html; charset=utf-8".into())],
+        body: html.into_bytes(),
+    }
+}
+
 fn handle(state: &mut State, request: &Request, body: &[u8], base: &str) -> Answer {
     if request.method == "POST" && request.path == "/token" {
         return token(state, body);
+    }
+    if request.method == "GET" && request.path == "/o/oauth2/v2/auth" {
+        return consent_page(state, request);
     }
     let authorized = request
         .headers

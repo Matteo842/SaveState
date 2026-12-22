@@ -36,8 +36,8 @@
 }
 
 /* ---- Inputs as the 3.x QSS: #3C3C3C, border #555, radius 3 ---- */
-.panel-group .text-input,
-.panel-group .combo,
+:is(.panel-group, .cloud-dialog) .text-input,
+:is(.panel-group, .cloud-dialog) .combo,
 .group-dialog .combo {
   height: 26px;
   min-width: 0;
@@ -50,18 +50,18 @@
   user-select: text;
 }
 
-.panel-group .text-input {
+:is(.panel-group, .cloud-dialog) .text-input {
   flex: 1;
 }
 
-.panel-group .text-input:focus,
-.panel-group .combo:focus,
+:is(.panel-group, .cloud-dialog) .text-input:focus,
+:is(.panel-group, .cloud-dialog) .combo:focus,
 .group-dialog .combo:focus {
   outline: none;
   border-color: var(--accent);
 }
 
-.panel-group .combo,
+:is(.panel-group, .cloud-dialog) .combo,
 .group-dialog .combo {
   width: 100%;
   appearance: none;
@@ -75,29 +75,29 @@
   background-repeat: no-repeat;
 }
 
-.panel-group .combo option,
+:is(.panel-group, .cloud-dialog) .combo option,
 .group-dialog .combo option {
   background: var(--input-bg);
   color: var(--text);
 }
 
-.panel-group .spin-input,
+:is(.panel-group, .cloud-dialog) .spin-input,
 .group-dialog .spin-input {
   width: 100%;
 }
 
-.panel-group .spin-input::-webkit-inner-spin-button,
+:is(.panel-group, .cloud-dialog) .spin-input::-webkit-inner-spin-button,
 .group-dialog .spin-input::-webkit-inner-spin-button {
   opacity: 1;
   height: 22px;
 }
 
-.panel-group .text-input.path-insideBackup {
+:is(.panel-group, .cloud-dialog) .text-input.path-insideBackup {
   border: 2px solid var(--path-error-border);
   background: var(--path-error-bg);
 }
 
-.panel-group .text-input.path-missing {
+:is(.panel-group, .cloud-dialog) .text-input.path-missing {
   border: 2px solid var(--path-warning-border);
   background: var(--path-warning-bg);
 }
@@ -590,6 +590,11 @@
 .context-item:hover {
   background: var(--menu-hover-bg);
   color: var(--menu-hover-text);
+}
+
+.context-item:disabled {
+  background: transparent;
+  color: var(--menu-disabled-text);
 }
 
 .context-icon {

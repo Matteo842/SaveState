@@ -28,6 +28,17 @@ pub enum CloudError {
     /// The sign-in in the browser did not complete.
     #[error("sign-in failed: {0}")]
     LoginFailed(String),
+    /// Nobody answered in the browser in time.
+    #[error(
+        "timed out waiting for the browser; if it shows a failed 127.0.0.1 page, paste its full address"
+    )]
+    LoginTimedOut,
+    /// The user (or Google) said no on the consent page.
+    #[error("Google did not authorize SaveState ({0})")]
+    LoginDenied(String),
+    /// Signed in, but the box for Google Drive was not ticked.
+    #[error("access to Google Drive was not allowed: sign in again and tick the Drive permission")]
+    LoginWithoutDrive,
     #[error("cannot reach {target}: {detail}")]
     Connect { target: String, detail: String },
     #[error("{target} refused the user name or password")]
@@ -87,6 +98,9 @@ impl CloudError {
             Self::NoGoogleClient => "cloudNoGoogleClient",
             Self::LoginNeeded(_) => "cloudLoginNeeded",
             Self::LoginFailed(_) => "cloudLoginFailed",
+            Self::LoginTimedOut => "cloudLoginTimedOut",
+            Self::LoginDenied(_) => "cloudLoginDenied",
+            Self::LoginWithoutDrive => "cloudLoginWithoutDrive",
             Self::Connect { .. } => "cloudConnect",
             Self::Auth { .. } => "cloudAuth",
             Self::Certificate { .. } => "cloudCertificate",

@@ -74,6 +74,37 @@ pub enum LinkError {
     EmulatorProfile,
 }
 
+impl LinkError {
+    /// A stable code for the GUI.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::EmptyName => "linkEmptyName",
+            Self::NameTaken(_) => "linkNameTaken",
+            Self::UnknownProfile => "linkUnknownProfile",
+            Self::OutsideBackupFolder => "linkOutsideBackupFolder",
+            Self::NoBackups => "linkNoBackups",
+            Self::FolderInUse(_) => "linkFolderInUse",
+            Self::Group => "linkGroup",
+            Self::OldFolderHasBackups { .. } => "linkOldFolderHasBackups",
+            Self::InvalidSavePath(_) => "linkInvalidSavePath",
+            Self::NoSavePath => "linkNoSavePath",
+            Self::EmulatorProfile => "linkEmulatorProfile",
+        }
+    }
+
+    /// The names and paths of the sentence, in its order.
+    pub fn details(&self) -> Vec<String> {
+        match self {
+            Self::NameTaken(name) | Self::FolderInUse(name) => vec![name.clone()],
+            Self::OldFolderHasBackups { profile, folder } => {
+                vec![profile.clone(), folder.clone()]
+            }
+            Self::InvalidSavePath(path) => vec![path.display().to_string()],
+            _ => Vec::new(),
+        }
+    }
+}
+
 /// The profile list after the link. The input is not changed.
 ///
 /// # Errors
@@ -266,23 +297,20 @@ pub fn latest_backup_manifest(folder_dir: &Path) -> Option<Manifest> {
     parse_manifest(&text).ok()
 }
 
-/// 3.x `profile_matches_manifest_shape`: the profile has as many save paths
-/// as the backup, and both are (or are not) multi-path. A backup without a
+/// The profile has as many save paths as the backup. A backup without a
 /// manifest, or of an emulator handler (no paths), always matches.
+///
+/// 3.x `profile_matches_manifest_shape` also compared `multiple_paths`, but
+/// every backup of a profile with its paths in a list says `true` there, one
+/// path or many (4.0 always writes it): a backup with one path never matched
+/// its own profile (test `differs_from_3x_the_number_of_paths_decides`).
 pub fn profile_matches_manifest(profile: &Profile, manifest: Option<&Manifest>) -> bool {
     let Some(saves) = profile.as_saves() else {
         return false;
     };
-    let Some(manifest) = manifest else {
-        return true;
-    };
-    if manifest.paths.is_empty() {
-        return true;
-    }
-    let local = saves.source.paths().len();
-    let archive_multi = manifest.multiple_paths.unwrap_or(false) || manifest.paths.len() > 1;
-    let local_multi = local > 1;
-    local == manifest.paths.len() && local_multi == archive_multi
+    manifest.is_none_or(|manifest| {
+        manifest.paths.is_empty() || saves.source.paths().len() == manifest.paths.len()
+    })
 }
 
 #[cfg(test)]

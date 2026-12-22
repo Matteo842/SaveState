@@ -7,11 +7,12 @@
 // a pretended one runs, with its notification. The states that need another
 // computer are chosen in the address:
 //   ?notify            one notification of each kind
-//   ?cloud=ready       the online sync can be turned on
+//   ?cloud=...         the cloud: mockCloud.ts lists its states
 //   ?tray=off          "Minimize to tray" starts off
 //   ?auto=other|failed another SaveState holds the scheduler, or it broke
 //   ?start=sandbox|unsupported|taskmanager|copy   the startup entry
 
+import { mockCloud } from "./mockCloud";
 import { mockToasts } from "./mockToasts";
 import type { Service } from "./service";
 import type {
@@ -206,7 +207,7 @@ export function mockService(): Service {
   /** A program for every game but one, to see the question for its name. */
   const programOf = (name: string) => (name === "Frostbite Harbor" ? null : `${name.replace(/ /g, "")}.exe`);
   const autoProfiles = () => PROFILES.filter((profile) => profile.auto?.enabled).map((profile) => profile.name);
-  const cloudReady = choice.get("cloud") === "ready";
+  const cloudReady = ["ready", "full"].includes(choice.get("cloud") ?? "");
 
   /** A pretended automatic backup, with its upload. */
   const automatic = async (name: string) => {
@@ -267,6 +268,8 @@ export function mockService(): Service {
       "Lunar Farm",
     );
     show(shortcut("Weekend Pack", false, [outcome("Rune Forge", ""), failed("Tidal Echo")]), null);
+    show({ kind: "sync", provider: "google_drive", uploaded: 3, error: null }, null);
+    show({ kind: "sync", provider: "webdav", uploaded: 0, error: { code: "cloudConnect", message: "timed out" } }, null);
     show(
       { kind: "autoBackup", profile: "Quiet Meadow", error: { code: "io", message: "the disk is full" }, kept: null, maxBackups: null },
       "Quiet Meadow",
@@ -406,7 +409,15 @@ export function mockService(): Service {
         outcome(name, request.kind === "archive" ? request.archive : (backups.get(name)?.[0]?.path ?? "")),
       );
     },
-    cancelJob: async () => {},
+    ...mockCloud(choice.get("cloud"), {
+      profiles: () => PROFILES.filter((row) => !PROFILES.some((group) => group.members?.includes(row.name))).map(rowOf),
+      count: (name) => backups.get(name)?.length ?? 0,
+      addProfile: (name) => {
+        PROFILES.push({ name, favorite: false, backups: [] });
+        backups.set(name, [makeBackup(name, BASE)]);
+      },
+      emit,
+    }),
     openBackupFolder: async () => {},
     openSaveFolder: async () => {},
     pickZip: async () => null,

@@ -68,7 +68,7 @@ pub(crate) struct ProgressObserver<'a> {
     last: Option<Instant>,
 }
 
-const PROGRESS_EVERY: Duration = Duration::from_millis(100);
+pub(crate) const PROGRESS_EVERY: Duration = Duration::from_millis(100);
 
 impl<'a> ProgressObserver<'a> {
     pub(crate) fn new(kind: JobKind, sink: &'a dyn EventSink, cancel: Arc<AtomicBool>) -> Self {

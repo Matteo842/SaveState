@@ -10,12 +10,17 @@ export function SpinBox({
   max,
   onChange,
   className,
+  suffix,
+  disabled,
 }: {
   value: number;
   min: number;
   max: number;
   onChange: (value: number) => void;
   className?: string;
+  /** Shown after the number (QSpinBox.setSuffix). */
+  suffix?: string;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState(String(value));
   // A new value from outside replaces the text (React "previous value" pattern).
@@ -25,10 +30,11 @@ export function SpinBox({
     setText(String(value));
   }
   const clamp = (number: number) => Math.min(max, Math.max(min, Math.round(number)));
-  return (
+  const field = (
     <input
       type="number"
-      className={`text-input spin-input ${className ?? ""}`}
+      className={`text-input spin-input ${suffix ? "" : (className ?? "")}`}
+      disabled={disabled}
       min={min}
       max={max}
       value={text}
@@ -44,5 +50,15 @@ export function SpinBox({
         if (fixed !== value) onChange(fixed);
       }}
     />
+  );
+  if (!suffix) return field;
+  // The unit follows the digits, inside the field.
+  return (
+    <span className={`spin-with-suffix ${disabled ? "disabled" : ""} ${className ?? ""}`}>
+      {field}
+      <span className="spin-suffix" style={{ left: `calc(7px + ${text.length}ch)` }}>
+        {suffix}
+      </span>
+    </span>
   );
 }

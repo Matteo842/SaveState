@@ -43,6 +43,58 @@ pub struct LoginTokens {
     pub refresh_token: Secret,
 }
 
+/// One page the browser shows when it comes back from Google.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct PageText {
+    pub title: String,
+    pub text: String,
+}
+
+impl PageText {
+    fn new(title: &str, text: &str) -> Self {
+        Self {
+            title: title.to_owned(),
+            text: text.to_owned(),
+        }
+    }
+}
+
+/// The words of those pages, in the language of the user (3.x translated
+/// them too). The default is English.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct LoginPages {
+    /// The address opened without an answer of Google.
+    pub pending: PageText,
+    /// The answer of another sign-in attempt.
+    pub rejected: PageText,
+    /// The user said no.
+    pub cancelled: PageText,
+    pub successful: PageText,
+}
+
+impl Default for LoginPages {
+    fn default() -> Self {
+        Self {
+            pending: PageText::new(
+                "Authorization pending",
+                "This is the SaveState sign-in address. Go back to the Google sign-in page.",
+            ),
+            rejected: PageText::new(
+                "Authorization rejected",
+                "This answer belongs to another sign-in attempt. Go back to SaveState and try again.",
+            ),
+            cancelled: PageText::new(
+                "Authorization cancelled",
+                "Google did not authorize SaveState. You can close this window.",
+            ),
+            successful: PageText::new(
+                "Authorization successful",
+                "You can close this window and go back to SaveState.",
+            ),
+        }
+    }
+}
+
 /// Why a pasted address was refused (3.x showed the same messages).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum PasteError {
@@ -128,6 +180,7 @@ pub struct GoogleLogin {
     verifier: Secret,
     auth_url: String,
     paste: PasteHandle,
+    pages: LoginPages,
 }
 
 impl GoogleLogin {
@@ -179,7 +232,15 @@ impl GoogleLogin {
             state,
             verifier: Secret::new(verifier),
             auth_url,
+            pages: LoginPages::default(),
         })
+    }
+
+    /// The pages of the browser with these words.
+    #[must_use]
+    pub fn with_pages(mut self, pages: LoginPages) -> Self {
+        self.pages = pages;
+        self
     }
 
     /// The address to open in the browser. It holds no secret.
@@ -212,9 +273,7 @@ impl GoogleLogin {
         let query = query?;
         let params = parse_query(&query);
         if let Some(error) = param(&params, "error") {
-            return Err(CloudError::LoginFailed(format!(
-                "Google did not authorize SaveState ({error})"
-            )));
+            return Err(CloudError::LoginDenied(error.to_owned()));
         }
         let code = param(&params, "code")
             .ok_or_else(|| CloudError::LoginFailed("no code in Google's answer".to_owned()))?;
@@ -249,11 +308,7 @@ impl GoogleLogin {
                 }
                 Err(error) if error.kind() == ErrorKind::WouldBlock => {
                     if Instant::now() >= deadline {
-                        return Err(CloudError::LoginFailed(
-                            "timed out waiting for the browser; if it shows a failed \
-                             127.0.0.1 page, paste its full address"
-                                .to_owned(),
-                        ));
+                        return Err(CloudError::LoginTimedOut);
                     }
                     thread::sleep(POLL);
                 }
@@ -288,37 +343,17 @@ impl GoogleLogin {
         }
         let answered = params.iter().any(|(k, _)| k == "code" || k == "error");
         if !answered {
-            respond(
-                out,
-                "400 Bad Request",
-                "Authorization pending",
-                "This is the SaveState sign-in address. Go back to the Google sign-in page.",
-            );
+            respond(out, "400 Bad Request", &self.pages.pending);
             return None;
         }
         if param(&params, "state") != Some(&self.state) {
-            respond(
-                out,
-                "400 Bad Request",
-                "Authorization rejected",
-                "This answer belongs to another sign-in attempt. Go back to SaveState and try again.",
-            );
+            respond(out, "400 Bad Request", &self.pages.rejected);
             return None;
         }
         if param(&params, "error").is_some() {
-            respond(
-                out,
-                "200 OK",
-                "Authorization cancelled",
-                "Google did not authorize SaveState. You can close this window.",
-            );
+            respond(out, "200 OK", &self.pages.cancelled);
         } else {
-            respond(
-                out,
-                "200 OK",
-                "Authorization successful",
-                "You can close this window and go back to SaveState.",
-            );
+            respond(out, "200 OK", &self.pages.successful);
         }
         let _ = out.flush();
         Some(query.to_owned())
@@ -345,11 +380,7 @@ impl GoogleLogin {
         if let Some(scope) = &answer.scope
             && !scope.split_whitespace().any(|s| s == DRIVE_SCOPE)
         {
-            return Err(CloudError::LoginFailed(
-                "access to Google Drive was not allowed: sign in again and tick the Drive \
-                 permission"
-                    .to_owned(),
-            ));
+            return Err(CloudError::LoginWithoutDrive);
         }
         let refresh_token = answer.refresh.ok_or_else(|| {
             CloudError::LoginFailed("Google did not give a refresh token".to_owned())
@@ -358,7 +389,8 @@ impl GoogleLogin {
     }
 }
 
-fn respond(mut out: &TcpStream, status: &str, title: &str, message: &str) {
+fn respond(mut out: &TcpStream, status: &str, page: &PageText) {
+    let (title, message) = (escape_html(&page.title), escape_html(&page.text));
     let body = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title></head>\
          <body style=\"font-family:sans-serif;text-align:center;padding:50px\">\
@@ -370,6 +402,12 @@ fn respond(mut out: &TcpStream, status: &str, title: &str, message: &str) {
          Content-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{body}",
         body.len()
     );
+}
+
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 /// `a=1&b=x%20y` into decoded pairs (`+` is a space, as in forms).

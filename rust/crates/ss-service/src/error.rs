@@ -163,7 +163,7 @@ impl ServiceError {
             Self::Io { .. } => "io",
             Self::Cloud(error) => error.code(),
             Self::CloudSettings(_) => "cloudSettings",
-            Self::CloudLink(_) => "cloudLink",
+            Self::CloudLink(error) => error.code(),
             Self::BackupFolderMissing(_) => "backupFolderMissing",
             Self::AutoBackupRunning(_) => "autoBackupRunning",
             Self::NoGameProcess => "noGameProcess",
@@ -193,6 +193,7 @@ impl ServiceError {
     pub fn view(&self) -> ErrorView {
         let details = match self {
             Self::Profile(problem) => profile_details(problem),
+            Self::CloudLink(error) => error.details(),
             // The page puts these into the 3.x sentence.
             Self::ProfileExists(name) | Self::InvalidProfileName(name) => vec![name.clone()],
             Self::PathIsRoot(path)

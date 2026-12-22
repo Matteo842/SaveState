@@ -18,6 +18,8 @@ import type {
   Theme,
 } from "./api/types";
 import { asErrorView } from "./api/types";
+import { CloudPanel } from "./cloud_utils/CloudPanel";
+import { useCloud } from "./cloud_utils/useCloud";
 import { baseName, escapeHtml } from "./common/format";
 import { tr } from "./common/i18n";
 import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
@@ -45,6 +47,9 @@ import {
 /** How long the note "still open in the tray" stays (3.x balloon: 2-3 s). */
 const HIDDEN_HINT_MS = 3000;
 
+/** 3.x connects half a second after the window is up. */
+const CLOUD_CONNECT_DELAY_MS = 500;
+
 /** Tooltip of every button whose feature is not in 4.0 yet. */
 export const NOT_PORTED = "Not Implemented";
 
@@ -56,7 +61,12 @@ type Modal =
   | null;
 
 /** What replaces the profile list (3.x shows one inline panel at a time). */
-type Panel = { kind: "edit"; id: string } | { kind: "settings" } | null;
+type Panel =
+  | { kind: "edit"; id: string }
+  | { kind: "settings" }
+  /** `settings`: the gear shows the cloud settings in the Cloud panel. */
+  | { kind: "cloud"; settings: boolean }
+  | null;
 
 interface Job {
   kind: "backup" | "restore";
@@ -99,6 +109,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const [menu, setMenu] = useState<{ row: ProfileRow; x: number; y: number } | null>(null);
   const [note, setNote] = useState<{ anchor: NoteAnchor; editing: boolean } | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** The rows of "Upload to Cloud" while it runs. */
+  const [uploadingIds, setUploadingIds] = useState<string[]>([]);
   const [showIcons, setShowIcons] = useState(info.showProfileIcons);
   const [search, setSearch] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
@@ -138,7 +150,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     let live = true;
     void service
       .onEvent((event: ServiceEvent) => {
-        if (event.type === "jobProgress" && event.total > 0) {
+        // The cloud has a bar of its own (cloud_utils/useCloud.tsx).
+        if (event.type === "jobProgress" && event.kind !== "cloud" && event.total > 0) {
           const percent = Math.min(100, Math.round((event.done / event.total) * 100));
           setJob((current) => (current ? { ...current, percent } : current));
         } else if (event.type === "profileFinished") {
@@ -154,6 +167,33 @@ export function MainWindow({ service, info, firstTheme }: Props) {
       stop?.();
     };
   }, [service, addLog]);
+
+  /** A dialog over the window; resolves with its answer. */
+  const showDialog = useCallback(
+    <T,>(make: (done: (value: T) => void) => ReactNode) =>
+      new Promise<T>((resolve) =>
+        setModal({
+          kind: "element",
+          element: make((value) => {
+            setModal(null);
+            resolve(value);
+          }),
+        }),
+      ),
+    [],
+  );
+
+  const cloud = useCloud({ service, ask, addLog, setStatus, reloadProfiles: () => void reload(), showDialog });
+
+  // "Auto-connect on startup" of the active provider, quietly: a server
+  // that does not answer only leaves a line in the log.
+  const { loadSetup, connect: connectCloud } = cloud;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadSetup().then((setup) => (setup?.connectAtStart ? connectCloud() : null));
+    }, CLOUD_CONNECT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [loadSetup, connectCloud]);
 
   // The words of the tray menu, in the language of the page.
   useEffect(() => {
@@ -177,6 +217,10 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           addLog(`automatic backup ${event.profile}: ${event.message}`);
         } else if (event.type === "uploadNotDone") {
           addLog(`upload ${event.folders.join(", ")}: ${event.message}`);
+        } else if (event.type === "syncDone") {
+          addLog(`${event.kind} cloud sync: ${event.uploaded} uploaded`);
+        } else if (event.type === "syncNotDone") {
+          addLog(`${event.kind} cloud sync: ${event.message}`);
         } else if (event.type === "processListFailed") {
           addLog(`programs: ${event.message}`);
         }
@@ -237,6 +281,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const hasSelection = selectedRows.length > 0;
   const hasProfiles = profiles.length > 0;
   const busy = job !== null;
+  /** An upload, download or deletion in the cloud: one job at a time. */
+  const cloudBusy = cloud.transfer !== null;
 
   const iconFor = (row: ProfileRow): ReactNode => <RowIcon service={service} row={row} size={16} show={showIcons} />;
 
@@ -717,16 +763,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     ask,
     setStatus,
     addLog,
-    showDialog: <T,>(make: (done: (value: T) => void) => ReactNode) =>
-      new Promise<T>((resolve) =>
-        setModal({
-          kind: "element",
-          element: make((value) => {
-            setModal(null);
-            resolve(value);
-          }),
-        }),
-      ),
+    showDialog,
     created: async (id) => {
       await reload();
       setSelection({ ids: [id], anchor: id });
@@ -764,7 +801,28 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     }
   };
 
+  // ---- Upload to Cloud (3.x _upload_selected_profiles_to_cloud) ----------
+  const uploadSelected = async () => {
+    try {
+      const local = await service.cloudLocal();
+      const withBackups = new Set(local.folders.filter((row) => row.backups > 0).map((row) => row.folder));
+      const wanted = local.profiles.filter((profile) => selectedRows.some((row) => row.id === profile.id));
+      const folders = [...new Set(wanted.flatMap((profile) => profile.folders))].filter((folder) => withBackups.has(folder));
+      if (folders.length === 0) {
+        await ask({ title: tr("No Backups"), text: tr("No local backups found for the selected profiles."), icon: "information" });
+        return;
+      }
+      setUploadingIds(selectedRows.map((row) => row.id));
+      await cloud.transferNow("upload", folders, false);
+    } catch (error) {
+      await showError(tr("Cloud Sync"), error);
+    } finally {
+      setUploadingIds([]);
+    }
+  };
+
   const menuActions: MenuActions = {
+    upload: () => void uploadSelected(),
     edit: editProfile,
     note: (row) => editNote(row),
     createGroup: () => void openGroupDialog(null),
@@ -794,7 +852,19 @@ export function MainWindow({ service, info, firstTheme }: Props) {
       : runner.state === "failed"
         ? tr("Automatic backup is not running: {0}", runner.error.message)
         : "";
-  const statusText = job ? `${job.label} ${job.percent}%` : status || runnerText;
+  const transfer = cloud.transfer;
+  const statusText = job
+    ? `${job.label} ${job.percent}%`
+    : transfer
+      ? transfer.cancelling
+        ? tr("Cancelling operation...")
+        : `${transfer.label} ${transfer.percent}%`
+      : status || runnerText;
+  const cloudPanel = panel?.kind === "cloud" ? panel : null;
+  const toggleSettings = () => {
+    if (cloudPanel) setPanel({ kind: "cloud", settings: !cloudPanel.settings });
+    else setPanel(panel?.kind === "settings" ? null : { kind: "settings" });
+  };
 
   return (
     <div className="main-window">
@@ -820,10 +890,11 @@ export function MainWindow({ service, info, firstTheme }: Props) {
           <button
             type="button"
             className="title-button"
-            disabled={busy}
-            onClick={() => setPanel(panel?.kind === "settings" ? null : { kind: "settings" })}
+            disabled={busy || cloudBusy}
+            title={cloudPanel ? tr("Cloud Settings") : undefined}
+            onClick={toggleSettings}
           >
-            <Icon name="settings" size={20} />
+            <Icon name={cloudPanel ? "cloudOption" : "settings"} size={20} />
           </button>
         </span>
         <button type="button" className="title-button" onClick={() => void service.minimize()}>
@@ -856,6 +927,19 @@ export function MainWindow({ service, info, firstTheme }: Props) {
             onDone={settingsDone}
           />
         )}
+        {cloudPanel && (
+          <CloudPanel
+            service={service}
+            cloud={cloud}
+            ask={ask as (options: MessageOptions) => Promise<string | null>}
+            addLog={addLog}
+            setStatus={setStatus}
+            settingsOpen={cloudPanel.settings}
+            onSettingsDone={() => setPanel({ kind: "cloud", settings: false })}
+            onExit={() => setPanel(null)}
+            covered={modal !== null || messageBox !== null}
+          />
+        )}
         <fieldset className="group profiles-group">
           <legend>{tr("Profiles")}</legend>
           <div className="group-body">
@@ -880,6 +964,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
                   if (note && !note.editing) closeNote();
                 }}
                 disabled={busy}
+                uploading={transfer ? { ids: uploadingIds, percent: transfer.percent } : undefined}
               />
             )}
           </div>
@@ -892,7 +977,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
               className={`action-button backup-button ${busy ? "cancel-mode" : ""}`}
               icon={busy ? undefined : <Icon name="backup" size={26} />}
               text={backupText}
-              disabled={!backupEnabled}
+              disabled={!backupEnabled || cloudBusy}
               tooltip={busy ? undefined : backupTooltip}
               onClick={onBackup}
             >
@@ -911,14 +996,14 @@ export function MainWindow({ service, info, firstTheme }: Props) {
               className="action-button restore-button"
               icon={<Icon name="restore" size={26} />}
               text={tr("Restore")}
-              disabled={busy}
+              disabled={busy || cloudBusy}
               onClick={onRestore}
             />
             <CenteredIconButton
               className="action-button manage-button"
               icon={<ManageBackupsIcon size={26} />}
               text={tr("Manage Backups")}
-              disabled={busy || !hasSelection}
+              disabled={busy || cloudBusy || !hasSelection}
               onClick={() => current && setModal({ kind: "manage", profile: current })}
             />
           </div>
@@ -957,8 +1042,11 @@ export function MainWindow({ service, info, firstTheme }: Props) {
                 className="general-button cloud-button"
                 icon={<Icon name="cloudSync" size={20} />}
                 text={tr("Cloud Sync")}
-                disabled
-                tooltip={notPorted}
+                disabled={busy}
+                onClick={() => {
+                  setSearch(null);
+                  setPanel({ kind: "cloud", settings: false });
+                }}
               />
             </div>
           </fieldset>
@@ -1030,6 +1118,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         <ProfileContextMenu
           row={menu.row}
           selectionCount={selection.ids.includes(menu.row.id) ? selection.ids.length : 1}
+          cloud={cloud.connection !== "on" ? "off" : cloudBusy ? "busy" : "ready"}
           x={menu.x}
           y={menu.y}
           actions={menuActions}

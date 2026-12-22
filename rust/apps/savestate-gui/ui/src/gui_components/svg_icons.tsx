@@ -6,11 +6,16 @@ import type { CSSProperties } from "react";
 import backup from "@icons/backup.svg";
 import cloud from "@icons/cloud.svg";
 import cloudDesync from "@icons/cloud-desync.svg";
+import cloudLocal from "@icons/cloud-local.svg";
+import cloudOption from "@icons/cloud-option.svg";
 import cloudSync from "@icons/cloud-sync.svg";
+import configure from "@icons/configure.svg";
 import controller from "@icons/controller.svg";
 import desktopShortcut from "@icons/desktop_shortcut.svg";
 import emptyStar from "@icons/emptystar.svg";
+import exit from "@icons/exit.svg";
 import heroic from "@icons/heroic.png";
+import local from "@icons/local.svg";
 import lock from "@icons/lock.svg";
 import manageBackupsRaw from "@icons/manage_backups.svg?raw";
 import moon from "@icons/moon.svg";
@@ -32,11 +37,16 @@ export const ICONS = {
   backup,
   cloud,
   cloudDesync,
+  cloudLocal,
+  cloudOption,
   cloudSync,
+  configure,
   controller,
   desktopShortcut,
   emptyStar,
+  exit,
   heroic,
+  local,
   lock,
   moon,
   newProfile,

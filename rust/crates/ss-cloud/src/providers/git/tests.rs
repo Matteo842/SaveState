@@ -127,6 +127,23 @@ fn differs_from_3x_a_failed_pull_stops_the_operation() {
 }
 
 #[test]
+fn a_wrong_branch_name_is_refused_every_time() {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path().join("repo");
+    for name in ["two words", "-x", "a..b"] {
+        let mut wrong = options(&repo, "");
+        wrong.branch = name.to_owned();
+        // The second try used to find the repository of the first one.
+        for _ in 0..2 {
+            let error = GitProvider::new(wrong.clone()).connect().unwrap_err();
+            assert!(matches!(error, CloudError::Git { .. }), "{name}: {error}");
+            assert!(!repo.join(".git").exists(), "{name}");
+        }
+    }
+    GitProvider::new(options(&repo, "")).connect().unwrap();
+}
+
+#[test]
 fn a_branch_missing_on_the_remote_is_fine() {
     assert!(is_missing_remote_branch(
         "fatal: couldn't find remote ref main"

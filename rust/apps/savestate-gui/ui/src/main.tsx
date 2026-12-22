@@ -8,6 +8,7 @@ import "./common/themes.css";
 import "./MainWindow.css";
 import "./dialogs/Dialog.css";
 import "./Panels.css";
+import "./cloud_utils/Cloud.css";
 import { getService } from "./api/service";
 import { asErrorView, type ErrorView, type Theme } from "./api/types";
 import { initLanguage } from "./common/i18n";

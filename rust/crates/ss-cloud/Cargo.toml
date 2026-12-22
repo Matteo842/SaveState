@@ -16,7 +16,7 @@ ss-model = { path = "../ss-model" }
 ss-store = { path = "../ss-store" }
 thiserror.workspace = true
 zip.workspace = true
-serde.workspace = true
+serde = { workspace = true, features = ["derive"] }
 # Free space of a network folder.
 fs4.workspace = true
 # Keychain: the core API; the store of each system is chosen below.

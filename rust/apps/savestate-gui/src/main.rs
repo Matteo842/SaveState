@@ -17,6 +17,7 @@
 
 mod args;
 mod background;
+mod cloud;
 mod commands;
 mod drop_payload;
 mod icon_protocol;
@@ -67,6 +68,7 @@ pub struct AppState {
     pub background: Background,
     pub toasts: Toasts,
     pub tray: Tray,
+    pub google_sign_in: cloud::GoogleSignIn,
     /// A `--backup` process: end with this code after the notification.
     pub exit_after_toasts: Option<i32>,
     quitting: AtomicBool,
@@ -92,6 +94,7 @@ impl AppState {
             background: Background::default(),
             toasts: Toasts::default(),
             tray: Tray::default(),
+            google_sign_in: cloud::GoogleSignIn::default(),
             exit_after_toasts: None,
             quitting: AtomicBool::new(false),
         }
@@ -400,6 +403,23 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             commands::set_minimize_to_tray,
             commands::autostart_state,
             commands::set_autostart,
+            cloud::cloud_setup,
+            cloud::cloud_set_provider,
+            cloud::cloud_test,
+            cloud::cloud_save_setup,
+            cloud::cloud_save_sync,
+            cloud::cloud_local,
+            cloud::cloud_folders,
+            cloud::cloud_storage,
+            cloud::cloud_sync,
+            cloud::cloud_delete,
+            cloud::cloud_auto_link,
+            cloud::cloud_link_info,
+            cloud::cloud_link,
+            cloud::cloud_google_login,
+            cloud::cloud_google_paste,
+            cloud::cloud_google_logout,
+            cloud::pick_file,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } if window.label() == MAIN_LABEL => {

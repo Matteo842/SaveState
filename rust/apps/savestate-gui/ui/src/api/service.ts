@@ -10,6 +10,17 @@ import type {
   BackgroundView,
   BackupRequest,
   BackupRow,
+  CloudAutoLinkView,
+  CloudDeleteView,
+  CloudDirection,
+  CloudFolderRow,
+  CloudLinkInfo,
+  CloudLinkRequest,
+  CloudLocalView,
+  CloudSetupView,
+  CloudStorageView,
+  CloudSyncSettings,
+  CloudSyncView,
   DeleteReport,
   Detection,
   DropArgs,
@@ -17,10 +28,12 @@ import type {
   EmulatorProfiles,
   EmulatorProfilesAdded,
   GameRequest,
+  GoogleAddress,
   GroupEdit,
   GroupEditView,
   IconFilterNames,
   JobReport,
+  LoginPages,
   NewGroup,
   NewProfile,
   OnlineSyncView,
@@ -28,6 +41,8 @@ import type {
   ProfileEditView,
   ProfileRow,
   ProfilesDeleted,
+  ProviderId,
+  ProviderSetup,
   RestorePreview,
   RestoreRequest,
   RomFolderRequest,
@@ -106,6 +121,34 @@ export interface Service {
   /** Names for "Game process:", system programs left out. */
   runningPrograms(): Promise<string[]>;
   onlineSync(): Promise<OnlineSyncView>;
+  /** The forms and settings of the Cloud panel (no network). */
+  cloudSetup(): Promise<CloudSetupView>;
+  /** Saved at once. */
+  cloudSetProvider(provider: ProviderId): Promise<void>;
+  /** "Test Connection": nothing is saved. */
+  cloudTest(setup: ProviderSetup): Promise<void>;
+  cloudSaveSetup(setup: ProviderSetup): Promise<void>;
+  cloudSaveSync(settings: CloudSyncSettings): Promise<void>;
+  /** The backup folders on this computer (no network). */
+  cloudLocal(): Promise<CloudLocalView>;
+  /** Connects to the active provider and lists its folders. */
+  cloudFolders(): Promise<CloudFolderRow[]>;
+  cloudStorage(): Promise<CloudStorageView>;
+  /** Progress comes as `ServiceEvent`; `cancelJob` stops it. */
+  cloudSync(direction: CloudDirection, folders: string[]): Promise<CloudSyncView>;
+  cloudDelete(folders: string[]): Promise<CloudDeleteView>;
+  cloudAutoLink(folders: string[]): Promise<CloudAutoLinkView>;
+  cloudLinkInfo(folder: string): Promise<CloudLinkInfo>;
+  cloudLink(link: CloudLinkRequest): Promise<void>;
+  /** Opens the browser and waits for it; `cancelJob` stops the wait. */
+  cloudGoogleLogin(pages: LoginPages): Promise<void>;
+  /** The address the browser ended on when it could not reach SaveState. */
+  cloudGooglePaste(address: string): Promise<void>;
+  /** false = there was no sign-in to forget. */
+  cloudGoogleLogout(): Promise<boolean>;
+  /** The Google sign-in page is ready. */
+  onGoogleSignIn(listener: (address: GoogleAddress) => void): Promise<() => void>;
+  pickFile(title: string): Promise<string | null>;
   autostartState(): Promise<AutostartState>;
   /** Changes the real entry of the system; returns what it is now. */
   setAutostart(on: boolean): Promise<AutostartView>;
@@ -234,6 +277,24 @@ async function tauriService(): Promise<Service> {
     setMinimizeToTray: (on) => call("set_minimize_to_tray", { on }),
     runningPrograms: () => call("running_programs"),
     onlineSync: () => call("online_sync"),
+    cloudSetup: () => call("cloud_setup"),
+    cloudSetProvider: (provider) => call("cloud_set_provider", { provider }),
+    cloudTest: (setup) => call("cloud_test", { setup }),
+    cloudSaveSetup: (setup) => call("cloud_save_setup", { setup }),
+    cloudSaveSync: (settings) => call("cloud_save_sync", { settings }),
+    cloudLocal: () => call("cloud_local"),
+    cloudFolders: () => call("cloud_folders"),
+    cloudStorage: () => call("cloud_storage"),
+    cloudSync: (direction, folders) => call("cloud_sync", { direction, folders }),
+    cloudDelete: (folders) => call("cloud_delete", { folders }),
+    cloudAutoLink: (folders) => call("cloud_auto_link", { folders }),
+    cloudLinkInfo: (folder) => call("cloud_link_info", { folder }),
+    cloudLink: (link) => call("cloud_link", { link }),
+    cloudGoogleLogin: (pages) => call("cloud_google_login", { pages }),
+    cloudGooglePaste: (address) => call("cloud_google_paste", { address }),
+    cloudGoogleLogout: () => call("cloud_google_logout"),
+    onGoogleSignIn: (listener) => listen<GoogleAddress>("google-sign-in", (event) => listener(event.payload)),
+    pickFile: (title) => call("pick_file", { title }),
     autostartState: () => call("autostart_state"),
     setAutostart: (on) => call("set_autostart", { on }),
     autoBackupState: () => call("auto_backup_state"),

@@ -213,6 +213,46 @@ impl Reporter {
         );
     }
 
+    /// The result of a startup or periodic sync, when the user wants it. A
+    /// sync that found nothing new says nothing (3.x told it every time).
+    fn synced(&self, uploaded: usize, error: Option<(&'static str, &str)>) {
+        let state = self.app.state::<AppState>();
+        if state.background.signal.is_stopped() {
+            return;
+        }
+        // One name for every profile: the sync is not about one of them.
+        let key = (String::new(), true);
+        let error = if let Some((code, message)) = error {
+            // Tried again by itself: the same problem is told once.
+            if locked(&self.told).insert(key, code) == Some(code) {
+                return;
+            }
+            Some(Problem {
+                code: code.to_owned(),
+                message: message.to_owned(),
+            })
+        } else {
+            locked(&self.told).remove(&key);
+            if uploaded == 0 {
+                return;
+            }
+            None
+        };
+        let wanted = state
+            .service
+            .as_ref()
+            .is_ok_and(|service| service.cloud_notifications());
+        if !wanted {
+            return;
+        }
+        let notice = Notice::Sync {
+            provider: toast::provider(&self.app),
+            uploaded,
+            error,
+        };
+        toast::show(&self.app, notice, None, toast::DURATION_MS, None);
+    }
+
     /// The name of the profile whose backups are in `folder`.
     fn profile_of(&self, folder: &str) -> Option<String> {
         let state = self.app.state::<AppState>();
@@ -266,6 +306,10 @@ impl SchedulerSink for Reporter {
                         self.problem(&profile, code, message, true);
                     }
                 }
+            }
+            SchedulerEvent::SyncDone { uploaded, .. } => self.synced(*uploaded, None),
+            SchedulerEvent::SyncNotDone { code, message, .. } => {
+                self.synced(0, Some((code, message)));
             }
             _ => {}
         }

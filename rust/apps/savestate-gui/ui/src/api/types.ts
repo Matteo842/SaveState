@@ -155,6 +155,8 @@ export type Notice =
   | { kind: "message"; ok: boolean | null; title: string; message: string }
   | { kind: "autoBackup"; profile: string; error: Problem | null; kept: number | null; maxBackups: number | null }
   | { kind: "uploadFailed"; profile: string; provider: string; error: Problem }
+  /** A sync at start or a periodic one; `uploaded` = how many backups. */
+  | { kind: "sync"; provider: string; uploaded: number; error: Problem | null }
   | { kind: "shortcut"; result: ShortcutBackupView };
 
 export type CloudState = "uploading" | "synced" | "failed";
@@ -188,7 +190,9 @@ export type SchedulerEvent =
   | { type: "uploadNotDone"; folders: string[]; code: string; message: string; retryInSeconds: number | null }
   | { type: "processListFailed"; message: string }
   | { type: "watching" | "gameStarted" | "gameClosed" | "unchanged" | "inUse" }
-  | { type: "uploadDone" | "uploadWaiting" | "syncDone" | "syncNotDone" | "resumed" };
+  | { type: "syncDone"; kind: "startup" | "periodic"; uploaded: number }
+  | { type: "syncNotDone"; kind: "startup" | "periodic"; code: string; message: string; retryInSeconds: number | null }
+  | { type: "uploadDone" | "uploadWaiting" | "resumed" };
 
 /** Why SaveState stays open in the tray (ss-service `BackgroundView`). */
 export interface BackgroundView {
@@ -495,6 +499,193 @@ export interface IconFilterNames {
   images: string;
   programs: string;
   all: string;
+}
+
+// ---- Cloud (ss-service cloud.rs, cloud_panel.rs, cloud_setup.rs) ----------
+
+/** The `active_provider` values. */
+export type ProviderId = "google_drive" | "smb" | "ftp" | "webdav" | "git";
+
+/** The cloud settings panel (ss-service `CloudSyncSettings`). */
+export interface CloudSyncSettings {
+  autoConnectOnStartup: boolean;
+  autoSyncOnStartup: boolean;
+  autoSyncEnabled: boolean;
+  autoSyncIntervalHours: number;
+  /** false = only the profiles that already have a cloud folder. */
+  syncAllProfiles: boolean;
+  maxCloudBackupsEnabled: boolean;
+  maxCloudBackupsCount: number;
+  bandwidthLimitEnabled: boolean;
+  bandwidthLimitMbps: number;
+  maxCloudStorageEnabled: boolean;
+  maxCloudStorageGb: number;
+  showSyncNotifications: boolean;
+}
+
+/** A password goes only to the service: the page learns that one is saved. */
+export interface PasswordField {
+  passwordSaved: boolean;
+  /** What the user typed; null or missing = keep the saved one. */
+  password?: string | null;
+}
+
+export interface SmbSetup extends PasswordField {
+  path: string;
+  useCredentials: boolean;
+  username: string;
+  autoConnect: boolean;
+}
+
+export interface FtpSetup extends PasswordField {
+  host: string;
+  port: number;
+  username: string;
+  basePath: string;
+  useTls: boolean;
+  verifySsl: boolean;
+  passiveMode: boolean;
+  autoConnect: boolean;
+}
+
+export interface WebDavSetup extends PasswordField {
+  url: string;
+  username: string;
+  verifySsl: boolean;
+  useDigest: boolean;
+  autoConnect: boolean;
+}
+
+export interface GitSetup {
+  repoPath: string;
+  remoteUrl: string;
+  branch: string;
+  autoPush: boolean;
+  autoPull: boolean;
+  autoConnect: boolean;
+}
+
+export type ProviderSetup =
+  | ({ kind: "smb" } & SmbSetup)
+  | ({ kind: "ftp" } & FtpSetup)
+  | ({ kind: "webdav" } & WebDavSetup)
+  | ({ kind: "git" } & GitSetup);
+
+export interface CloudSetupView {
+  activeProvider: ProviderId;
+  /** The providers that have what they need to connect. */
+  configured: ProviderId[];
+  /** The active provider connects when SaveState starts. */
+  connectAtStart: boolean;
+  /** This build has the Google client. */
+  googleAvailable: boolean;
+  googleSignedIn: boolean;
+  sync: CloudSyncSettings;
+  smb: SmbSetup;
+  ftp: FtpSetup;
+  webdav: WebDavSetup;
+  git: GitSetup;
+  /** cloud_settings.json was damaged: where its copy is. */
+  corruptCopy: string | null;
+  /** Services whose 3.x password could not be read. */
+  lostPasswords: string[];
+}
+
+export interface CloudStorageView {
+  total: number | null;
+  used: number | null;
+  free: number | null;
+  /** What the SaveState folder takes. */
+  appUsage: number;
+}
+
+export interface CloudLocalView {
+  folders: { folder: string; backups: number; needsSetup: boolean }[];
+  /** A group has the folders of its members. */
+  profiles: { id: string; name: string; favorite: boolean; folders: string[]; isGroup: boolean }[];
+}
+
+/** A backup folder in the cloud (ss-service `CloudFolderRow`). */
+export interface CloudFolderRow {
+  name: string;
+  backups: number;
+  size: number;
+  newest: string | null;
+  profile: string | null;
+  /** false: a name this system cannot use as a folder. */
+  usable: boolean;
+}
+
+export type CloudDirection = "upload" | "uploadLatest" | "download";
+
+export interface CloudFailure extends Problem {
+  folder: string;
+  file: string | null;
+}
+
+export interface CloudSyncView {
+  /** `folder/file`. */
+  uploaded: string[];
+  downloaded: string[];
+  deleted: string[];
+  failed: CloudFailure[];
+  /** What was left out, with the reason (`rotatedAway`, `storageLimit`, ...). */
+  skipped: [string, string][];
+  unchanged: number;
+  cancelled: boolean;
+}
+
+export interface CloudDeleteView {
+  deleted: string[];
+  failed: CloudFailure[];
+  cancelled: boolean;
+}
+
+export interface CloudAutoLinkView {
+  linked: string[];
+  needsSetup: string[];
+}
+
+/** "Set Up Downloaded Backup" (ss-service `CloudLinkInfo`). */
+export interface CloudLinkInfo {
+  folder: string;
+  platform: string | null;
+  suggestedName: string;
+  /** The save paths written in the backup; empty = not readable. */
+  paths: string[];
+  /** An emulator with a restore format of its own. */
+  special: boolean;
+  candidates: { id: string; name: string; paths: string[]; emulator: boolean }[];
+  /** Id of the candidate to start with. */
+  preferred: string | null;
+}
+
+/** Exactly one of `profile` (an id) and `newName`. */
+export interface CloudLinkRequest {
+  folder: string;
+  profile: string | null;
+  newName: string;
+  /** null = the profile keeps its own. */
+  savePaths: string[] | null;
+}
+
+export interface PageText {
+  title: string;
+  text: string;
+}
+
+/** The words the browser shows at the end of the Google sign-in. */
+export interface LoginPages {
+  pending: PageText;
+  rejected: PageText;
+  cancelled: PageText;
+  successful: PageText;
+}
+
+export interface GoogleAddress {
+  url: string;
+  /** false: the browser did not start, the user must copy the address. */
+  opened: boolean;
 }
 
 /** An answer that is not an ErrorView (a broken bridge, a bug) becomes one. */

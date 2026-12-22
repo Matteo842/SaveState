@@ -1,0 +1,548 @@
+/* Cloud.css — the Cloud panel, its settings and its dialogs, at the 3.4
+   sizes (docs/rust-rewrite/ui-3.4/cloud-*.png, 1.25 scale). */
+
+/* ---- Panel ---- */
+.cloud-panel {
+  gap: 9px;
+  padding: 5px 8px 6px;
+}
+
+.cloud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 27px;
+  margin-top: 5px;
+}
+
+.cloud-top h2 {
+  margin: 0;
+  color: var(--label);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 27px;
+}
+
+.cloud-status {
+  white-space: nowrap;
+}
+
+.cloud-status.on {
+  color: var(--cloud-on);
+}
+
+.cloud-status.off {
+  color: #ff5555;
+}
+
+.cloud-status.waiting,
+.cloud-description {
+  color: var(--cloud-grey);
+}
+
+.cloud-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0 4px;
+}
+
+.cloud-toolbar .cloud-provider {
+  flex: none;
+  width: auto;
+  min-width: 140px;
+}
+
+.cloud-toolbar .combo:disabled {
+  color: var(--button-disabled-text);
+}
+
+.cloud-toolbar .panel-button {
+  min-width: 105px;
+}
+
+.cloud-toolbar .cloud-configure {
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+}
+
+/* The gear is white: dark on the white button of the light theme. */
+[data-theme="light"] .cloud-configure img {
+  filter: invert(1);
+}
+
+[data-theme="light"] .cloud-configure:disabled img {
+  filter: invert(1) opacity(0.35);
+}
+
+.cloud-toolbar .check-row {
+  white-space: nowrap;
+}
+
+.cloud-note {
+  color: var(--cloud-warning);
+}
+
+/* ---- Table ---- */
+.cloud-list-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cloud-table {
+  margin: 7px 11px 11px;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  padding: 0 3px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+}
+
+.cloud-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cloud-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 39px;
+  padding: 0 7px;
+  background: var(--header-bg);
+  border-right: 1px solid var(--header-separator);
+  border-bottom: 1px solid var(--header-line);
+  color: var(--header-text);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.cloud-table th:not(.cloud-col-select) {
+  cursor: pointer;
+}
+
+.cloud-table td {
+  height: 40px;
+  padding: 0 7px;
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--row-line);
+  white-space: nowrap;
+}
+
+.cloud-table th:last-child,
+.cloud-table td:last-child {
+  border-right: none;
+}
+
+.sort-mark {
+  margin-left: 5px;
+  font-size: 9px;
+}
+
+/* As wide as their longest text; Profile takes the rest. */
+.cloud-table .cloud-col-select {
+  width: 1px;
+  min-width: 50px;
+  text-align: center;
+}
+
+.cloud-table .cloud-col-state {
+  width: 1px;
+  min-width: 60px;
+  text-align: center;
+}
+
+.cloud-table .cloud-col-local,
+.cloud-table .cloud-col-cloud {
+  width: 1px;
+}
+
+.cloud-col-state img {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* A long name is cut with dots, never the other columns. */
+.cloud-table td.cloud-col-profile {
+  position: relative;
+}
+
+.cloud-name {
+  position: absolute;
+  right: 7px;
+  left: 7px;
+  overflow: hidden;
+  line-height: 40px;
+  text-overflow: ellipsis;
+  top: 0;
+}
+
+.setup-row .cloud-name,
+.group-row .cloud-name {
+  color: var(--cloud-warning);
+}
+
+.setup-row {
+  cursor: pointer;
+}
+
+.unknown-row .cloud-name {
+  color: var(--cloud-grey);
+}
+
+.cloud-empty {
+  padding: 24px;
+  color: var(--cloud-grey);
+  text-align: center;
+}
+
+/* Dark in both themes, as 3.4; green with a white mark when ticked. */
+.cloud-check {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto;
+  appearance: none;
+  background: #2b2b2b center / 18px no-repeat;
+  border: 2px solid #555555;
+  border-radius: 4px;
+}
+
+.cloud-check:hover:enabled {
+  background-color: #353535;
+  border-color: #888888;
+}
+
+.cloud-check:checked {
+  background-color: #4caf50;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3.5 9.5 7.5 13.5 14.5 5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: #4caf50;
+}
+
+.cloud-check:checked:hover:enabled {
+  background-color: #66bb6a;
+  border-color: #66bb6a;
+}
+
+.cloud-check:disabled {
+  opacity: 0.5;
+}
+
+.cloud-table::-webkit-scrollbar {
+  width: 14px;
+}
+
+.cloud-table::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+.cloud-table::-webkit-scrollbar-thumb {
+  min-height: 20px;
+  background: var(--scroll-handle) padding-box;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--scroll-handle-border);
+}
+
+/* ---- Buttons under the table ---- */
+.cloud-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cloud-buttons .panel-button {
+  height: 32px;
+}
+
+.cloud-buttons .panel-button:first-child {
+  min-width: 114px;
+}
+
+.cloud-buttons .cloud-search {
+  flex: none;
+  width: 114px;
+  height: 32px;
+}
+
+.panel-button.danger-button {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.panel-button.danger-button:hover:enabled {
+  background: var(--danger-hover-bg);
+  border-color: var(--danger-hover-bg);
+}
+
+.panel-button.danger-button:disabled {
+  opacity: 0.55;
+}
+
+.cloud-buttons .cloud-exit {
+  flex: none;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0;
+}
+
+/* ---- Cloud settings ---- */
+.cloud-settings {
+  gap: 6px;
+  padding: 7px 12px 6px;
+}
+
+.cloud-columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 304fr 358fr;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cloud-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cloud-column > .sub-group {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.cloud-box {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 13px 11px;
+}
+
+.cloud-spin-row,
+.usage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloud-spin-row.indented {
+  padding-left: 20px;
+}
+
+.cloud-spin-row.dimmed .field-label {
+  color: var(--dimmed-text);
+}
+
+.usage-bar {
+  position: relative;
+  flex: 0 1 220px;
+  height: 17px;
+  overflow: hidden;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+}
+
+.usage-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--usage-fill);
+}
+
+.usage-text {
+  position: absolute;
+  inset: 0;
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---- Number fields with their unit inside (QSpinBox suffix) ---- */
+.spin-with-suffix {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 120px;
+  font-variant-numeric: tabular-nums;
+}
+
+.spin-with-suffix.interval {
+  width: 110px;
+}
+
+.spin-with-suffix.count {
+  width: 140px;
+}
+
+.spin-suffix {
+  position: absolute;
+  top: 0;
+  line-height: 26px;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.spin-with-suffix.disabled {
+  color: var(--dimmed-text);
+}
+
+.spin-with-suffix.disabled .spin-input {
+  background: var(--dimmed-input-bg);
+  color: inherit;
+}
+
+/* ---- Dialogs ---- */
+.cloud-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cloud-form .cloud-box {
+  gap: 9px;
+}
+
+.cloud-form .form-grid {
+  flex: none;
+  row-gap: 8px;
+}
+
+.cloud-form .form-grid .text-input,
+.cloud-form .form-grid .combo,
+.cloud-form .form-grid .spin-input {
+  height: 27px;
+}
+
+.cloud-heading {
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cloud-intro {
+  color: var(--cloud-grey);
+  white-space: pre-line;
+}
+
+.cloud-help {
+  color: var(--cloud-help);
+  font-size: 11px;
+  white-space: pre-line;
+}
+
+.cloud-path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cloud-dialog .cloud-path button {
+  flex: none;
+  height: 28px;
+  min-width: 0;
+}
+
+.cloud-test {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.cloud-test > button {
+  flex: none;
+}
+
+.cloud-test-text {
+  min-width: 0;
+  max-height: 88px;
+  overflow-y: auto;
+  color: var(--cloud-grey);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.cloud-test-text.ok {
+  color: var(--cloud-on);
+}
+
+.cloud-test-text.failed {
+  color: var(--cloud-failed);
+}
+
+.google-url {
+  height: 66px;
+  padding: 4px 6px;
+  resize: none;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  word-break: break-all;
+  user-select: text;
+}
+
+.google-dialog .text-input {
+  flex: none;
+}
+
+.google-row {
+  align-items: center;
+}
+
+.link-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.link-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.link-field > .text-input {
+  flex: none;
+}
+
+.link-field > .dialog-label {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Home: the rows whose backups go up now ---- */
+.profile-row.uploading::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 4px;
+  background: linear-gradient(var(--row-selected-bar), var(--row-selected-bar)) no-repeat var(--upload-track);
+  background-size: var(--upload-percent) 100%;
+}

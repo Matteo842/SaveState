@@ -4066,6 +4066,7 @@ dependencies = [
 name = "savestate-gui"
 version = "4.0.0-alpha.0"
 dependencies = [
+ "open",
  "serde",
  "serde_json",
  "ss-archive",
@@ -4564,6 +4565,7 @@ dependencies = [
  "rcgen",
  "serde_json",
  "sha2",
+ "socket2",
  "tempfile",
  "tokio",
  "unftp-core",

@@ -4,7 +4,7 @@
 // selected row. One scroll box holds the header (sticky) and the rows, so
 // the scrollbar runs beside both, as in 3.4.
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { ProfileRow } from "../api/types";
 import { backupInfo } from "../common/format";
 import { tr } from "../common/i18n";
@@ -40,6 +40,8 @@ interface Props {
   onNoteClick: (row: ProfileRow, icon: DOMRect) => void;
   onScroll: () => void;
   disabled?: boolean;
+  /** The rows whose backups go to the cloud now, with the bar of the whole upload. */
+  uploading?: { ids: readonly string[]; percent: number };
 }
 
 /** Click, Ctrl+click and Shift+click like a Qt ExtendedSelection table. */
@@ -78,6 +80,7 @@ export function ProfileListManager({
   onNoteClick,
   onScroll,
   disabled,
+  uploading,
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const multi = selection.ids.length > 1;
@@ -144,13 +147,15 @@ export function ProfileListManager({
         {rows.map((row) => {
           const selected = selection.ids.includes(row.id);
           const icon = iconFor(row);
+          const goesUp = uploading?.ids.includes(row.id);
           return (
             <div
               key={row.id}
               data-id={row.id}
               role="row"
               aria-selected={selected}
-              className={`profile-row ${selected ? (multi ? "selected multi" : "selected") : ""}`}
+              className={`profile-row ${selected ? (multi ? "selected multi" : "selected") : ""} ${goesUp ? "uploading" : ""}`}
+              style={goesUp ? ({ "--upload-percent": `${uploading?.percent}%` } as CSSProperties) : undefined}
               onMouseDown={(event) => {
                 if (event.button === 0) onRowClick(event, row);
               }}

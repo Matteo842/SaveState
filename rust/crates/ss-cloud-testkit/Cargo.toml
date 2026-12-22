@@ -27,6 +27,8 @@ serde_json.workspace = true
 md-5 = "0.11"
 sha2.workspace = true
 percent-encoding = "2"
+# `cloud-servers`: a small receive buffer for its slow line.
+socket2 = "0.6"
 
 [lints]
 workspace = true

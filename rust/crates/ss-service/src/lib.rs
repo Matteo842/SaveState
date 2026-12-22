@@ -16,6 +16,8 @@
 
 mod auto_backup;
 mod cloud;
+mod cloud_panel;
+mod cloud_setup;
 mod config_files;
 mod detect;
 mod drop;
@@ -42,6 +44,14 @@ pub use cloud::{
     CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
     OnlineSyncView,
 };
+pub use cloud_panel::{
+    CloudAutoLinkView, CloudDeleteView, CloudLinkInfo, CloudLocalRow, CloudLocalView,
+    CloudProfileRow, LinkCandidate,
+};
+pub use cloud_setup::{
+    CloudSetupView, CloudStorageView, CloudSyncSettings, FtpSetup, GitSetup, ProviderSetup,
+    SmbSetup, WebDavSetup,
+};
 pub use config_files::ConfigMoveReport;
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
@@ -67,6 +77,11 @@ pub use profiles::{
     GroupEdit, GroupEditView, GroupMemberView, GroupSettingsEdit, NewGroup, ProfileDeleted,
 };
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
+/// The cloud types the window needs.
+pub use ss_cloud::{
+    ProviderKind,
+    google::login::{LoginPages, PageText, PasteError, PasteHandle},
+};
 /// The start-with-the-system entries (the real one for the command line
 /// and the window, fakes for tests).
 pub use ss_platform::autostart::{

@@ -75,6 +75,13 @@ pub enum Notice {
         provider: String,
         error: Problem,
     },
+    /// A sync at start or a periodic one: how many backups went up, or why
+    /// it could not run.
+    Sync {
+        provider: String,
+        uploaded: usize,
+        error: Option<Problem>,
+    },
     /// The result of `--backup` (`ShortcutBackupView` as JSON).
     Shortcut { result: serde_json::Value },
 }

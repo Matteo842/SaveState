@@ -170,6 +170,14 @@ fn refusals_like_3x() {
 }
 
 #[test]
+fn differs_from_3x_the_number_of_paths_decides() {
+    let w = world();
+    let p = &w.profiles.profiles[0];
+    let one = parse_manifest(r#"{"schema": 1, "paths": ["a"], "multiple_paths": true}"#).unwrap();
+    assert!(profile_matches_manifest(p, Some(&one)));
+}
+
+#[test]
 fn manifest_shape() {
     let w = world();
     let p = &w.profiles.profiles[0];

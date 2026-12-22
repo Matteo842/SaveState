@@ -12,8 +12,8 @@ I nomi dei file della pagina seguono quelli della 3.x
 `profile_list_manager.py`, ...), così si trova subito il pezzo
 corrispondente.
 
-**Stato:** passi 1–7 e primi due pezzi della fase 5 (menu del profilo,
-backup automatico).
+**Stato:** passi 1–7 e primi tre pezzi della fase 5 (menu del profilo,
+backup automatico, cloud).
 
 - La Home è uguale alla 3.4: misure, barra del titolo, tabella dei
   profili, Azioni, Generale, Cloud Sync, pulsante del log, tema scuro e
@@ -85,7 +85,8 @@ backup automatico).
 - Menu del clic destro completo, nelle tre versioni della 3.4 (profilo,
   gruppo, più profili): nota, crea gruppo, modifica gruppo, separa,
   collegamento sul desktop, script Playnite e Heroic. "Carica sul cloud"
-  arriva con il cloud (la 3.x la mostra solo se è collegato).
+  si vede solo quando il cloud è collegato, come nella 3.x; durante un
+  trasferimento resta grigio.
 - Cestino sulle righe selezionate: cancella tutta la selezione dopo la
   conferma. I backup restano sempre.
 - Note: anteprima col mouse sopra l'icona, clic per modificare (clic fuori
@@ -107,8 +108,28 @@ backup automatico).
   si cambia. La bandiera apre la scelta della lingua (vale dal prossimo
   avvio). Modalità portatile, aggiornamenti ed effetto di trascinamento si
   vedono ma sono disattivati.
+- Cloud: "Sync cloud" apre il pannello al posto di tutta l'area sotto la
+  barra del titolo. Google Drive, cartella di rete, FTP, WebDAV e Git:
+  collega e scollega, tabella con stato locale e nel cloud, ordine per
+  colonna, filtro scrivendo, carica, scarica, elimina con conferma. Il
+  pannello si vede subito e i dati di rete arrivano dopo; un server lento o
+  spento non blocca la finestra e il collegamento si può annullare. Un
+  trasferimento continua anche se si chiude il pannello, e nella Home la
+  riga mostra una barra.
+- Finestre di configurazione dei quattro servizi, con "Prova connessione"
+  e il motivo dell'errore. Le password vanno solo nel portachiavi del
+  sistema: la pagina sa solo che ce n'è una salvata. In una sandbox
+  restano in memoria e si perdono alla chiusura.
+- Google Drive: accesso nel browser, annullamento, campo per incollare
+  l'indirizzo, uscita. Le pagine finali del browser sono tradotte. Una
+  copia di SaveState compilata senza il client Google lo dice nel pannello.
+- Impostazioni cloud (l'ingranaggio, blu quando il pannello è aperto):
+  tutti i campi della 3.4. Valgono subito anche per i backup automatici.
+- Dopo uno scaricamento, una cartella senza profilo si collega o diventa un
+  profilo nuovo ("Configura il backup scaricato"). Doppio clic su una riga
+  "da configurare" per riaprire la scelta.
 - Ancora da portare, visibili ma disattivati con il suggerimento "Non
-  implementato": Gestisci Steam, Cloud Sync, controller.
+  implementato": Gestisci Steam, controller.
 
 **Riferimenti:** `docs/rust-rewrite/08-ui-ux.md` (Home e decisioni §20),
 `docs/rust-rewrite/07-tauri-e-velocita.md`,
@@ -161,6 +182,21 @@ Avvia la finestra sulla sandbox (`rust/target/gui-sandbox`):
 pnpm sandbox
 ```
 
+### Provare il cloud senza account
+
+Dalla cartella `rust/`, in un altro terminale, prima di aprire la finestra:
+
+```powershell
+cargo run -p ss-cloud-testkit --bin cloud-servers -- target/gui-sandbox
+```
+
+Avvia su questo computer server finti (WebDAV, WebDAV lento, WebDAV che non
+risponde, FTP, FTPS, una cartella di rete e un Google finto) e scrive gli
+indirizzi. Nome utente e password sono sempre `test`. Con il file
+`google-test.json`, che scrive nella sandbox e toglie con Invio, la finestra
+usa il Google finto. Fuori da una sandbox quel file non viene mai letto, e
+sono accettati solo indirizzi `127.0.0.1`.
+
 ## Controlli
 
 Dalla cartella `rust/apps/savestate-gui`:
@@ -184,10 +220,13 @@ L'anteprima nel browser (`pnpm dev`, poi `http://localhost:1421`) usa un
 servizio finto (`ui/src/api/mock.ts`) con i profili della foto della 3.4:
 serve per controllare la grafica senza Rust. `?theme=light` e `?lang=it`
 cambiano tema e lingua. Per il backup automatico: `?notify` (una notifica
-per tipo), `?cloud=ready`, `?tray=off`, `?auto=other` o `failed`,
+per tipo), `?tray=off`, `?auto=other` o `failed`,
 `?start=sandbox`, `unsupported`, `taskmanager` o `copy` (vedi l'inizio di
 `mock.ts`). Un backup automatico attivato e salvato ne fa partire uno finto
-dopo 4 secondi.
+dopo 4 secondi. Per il cloud: `?cloud=ready` (collegato), `saved` (servizi
+già configurati), `error`, `password` (rifiutata), `slow`, `nogoogle`,
+`nobrowser`, `full` (limite di spazio) e `damaged` (file delle impostazioni
+rovinato); senza, il primo collegamento a Google apre l'accesso.
 
 ## File
 
@@ -201,6 +240,7 @@ dopo 4 secondi.
 | `src/icon_protocol.rs` | le icone dei giochi per la pagina (`http://icon.localhost/<id>?size=..`) |
 | `src/toast.rs` | le notifiche in basso a destra: contenuto, posto, coda (3.x `NotificationPopup`) |
 | `src/background.rs` | i backup automatici mentre la finestra è aperta o nel tray |
+| `src/cloud.rs` | i comandi del cloud: collegamento, trasferimenti, accesso a Google nel browser |
 | `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo` o `--from-real`) |
@@ -229,6 +269,14 @@ dopo 4 secondi.
 | `ui/src/dialogs/ScriptDialog.tsx` | istruzioni e script per Playnite e Heroic |
 | `ui/src/dialogs/ManageBackupsDialog.tsx` | Gestisci backup: elenco, blocco, cancellazione |
 | `ui/src/dialogs/Dialog.tsx` | finestre di messaggio (Sì/No, OK) dentro la finestra |
+| `ui/src/cloud_utils/useCloud.tsx` | lo stato del cloud e tutti i flussi (3.x `cloud_panel.py`) |
+| `ui/src/cloud_utils/CloudPanel.tsx` | "Gestione salvataggi cloud" (3.x `cloud_panel.py`) |
+| `ui/src/cloud_utils/cloudTable.ts`, `cloudMessages.ts` | righe della tabella, ordine, stati; testi di errori e risultati |
+| `ui/src/cloud_utils/CloudSettingsPanel.tsx` | "Impostazioni salvataggi cloud" (3.x `cloud_settings_panel.py`) |
+| `ui/src/cloud_utils/*ConfigDialog.tsx`, `ProviderForm.tsx` | le finestre di FTP, WebDAV, cartella di rete e Git, e la parte comune |
+| `ui/src/cloud_utils/GoogleSignInDialog.tsx` | l'attesa dell'accesso a Google |
+| `ui/src/cloud_utils/CloudProfileLinkDialog.tsx` | "Configura il backup scaricato" |
+| `ui/src/cloud_utils/Cloud.css` | misure e colori del cloud |
 | `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
 | `ui/src/common/notices.ts` | i testi delle notifiche e dei problemi di backup e cloud |
 | `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
@@ -236,6 +284,7 @@ dopo 4 secondi.
 | `ui/src/api/service.ts` | le chiamate a Rust |
 | `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
+| `ui/src/api/mockCloud.ts` | il cloud finto dell'anteprima |
 | `ui/src/api/mockToasts.tsx` | le notifiche dell'anteprima, dentro la pagina |
 | `ui/src/gui_components/NotificationPopup.tsx` | la scheda di una notifica |
 | `ui/src/toast.tsx` | la pagina di una finestra di notifica |
@@ -247,6 +296,10 @@ Su Linux `ksni` (Unlicense) parla da solo con il tray via D-Bus: evita
 `libayatana-appindicator`, che andrebbe installata a parte. Con
 `ksni` arrivano in `Cargo.lock` `pastey` (macro), `task-local` e
 `crossbeam-queue`, solo per Linux. Nessun `unsafe` nostro.
+
+`open` (MIT) apre la pagina di Google nel browser predefinito, su Windows e
+Linux. `ss-cloud-testkit`, che non viene mai distribuito, usa anche
+`socket2`: era già in `Cargo.lock`.
 
 La cartella si apre con `ss-platform`, quindi `tauri-plugin-opener` non
 c'è più. Le icone si leggono in `ss-platform` (`image` e `resvg`, spiegate
@@ -277,6 +330,26 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
   mostra la sua notifica nello stesso angolo, una sopra l'altra. La 3.x le
   metteva in fila con un file. Con SaveState aperto stanno in fila.
 
+## Differenze volute dalla 3.x (cloud)
+
+- Il pannello si apre subito e il collegamento si può annullare.
+- Cambiare servizio scollega quello di prima.
+- Gli errori dicono il motivo (password, certificato, server che non
+  risponde), non solo "connessione non riuscita".
+- La password salvata vale solo per quel server e quel nome utente: se
+  cambiano, va riscritta. Quella della cartella di rete sta nel
+  portachiavi, la 3.x la chiedeva ogni volta.
+- FTPS: c'è la casella "Verifica certificato SSL". Accesa per chi inizia
+  adesso, spenta per chi arriva da una 3.x senza quella voce.
+- L'accesso a Google aspetta 5 minuti (nella 3.x 3).
+- Dopo uno scaricamento le richieste di configurazione si fermano al primo
+  "Annulla"; un messaggio dice quante cartelle restano.
+- La sincronizzazione periodica avvisa solo se ha caricato qualcosa, o una
+  volta per ogni problema.
+- "Elimina" è spento quando non c'è niente da eliminare. Nel tema chiaro i
+  colori degli stati sono più scuri, per leggerli.
+- Lo stato dello spazio porta il nome del servizio attivo.
+
 ## Traduzioni
 
 La pagina usa gli stessi `lang/*.json` della 3.x (una copia sola per
@@ -290,6 +363,9 @@ uniti con `+`, o `cond ? "a" : "b"`) e tradotto in tutti i `lang/*.json`.
 
 Decise da Matteo, da fare alla fine della GUI (non prima):
 
+- Cloud, idee non ancora decise da Matteo: "1 files" in inglese (singolare,
+  come nella 3.4); nella Home, l'icona dei profili non allineati al cloud;
+  un server che non risponde fa aspettare un minuto intero la prova.
 - Cestino nel tema chiaro: bianco su lilla, quasi invisibile (è così anche
   nella 3.4).
 - "Modifica gruppo": la finestra è alta 600 px, quindi si vedono circa 3

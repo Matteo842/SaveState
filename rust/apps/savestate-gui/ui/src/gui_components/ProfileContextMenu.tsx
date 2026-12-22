@@ -1,8 +1,7 @@
 // ProfileContextMenu.tsx — the right-click menu of the profile table (3.x
 // `MainWindow._on_profile_table_context_menu`). Same items in the same
 // order, in three versions: a profile, a group, several rows. "Upload to
-// Cloud" comes with the cloud step: 3.x shows it only while a cloud is
-// connected, which cannot happen here yet.
+// Cloud" is there only while a cloud is connected.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ProfileRow } from "../api/types";
@@ -13,6 +12,7 @@ interface Item {
   label: string;
   icon?: ReactNode;
   tooltip?: string;
+  disabled?: boolean;
   onClick: () => void;
 }
 
@@ -21,6 +21,8 @@ type Entry = Item | "separator";
 export interface MenuActions {
   edit: (row: ProfileRow) => void;
   note: (row: ProfileRow) => void;
+  /** Uploads the selected rows. */
+  upload: () => void;
   createGroup: () => void;
   editGroup: (row: ProfileRow) => void;
   ungroup: (row: ProfileRow) => void;
@@ -33,6 +35,8 @@ interface Props {
   row: ProfileRow;
   /** Number of selected rows (3.x shows "Create Group" with more than one). */
   selectionCount: number;
+  /** "Upload to Cloud": missing without a connection, grey during a transfer. */
+  cloud: "off" | "ready" | "busy";
   x: number;
   y: number;
   actions: MenuActions;
@@ -42,7 +46,7 @@ interface Props {
 /** Playnite exists only on Windows (3.x checks `platform.system()`). */
 const WINDOWS = typeof navigator !== "undefined" && /windows/i.test(navigator.userAgent);
 
-export function ProfileContextMenu({ row, selectionCount, x, y, actions, onClose }: Props) {
+export function ProfileContextMenu({ row, selectionCount, cloud, x, y, actions, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ left: x, top: y });
   const note: Item = {
@@ -51,6 +55,19 @@ export function ProfileContextMenu({ row, selectionCount, x, y, actions, onClose
     tooltip: tr("Add or edit a text note for this profile"),
     onClick: () => actions.note(row),
   };
+  const notes: Entry[] =
+    cloud === "off"
+      ? [note]
+      : [
+          note,
+          {
+            label: tr("Upload to Cloud"),
+            icon: <Icon name="cloud" size={16} />,
+            tooltip: tr("Upload the local backups of the selected profiles to the connected cloud"),
+            disabled: cloud === "busy",
+            onClick: actions.upload,
+          },
+        ];
   const launchers = (group: boolean): Entry[] => [
     {
       label: tr("Create Backup Shortcut"),
@@ -98,7 +115,7 @@ export function ProfileContextMenu({ row, selectionCount, x, y, actions, onClose
             onClick: () => actions.ungroup(row),
           },
           "separator",
-          note,
+          ...notes,
           "separator",
           ...launchers(true),
         ]
@@ -106,7 +123,7 @@ export function ProfileContextMenu({ row, selectionCount, x, y, actions, onClose
           // 3.x opened the profile editor on a group here, without its values.
           { label: tr("Edit Profile"), onClick: () => (row.isGroup ? actions.editGroup(row) : actions.edit(row)) },
           "separator",
-          note,
+          ...notes,
           "separator",
           ...(selectionCount > 1
             ? [
@@ -161,6 +178,7 @@ export function ProfileContextMenu({ row, selectionCount, x, y, actions, onClose
             role="menuitem"
             className="context-item"
             title={entry.tooltip}
+            disabled={entry.disabled}
             onClick={() => {
               onClose();
               entry.onClick();

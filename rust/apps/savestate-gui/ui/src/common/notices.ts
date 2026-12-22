@@ -53,6 +53,8 @@ export function cloudProblem(provider: string, code: string, message?: string): 
     case "cloudMissingPassword":
     case "cloudKeychain":
       return tr("{0} is not connected (open the Cloud panel and connect)", providerName(provider));
+    case "cloudConnect":
+      return tr("{0} does not answer", providerName(provider));
     case "cloudNotAvailable":
       return tr("the cloud provider is unavailable");
     default:
@@ -160,6 +162,22 @@ export function noticeText({ notice }: Pick<ToastContent, "notice">): NoticeText
           cloudProblem(notice.provider, notice.error.code, notice.error.message),
         ),
       };
+    case "sync":
+      return notice.error
+        ? {
+            ok: false,
+            title: tr("Automatic Sync"),
+            message: tr(
+              "The backups were not sent to {0}:\n{1}",
+              providerName(notice.provider),
+              cloudProblem(notice.provider, notice.error.code, notice.error.message),
+            ),
+          }
+        : {
+            ok: true,
+            title: tr("Periodic Sync Complete"),
+            message: tr("Backups sent to {0}: {1}", providerName(notice.provider), notice.uploaded),
+          };
     case "shortcut":
       return shortcutText(notice.result);
   }
