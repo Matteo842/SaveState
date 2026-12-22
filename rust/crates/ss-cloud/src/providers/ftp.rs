@@ -292,7 +292,34 @@ impl FtpProvider {
                     .map_err(|e| self.error("DELE", e))?;
             }
         }
-        self.stream()?.rmdir(path).map_err(|e| self.error("RMD", e))
+        self.remove_empty_folder(path)
+    }
+
+    /// `RMD`, asked again for a moment when the server says the problem is
+    /// a passing one (4yz answers, RFC 959): on Windows servers a file just
+    /// deleted can still hold its folder for some milliseconds. The folder
+    /// may go away in the meantime: then it is done.
+    fn remove_empty_folder(&mut self, path: &str) -> Result<(), CloudError> {
+        let first = Duration::from_millis(50);
+        let mut pause = first;
+        loop {
+            match self.stream()?.rmdir(path) {
+                Err(FtpError::UnexpectedResponse(answer))
+                    if passing(answer.status.code()) && pause < Duration::from_secs(1) =>
+                {
+                    std::thread::sleep(pause);
+                    pause *= 2;
+                }
+                Err(FtpError::UnexpectedResponse(answer))
+                    if pause > first
+                        && answer.status == Status::FileUnavailable
+                        && self.entries(path)?.is_none() =>
+                {
+                    return Ok(());
+                }
+                result => return result.map_err(|e| self.error("RMD", e)),
+            }
+        }
     }
 
     /// Drops the session after a failed transfer: the next call reconnects.
@@ -304,6 +331,12 @@ impl FtpProvider {
         }
         result
     }
+}
+
+/// An answer that invites to try again. Not 421: the server is closing the
+/// connection.
+fn passing(code: u32) -> bool {
+    (400..500).contains(&code) && code != 421
 }
 
 impl StorageProvider for FtpProvider {

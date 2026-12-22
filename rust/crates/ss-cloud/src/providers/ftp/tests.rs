@@ -90,6 +90,13 @@ fn layout_and_operations_on_a_real_server() {
 }
 
 #[test]
+fn only_passing_answers_are_asked_again() {
+    assert!(passing(451) && passing(450));
+    assert!(!passing(421), "the connection is closing");
+    assert!(!passing(550) && !passing(250));
+}
+
+#[test]
 fn a_base_path_is_created_like_3x() {
     let dir = tempfile::tempdir().unwrap();
     let server = FtpServer::start(dir.path(), &FtpSetup::default());
