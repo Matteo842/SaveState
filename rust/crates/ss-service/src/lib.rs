@@ -21,6 +21,7 @@ mod cloud_panel;
 mod cloud_setup;
 mod computer;
 mod config_files;
+mod controller;
 mod detect;
 mod drop;
 mod edit;
@@ -64,6 +65,10 @@ pub use computer::{
     SANDBOX_COMPUTER_DIR, SANDBOX_PROGRAM_DIR, SANDBOX_STEAM_FILE_NAME, sandbox_env,
 };
 pub use config_files::ConfigMoveReport;
+pub use controller::{
+    CONTROLLER_ACTIONS, CONTROLLER_BUTTONS, ControllerSettings, ControllerShortcut,
+    MAX_SHORTCUT_BUTTONS,
+};
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
 pub use edit::{

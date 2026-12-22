@@ -93,6 +93,21 @@ fn names_in(dir: &Path) -> Vec<String> {
     names
 }
 
+/// The names, once only one is left or after five seconds. When a program
+/// that just ran is deleted, another one (an antivirus, for example) may
+/// put an empty `SAVESTATE.EXE.FAILED.tmp` there for some milliseconds. A
+/// file the updater forgets never goes away, so the test still sees it.
+fn names_once_quiet(dir: &Path) -> Vec<String> {
+    let begin = std::time::Instant::now();
+    loop {
+        let names = names_in(dir);
+        if names.len() <= 1 || begin.elapsed() > Duration::from_secs(5) {
+            return names;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// The old program is untouched and nothing was left next to it.
 fn assert_untouched(target: &InstallTarget) {
     assert_eq!(fs::read(&target.program).expect("program"), OLD);
@@ -525,7 +540,7 @@ fn a_new_program_that_exits_is_rolled_back() {
         .expect("name")
         .to_string_lossy()
         .into_owned();
-    assert_eq!(names_in(dir.path()), [name]);
+    assert_eq!(names_once_quiet(dir.path()), [name]);
 }
 
 #[test]

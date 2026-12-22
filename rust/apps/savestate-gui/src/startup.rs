@@ -10,7 +10,7 @@ use ss_service::{FirstSetup, StartupView};
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::{Answer, blocking, service};
-use crate::{AppState, handover, updates};
+use crate::{AppState, controller, handover, updates};
 
 /// What the user answered.
 #[derive(Debug, Deserialize)]
@@ -85,6 +85,8 @@ pub async fn startup_done(app: AppHandle, state: State<'_, AppState>) -> Answer<
     if !state.ready.swap(true, Ordering::SeqCst) {
         state.background.start(&app, &service);
         updates::at_startup(&app, &service);
+        // The answers may have changed the configuration.
+        controller::follow_settings(&app);
     }
     Ok(())
 }

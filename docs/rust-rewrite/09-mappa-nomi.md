@@ -54,7 +54,7 @@ speciali (PCSX2, xemu, …) stanno in `ss-engine`, ognuno nel suo file.
 | `common/steam_utils.py`, `steam_cloud_utils.py`, `shortcut_utils.py`, `minecraft_utils.py`, `launcher_urls.py` | `ss-sources` |
 | `common/autostart_utils.py`, `process_watch_utils.py` | `ss-platform` |
 | `common/i18n.py` | `ss-i18n` (motore e CLI) + `i18next` (interfaccia) |
-| `managers/controller_manager.py` | lettura controller nel backend della GUI (`gilrs`) + gestore del focus in React |
+| `managers/controller_manager.py` | `ss-controller` (lettura) e `ui/src/controller/` nella GUI (gestore del focus in React) |
 | `managers/update_manager.py` | `ss-updater` |
 | `tools/i18n_check.py` | `cargo xtask i18n-check` |
 | `tools/game_saver_cli.py` | `savestate-cli` |

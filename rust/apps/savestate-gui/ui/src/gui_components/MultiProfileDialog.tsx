@@ -265,6 +265,8 @@ export function MultiProfileDialog({
         <button
           type="button"
           className={phase === "done" ? "save-button" : undefined}
+          data-pad-key="Start"
+          data-pad-first
           disabled={!main.enabled}
           onClick={() => void (phase === "done" ? add() : start())}
         >

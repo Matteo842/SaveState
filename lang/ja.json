@@ -1204,6 +1204,7 @@
   "Reset defaults": "既定値に戻す",
   "Reset all button mappings to their default values": "すべてのボタン割り当てを既定値に戻します",
   "(None — choose action)": "(なし — 操作を選択)",
+  "(Selected profile)": "(選択中のプロファイル)",
   "Enable 'Minimize to tray on close' in Settings first": "先に「設定」で「閉じるときにトレイへ最小化」を有効にしてください",
   "Press …": "押してください…",
   "Assign": "割り当て",

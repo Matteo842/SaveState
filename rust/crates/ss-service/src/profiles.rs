@@ -31,6 +31,7 @@ use ss_model::{
     CompressionMode, Group, GroupSettings, Profile, ProfileId, ProfileKind, ProfileSet, SizeLimit,
 };
 
+use crate::controller::rename_shortcut_target;
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::icons::{
@@ -402,10 +403,10 @@ impl AppService {
         if let Some(old_icon) = old_icon {
             remove_custom_icon(&config_dir, store.profiles(), &old_icon);
         }
-        drop(store);
         tracing::info!("Group '{old_name}' changed, now '{name}'");
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
+            rename_shortcut_target(&mut store, &old_name, &name);
         }
         Ok(name)
     }

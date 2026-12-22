@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { tr } from "../common/i18n";
+import { useLayer } from "../controller/layers";
 import { CloseGlyph } from "../gui_components/svg_icons";
 
 interface DialogProps {
@@ -33,6 +34,7 @@ function typedCharacter(event: KeyboardEvent): boolean {
 
 export function Dialog({ title, onClose, minWidth, width, height, children, className, onEscape, onType }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
+  useLayer(box);
   // The latest handlers, so the effect below runs only once: running it at
   // each render (onClose is often a new arrow) moved the focus off the text
   // field while typing.
@@ -154,6 +156,7 @@ function MessageBox({ options, answer }: { options: MessageOptions; answer: (id:
             type="button"
             ref={button.isDefault ? first : undefined}
             className={buttonClass(button)}
+            data-pad-reject={button.reject || undefined}
             onClick={() => answer(button.id)}
           >
             {button.label}

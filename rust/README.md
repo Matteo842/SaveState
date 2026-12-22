@@ -20,6 +20,7 @@ resta l'app vera finché la 4.0 non fa tutto.
 | `apps/savestate-cli` | programma a riga di comando | fase 1 fatta: `list`, `backup`, `restore`, `export-json`, `doctor` |
 | `crates/ss-log` | il log: file in `<config>/logs/`, righe per il pannello, filtro dei segreti | fatto |
 | `crates/ss-service` | l'unica porta d'ingresso della GUI: righe della Home, backup, ripristino, blocchi, sandbox | passo 1-2 della GUI fatti |
+| `crates/ss-controller` | lettura dei controller: pressioni, ripetizioni, scorciatoie | fase 5: fatto, usato dalla GUI |
 | `apps/savestate-gui` | la finestra 4.0 (Tauri 2 + React): Home come la 3.4, backup e ripristino; per ora solo su una sandbox | passo 1-2 fatti; resto disattivato |
 | `xtask` | attività di sviluppo (`cargo xtask ...`), non finisce nell'app | `parity-export`, `parity-ps2mc`, `parity-xemu`, `parity-bup`, `parity-sources`, `parity-emulators`, `convert-title-maps` |
 | `tests/fixtures/` | file di prova condivisi dai crate (configurazioni 3.x inventate) | fase 1 |

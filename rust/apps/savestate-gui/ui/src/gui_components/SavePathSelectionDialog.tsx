@@ -109,7 +109,7 @@ export function SavePathSelectionDialog({
             <span className="path-combo-arrow">▾</span>
           </button>
           {open && (
-            <div className="path-combo-list" role="listbox">
+            <div className="path-combo-list" role="listbox" data-pad-popup>
               {[...paths, null].map((entry, row) => (
                 <div
                   key={entry?.path ?? "manual"}

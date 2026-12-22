@@ -173,8 +173,11 @@ primo avvio e log).
 - Dopo uno scaricamento, una cartella senza profilo si collega o diventa un
   profilo nuovo ("Configura il backup scaricato"). Doppio clic su una riga
   "da configurare" per riaprire la scelta.
-- Ancora da portare, visibile ma disattivato con il suggerimento "Non
-  implementato": controller.
+- Controller (pezzo 6): tutta la finestra si usa senza mouse. L'icona del
+  controller nella barra del titolo apre il pannello: interruttore, stato
+  del collegamento, un'azione per ogni pulsante, fino a 3 scorciatoie da 1 a
+  3 pulsanti per un profilo, anche con SaveState nel tray. Vedi "Come
+  funziona il controller".
 
 **Riferimenti:** `docs/rust-rewrite/08-ui-ux.md` (Home e decisioni §20),
 `docs/rust-rewrite/07-tauri-e-velocita.md`,
@@ -304,6 +307,28 @@ prova pubbliche. Una build di rilascio con `local-test-server` non compila.
 Con `pnpm sandbox` "riavvia" chiude soltanto (la pagina viene dal server di
 sviluppo): si rilancia a mano.
 
+### Provare il controller senza averlo
+
+Solo nelle versioni di sviluppo e solo in una sandbox: se all'avvio c'è
+`<sandbox>/fake-controller.txt`, il controller è quel file. Prima di avviare
+la finestra:
+
+```powershell
+pnpm sandbox:press plug
+```
+
+Poi, con la finestra davanti, da un altro terminale (il numero iniziale
+sono i millisecondi per tornare sulla finestra):
+
+```powershell
+pnpm sandbox:press 3000 Down*3 A
+```
+
+`LB+Y` sono due pulsanti insieme, `hold:LT A release` tiene LT, `unplug` e
+`plug` scollegano e ricollegano. L'elenco è all'inizio di
+`tools/controller-press.mjs`. Per tornare a un controller vero si cancella
+il file e si riavvia.
+
 ## Controlli
 
 Dalla cartella `rust/apps/savestate-gui`:
@@ -339,7 +364,10 @@ già configurati), `error`, `password` (rifiutata), `slow`, `nogoogle`,
 rovinato); senza, il primo collegamento a Google apre l'accesso. Per i
 giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 `?minecraft=none`; i file trascinati contano per il nome: più file insieme,
-`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`.
+`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`. Per il
+controller: `?pad=on` (collegato, con due scorciatoie) o `off`; dalla console
+`pad.press("Down", 3)`, `pad.hold("LT")`, `pad.release()`, `pad.unplug()`,
+`pad.shortcut(0, true)` (dal tray).
 
 ## File
 
@@ -358,11 +386,13 @@ giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 | `src/updates.rs` | aggiornamenti: controllo silenzioso, scaricamento, installazione |
 | `src/startup.rs` | le domande prima della Home, riavvio, righe del log per il pannello |
 | `src/handover.rs` | lasciare il posto a un altro SaveState (dopo un aggiornamento o un riavvio) e riprenderlo se non parte |
+| `src/controller.rs` | il controller: thread di lettura, "la finestra è davanti", eventi per la pagina, quello finto della sandbox |
 | `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo`, `--from-real`, `--computer`) |
 | `src/bin/make-sandbox/computer.rs` | il computer finto `pc/` |
 | `src/bin/update-server.rs` | il GitHub finto per provare gli aggiornamenti (solo con `local-test-server`) |
+| `tools/controller-press.mjs` | preme i pulsanti del controller finto |
 | `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
 | `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
 | `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
@@ -409,6 +439,11 @@ giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 | `ui/src/cloud_utils/GoogleSignInDialog.tsx` | l'attesa dell'accesso a Google |
 | `ui/src/cloud_utils/CloudProfileLinkDialog.tsx` | "Configura il backup scaricato" |
 | `ui/src/cloud_utils/Cloud.css` | misure e colori del cloud |
+| `ui/src/controller/focus.ts` | il gestore del focus: una regola sola per Home, pannelli e finestre (3.x `_ctrl_*`, `controller_dialog_badger.py`) |
+| `ui/src/controller/layers.ts` | cosa è aperto sopra la finestra, dal basso in alto |
+| `ui/src/controller/model.ts`, `capture.ts` | pulsanti, azioni, colori, dove va uno spostamento; la scelta di una scorciatoia |
+| `ui/src/controller/Controller.css` | cornice del focus, lettere sui pulsanti, pannello |
+| `ui/src/gui_components/ControllerPanel.tsx`, `ControllerShortcutsPanel.tsx` | "Impostazioni controller" e la scheda "Scorciatoie" (3.x `controller_panel.py`, `controller_shortcuts_panel.py`) |
 | `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
 | `ui/src/common/notices.ts` | i testi delle notifiche e dei problemi di backup e cloud |
 | `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
@@ -419,6 +454,7 @@ giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 | `ui/src/api/mockCloud.ts` | il cloud finto dell'anteprima |
 | `ui/src/api/mockGames.ts` | Steam, Minecraft, librerie, RetroArch e ares finti dell'anteprima |
 | `ui/src/api/mockSetup.ts` | aggiornamenti, primo avvio, portatile e log finti dell'anteprima |
+| `ui/src/api/mockController.ts` | il controller finto dell'anteprima |
 | `ui/src/api/mockToasts.tsx` | le notifiche dell'anteprima, dentro la pagina |
 | `ui/src/gui_components/NotificationPopup.tsx` | la scheda di una notifica |
 | `ui/src/toast.tsx` | la pagina di una finestra di notifica |
@@ -440,6 +476,37 @@ c'è più. Le icone si leggono in `ss-platform` (`image` e `resvg`, spiegate
 nel suo README). `ss-platform` serve qui solo a `make-sandbox`, per creare
 i programmi finti con un'icona. `ss-updater` serve solo a `update-server`,
 con la feature `local-test-server`. `tracing` (MIT) sono le macro del log.
+
+`happy-dom` (MIT, solo sviluppo) dà ai test una pagina senza browser: serve
+per provare il gestore del focus su pulsanti e finestre veri. Le librerie
+che leggono il controller sono spiegate in `ss-controller`.
+
+## Come funziona il controller
+
+- **Home.** Croce o levetta scorrono la lista; ogni pulsante fa l'azione
+  scelta nel pannello, premendo lo stesso pulsante che si vede sullo schermo.
+  Con LT tenuto valgono i pulsanti di "Generale". Sinistra o destra portano
+  sui pulsanti, Su dalla prima riga porta sull'ingranaggio della barra del
+  titolo; B torna alla lista.
+- **Pannelli e finestre: una regola sola.** Le frecce vanno al controllo più
+  vicino, A lo usa, B torna indietro, Start preme il pulsante verde, LB e RB
+  saltano. In una lista le frecce scelgono e A preme il pulsante verde; X
+  usa la casella o il lucchetto della riga. Una tendina o un numero si apre
+  con A, si cambia con le frecce, si conferma con A o si annulla con B.
+- **Chi scrive una finestra nuova** di solito non deve fare niente: `Dialog`
+  si registra da solo. Se serve, gli attributi `data-pad-key="X"` (questo
+  pulsante si preme con X), `data-pad-first` (il focus parte da qui),
+  `data-pad-scroll` (testo da scorrere), `data-pad-skip` (da saltare). Una
+  cosa aperta sopra la finestra senza `Dialog` chiama `useLayer`.
+- **Sicurezza.** Con un altro programma davanti non esce niente, tranne le
+  scorciatoie segnate per il tray. Ripristino e cancellazione chiedono
+  sempre conferma, anche dal tray (la finestra viene davanti), e il focus
+  parte dalla risposta sicura. Il pulsante che ha aperto una finestra va
+  lasciato prima che un altro possa rispondere.
+- **Mouse e controller.** Il mouse toglie subito l'aspetto del controller;
+  dopo mezzo secondo un pulsante lo rimette, senza fare altro. Il focus del
+  controller è un attributo (`data-pad-focus`), non quello del browser: `Tab`
+  continua a funzionare come prima.
 
 ## Differenze volute dalla 3.x (backup automatico)
 
@@ -539,6 +606,27 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
 - Il gruppo "Ripristina backup configurazione" della 3.x non c'è: nella 3.4
   non si raggiunge; il ripristino è nel primo avvio e nelle domande.
 
+## Differenze volute dalla 3.x (controller)
+
+Con un test `differs_from_3x_*` in `ui/src/controller/`, `ss-controller` e
+`ss-service`:
+
+- Una domanda pericolosa parte da "No". Nella 3.x A rispondeva sempre "Sì".
+- Il primo pulsante dopo il mouse mostra soltanto dove si è; nella 3.x
+  faceva subito l'azione.
+- Un pulsante "(Nessuna — disattivato)" non fa niente; nella 3.x restava
+  l'azione di partenza.
+- Si raggiunge tutto: barra del titolo, riga in basso, ogni finestra.
+- Una scorciatoia si sceglie premendo i suoi pulsanti insieme; nella 3.x uno
+  alla volta.
+- Le altre (ripetizione della croce, primo pulsante di una scorciatoia,
+  scorciatoie di un profilo rinominato) sono nei README dei due crate.
+
+Senza un test con quel nome: una scorciatoia può valere per il profilo
+selezionato ("(Profilo selezionato)"); dal tray il backup si fa in silenzio
+con una notifica, le altre azioni aprono la finestra; la domanda di uscita
+parte da "Annulla" e "Chiudi" fa quello che fa la X.
+
 ## Traduzioni
 
 La pagina usa gli stessi `lang/*.json` della 3.x (una copia sola per
@@ -552,6 +640,11 @@ uniti con `+`, o `cond ? "a" : "b"`) e tradotto in tutti i `lang/*.json`.
 
 Decise da Matteo, da fare alla fine della GUI (non prima):
 
+- Controller, idee non ancora decise da Matteo: una tastiera sullo schermo
+  per i campi di testo (sullo Steam Deck c'è già quella di Steam); la stella
+  dei preferiti e il "+" di "Backup" si usano solo col mouse; due scorciatoie
+  con gli stessi pulsanti non danno un avviso (vale la prima).
+- Tema chiaro: il "+" dentro "Backup" è bianco su bianco, non si vede.
 - Cloud, idee non ancora decise da Matteo: "1 files" in inglese (singolare,
   come nella 3.4); nella Home, l'icona dei profili non allineati al cloud;
   un server che non risponde fa aspettare un minuto intero la prova.

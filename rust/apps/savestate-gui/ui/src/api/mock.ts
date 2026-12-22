@@ -9,12 +9,14 @@
 //   ?notify            one notification of each kind
 //   ?cloud=...         the cloud: mockCloud.ts lists its states
 //   ?steam=... ?minecraft=...   the games to add: mockGames.ts
+//   ?pad=on|off        the controller: mockController.ts
 //   ?tray=off          "Minimize to tray" starts off
 //   ?auto=other|failed another SaveState holds the scheduler, or it broke
 //   ?autostart=sandbox|unsupported|taskmanager|copy   the startup entry
 //   ?start=... ?update=... ?log   the start, the updates, the log: mockSetup.ts
 
 import { mockCloud } from "./mockCloud";
+import { mockController } from "./mockController";
 import { mockGames, mockGamesDrop } from "./mockGames";
 import { mockSetup } from "./mockSetup";
 import { mockToasts } from "./mockToasts";
@@ -425,6 +427,7 @@ export function mockService(): Service {
         outcome(name, request.kind === "archive" ? request.archive : (backups.get(name)?.[0]?.path ?? "")),
       );
     },
+    ...mockController(choice.get("pad"), () => settings.minimizeToTray || autoProfiles().length > 0),
     ...mockCloud(choice.get("cloud"), {
       profiles: () => PROFILES.filter((row) => !PROFILES.some((group) => group.members?.includes(row.name))).map(rowOf),
       count: (name) => backups.get(name)?.length ?? 0,

@@ -127,6 +127,7 @@ export function ProfileListManager({
   return (
     <div
       className={`profile-table ${disabled ? "disabled" : ""}`}
+      data-pad-list
       ref={scroller}
       tabIndex={0}
       onKeyDown={onKeyDown}

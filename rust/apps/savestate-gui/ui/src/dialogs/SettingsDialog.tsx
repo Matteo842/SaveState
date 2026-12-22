@@ -418,7 +418,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
             {tr("Check for updates")}
           </button>
           <span className="panel-stretch" />
-          <button type="button" className="panel-button" onClick={() => onDone(null)}>
+          <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
             {tr("Exit")}
           </button>
           <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>

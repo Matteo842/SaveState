@@ -91,6 +91,8 @@ pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> 
         let _ = window.minimize();
         window.show().map_err(|error| failure("internal", &error))?;
     }
+    // The questions of the start can be answered with it too.
+    crate::controller::follow_settings(window.app_handle());
     if ss_service::confirm_started() {
         tracing::info!("Updated: this is the new version");
     }
@@ -443,11 +445,17 @@ pub async fn profile_for_edit(
 
 /// "Edit Profile" > Save; returns the saved name.
 #[tauri::command]
-pub async fn update_profile(edit: ProfileEdit, state: State<'_, AppState>) -> Answer<String> {
+pub async fn update_profile(
+    edit: ProfileEdit,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Answer<String> {
     let service = service(&state)?;
     let answer =
         blocking(move || service.update_profile(&edit).map_err(|error| error.view())).await;
     state.background.reload();
+    // A shortcut follows a profile that got another name.
+    crate::controller::follow_settings(&app);
     answer
 }
 
@@ -523,10 +531,15 @@ pub async fn create_group(group: NewGroup, state: State<'_, AppState>) -> Answer
 
 /// Saves a group and returns its name.
 #[tauri::command]
-pub async fn update_group(edit: GroupEdit, state: State<'_, AppState>) -> Answer<String> {
+pub async fn update_group(
+    edit: GroupEdit,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Answer<String> {
     let service = service(&state)?;
     let answer = blocking(move || service.update_group(&edit).map_err(|error| error.view())).await;
     state.background.reload();
+    crate::controller::follow_settings(&app);
     answer
 }
 

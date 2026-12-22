@@ -5,6 +5,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AUTO, LANGUAGE_ENGLISH_NAMES, LANGUAGE_NAMES, LANGUAGES, detectSystemLanguage, tr } from "../common/i18n";
+import { useLayer } from "../controller/layers";
 
 /** Flags are drawn on a 96 x 64 grid (width / height = 1.5, as 3.x). */
 const W = 96;
@@ -186,6 +187,8 @@ export function LanguageSelector({
 }) {
   const [wanted, setWanted] = useState("");
   const search = useRef<HTMLInputElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useLayer(page);
   const tiles = useMemo<Tile[]>(() => {
     const system = detectSystemLanguage(navigator.languages ?? [navigator.language]);
     const all: Tile[] = [
@@ -221,7 +224,7 @@ export function LanguageSelector({
   }, [onClose]);
 
   return (
-    <div className="language-selector" role="dialog" aria-label={tr("Choose your language")}>
+    <div ref={page} className="language-selector" role="dialog" aria-label={tr("Choose your language")}>
       <div className="language-top">
         <button type="button" className="language-close" title={tr("Close")} onClick={onClose}>
           ✕

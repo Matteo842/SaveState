@@ -33,7 +33,7 @@ vanno bene crate MIT, Apache-2.0, BSD, Zlib, MPL-2.0, LGPL, GPL.
 | Portachiavi | `keyring` | (assente) | Credential Manager / Secret Service |
 | Processi | `sysinfo` | `psutil` | uso GPU per PID su Windows via PDH (`windows`) come oggi |
 | Osservatore file | `notify` + `notify-debouncer-full` | polling mtime | per "a modifica" e per il controllo quiete |
-| Controller | `gilrs` | XInput via `ctypes`, SDL2 | Steam Deck tramite Steam Input |
+| Controller | `rusty-xinput` su Windows, `gilrs` su Linux (crate `ss-controller`) | XInput via `ctypes`, SDL2 | `gilrs` su Windows legge solo con la finestra davanti, o guarda ogni 10 ms senza potersi fermare (`ss-controller/README.md`); Steam Deck tramite Steam Input |
 | Icone | `pelite` (risorse PE), `ico`, `image` | `icoextract`, Pillow | |
 | Lock tra processi | `fs4` | (assente) | GUI e `--backup` sulla stessa cartella profilo |
 | Notifiche | finestra Tauri personalizzata (vedi `02-architettura-rust.md` §7.4); ripiego nativo con `tauri-plugin-notification`, nella CLI `tauri-winrt-notification` (Windows) e `notify-rust` (Linux) | Qt, `notify-py` | ripiego nativo su Wayland; su Windows i toast nativi di un'app non installata richiedono un AppUserModelID registrato (scorciatoia nel menu Start) |

@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ProfileRow } from "../api/types";
 import { tr } from "../common/i18n";
+import { useLayer } from "../controller/layers";
 import { FolderGlyph, Icon } from "./svg_icons";
 
 interface Item {
@@ -48,6 +49,7 @@ const WINDOWS = typeof navigator !== "undefined" && /windows/i.test(navigator.us
 
 export function ProfileContextMenu({ row, selectionCount, cloud, x, y, actions, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null);
+  useLayer(menu);
   const [place, setPlace] = useState({ left: x, top: y });
   const note: Item = {
     label: row.note ? tr("Edit Note") : tr("Add Note"),

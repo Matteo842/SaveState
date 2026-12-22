@@ -710,7 +710,7 @@ decide dopo la prova Linux). In tutti e due i casi:
 - durante la ricerca l'overlay resta con il messaggio
   ([drop-overlay-busy](ui-3.4/drop-overlay-busy.png)).
 
-**Controller.** Gli eventi arrivano da Rust (`gilrs`). Serve un gestore del
+**Controller.** Gli eventi arrivano da Rust (`ss-controller`). Serve un gestore del
 focus nostro: la navigazione col D-pad tra righe e pulsanti, il riquadro non
 attivo al 25% di opacità, i badge dei tasti al posto delle icone, i badge
 anche nei dialoghi, e il focus che passa al dialogo aperto e torna dopo. Il

@@ -26,6 +26,7 @@ tauri-build = { version = "2.8", features = [] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 ss-archive = { path = "../../crates/ss-archive" }
+ss-controller = { path = "../../crates/ss-controller" }
 ss-model = { path = "../../crates/ss-model" }
 ss-platform = { path = "../../crates/ss-platform" }
 ss-service = { path = "../../crates/ss-service" }

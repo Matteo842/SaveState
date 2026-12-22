@@ -371,7 +371,7 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
 
       <div className="cloud-buttons">
         {filter === null ? (
-          <button type="button" className="panel-button" disabled={pause > 0 || busy} onClick={() => void refresh()}>
+          <button type="button" className="panel-button" data-pad-key="Start" disabled={pause > 0 || busy} onClick={() => void refresh()}>
             {pause > 0 ? tr("Wait {0}s...", pause) : tr("Refresh List")}
           </button>
         ) : (
@@ -385,10 +385,10 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
           />
         )}
         <span className="panel-stretch" />
-        <button type="button" className="panel-button" disabled={uploads.length === 0} onClick={() => void start("upload", uploads)}>
+        <button type="button" className="panel-button" data-pad-key="X" disabled={uploads.length === 0} onClick={() => void start("upload", uploads)}>
           {tr("Upload Selected")}
         </button>
-        <button type="button" className="panel-button" disabled={inCloud.length === 0} onClick={() => void start("download", inCloud)}>
+        <button type="button" className="panel-button" data-pad-key="Y" disabled={inCloud.length === 0} onClick={() => void start("download", inCloud)}>
           {tr("Download Selected")}
         </button>
         {transfer ? (
@@ -399,6 +399,7 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
           <button
             type="button"
             className="panel-button danger-button"
+            data-pad-key="View/Select"
             disabled={inCloud.length === 0}
             onClick={() => void start("delete", inCloud)}
           >
@@ -406,7 +407,7 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
             {tr("Delete Selected from Cloud")}
           </button>
         )}
-        <button type="button" className="panel-button cloud-exit" title={tr("Exit Cloud Panel")} aria-label={tr("Exit Cloud Panel")} onClick={onExit}>
+        <button type="button" className="panel-button cloud-exit" data-pad-key="B" title={tr("Exit Cloud Panel")} aria-label={tr("Exit Cloud Panel")} onClick={onExit}>
           <Icon name="exit" size={32} />
         </button>
       </div>
@@ -443,7 +444,7 @@ function Row({ row, checked, waiting, disabled, onToggle, onSetUp }: RowProps) {
   if (row.needsSetup) tooltip = tr("Double-click to choose a local Save Path");
   else if (!row.usable) tooltip = tr("This system cannot use this folder name: it stays in the cloud.");
   return (
-    <tr className={kind} onDoubleClick={() => row.needsSetup && !disabled && onSetUp()}>
+    <tr className={kind} data-pad-double={row.needsSetup || undefined} onDoubleClick={() => row.needsSetup && !disabled && onSetUp()}>
       <td className="cloud-col-select" onDoubleClick={(event) => event.stopPropagation()}>
         <input
           type="checkbox"

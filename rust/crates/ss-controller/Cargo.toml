@@ -1,0 +1,27 @@
+[package]
+name = "ss-controller"
+description = "Reads game controllers and turns them into presses, moves and shortcuts for SaveState"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+# Windows: XInput, which also answers while another program is in front
+# (Windows.Gaming.Input, the default of gilrs, does not). The choice is
+# explained in README.md.
+[target.'cfg(windows)'.dependencies]
+rusty-xinput = "1.3"
+
+# Linux: evdev with the SDL mappings, so PlayStation and Nintendo pads have
+# the same buttons. Steam Input shows the Steam Deck as an Xbox 360 pad.
+# gilrs asks for one of its Windows features even here; this one adds nothing.
+[target.'cfg(target_os = "linux")'.dependencies]
+gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
+
+[lints]
+workspace = true

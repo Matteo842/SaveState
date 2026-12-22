@@ -8,6 +8,8 @@ import type { Service } from "./api/service";
 import type {
   AppInfo,
   ConfigProblem,
+  ControllerSettings,
+  ControllerShortcut,
   DropArgs,
   ErrorView,
   JobReport,
@@ -25,6 +27,8 @@ import { useCloud } from "./cloud_utils/useCloud";
 import { baseName, escapeHtml } from "./common/format";
 import { tr } from "./common/i18n";
 import { notesKey, problemText } from "./common/startup";
+import { padFocus } from "./controller/focus";
+import { PROFILE_ACTIONS } from "./controller/model";
 import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
 import { GroupDialog, GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
 import { ScriptDialog } from "./dialogs/ScriptDialog";
@@ -34,6 +38,7 @@ import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { UpdateDialog } from "./dialogs/UpdateDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { ConsoleLog, LogButton } from "./gui_components/ConsoleLog";
+import { ControllerPanel, MIN_PROFILES_FOR_ALL } from "./gui_components/ControllerPanel";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
 import { type DropDeps, handleDrop, handleNewProfile, handleSteam } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
@@ -70,6 +75,7 @@ type Modal =
 type Panel =
   | { kind: "edit"; id: string }
   | { kind: "settings" }
+  | { kind: "controller" }
   /** `settings`: the gear shows the cloud settings in the Cloud panel. */
   | { kind: "cloud"; settings: boolean }
   | null;
@@ -351,7 +357,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     }
   };
 
-  const reportBatch = async (report: JobReport, allMode: boolean) => {
+  const reportBatch = async (report: JobReport, allMode: boolean, quiet: boolean) => {
     const done = report.results.filter((outcome) => outcome.status === "done");
     const failed = report.results.filter((outcome) => outcome.status === "failed");
     const skipped = report.results.filter((outcome) => outcome.status === "skipped");
@@ -366,17 +372,19 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       toast(false, tr("Backup Cancelled"), tr("Backup cancelled.\n✓ {0} completed before cancellation.", done.length));
       let text = summary;
       if (done.length) text += tr("\n\nBackups completed before cancellation are safe and preserved.");
-      await ask({ title: tr("Backup Cancelled"), text, icon: "information" });
+      if (!quiet) await ask({ title: tr("Backup Cancelled"), text, icon: "information" });
       return;
     }
     if (failed.length === 0 && skipped.length === 0) {
       setStatus(tr("Backup completed: {0} profile(s) backed up.", done.length));
       toast(true, tr("Backup Complete"), tr("Backup All completed successfully.\n✓ {0} profile(s) backed up.", done.length));
+      if (quiet) return;
       await ask({ title: tr(allMode ? "Backup All Completed" : "Backup Completed"), text: summary, icon: "information" });
       return;
     }
     setStatus(tr("Backup: {0} succeeded, {1} failed, {2} skipped.", done.length, failed.length, skipped.length));
     toast(false, tr("Backup Error"), tr("Backup All: {0} succeeded, {1} failed.", done.length, failed.length + skipped.length));
+    if (quiet) return;
     let text = `${summary}\n`;
     if (failed.length) {
       text += `\n${tr("--- Failed ---")}\n${failed.slice(0, 10).map(outcomeLine).join("\n")}`;
@@ -393,13 +401,11 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     });
   };
 
-  const onBackup = async () => {
-    if (busy) {
-      await service.cancelJob();
-      return;
-    }
+  /** `quiet`: a shortcut while another program is in front. The result is
+   *  a notification; no question and no message waits in the window. */
+  const backupAll = async (quiet = false) => {
     try {
-      if (backupMode === "all") {
+      if (!quiet) {
         const answer = await ask({
           title: tr("Backup All Profiles"),
           text: tr("This will backup all <b>{0}</b> profile(s).<br><br>Do you want to proceed?", profiles.length),
@@ -408,22 +414,34 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           buttons: yesNo(true),
         });
         if (answer !== "yes") return;
-        const report = await runBackup([], true, tr("Starting backup for all {0} profiles...", profiles.length));
-        await reportBatch(report, true);
-        return;
       }
-      if (selectedRows.length > 1) {
-        const names = selectedRows.map((row) => row.name);
+      const report = await runBackup([], true, tr("Starting backup for all {0} profiles...", profiles.length));
+      await reportBatch(report, true, quiet);
+    } catch (error) {
+      await backupFailed(error, quiet);
+    }
+  };
+
+  const backupFailed = async (error: unknown, quiet: boolean) => {
+    setStatus(tr("Backup Error"));
+    toast(false, tr("Backup Error"), asErrorView(error).message);
+    if (!quiet) await showError(tr("Operation Error"), error);
+  };
+
+  const backupRows = async (rows: ProfileRow[], quiet = false) => {
+    try {
+      if (rows.length > 1) {
         const report = await runBackup(
-          selectedRows.map((row) => row.id),
+          rows.map((row) => row.id),
           false,
-          tr("Backing up {0} selected profiles...", names.length),
+          tr("Backing up {0} selected profiles...", rows.length),
         );
-        await reportBatch(report, false);
+        await reportBatch(report, false, quiet);
         return;
       }
-      if (!current) return;
-      const report = await runBackup([current.id], false, tr("Starting backup for '{0}'...", current.name));
+      const [row] = rows;
+      if (!row) return;
+      const report = await runBackup([row.id], false, tr("Starting backup for '{0}'...", row.name));
       const problems = report.results.filter((outcome) => outcome.status !== "done");
       if (report.cancelled) {
         setStatus(tr("Backup cancelled: {0} profile(s) backed up before cancellation.", 0));
@@ -431,17 +449,21 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         setStatus(tr("Backup completed: {0} profile(s) backed up.", report.results.length));
         const archives = report.results.map((outcome) => baseName(outcome.archive ?? outcome.profile));
         addLog(`backup: ${archives.join(", ")}`);
-        toast(true, tr("Backup Complete"), tr("Backup completed successfully:\n'{0}'", current.name), current);
+        toast(true, tr("Backup Complete"), tr("Backup completed successfully:\n'{0}'", row.name), row);
       } else {
         setStatus(`ERROR: ${problems[0].message ?? ""}`);
-        toast(false, tr("Backup Error"), tr("Backup failed for: {0}", current.name), current);
-        await ask({ title: tr("Operation Error"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
+        toast(false, tr("Backup Error"), tr("Backup failed for: {0}", row.name), row);
+        if (!quiet) await ask({ title: tr("Operation Error"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
       }
     } catch (error) {
-      setStatus(tr("Backup Error"));
-      toast(false, tr("Backup Error"), asErrorView(error).message);
-      await showError(tr("Operation Error"), error);
+      await backupFailed(error, quiet);
     }
+  };
+
+  const onBackup = async () => {
+    if (busy) await service.cancelJob();
+    else if (backupMode === "all") await backupAll();
+    else await backupRows(selectedRows);
   };
 
   // ---- Restore -----------------------------------------------------------
@@ -529,14 +551,16 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     }
   };
 
-  const onRestore = async () => {
-    if (!hasSelection || !current) {
+  const onRestore = () => restoreRows(selectedRows);
+  const restoreRows = async (rows: ProfileRow[]) => {
+    const [first] = rows;
+    if (!first) {
       // 3.x restores a loose ZIP here; the 4.0 engine needs a profile.
       await ask({ title: tr("Restore"), text: `${tr("No profile selected.")}\n${notPorted}`, icon: "information" });
       return;
     }
-    if (selectedRows.length > 1) {
-      const groups = selectedRows.filter((row) => row.isGroup).map((row) => row.name);
+    if (rows.length > 1) {
+      const groups = rows.filter((row) => row.isGroup).map((row) => row.name);
       if (groups.length) {
         await ask({
           title: tr("Groups in Selection"),
@@ -548,14 +572,14 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         });
         return;
       }
-      await restoreLatest(selectedRows.map((row) => row.id));
+      await restoreLatest(rows.map((row) => row.id));
       return;
     }
-    if (current.unsupported) {
-      await ask({ title: tr("Restore"), text: current.unsupported, icon: "information" });
+    if (first.unsupported) {
+      await ask({ title: tr("Restore"), text: first.unsupported, icon: "information" });
       return;
     }
-    setModal(current.isGroup ? { kind: "group", profile: current } : { kind: "restore", profile: current });
+    setModal(first.isGroup ? { kind: "group", profile: first } : { kind: "restore", profile: first });
   };
 
   // ---- General -----------------------------------------------------------
@@ -591,8 +615,8 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
   };
 
   // ---- Delete (3.x handle_delete_profile) --------------------------------
-  const deleteSelected = async () => {
-    const targets = selectedRows;
+  const deleteSelected = () => deleteRows(selectedRows);
+  const deleteRows = async (targets: ProfileRow[]) => {
     if (targets.length === 0) return;
     const groups = targets.filter((row) => row.isGroup).length;
     const [first] = targets;
@@ -833,6 +857,118 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     }
   };
 
+  // ---- Controller (controller/focus.ts) ------------------------------------
+  const controllerDone = (saved: ControllerSettings | null) => {
+    setPanel(null);
+    if (!saved) return;
+    padFocus.setMappings(saved.mappings);
+    setStatus(tr("Controller settings saved."));
+  };
+
+  /** Where the arrows go; false: there is no row. */
+  const moveSelection = (step: number) => {
+    if (visibleRows.length === 0) return false;
+    if (busy) return true;
+    const at = visibleRows.findIndex((row) => row.id === selection.anchor);
+    const next = at < 0 ? 0 : Math.min(visibleRows.length - 1, Math.max(0, at + step));
+    const { id } = visibleRows[next];
+    setSelection({ ids: [id], anchor: id });
+    return next !== at;
+  };
+
+  /** The menu of the row, as a right click in its middle. */
+  const openMenu = (row: ProfileRow) => {
+    const line = document.querySelector(`[data-id="${CSS.escape(row.id)}"]`);
+    line?.scrollIntoView({ block: "nearest" });
+    const box = line?.getBoundingClientRect();
+    if (!box) return;
+    closeNote();
+    setMenu({ row, x: box.left + box.width / 3, y: box.top + box.height / 2 });
+  };
+
+  const askToClose = async () => {
+    const answer = await ask({
+      title: "SaveState",
+      text: tr("Close SaveState?"),
+      icon: "question",
+      buttons: [
+        { id: "ok", label: tr("Close") },
+        { id: "cancel", label: tr("Cancel"), reject: true, isDefault: true },
+      ],
+    });
+    // As the X of the title bar: in the tray when something still needs it.
+    if (answer === "ok") await service.close();
+  };
+
+  /** What has no button of its own on the Home. */
+  const padAction = (action: string) => {
+    if (busy || cloudBusy) return;
+    if (action === "back") void askToClose();
+    else if (action === "delete") void deleteSelected();
+    else if (action === "context_menu" && current) openMenu(current);
+    else if (action === "backup_all" && profiles.length >= MIN_PROFILES_FOR_ALL) void backupAll();
+  };
+
+  /** A shortcut works on its own profile, or on the selected ones. */
+  const padShortcut = async (shortcut: ControllerShortcut, background: boolean, free: boolean) => {
+    const { action, targetProfile } = shortcut;
+    const named = PROFILE_ACTIONS.has(action) && targetProfile !== "";
+    const target = named ? profiles.find((row) => row.name === targetProfile) : undefined;
+    if (named && !target) {
+      setStatus(tr("Profile not found: {0}", targetProfile));
+      if (background) toast(false, tr("Controller Shortcuts"), tr("Profile not found: {0}", targetProfile));
+      return;
+    }
+    const rows = target ? [target] : selectedRows;
+    if (busy || cloudBusy) {
+      if (background) toast(false, tr("Controller Shortcuts"), tr("Another operation is already in progress."));
+      return;
+    }
+    if (action === "backup") {
+      await backupRows(rows, background);
+      return;
+    }
+    if (action === "backup_all") {
+      if (profiles.length > 0) await backupAll(background);
+      return;
+    }
+    // The others open something or ask: the window must be seen.
+    if (background) await service.showWindow();
+    if (!free) return;
+    if (target) setSelection({ ids: [target.id], anchor: target.id });
+    const [row] = rows;
+    if (action === "restore") await restoreRows(rows);
+    else if (action === "delete") await deleteRows(rows);
+    else if (action === "manage_backups" && row) setModal({ kind: "manage", profile: row });
+    else if (action === "context_menu" && row) openMenu(row);
+  };
+
+  // The latest functions, for a manager that lives longer than one drawing.
+  useEffect(() => {
+    padFocus.setHome({
+      move: moveSelection,
+      run: padAction,
+      shortcut: (shortcut, background, free) => void padShortcut(shortcut, background, free),
+    });
+  });
+  useEffect(() => () => padFocus.setHome(null), []);
+  useEffect(() => {
+    let live = true;
+    let stop: (() => void) | undefined;
+    let known = 0;
+    void service
+      .onController((event) => {
+        if (event.type !== "connected") return;
+        if (event.count > known) setStatus(tr("Controller {0} connected.", event.count));
+        known = event.count;
+      })
+      .then((unlisten) => (live ? (stop = unlisten) : unlisten()));
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [service]);
+
   // ---- Upload to Cloud (3.x _upload_selected_profiles_to_cloud) ----------
   const uploadSelected = async () => {
     try {
@@ -911,11 +1047,15 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         </span>
         <UpdateIndicator update={update} onClick={() => setUpdateOpen(true)} />
         <span className="title-spacer" onMouseDown={(event) => event.button === 0 && void service.startDragging()} />
-        <span className="title-slot" title={`${tr("Controller Settings")}\n${notPorted}`}>
-          <button type="button" className="title-button" disabled>
-            <Icon name="controller" size={20} />
-          </button>
-        </span>
+        <button
+          type="button"
+          className={`title-button controller-button ${panel?.kind === "controller" ? "lit" : ""}`}
+          title={tr("Controller Settings")}
+          disabled={busy || cloudBusy}
+          onClick={() => setPanel(panel?.kind === "controller" ? null : { kind: "controller" })}
+        >
+          <Icon name="controller" size={20} />
+        </button>
         <button type="button" className="title-button" onClick={toggleTheme} disabled={busy}>
           <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
         </button>
@@ -923,6 +1063,8 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           <button
             type="button"
             className="title-button"
+            data-pad-above
+            data-pad-key={cloudPanel ? "View/Select" : undefined}
             disabled={busy || cloudBusy}
             title={cloudPanel ? tr("Cloud Settings") : undefined}
             onClick={toggleSettings}
@@ -964,6 +1106,16 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
               }
             }}
             onDone={settingsDone}
+          />
+        )}
+        {panel?.kind === "controller" && (
+          <ControllerPanel
+            service={service}
+            profiles={profiles.map((row) => row.name)}
+            selected={current?.name ?? null}
+            ask={ask as (options: MessageOptions) => Promise<string | null>}
+            addLog={addLog}
+            onDone={controllerDone}
           />
         )}
         {cloudPanel && (
@@ -1019,6 +1171,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
               disabled={!backupEnabled || cloudBusy}
               tooltip={busy ? undefined : backupTooltip}
               onClick={onBackup}
+              padAction="backup"
             >
               {profiles.length >= 3 && !busy && (
                 <button
@@ -1037,6 +1190,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
               text={tr("Restore")}
               disabled={busy || cloudBusy}
               onClick={onRestore}
+              padAction="restore"
             />
             <CenteredIconButton
               className="action-button manage-button"
@@ -1044,6 +1198,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
               text={tr("Manage Backups")}
               disabled={busy || cloudBusy || !hasSelection}
               onClick={() => current && setModal({ kind: "manage", profile: current })}
+              padAction="manage_backups"
             />
           </div>
         </fieldset>
@@ -1058,6 +1213,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
                 text={tr("New Profile...")}
                 disabled={busy}
                 onClick={() => void handleNewProfile(creationDeps())}
+                padGeneral="backup"
               />
               <CenteredIconButton
                 className="general-button"
@@ -1065,6 +1221,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
                 text={tr("Manage Steam")}
                 disabled={busy}
                 onClick={() => void handleSteam(setSearching, creationDeps())}
+                padGeneral="restore"
               />
               <CenteredIconButton
                 className="general-button"
@@ -1072,6 +1229,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
                 text={tr("Open Backup Folder")}
                 disabled={busy || !hasProfiles}
                 onClick={openBackupFolder}
+                padGeneral="manage_backups"
               />
             </div>
           </fieldset>
@@ -1086,6 +1244,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
                   setSearch(null);
                   setPanel({ kind: "cloud", settings: false });
                 }}
+                padGeneral="context_menu"
               />
             </div>
           </fieldset>

@@ -19,6 +19,7 @@ mod args;
 mod background;
 mod cloud;
 mod commands;
+mod controller;
 mod drop_payload;
 mod games;
 mod handover;
@@ -77,6 +78,7 @@ pub struct AppState {
     /// `--minimized`, until the page is ready for the first time.
     pub start_minimized: AtomicBool,
     pub background: Background,
+    pub controller: controller::Controller,
     pub toasts: Toasts,
     pub tray: Tray,
     pub google_sign_in: cloud::GoogleSignIn,
@@ -107,6 +109,7 @@ impl AppState {
             exit_when_ready: args.exit_when_ready,
             start_minimized: AtomicBool::new(false),
             background: Background::default(),
+            controller: controller::Controller::default(),
             toasts: Toasts::default(),
             tray: Tray::default(),
             google_sign_in: cloud::GoogleSignIn::default(),
@@ -226,6 +229,7 @@ pub fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
         let _ = window.unminimize();
         let _ = window.show();
+        app.state::<AppState>().controller.set_hidden(app, false);
         let _ = window.set_focus();
     }
 }
@@ -274,6 +278,7 @@ pub fn quit(app: &AppHandle) {
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
         state.updates.forget_download();
+        state.controller.stop();
         state.background.stop(state.service.as_deref().ok());
         tracing::info!("SaveState ends");
         ss_log::flush(Duration::from_secs(2));
@@ -311,6 +316,7 @@ fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
     match background {
         Some(background) => {
             let _ = window.hide();
+            state.controller.set_hidden(app, true);
             // The page says why SaveState is still there.
             let _ = app.emit("hidden-to-tray", background);
         }
@@ -481,6 +487,9 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             commands::set_minimize_to_tray,
             commands::autostart_state,
             commands::set_autostart,
+            controller::controller_state,
+            controller::save_controller_settings,
+            controller::show_window,
             cloud::cloud_setup,
             cloud::cloud_set_provider,
             cloud::cloud_test,
@@ -511,6 +520,10 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } if window.label() == MAIN_LABEL => {
                 close_main_window(window, api);
+            }
+            WindowEvent::Focused(focused) if window.label() == MAIN_LABEL => {
+                let state = window.state::<AppState>();
+                state.controller.set_focused(window.app_handle(), *focused);
             }
             WindowEvent::Destroyed if window.label().starts_with(toast::LABEL_PREFIX) => {
                 toast::closed(window.app_handle(), window.label());

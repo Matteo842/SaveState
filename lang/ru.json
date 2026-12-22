@@ -1204,6 +1204,7 @@
   "Reset defaults": "Сброс",
   "Reset all button mappings to their default values": "Вернуть всем кнопкам значения по умолчанию",
   "(None — choose action)": "(Нет — выберите действие)",
+  "(Selected profile)": "(Выбранный профиль)",
   "Enable 'Minimize to tray on close' in Settings first": "Сначала включите 'Сворачивать в трей при закрытии' в Настройках",
   "Press …": "Нажмите …",
   "Assign": "Назначить",

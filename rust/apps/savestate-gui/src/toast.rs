@@ -36,6 +36,8 @@ const AROUND: f64 = 14.0;
 const WIDTH: f64 = 370.0 + 2.0 * AROUND;
 /// From the card to the edge of the screen in 3.x (15 + 9 px).
 const FROM_EDGE: f64 = 24.0;
+/// Far from every screen: where a notification waits for its page.
+const OUT_OF_SIGHT: f64 = -20_000.0;
 /// Until the page says how tall it is.
 const FIRST_HEIGHT: f64 = 130.0;
 /// A page that says nothing for this long is closed: it would keep its
@@ -256,8 +258,12 @@ fn open_window(app: &AppHandle, label: &str) {
         // Never take the focus away from a game.
         .focused(false)
         .focusable(false)
-        // Shown by `ready`, at its place and with its height.
-        .visible(false)
+        // `ready` puts it in its place, with its height. On Windows it is
+        // on screen from the start, but out of sight: `show()` would make it
+        // the active window, and a controller would stop working in
+        // SaveState until the notification is gone.
+        .visible(cfg!(windows))
+        .position(OUT_OF_SIGHT, OUT_OF_SIGHT)
         .data_directory(data_dir)
         .build();
     if let Err(error) = built {
@@ -294,8 +300,10 @@ pub fn ready(app: &AppHandle, label: &str, height: f64) {
     };
     arrange(app);
     if first && let Some(window) = app.get_webview_window(label) {
-        let _ = window.show();
-        // Again after `show`: some full screen games come to the front.
+        if !cfg!(windows) {
+            let _ = window.show();
+        }
+        // Again now: some full screen games come to the front.
         let _ = window.set_always_on_top(true);
     }
 }

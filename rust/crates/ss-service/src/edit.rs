@@ -22,6 +22,7 @@ use ss_model::{
 };
 use ss_sources::names::sanitize_profile_name;
 
+use crate::controller::rename_shortcut_target;
 use crate::drop::save_path;
 use crate::error::ServiceError;
 use crate::game_process::detected_process;
@@ -336,6 +337,7 @@ impl AppService {
         tracing::info!("Profile '{old_name}' changed, now '{name}'");
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
+            rename_shortcut_target(&mut store, &old_name, &name);
         }
         Ok(name)
     }

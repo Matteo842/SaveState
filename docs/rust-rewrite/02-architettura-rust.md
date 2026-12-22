@@ -361,7 +361,7 @@ cambiarla in futuro non tocca il nucleo.
   un wrapper sottile, così il flusso i18n resta quello di oggi.
 - Temi con variabili CSS: i colori dei QSS attuali diventano token.
 - Navigazione controller: un "focus manager" unico che riceve gli eventi del
-  controller dal backend (crate `gilrs`) e muove il focus; sostituisce le
+  controller dal backend (crate `ss-controller`) e muove il focus; sostituisce le
   ~40 funzioni `_ctrl_*` di `MainWindow`.
 - Notifiche: **restano personalizzate** (decisione di Matteo), con lo stesso
   contenuto della 3.x (icona del gioco, stato del cloud, conteggio dei backup

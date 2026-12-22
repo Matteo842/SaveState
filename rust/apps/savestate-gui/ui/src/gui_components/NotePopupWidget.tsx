@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "../common/i18n";
+import { useLayer } from "../controller/layers";
 
 /** The preview goes away this long after the mouse leaves (3.x). */
 export const NOTE_HIDE_DELAY = 350;
@@ -43,6 +44,7 @@ export function notePlace(
 
 export function NotePopupWidget({ anchor, editing, onSave, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  useLayer(box, editing);
   const area = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(anchor.text);
   const [place, setPlace] = useState({ left: anchor.left, top: anchor.bottom });

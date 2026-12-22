@@ -122,6 +122,7 @@ function ProcessField({ text, onChange, detected, running, tooltip }: ProcessFie
         <ul
           ref={list}
           className="process-list"
+          data-pad-popup
           style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom, maxHeight: place.height }}
         >
           {names.map((name, index) => (

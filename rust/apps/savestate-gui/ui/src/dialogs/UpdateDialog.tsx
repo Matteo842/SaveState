@@ -105,7 +105,7 @@ export function UpdateDialog({ service, update, onClose }: Props) {
           {tr("   →   Latest: {0}", release.latest)}
         </div>
       )}
-      <div className="update-notes" tabIndex={0}>
+      <div className="update-notes" tabIndex={0} data-pad-scroll>
         {text !== undefined ? (
           <div className="update-text">{text}</div>
         ) : release?.notes?.trim() ? (

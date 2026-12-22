@@ -133,7 +133,7 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
   const empty = backups !== null && backups.length === 0;
   return (
     <Dialog title={tr("Manage Backups for {0}", profile.name)} onClose={onClose} width={550} height={260}>
-      <div className={`backup-table ${empty ? "disabled" : ""}`}>
+      <div className={`backup-table ${empty ? "disabled" : ""}`} role="listbox" aria-label={tr("Backup")}>
         <div className="backup-header">
           <div className="cell col-backup">{tr("Backup")}</div>
           <div className="cell col-lock">{tr("Lock")}</div>
@@ -147,6 +147,8 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
         {backups?.map((backup) => (
           <div
             key={backup.path}
+            role="option"
+            aria-selected={selected === backup.path}
             className={`backup-row ${selected === backup.path ? "selected" : ""}`}
             onMouseDown={() => setSelected(backup.path)}
           >
@@ -178,7 +180,7 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
           <Icon name="trash" size={16} />
           {tr("Delete All")}
         </button>
-        <button type="button" className="danger-button" disabled={working || !selected} onClick={deleteSelected}>
+        <button type="button" className="danger-button" data-pad-key="View/Select" disabled={working || !selected} onClick={deleteSelected}>
           <Icon name="trash" size={16} />
           {tr("Delete Selected")}
         </button>

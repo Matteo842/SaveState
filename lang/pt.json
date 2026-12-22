@@ -1204,6 +1204,7 @@
   "Reset defaults": "Padrão",
   "Reset all button mappings to their default values": "Volta todos os mapeamentos de botões aos valores padrão",
   "(None — choose action)": "(Nenhuma — escolha uma ação)",
+  "(Selected profile)": "(Perfil selecionado)",
   "Enable 'Minimize to tray on close' in Settings first": "Ative antes 'Minimizar para a bandeja ao fechar' em Configurações",
   "Press …": "Pressione …",
   "Assign": "Atribuir",

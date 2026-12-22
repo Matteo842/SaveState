@@ -86,6 +86,7 @@ in lettura.
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
 | `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`) |
 | `src/edit.rs` | modifica profilo (anche il backup automatico) e impostazioni: i valori da mostrare e il salvataggio |
+| `src/controller.rs` | le impostazioni del controller: supporto, azione di ogni pulsante, scorciatoie (stesse chiavi della 3.x) |
 | `src/game_process.rs` | il programma del gioco e i programmi in esecuzione da proporre per "alla chiusura del gioco" (3.x `process_watch_utils.py`) |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), anche di un gioco Steam con il suo account; percorsi accorciati (3.x `shorten_save_path`) |
 | `src/batch.rs` | più giochi insieme: analisi uno per uno e salvataggio di tutti i profili in una scrittura (3.x `multi_profile_dialog.py`, `drop_event_logic.py`) |
@@ -104,6 +105,7 @@ in lettura.
 | `tests/games.rs` | Steam (account, stato cloud), Minecraft, più giochi insieme, computer finto della sandbox, pagine di RetroArch e ares |
 | `tests/startup.rs` | le domande all'avvio e la modalità portatile, con dischi finti |
 | `tests/update.rs` | aggiornamenti contro un GitHub finto |
+| `tests/controller.rs` | impostazioni del controller, valori sconosciuti tenuti, profilo rinominato |
 | `tests/icons.rs` | icone, note, finestra dei gruppi e collegamento su una sandbox |
 | `tests/profiles.rs` | cancellazione, gruppi, zip senza profilo, importazione, portable, Steam Cloud (con uno store finto locale), Minecraft |
 
@@ -203,6 +205,11 @@ motore per ora sono in inglese.
 - **Errori nel log**: ogni errore che arriva all'utente passa da
   `ServiceError::view`, che lo scrive anche nel log. Gli sbagli di chi usa il
   programma (nome vuoto, percorso che non esiste) sono righe `DEBUG`.
+- **Controller** (`src/controller.rs`, test `differs_from_3x_*` in
+  `tests/controller.rs`): un pulsante senza azione resta senza azione (la
+  3.x gli ridava quella di partenza); rinominare un profilo aggiorna le
+  scorciatoie che lo usano (nella 3.x smettevano di funzionare). I valori
+  che non si conoscono restano nel file.
 - **Backup automatico nell'editor**: "alla chiusura del gioco" senza un
   programma viene rifiutato (`noGameProcess`; la 3.x lo salvava e non
   partiva mai). I programmi di sistema si nascondono per nome intero (la

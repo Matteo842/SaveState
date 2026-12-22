@@ -182,6 +182,17 @@
   --game-card-border: #4a4a4a;
   --game-path-found: #4caf50;
   --game-path-missing: #ff5555;
+
+  /* Controller: its focus, and the panel (3.x colors in the code). */
+  --pad-focus: #4fc3f7;
+  --pad-on: #55ff55;
+  --pad-off: #ff5555;
+  --pad-hint: #888888;
+  --pad-tab-bg: #1a1a1a;
+  --pad-card-bg: #1e1e1e;
+  --pad-reset: #e08040;
+  --pad-reset-bg: #2a2a2a;
+  --pad-reset-hover-bg: #3a2a1a;
 }
 
 /* Language selector: dark in both themes, as 3.x. */
@@ -359,4 +370,15 @@
   --path-warning-bg: #fff4e0;
   --dimmed-text: #a8adb7;
   --dimmed-input-bg: #f0f1f4;
+
+  /* Controller: darker than 3.x, which used the same pale colors on white. */
+  --pad-focus: #0277bd;
+  --pad-on: #1e8449;
+  --pad-off: #c62828;
+  --pad-hint: #666666;
+  --pad-tab-bg: #dcdcdc;
+  --pad-card-bg: #ffffff;
+  --pad-reset: #b35412;
+  --pad-reset-bg: #ffffff;
+  --pad-reset-hover-bg: #fdeedd;
 }

@@ -897,6 +897,50 @@ export type UpdateState = { release: UpdateView | null } & (
   | { state: "failed"; error: ErrorView }
 );
 
+// ---- The controller (ss-controller, ss-service/controller.rs) ----------------
+
+export type ControllerDirection = "up" | "down" | "left" | "right";
+
+export interface ControllerShortcut {
+  /** Up to three; empty: not chosen yet. */
+  buttons: string[];
+  /** The 3.x value ("backup"), "" for none. */
+  action: string;
+  /** A name; "" for the selected profile. */
+  targetProfile: string;
+  /** "Active when app is closed (system tray)". */
+  inBackground: boolean;
+  /** Fields of another version, given back as they are. */
+  extra: Record<string, unknown>;
+}
+
+export interface ControllerSettings {
+  enabled: boolean;
+  /** Button to action; "" turns the button off. */
+  mappings: Record<string, string>;
+  shortcuts: ControllerShortcut[];
+}
+
+export interface ControllerState {
+  settings: ControllerSettings;
+  /** How many; null: the support is off. */
+  connected: number | null;
+  /** Closing the window leaves SaveState in the tray. */
+  staysInTray: boolean;
+}
+
+export type ControllerEvent =
+  | { type: "connected"; count: number }
+  /** The window came to the front, or went away. */
+  | { type: "front"; on: boolean }
+  | { type: "press"; button: string }
+  | { type: "move"; to: ControllerDirection; repeat: boolean }
+  | { type: "ltHeld"; on: boolean }
+  | { type: "bothTriggers" }
+  | { type: "shortcut"; shortcut: ControllerShortcut; background: boolean }
+  /** Everything that is down now. */
+  | { type: "down"; buttons: string[] };
+
 // ---- The log (ss-log) ----------------------------------------------------------
 
 export type LogLevel = "debug" | "info" | "warning" | "error";

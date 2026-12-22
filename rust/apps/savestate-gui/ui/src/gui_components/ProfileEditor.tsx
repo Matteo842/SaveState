@@ -301,7 +301,7 @@ export function ProfileEditor({ service, profileId, showIcon, iconKey, ask, addL
           <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>
             {tr("Save")}
           </button>
-          <button type="button" className="panel-button" onClick={() => onDone(null)}>
+          <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
             {tr("Cancel")}
           </button>
         </div>

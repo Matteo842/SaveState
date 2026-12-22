@@ -1204,6 +1204,7 @@
   "Reset defaults": "恢复默认",
   "Reset all button mappings to their default values": "将所有按键映射重置为默认值",
   "(None — choose action)": "（无 — 请选择操作）",
+  "(Selected profile)": "(所选配置文件)",
   "Enable 'Minimize to tray on close' in Settings first": "请先在设置中启用“关闭时最小化到托盘”",
   "Press …": "请按键 …",
   "Assign": "分配",

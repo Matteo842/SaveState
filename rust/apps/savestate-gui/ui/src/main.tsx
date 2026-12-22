@@ -11,9 +11,11 @@ import "./dialogs/GameDialogs.css";
 import "./Panels.css";
 import "./cloud_utils/Cloud.css";
 import "./Setup.css";
+import "./controller/Controller.css";
 import { getService, type Service } from "./api/service";
 import { asErrorView, type ErrorView } from "./api/types";
 import { initLanguage } from "./common/i18n";
+import { followController } from "./gui_components/ControllerPanel";
 import { Startup, themeOf } from "./Startup";
 
 /** Shown when the app cannot start (no sandbox, broken config, ...). */
@@ -54,6 +56,7 @@ async function start() {
     await initLanguage(info.language);
     document.documentElement.dataset.theme = themeOf(info);
     const first = await service.startup(false);
+    followController(service);
     root.render(
       <StrictMode>
         <Startup service={service} info={info} first={first} />

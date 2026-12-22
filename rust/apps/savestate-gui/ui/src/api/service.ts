@@ -24,6 +24,9 @@ import type {
   CloudStorageView,
   CloudSyncSettings,
   CloudSyncView,
+  ControllerEvent,
+  ControllerSettings,
+  ControllerState,
   DeleteReport,
   Detection,
   DropArgs,
@@ -221,6 +224,13 @@ export interface Service {
   logLines(after: number): Promise<LogView>;
   logMessage(level: LogLevel, text: string): Promise<void>;
   setDeveloperMode(on: boolean): Promise<void>;
+  /** The controller settings, and whether one is connected. */
+  controllerState(): Promise<ControllerState>;
+  saveControllerSettings(settings: ControllerSettings): Promise<void>;
+  /** What the user does with the controller; nothing while the support is off. */
+  onController(listener: (event: ControllerEvent) => void): Promise<() => void>;
+  /** Brings the window to the front: a shortcut needs an answer. */
+  showWindow(): Promise<void>;
   minimize(): Promise<void>;
   close(): Promise<void>;
   startDragging(): Promise<void>;
@@ -397,6 +407,10 @@ async function tauriService(): Promise<Service> {
     logLines: (after) => call("log_lines", { after }),
     logMessage: (level, text) => call("log_message", { level, text }),
     setDeveloperMode: (on) => call("set_developer_mode", { on }),
+    controllerState: () => call("controller_state"),
+    saveControllerSettings: (settings) => call("save_controller_settings", { settings }),
+    onController: (listener) => listen<ControllerEvent>("controller", (event) => listener(event.payload)),
+    showWindow: () => call("show_window"),
     minimize: () => window.minimize(),
     close: () => window.close(),
     startDragging: () => window.startDragging(),
