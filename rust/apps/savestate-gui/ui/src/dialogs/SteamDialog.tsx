@@ -11,6 +11,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { SteamAccountView, SteamGameRow } from "../api/types";
 import { asErrorView } from "../api/types";
+import { errorBox, errorLine } from "../common/errors";
 import { tr } from "../common/i18n";
 import { Icon } from "../gui_components/svg_icons";
 import { Dialog, type MessageOptions } from "./Dialog";
@@ -91,6 +92,10 @@ const GameRow = memo(function GameRow({
   );
 });
 
+/** GameDialogs.css `.steam-row`. */
+const ROW_HEIGHT = 38;
+const MIN_ROWS = 3;
+
 export function SteamDialog({
   service,
   ask,
@@ -121,12 +126,10 @@ export function SteamDialog({
       } catch (error) {
         if (old()) return;
         const problem = asErrorView(error);
-        const text =
-          problem.code === "steamNotFound" ? tr("Steam installation not found.") : tr("Unable to read Steam data:\n{0}", problem.message);
         setGames([]);
         setLoading(false);
-        setStatus(text);
-        await ask({ title: tr("Steam Scan Error"), text, icon: "warning" });
+        setStatus(errorLine(problem));
+        await ask({ title: tr("Steam Scan Error"), text: errorBox(problem), rich: true, icon: "warning" });
         return;
       }
       if (old()) return;
@@ -216,7 +219,6 @@ export function SteamDialog({
       title={tr("Steam Games Management")}
       onClose={() => onDone(null)}
       width={680}
-      height={520}
       className="steam-dialog"
       onType={(character) => setFilter((now) => (now ?? "") + character)}
       onEscape={() => {
@@ -239,6 +241,8 @@ export function SteamDialog({
         <div
           ref={list}
           className="steam-list"
+          // As high as all the games: a search does not move the window.
+          style={{ height: Math.max(MIN_ROWS, games.length) * ROW_HEIGHT }}
           role="listbox"
           tabIndex={0}
           aria-label={tr("Installed Steam Games:")}

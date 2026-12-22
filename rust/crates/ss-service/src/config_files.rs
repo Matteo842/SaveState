@@ -36,7 +36,7 @@ use ss_store::{
     portable_pointer_path, write_atomic,
 };
 
-use crate::error::ServiceError;
+use crate::error::{ConfigRefusal, ServiceError, config_error};
 use crate::guard::check;
 use crate::library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
 use crate::service::AppService;
@@ -131,13 +131,16 @@ fn read_mirror(
         .filter_map(|name| read(name).map(|bytes| (*name, bytes)))
         .collect();
     if profiles_text.is_none() && settings_text.is_none() && extra.is_empty() {
-        return Err(ServiceError::Config(format!(
-            "no configuration file to import in {}",
-            mirror.display()
-        )));
+        return Err(config_error(
+            ConfigRefusal::NoCopy,
+            format!("no configuration file to import in {}", mirror.display()),
+        ));
     }
     let broken = |name: &str, error: &dyn std::fmt::Display| {
-        ServiceError::Config(format!("{name} in the mirror cannot be used: {error}"))
+        config_error(
+            ConfigRefusal::BrokenCopy,
+            format!("{name} in the mirror cannot be used: {error}"),
+        )
     };
     let profiles = profiles_text
         .as_deref()
@@ -192,16 +195,19 @@ impl AppService {
             .unwrap_or(&store.settings().backup_base_dir)
             .join(BACKUP_CONFIG_DIR_NAME);
         if !mirror.is_dir() {
-            return Err(ServiceError::Config(format!(
-                "there is no mirror folder {}",
-                mirror.display()
-            )));
+            return Err(config_error(
+                ConfigRefusal::NoCopy,
+                format!("there is no mirror folder {}", mirror.display()),
+            ));
         }
         if ss_archive::same_file(&mirror, &config_dir) {
-            return Err(ServiceError::Config(format!(
-                "the configuration already lives in {} (portable mode)",
-                mirror.display()
-            )));
+            return Err(config_error(
+                ConfigRefusal::AlreadyThere,
+                format!(
+                    "the configuration already lives in {} (portable mode)",
+                    mirror.display()
+                ),
+            ));
         }
         let default_backup_dir = store.settings().backup_base_dir.clone();
         let Mirror {
@@ -298,7 +304,8 @@ impl AppService {
     /// Started with `--config-dir`, and see [`AppService::set_portable`].
     pub fn switch_portable(&self, on: bool) -> Result<ConfigMoveReport, ServiceError> {
         if !self.portable_available() {
-            return Err(ServiceError::Config(
+            return Err(config_error(
+                ConfigRefusal::PortableUnavailable,
                 "portable mode needs a start without --config-dir".to_owned(),
             ));
         }
@@ -348,15 +355,21 @@ impl AppService {
 
     /// Where the pointer of portable mode goes: next to the program.
     pub(crate) fn pointer_path(&self) -> Result<PathBuf, ServiceError> {
-        portable_pointer_path(&self.env)
-            .ok_or_else(|| ServiceError::Config("the folder of the program is unknown".to_owned()))
+        portable_pointer_path(&self.env).ok_or_else(|| {
+            config_error(
+                ConfigRefusal::PortableUnavailable,
+                "the folder of the program is unknown".to_owned(),
+            )
+        })
     }
 
     pub(crate) fn per_user_dir(&self) -> Result<PathBuf, ServiceError> {
-        self.env
-            .app_data_dir
-            .clone()
-            .ok_or_else(|| ServiceError::Config("the per-user folder is unknown".to_owned()))
+        self.env.app_data_dir.clone().ok_or_else(|| {
+            config_error(
+                ConfigRefusal::Other,
+                "the per-user folder is unknown".to_owned(),
+            )
+        })
     }
 
     /// The pointer of portable mode: the backup folder as a JSON string,
@@ -368,7 +381,7 @@ impl AppService {
     ) -> Result<(), ServiceError> {
         check(self.sandbox(), pointer)?;
         let text = serde_json::to_string(&backup_dir.to_string_lossy())
-            .map_err(|e| ServiceError::Config(e.to_string()))?;
+            .map_err(|e| config_error(ConfigRefusal::Other, e.to_string()))?;
         let io_error = |source| ServiceError::Io {
             path: pointer.to_path_buf(),
             source,
@@ -406,16 +419,20 @@ impl AppService {
             || matches!(store.location().kind, LocationKind::Portable { .. })
             || (on && settings.portable_config_only);
         if store.location().kind.is_read_only() {
-            return Err(ServiceError::Config(format!(
-                "{} is a 3.x portable folder without pointer, read only: start SaveState from the folder of its pointer",
-                from.display()
-            )));
+            return Err(config_error(
+                ConfigRefusal::PortableUnavailable,
+                format!(
+                    "{} is a 3.x portable folder without pointer, read only: start SaveState from the folder of its pointer",
+                    from.display()
+                ),
+            ));
         }
         if on == is_portable {
             let state = if on { "on" } else { "off" };
-            return Err(ServiceError::Config(format!(
-                "portable mode is already {state}"
-            )));
+            return Err(config_error(
+                ConfigRefusal::AlreadyThere,
+                format!("portable mode is already {state}"),
+            ));
         }
         let to = if on {
             portable_dir.clone()
@@ -423,10 +440,10 @@ impl AppService {
             app_data.to_path_buf()
         };
         if ss_archive::same_file(&from, &to) {
-            return Err(ServiceError::Config(format!(
-                "the configuration is already in {}",
-                to.display()
-            )));
+            return Err(config_error(
+                ConfigRefusal::AlreadyThere,
+                format!("the configuration is already in {}", to.display()),
+            ));
         }
         self.before_change(&store)?;
         check(self.sandbox(), &to)?;
@@ -485,7 +502,8 @@ fn copy_configuration(
         path: to.to_path_buf(),
         source,
     })?;
-    let text = write_settings(settings).map_err(|e| ServiceError::Config(e.to_string()))?;
+    let text =
+        write_settings(settings).map_err(|e| config_error(ConfigRefusal::Other, e.to_string()))?;
     let mut copy = |name: &str, bytes: &[u8]| -> Result<(), ServiceError> {
         let target = to.join(name);
         if let Some(kept) = keep_copy_if_different(&target, bytes, now)? {

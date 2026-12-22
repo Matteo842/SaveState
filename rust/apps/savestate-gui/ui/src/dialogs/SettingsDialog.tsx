@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Service } from "../api/service";
 import type { AutostartState, SettingsEdit, SettingsView } from "../api/types";
 import { asErrorView } from "../api/types";
+import { errorHtml, errorLine } from "../common/errors";
 import { escapeHtml } from "../common/format";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
@@ -249,7 +250,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
       text:
         `${tr("Automatic backup needs SaveState to keep running in the system tray after you close the window.")}<br><br>` +
         tr(
-          'These profiles have automatic backup on:<br><br>{0}<br><br>Turn off "Minimize to tray on close" and <b>disable automatic backup</b> on all of them?',
+          "<b>These profiles have automatic backup on:</b><br><br>{0}<br><br><b>Turn off automatic backup on all of them?</b>",
           list,
         ),
       rich: true,
@@ -277,7 +278,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
   if (autostart?.problem?.code === "notWithSandbox" || autostart?.problem?.code === "outsideSandbox") {
     startTooltip = tr("This is a test configuration: the real startup entry stays as it is.");
   } else if (autostart?.problem) {
-    startTooltip = autostart.problem.message;
+    startTooltip = errorLine(autostart.problem);
   } else if (startReal?.otherProgram) {
     startTooltip = tr("Now another copy of SaveState starts:\n{0}", startReal.entry);
   } else if (startReal?.turnedOffBySystem) {
@@ -292,13 +293,14 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
       if (startChoice && now.turnedOffBySystem) {
         await ask({
           title: tr("Start on login"),
-          text: tr("Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab."),
+          text: tr("<b>Windows keeps the automatic start of SaveState turned off.</b> Turn it on in Task Manager, \"Startup\" tab."),
+          rich: true,
           icon: "warning",
         });
       }
     } catch (error) {
       addLog(`autostart: ${asErrorView(error).message}`);
-      await ask({ title: tr("Start on login"), text: tr("Could not update the startup entry."), icon: "warning" });
+      await ask({ title: tr("Start on login"), text: errorHtml(asErrorView(error)), rich: true, icon: "warning" });
     }
   };
 
@@ -308,35 +310,36 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
     const moves = portable !== null || (view.portable && view.backupBaseDir.trim() !== saved.backupBaseDir);
     if (moves) {
       const text = view.portable
-        ? tr("Settings and profiles move to the backup folder:\n{0}\n\nThen SaveState starts again. Continue?", view.backupBaseDir)
-        : tr("Settings and profiles move back to this computer. The files in the backup folder stay as a copy.\n\nThen SaveState starts again. Continue?");
-      const answer = await ask({ title: tr("Portable Mode"), text, icon: "question", buttons: yesNo(true) });
+        ? tr(
+            "<b>Move the settings and the profiles to the backup folder?</b>\n{0}\n\nThen SaveState starts again.",
+            escapeHtml(view.backupBaseDir),
+          )
+        : tr(
+            "<b>Move the settings and the profiles back to this computer?</b> The files in the backup folder stay as a copy.\n\nThen SaveState starts again.",
+          );
+      const answer = await ask({ title: tr("Portable Mode"), text, rich: true, icon: "question", buttons: yesNo(true) });
       if (answer !== "yes") return;
     }
     setSaving(true);
     try {
       const edit = { ...editOf(view), minimizeToTray: tray, disableAutoBackup };
-      const failure = tr("Failed to save settings to file.");
       let restart = false;
       const first = async (wanted: SettingsEdit) => {
         restart = await service.updateSettings(wanted);
       };
-      if (!(await saveWithQuestions(edit, first, ask, failure))) return;
+      if (!(await saveWithQuestions(edit, first, ask))) return;
       await saveAutostart();
       if (portable !== null) {
-        if (!(await saveWithQuestions(edit, () => service.switchPortable(portable), ask, failure))) return;
+        if (!(await saveWithQuestions(edit, () => service.switchPortable(portable), ask))) return;
         restart = true;
       }
       setSaved(view);
       if (restart) {
         // This window goes away when it works.
-        await service.restart().catch((error) =>
-          ask({
-            title: tr("Portable Mode"),
-            text: `${tr("SaveState could not start again by itself. Close it and open it again.")}\n\n${asErrorView(error).message}`,
-            icon: "warning",
-          }),
-        );
+        await service.restart().catch((error) => {
+          addLog(`restart: ${asErrorView(error).message}`);
+          return ask({ title: tr("Portable Mode"), text: errorHtml({ code: "restart" }), rich: true, icon: "warning" });
+        });
       }
       onDone(view);
     } finally {
@@ -352,7 +355,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
       await service.setLanguage(choice);
     } catch (error) {
       addLog(`language: ${asErrorView(error).message}`);
-      await ask({ title: tr("Language"), text: tr("Unable to save the language setting."), icon: "warning" });
+      await ask({ title: tr("Language"), text: errorHtml(asErrorView(error)), rich: true, icon: "warning" });
       return;
     }
     change({ language: choice });

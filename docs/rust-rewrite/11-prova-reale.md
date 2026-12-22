@@ -36,7 +36,7 @@ agli altri pezzi:
   sandbox, versione di sviluppo: finestra creata a 0,5 s, pagina in funzione
   a 1,1 s, elenco disegnato a 1,2 s. Al primo avvio in assoluto WebView2 ha
   aggiunto 2,5 secondi prima della pagina.
-- **18 (8c):** il collegamento "Backup - ..." viene preso per un gioco e la
+- **18 (8a):** il collegamento "Backup - ..." viene preso per un gioco e la
   ricerca legge tutta la cartella del programma (29.000 cartelle in 11
   secondi nella prova). Dopo 10 secondi il registro dice dove si trova.
 
@@ -45,7 +45,7 @@ collegamenti 29,7-30,1 s prima e 29,7-29,9 s dopo; un gioco 2,9-3,2 s e 3,1-3,7 
 un emulatore circa 0,3 s in entrambi i casi. Gli stessi risultati. Un file
 arriva a 2 MB e ne restano 10: una ricerca di un gioco lascia una decina di righe.
 
-## Pezzo 8a — Finestre e messaggi
+## Pezzo 8a — Finestre e messaggi: fatto (2026-12-22)
 
 | # | Problema | Causa |
 |---|---|---|
@@ -58,11 +58,57 @@ arriva a 2 MB e ne restano 10: una ricerca di un gioco lascia una decina di righ
 | 7 | Non si vede quanto pesa un backup | Il dato c'è già (`BackupRow.size`): serve una colonna in "Manage Backups" |
 | 8 | Durante una ricerca non c'è la barra in basso | La 3.x mostrava `BusyIndicator` per ogni lavoro; la 4.0 solo per backup e ripristino |
 | 9 | Titoli con il nome interno ("Select cemu Game") | Si usa la chiave invece del nome dell'emulatore |
+| 18 | "Searching..." per un tempo lunghissimo | Matteo ha trascinato un collegamento fatto da SaveState ("Backup - ACShadows"). Il suo punto di partenza è la cartella del progetto, e la ricerca l'ha letta come se fosse un gioco. I collegamenti di SaveState (`--backup`, della 3.x e della 4.0) vanno riconosciuti e rifiutati con un messaggio |
+| 19 | Durante quella ricerca si può cliccare la finestra sotto | La scritta della ricerca partita da un trascinamento (`DragDropHandler.tsx`) non ha la classe `blocking`, che ferma i clic; quella di Steam sì. Serve anche il tasto Annulla |
 
 **Regola del grassetto.** Chi legge solo le parole in grassetto deve capire
 qual è il problema (o che cosa gli si chiede), senza leggere il resto. Una
 parola isolata come "off" non basta; una frase intera è troppo. Misure sempre
 in MB o GB, mai in byte.
+
+**Fatto.** Guardato nell'anteprima (9 lingue, due temi, finestra più
+piccola). Nella finestra vera, su una sandbox finta, provati: collegamenti di
+SaveState, ricerca fermata con Esc, più giochi insieme, ares, limite di
+dimensione, "Gestisci backup". Il trascinamento era simulato, non fatto con
+il mouse.
+
+- **1:** "Gestisci profili" è una pagina al posto della Home, con una riga
+  bassa per gioco: a 720 × 600 se ne vedono circa 12 invece di 4. "Annulla" o Esc
+  tornano indietro.
+- **2:** le finestre degli emulatori sono alte quanto il loro contenuto e
+  scorrono solo se l'elenco non ci sta. Lo stesso difetto è stato tolto
+  dalle altre finestre che lo avevano.
+- **3:** una riga scelta = barra sotto, più righe = barra a sinistra, in
+  tutti gli elenchi.
+- **4:** ogni codice di errore ha un testo suo (`common/errors.ts`), nelle 8
+  lingue; le misure arrivano da Rust come numeri. Un test legge i codici dai
+  sorgenti Rust e fallisce se uno non ha un testo. Il messaggio tecnico va
+  solo nel registro. La riga di stato, che è una sola, mostra solo le parole
+  in grassetto.
+  Corretto dal coordinatore: se un ripristino di xemu fallisce e il disco non
+  torna come prima, il messaggio dice di nuovo di non aprire xemu (`xemuNotUndone`).
+- **5:** riscritti messaggi e domande con la regola qui sopra.
+- **6:** tolti gli avvisi "profili creati", "collegamento creato" e simili:
+  restano la riga di stato e il profilo nuovo selezionato.
+- **7:** colonna "Dimensione" in "Gestisci backup".
+- **8:** la barra in basso si muove anche durante le ricerche.
+- **9:** titoli con il nome dell'emulatore.
+- **18:** un collegamento di SaveState si riconosce da `--backup` negli
+  argomenti, non dal programma: vale per la 3.x (anche avviata con
+  `pythonw main.py`) e per la 4.0. Da solo è rifiutato con un messaggio; in
+  una cartella o tra altri file viene saltato e scritto nel registro.
+- **19:** la ricerca copre tutta la finestra e si ferma con Annulla o Esc.
+  La ricerca dei salvataggi si ferma davvero. Il riconoscimento del file
+  trascinato e la lettura della cartella delle ROM non si possono
+  interrompere: Annulla risponde subito e il loro risultato viene ignorato.
+
+I backup automatici non mandano ancora le misure: la loro notifica dice
+che i salvataggi superano il limite, senza i numeri.
+
+**Da decidere (Matteo).** Su Windows il programma di un gioco (`.exe`)
+trascinato da solo è rifiutato, come nella 3.x; insieme ad altri viene
+accettato. Il messaggio ora dice di trascinare il collegamento. Si può
+accettare anche da solo: non è stato cambiato.
 
 ## Pezzo 8b — Emulatori
 
@@ -84,5 +130,3 @@ stesso testo. Va provata con un test che passa su ognuno.
 | 15 | Ricerca multipla lenta come la 3.x o di più | `analyze_games` cerca un gioco alla volta e per ognuno rilegge da capo le stesse cartelle del PC |
 | 16 | Prima cartella trascinata lenta, poi veloce | Causa: da misurare (prima lettura di Steam, dei collegamenti e delle cartelle) |
 | 17 | Avvio: la finestra "si carica" a vista | Da studiare: ordine in cui compaiono finestra, elenco e icone |
-| 18 | "Searching..." per un tempo lunghissimo | Matteo ha trascinato un collegamento fatto da SaveState ("Backup - ACShadows"). Il suo punto di partenza è la cartella del progetto, e la ricerca l'ha letta come se fosse un gioco. I collegamenti di SaveState (`--backup`, della 3.x e della 4.0) vanno riconosciuti e rifiutati con un messaggio |
-| 19 | Durante quella ricerca si può cliccare la finestra sotto | La scritta della ricerca partita da un trascinamento (`DragDropHandler.tsx`) non ha la classe `blocking`, che ferma i clic; quella di Steam sì. Va fatto nel pezzo 8a, insieme al tasto Annulla |

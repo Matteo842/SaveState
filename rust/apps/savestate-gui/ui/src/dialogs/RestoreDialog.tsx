@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import type { BackupRow, ProfileRow, RestoreDiskView } from "../api/types";
+import { errorLine } from "../common/errors";
 import { backupLabel, baseName, escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { Icon } from "../gui_components/svg_icons";
@@ -117,7 +118,7 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
   };
 
   return (
-    <Dialog title={tr("Restore Backup for {0}", profile.name)} onClose={() => onDone(null)} width={450} height={disk ? 380 : 320}>
+    <Dialog title={tr("Restore Backup for {0}", profile.name)} onClose={() => onDone(null)} width={450}>
       <div className="dialog-label">{zip ? tr("Ready to restore from ZIP:") : tr("Select the backup to restore from:")}</div>
       {empty && <div className="dialog-label">{tr("No backups found for this profile.")}</div>}
       <div className={`list-box ${empty ? "disabled" : ""}`} role="listbox">
@@ -160,7 +161,7 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
         <div
           className={`restore-disk ${disk.state === "ready" ? "" : "problem"}`}
           role={disk.state === "ready" ? undefined : "alert"}
-          title={disk.message ?? undefined}
+          title={disk.code ? errorLine({ code: disk.code }) : undefined}
           dangerouslySetInnerHTML={{ __html: diskText(disk) }}
         />
       )}

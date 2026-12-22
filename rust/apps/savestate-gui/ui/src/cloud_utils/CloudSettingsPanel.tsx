@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type CloudStorageView, type CloudSyncSettings } from "../api/types";
+import { errorHtml } from "../common/errors";
 import { formatSize } from "../common/format";
 import { tr } from "../common/i18n";
 import { providerName } from "../common/notices";
@@ -67,7 +68,7 @@ export function CloudSettingsPanel({ service, cloud, ask, addLog, setStatus, onD
       const problem = asErrorView(error);
       addLog(`cloud settings: ${problem.message}`);
       setSaving(false);
-      await ask({ title: tr("Save Error"), text: `${tr("Failed to save settings to file.")}\n\n${problem.message}`, icon: "warning" });
+      await ask({ title: tr("Save Error"), text: errorHtml(problem), rich: true, icon: "warning" });
       return;
     }
     await cloud.loadSetup();

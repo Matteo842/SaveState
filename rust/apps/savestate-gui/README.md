@@ -31,10 +31,10 @@ primo avvio e log).
   confermare, più percorsi da scegliere, o il percorso a mano; poi il
   nuovo profilo. I punteggi accanto ai percorsi si vedono solo in modalità
   sviluppatore, come nella 3.x.
-- Più giochi insieme, "Gestisci profili": una finestra sola per più file
-  trascinati, per la libreria di Playnite o Heroic (trascinando il
-  programma) e per più giochi Steam. Schede con il cestino, ricerca, barra
-  di avanzamento; "Avvia analisi" cerca i salvataggi un gioco alla volta e
+- Più giochi insieme, "Gestisci profili": una pagina al posto della Home,
+  come Cloud e Impostazioni, per più file trascinati, per la libreria di Playnite o Heroic (trascinando il
+  programma) e per più giochi Steam. Una riga bassa per gioco con il
+  cestino, ricerca scrivendo, barra di avanzamento; "Avvia analisi" cerca i salvataggi un gioco alla volta e
   i risultati arrivano uno per uno; "Aggiungi N profili" li salva tutti in
   una scrittura. "Annulla" ferma la ricerca e non crea niente. Un gioco
   senza cartella resta nell'elenco come "(Nessun percorso trovato)" e non
@@ -419,7 +419,10 @@ già configurati), `error`, `password` (rifiutata), `slow`, `nogoogle`,
 rovinato); senza, il primo collegamento a Google apre l'accesso. Per i
 giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 `?minecraft=none`; i file trascinati contano per il nome: più file insieme,
-`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`. Per il
+`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`, un nome con
+`backup` (un collegamento di SaveState), `nogames` (emulatore senza giochi) o
+`slow` (ricerca lunga, per provare Annulla). `?fail=tooBig` (o un altro
+codice) fa fallire i backup. Per il
 controller: `?pad=on` (collegato, con due scorciatoie) o `off`; dalla console
 `pad.press("Down", 3)`, `pad.hold("LT")`, `pad.release()`, `pad.unplug()`,
 `pad.shortcut(0, true)` (dal tray).
@@ -477,6 +480,8 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/common/updates.ts`, `startup.ts`, `developer.ts` | testi e stati di aggiornamenti, domande e modalità sviluppatore |
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
+| `ui/src/gui_components/SearchOverlay.tsx` | "Ricerca..." sopra tutta la finestra, con Annulla ed Esc |
+| `ui/src/gui_components/BusyIndicator.tsx` | la barra in basso mentre il programma lavora o cerca (3.x `BusyIndicator`) |
 | `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop, Gestisci Steam o Nuovo profilo: messaggi, percorso dei salvataggi, nuovo profilo |
 | `ui/src/gui_components/MultiProfileDialog.tsx` | "Gestisci profili": più giochi insieme (3.x `multi_profile_dialog.py`) |
 | `ui/src/dialogs/SteamDialog.tsx` | "Gestione giochi Steam" e la scelta dell'account (3.x `steam_dialog.py`) |
@@ -517,6 +522,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/gui_components/ControllerPanel.tsx`, `ControllerShortcutsPanel.tsx` | "Impostazioni controller" e la scheda "Scorciatoie" (3.x `controller_panel.py`, `controller_shortcuts_panel.py`) |
 | `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
 | `ui/src/common/log.ts` | `logLine`: una riga della pagina nel log del programma |
+| `ui/src/common/errors.ts` | il testo di ogni codice di errore di Rust: per le finestre, le notifiche e la riga di stato |
 | `ui/src/common/notices.ts` | i testi delle notifiche e dei problemi di backup e cloud |
 | `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
 | `ui/src/common/themes.css` | i colori dei due temi |
@@ -727,6 +733,18 @@ Senza un test con quel nome: una scorciatoia può valere per il profilo
 selezionato ("(Profilo selezionato)"); dal tray il backup si fa in silenzio
 con una notifica, le altre azioni aprono la finestra; la domanda di uscita
 parte da "Annulla" e "Chiudi" fa quello che fa la X.
+
+## Messaggi
+
+- Chi legge solo le parole in grassetto (`<b>`) deve capire il problema o la
+  domanda: mai una parola isolata, mai tutto il testo.
+- Un errore arriva da Rust come codice, percorsi (`details`) e grandezze in
+  byte (`sizes`). Le parole stanno in `common/errors.ts`; quelle del cloud
+  in `cloudMessages.ts`, degli aggiornamenti in `updates.ts`. Il messaggio
+  inglese del motore va solo nel registro.
+- Un codice nuovo in Rust vuole il suo testo: `errors.test.ts` legge i
+  sorgenti Rust e fallisce se manca.
+- Niente finestre "creato con successo": basta la riga di stato.
 
 ## Traduzioni
 

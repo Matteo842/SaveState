@@ -3,6 +3,7 @@
 
 use std::fmt::Write as _;
 
+pub(crate) const OWN_SHORTCUT: &str = "a backup shortcut made by SaveState";
 pub(crate) const FOLDER: &str = "a folder inside the dropped one";
 pub(crate) const FOLDER_WITH_OTHERS: &str = "a folder dropped together with other items";
 pub(crate) const LINK_TO_FOLDER: &str = "a shortcut to a folder";

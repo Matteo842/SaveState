@@ -159,6 +159,8 @@ export function mockService(): Service {
   const hiddenListeners = new Set<(why: BackgroundView) => void>();
   const choice = new URLSearchParams(window.location.search);
   // The 3.4 settings-panel.png values.
+  /** Cancel on "Searching...". */
+  let searchStopped = false;
   let settings: SettingsView = {
     backupBaseDir: "C:\\Mock\\Backups",
     portable: false,
@@ -358,6 +360,8 @@ export function mockService(): Service {
     code: null,
     message: null,
     details: [],
+    sizes: [],
+    notes: [],
     archive,
     kept: backups.get(profile)?.length ?? null,
     maxBackups: 5,
@@ -374,6 +378,16 @@ export function mockService(): Service {
     if (edit.disableAutoBackup) for (const profile of PROFILES) if (profile.auto) profile.auto.enabled = false;
     return false;
   };
+
+  const cloud = mockCloud(choice.get("cloud"), {
+    profiles: () => PROFILES.filter((row) => !PROFILES.some((group) => group.members?.includes(row.name))).map(rowOf),
+    count: (name) => backups.get(name)?.length ?? 0,
+    addProfile: (name) => {
+      PROFILES.push({ name, favorite: false, backups: [] });
+      backups.set(name, [makeBackup(name, BASE)]);
+    },
+    emit,
+  });
 
   return {
     real: false,
@@ -421,7 +435,13 @@ export function mockService(): Service {
       const targets = request.all
         ? PROFILES.filter((profile) => !profile.members).map((profile) => profile.name)
         : names(request.profiles);
+      const failure = choice.get("fail");
       return job("backup", targets, (name) => {
+        // `?fail=tooBig`: every other backup does not work, with that code.
+        if (failure !== null && (targets.length === 1 || name.length % 2 === 0)) {
+          const sizes = [1_610_612_736, 524_288_000];
+          return { ...outcome(name, ""), status: "failed", code: failure || "tooBig", message: "engine words", archive: null, sizes };
+        }
         const row = makeBackup(name, Date.now());
         const rows = [row, ...(backups.get(name) ?? [])];
         backups.set(name, rows.slice(0, 5));
@@ -454,7 +474,7 @@ export function mockService(): Service {
       return {
         path: "D:\\Emulators\\xemu\\xbox_hdd.qcow2",
         state,
-        message: state === "ready" ? null : "the exact problem",
+        code: state === "ready" ? null : state === "xemuRunning" ? "xemuRunning" : "xemu",
       };
     },
     runRestore: async (request) => {
@@ -464,15 +484,11 @@ export function mockService(): Service {
       );
     },
     ...mockController(choice.get("pad"), () => settings.minimizeToTray || autoProfiles().length > 0),
-    ...mockCloud(choice.get("cloud"), {
-      profiles: () => PROFILES.filter((row) => !PROFILES.some((group) => group.members?.includes(row.name))).map(rowOf),
-      count: (name) => backups.get(name)?.length ?? 0,
-      addProfile: (name) => {
-        PROFILES.push({ name, favorite: false, backups: [] });
-        backups.set(name, [makeBackup(name, BASE)]);
-      },
-      emit,
-    }),
+    ...cloud,
+    cancelJob: async () => {
+      searchStopped = true;
+      await cloud.cancelJob();
+    },
     ...mockSetup(choice, {
       settings: updateSettings,
       language: (code) => {
@@ -498,6 +514,8 @@ export function mockService(): Service {
     identifyDrop: async (drop) => {
       const file = drop.paths[0] ?? drop.uris[0];
       if (!file) return { kind: "ignored" };
+      if (/backup/i.test(file)) return { kind: "message", code: "ownShortcut", values: drop.paths };
+      if (/nogames/i.test(file)) return { kind: "message", code: "emulatorNoGames", values: ["PCSX2"] };
       const games = mockGamesDrop(drop.paths, (name) => PROFILES.some((profile) => profile.name === name));
       if (games) return games;
       const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
@@ -507,7 +525,7 @@ export function mockService(): Service {
         return {
           kind: "emulator",
           key: emulator,
-          name: emulator,
+          name: MOCK_EMULATORS[emulator] ?? emulator,
           executable: file,
           games: /shadps4|rpcs3/.test(emulator) ? mockTwoUsers() : mockEmulatorGames(),
           target: file,
@@ -528,8 +546,13 @@ export function mockService(): Service {
     },
     // Two folders, as the 3.4 screenshot drop-path-choice.png.
     detectSavePaths: async (request) => {
-      await sleep(600);
       const name = request.profileName;
+      searchStopped = false;
+      // A name with "slow": a search long enough to press Cancel.
+      for (let step = 0; step < (/slow/i.test(name) ? 200 : 6); step += 1) {
+        await sleep(100);
+        if (searchStopped) return { status: "interrupted" };
+      }
       return {
         status: "found",
         paths: [
@@ -792,6 +815,17 @@ function mockTwoUsers(): EmulatorGameGroup[] {
     game("Paper Harbor", "CUSA10002", 1, null),
   ];
 }
+
+/** The names of the emulators, as the registry of `ss-emulators` has them. */
+const MOCK_EMULATORS: Record<string, string> = {
+  yuzu: "Yuzu",
+  citron: "Citron",
+  eden: "Eden",
+  eglantine: "Eglantine",
+  lichii: "Lichii",
+  shadps4: "ShadPS4",
+  rpcs3: "RPCS3",
+};
 
 /** Switch games of a dropped yuzu: one in two folders, one never saved. */
 function mockEmulatorGames(): EmulatorGameGroup[] {

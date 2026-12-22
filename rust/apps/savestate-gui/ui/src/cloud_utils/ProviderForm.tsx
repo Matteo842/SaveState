@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ProviderSetup } from "../api/types";
+import { plainText } from "../common/format";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions } from "../dialogs/Dialog";
 import { cloudError } from "./cloudMessages";
@@ -67,7 +68,7 @@ export function ProviderForm({ title, width, setup, missing, service, ask, onSav
       await service.cloudTest(setup);
       answer = { setup: values, result: "ok", text: tr("✓ Connection successful!") };
     } catch (error) {
-      const text = cloudError(setup.kind, asErrorView(error));
+      const text = plainText(cloudError(setup.kind, asErrorView(error)));
       answer = { setup: values, result: "failed", text: `✗ ${text}` };
     }
     // An older test does not write over a newer one.
@@ -82,7 +83,7 @@ export function ProviderForm({ title, width, setup, missing, service, ask, onSav
     } catch (error) {
       if (!live.current) return;
       setSaving(false);
-      await ask({ title: tr("Save Error"), text: cloudError(setup.kind, asErrorView(error)), icon: "warning" });
+      await ask({ title: tr("Save Error"), text: cloudError(setup.kind, asErrorView(error)), rich: true, icon: "warning" });
       return;
     }
     if (live.current) onSaved(setup);

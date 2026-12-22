@@ -202,11 +202,13 @@ pub(crate) fn restore_starts(request: &RestoreRequest, restores: &[ProfileRestor
 /// The outcome of every profile of a backup or a restore.
 pub(crate) fn job_done(what: &str, report: &JobReport, work: &Work) {
     for outcome in &report.results {
-        let details = if outcome.details.is_empty() {
-            String::new()
-        } else {
-            format!("; {}", outcome.details.join("; "))
-        };
+        let mut details = String::new();
+        for detail in &outcome.details {
+            let _ = write!(details, "; {detail}");
+        }
+        for note in &outcome.notes {
+            let _ = write!(details, "; {note}");
+        }
         let profile = &outcome.profile;
         let code = outcome.code.unwrap_or("");
         let message = outcome.message.as_deref().unwrap_or("");
@@ -220,6 +222,9 @@ pub(crate) fn job_done(what: &str, report: &JobReport, work: &Work) {
             ),
             OutcomeStatus::Skipped => {
                 tracing::warn!("{what} of '{profile}' skipped [{code}]: {message}{details}");
+            }
+            OutcomeStatus::Failed if code == "cancelled" => {
+                tracing::info!("{what} of '{profile}' stopped by the user");
             }
             OutcomeStatus::Failed => {
                 tracing::error!("{what} of '{profile}' failed [{code}]: {message}{details}");

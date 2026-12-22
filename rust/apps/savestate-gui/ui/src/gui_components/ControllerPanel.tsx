@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ControllerSettings, type ControllerState } from "../api/types";
+import { errorBox } from "../common/errors";
 import { tr } from "../common/i18n";
 import { padFocus } from "../controller/focus";
 import { badgeColor, DEFAULT_MAPPINGS, PAD_ACTIONS, PAD_BUTTONS } from "../controller/model";
@@ -81,7 +82,7 @@ export function ControllerPanel({ service, profiles, selected, ask, addLog, onDo
     } catch (error) {
       addLog(`controller: ${asErrorView(error).message}`);
       setSaving(false);
-      await ask({ title: tr("Controller Settings"), text: tr("Failed to save controller settings."), icon: "critical" });
+      await ask({ title: tr("Controller Settings"), text: errorBox(asErrorView(error)), rich: true, icon: "critical" });
     }
   };
 

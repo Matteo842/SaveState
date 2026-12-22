@@ -419,7 +419,7 @@ fn differs_from_3x_a_broken_mirror_file_imports_nothing() {
     .expect("write");
     let service = fixture.open();
     let error = service.import_config_from_mirror().expect_err("broken");
-    assert_eq!(error.code(), "config");
+    assert_eq!(error.code(), "configBrokenCopy");
     let mut shown = names(&service);
     shown.sort();
     assert_eq!(shown, ["Alpha", "Beta"]);
@@ -465,7 +465,7 @@ fn portable_mode_moves_the_configuration_and_back() {
             .set_portable(true, &pointer, &app_data)
             .expect_err("again")
             .code(),
-        "config"
+        "configAlreadyThere"
     );
 
     // Started again from the portable folder, then back.

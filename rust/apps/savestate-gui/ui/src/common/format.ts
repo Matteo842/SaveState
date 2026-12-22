@@ -8,6 +8,17 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** The opposite, for one line of plain text: our own <b> and <br> go away. */
+export function plainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?b>/gi, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+}
+
 /** "2026-12-12T09:20:00" → a local Date (no time zone: the service sends local times). */
 export function parseLocal(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso);
@@ -64,17 +75,21 @@ export function backupLabel(fileName: string, time: string, locale?: string): st
   return `${displayNameFromBackup(fileName)} (${formatDateTime(time, locale)})`;
 }
 
-/** 1536 → "1.5 KB" (format_size in 3.x: B, KB, MB, GB with one decimal). */
+/** 1536 → "1.5 KB", one decimal; never in bytes: 512 → "0.5 KB", 1 → "0.1 KB". */
 export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1024;
+  let value = bytes === 0 ? 0 : Math.max(0.1, bytes / 1024);
   let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit += 1;
   }
   return `${value.toFixed(1)} ${units[unit]}`;
+}
+
+/** A size in a sentence: "500 MB", "1.2 GB", "0.5 KB". */
+export function sizeText(bytes: number): string {
+  return formatSize(bytes).replace(".0 ", " ");
 }
 
 /** The last part of a path, for messages ("C:\a\b.zip" → "b.zip"). */

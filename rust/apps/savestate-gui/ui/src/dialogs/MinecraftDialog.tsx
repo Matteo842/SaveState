@@ -33,7 +33,7 @@ export function MinecraftDialog({
     event.preventDefault();
   };
   return (
-    <Dialog title={tr("Select Minecraft World")} onClose={() => onDone(null)} width={480} height={400} className="combo-dialog">
+    <Dialog title={tr("Select Minecraft World")} onClose={() => onDone(null)} width={480} className="combo-dialog">
       {sources.length > 1 && (
         <label className="combo-row">
           <span className="dialog-label">{tr("Source:")}</span>

@@ -14,6 +14,7 @@ import "./Setup.css";
 import "./controller/Controller.css";
 import { getService, type Service } from "./api/service";
 import { asErrorView, type ErrorView } from "./api/types";
+import { errorHtml } from "./common/errors";
 import { initLanguage } from "./common/i18n";
 import { setLogWriter } from "./common/log";
 import { followController } from "./gui_components/ControllerPanel";
@@ -24,9 +25,8 @@ function StartError({ error }: { error: ErrorView }) {
   return (
     <div className="start-error">
       <h1>SaveState</h1>
-      <p>
-        <b>{error.code}</b>: {error.message}
-      </p>
+      {/* Our own words, with <b>; no value inside. */}
+      <p dangerouslySetInnerHTML={{ __html: errorHtml(error) }} />
       {error.details.map((line) => (
         <p key={line}>{line}</p>
       ))}
@@ -55,9 +55,11 @@ async function start() {
   setLogWriter((level, text) => void service.logMessage(level, text).catch(() => {}));
   const phase = (what: string) => void service.startPhase(what).catch(() => {});
   phase("the page runs");
+  let settingsRead = false;
   try {
     const info = await service.appInfo();
     await initLanguage(info.language);
+    settingsRead = true;
     document.documentElement.dataset.theme = themeOf(info);
     phase("settings and language ready in the page");
     const first = await service.startup(false);
@@ -69,6 +71,8 @@ async function start() {
       </StrictMode>,
     );
   } catch (error) {
+    // The setting of the language was not read: the one of the system.
+    if (!settingsRead) await initLanguage("auto").catch(() => {});
     root.render(<StartError error={asErrorView(error)} />);
   }
   await afterFirstPaint();

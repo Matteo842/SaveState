@@ -346,6 +346,11 @@ pub fn outcome_json(outcome: &DropOutcome) -> Value {
         DropOutcome::NotALauncherLink { file_name } => {
             vec![message("Not A Launcher Link", &[file_name])]
         }
+        // New in 4.0: no case of the oracle has one.
+        DropOutcome::OwnShortcut { file_names } => vec![message(
+            "SaveState Shortcut",
+            &file_names.iter().map(String::as_str).collect::<Vec<_>>(),
+        )],
         DropOutcome::PathNotFound { path } => vec![message("Path Error", &[path])],
         DropOutcome::ProfileNameEmpty => vec![message("Profile Name Error", &[])],
         DropOutcome::Detect(request) => vec![detect_json(request)],

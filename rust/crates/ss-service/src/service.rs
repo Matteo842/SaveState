@@ -22,7 +22,10 @@ use ss_platform::process::{ProcessList, SystemProcesses};
 use ss_store::{ConfigLocation, ConfigStore, Env, FileStatus, LocationKind};
 
 use crate::auto_backup::ConfigStamps;
-use crate::error::{ServiceError, profile_code, profile_details};
+use crate::error::{
+    ServiceError, archive_code, profile_code, profile_details, profile_sizes, restore_failure_code,
+    restore_failure_details, unreadable_paths,
+};
 use crate::events::{EventSink, JobKind, ProgressObserver, ServiceEvent};
 use crate::guard::{Sandbox, check};
 use crate::icons::IconPlaces;
@@ -31,8 +34,9 @@ use crate::library::{
     write_profile_note,
 };
 use crate::views::{
-    AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
-    ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview, TargetView,
+    AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, NoteKind, OutcomeNote, OutcomeStatus,
+    ProfileOutcome, ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview,
+    TargetView,
 };
 
 /// How the GUI starts the service.
@@ -708,7 +712,10 @@ impl AppService {
                 Some(ProfileError::Xemu(XemuError::Running)) => RestoreDiskState::XemuRunning,
                 Some(_) => RestoreDiskState::Unusable,
             },
-            message: disk.problem.map(|problem| problem.to_string()),
+            code: disk.problem.map(|problem| {
+                tracing::info!("The xemu disk cannot be used now: {problem}");
+                profile_code(&problem)
+            }),
         }))
     }
 
@@ -755,16 +762,23 @@ impl AppService {
                     done.archive = Some(archive);
                     done.files = Some(report.files);
                     done.bytes = Some(report.bytes);
-                    done.details = report
+                    done.notes = report
                         .leftovers
                         .iter()
-                        .map(|path| format!("old saves not deleted: {}", path.display()))
+                        .map(|path| {
+                            OutcomeNote::new(
+                                NoteKind::OldSavesNotDeleted,
+                                Some(path),
+                                "old saves not deleted",
+                            )
+                        })
                         .collect();
                     done
                 }
                 Err(error) => {
                     let mut failed = ProfileOutcome::new(profile, OutcomeStatus::Failed);
-                    failed.code = Some("restore");
+                    failed.code = Some(restore_failure_code(&error));
+                    failed.details = restore_failure_details(&error);
                     failed.message = Some(error.to_string());
                     failed.archive = Some(archive);
                     failed
@@ -924,6 +938,7 @@ fn skipped_outcome(skipped: &Skipped) -> ProfileOutcome {
     outcome.code = Some(profile_code(&skipped.problem));
     outcome.message = Some(skipped.problem.to_string());
     outcome.details = profile_details(&skipped.problem);
+    outcome.sizes = profile_sizes(&skipped.problem);
     outcome
 }
 
@@ -938,9 +953,11 @@ fn backup_outcome(ctx: &AppContext, outcome: JobOutcome) -> ProfileOutcome {
                 .ok()
                 .map(|backups| backups.len());
             for file in &done.written.skipped {
-                result
-                    .details
-                    .push(format!("left out, unreadable: {}", file.path.display()));
+                result.notes.push(OutcomeNote::new(
+                    NoteKind::FileLeftOut,
+                    Some(&file.path),
+                    format!("left out, unreadable ({})", file.error),
+                ));
             }
             match done.rotation {
                 Rotation::Done(report) => {
@@ -950,30 +967,34 @@ fn backup_outcome(ctx: &AppContext, outcome: JobOutcome) -> ProfileOutcome {
                         .map(|path| path.display().to_string())
                         .collect();
                     for (path, error) in &report.failed {
-                        result.details.push(format!(
-                            "old backup not deleted: {}: {error}",
-                            path.display()
+                        result.notes.push(OutcomeNote::new(
+                            NoteKind::OldBackupNotDeleted,
+                            Some(path),
+                            format!("old backup not deleted ({error})"),
                         ));
                     }
                 }
-                Rotation::SkippedLocksUnreadable(reason) => result.details.push(format!(
-                    "old backups kept: locked_backups.json cannot be read ({reason})"
+                Rotation::SkippedLocksUnreadable(reason) => result.notes.push(OutcomeNote::new(
+                    NoteKind::OldBackupsKept,
+                    None,
+                    format!("old backups kept: locked_backups.json cannot be read ({reason})"),
                 )),
                 Rotation::Failed(reason) => {
-                    result.details.push(format!("old backups kept: {reason}"));
+                    result.notes.push(OutcomeNote::new(
+                        NoteKind::OldBackupsKept,
+                        None,
+                        format!("old backups kept: {reason}"),
+                    ));
                 }
             }
             result
         }
         Err(error) => {
             let mut result = ProfileOutcome::new(outcome.profile_name, OutcomeStatus::Failed);
-            result.code = Some("archive");
+            result.code = Some(archive_code(&error));
             result.message = Some(error.to_string());
             if let ss_archive::ArchiveError::Unreadable(files) = &error {
-                result.details = files
-                    .iter()
-                    .map(|file| format!("{}: {}", file.path.display(), file.error))
-                    .collect();
+                result.details = unreadable_paths(files);
             }
             result
         }

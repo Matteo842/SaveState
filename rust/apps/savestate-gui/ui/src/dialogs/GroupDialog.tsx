@@ -5,7 +5,9 @@
 import { useMemo, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type GroupEditView, type IconChange, type ProfileRow } from "../api/types";
+import { errorBox, errorLine } from "../common/errors";
 import { tr } from "../common/i18n";
+import { logLine } from "../common/log";
 import { sizeOptions } from "../gui_components/ProfileEditor";
 import { SpinBox } from "../gui_components/SpinBox";
 import { IconRow } from "../gui_components/ProfileIcon";
@@ -22,13 +24,13 @@ export function GroupMemberSelectionDialog({ group, onDone }: Props) {
   const toggle = (id: string) =>
     setChecked((now) => (now.includes(id) ? now.filter((other) => other !== id) : [...now, id]));
   return (
-    <Dialog title={tr("Restore from Group: {0}", group.name)} onClose={() => onDone(null)} width={400} height={350}>
+    <Dialog title={tr("Restore from Group: {0}", group.name)} onClose={() => onDone(null)} width={400}>
       <div className="dialog-label pre">
         {tr("The group '{0}' contains {1} profiles.\nSelect which profiles to restore:", group.name, group.members.length)}
       </div>
       <div className="list-box check-list">
         {group.members.map((member) => (
-          <label key={member.id} className="check-item" title={member.unsupported ?? undefined}>
+          <label key={member.id} className="check-item" title={member.unsupported ? errorLine({ code: "handlerMissing" }) : undefined}>
             <input type="checkbox" checked={checked.includes(member.id)} onChange={() => toggle(member.id)} />
             <span>{member.name}</span>
           </label>
@@ -121,9 +123,11 @@ export function GroupDialog({ service, view, preselected, showIcon, ask, onDone 
       }
     } catch (error) {
       const problem = asErrorView(error);
+      logLine("error", `group: ${problem.message}`);
       await ask({
         title: editing ? tr("Group Update Failed") : tr("Group Creation Failed"),
-        text: problem.code === "profileExists" ? tr("A profile named '{0}' already exists", trimmed) : problem.message,
+        text: errorBox(problem),
+        rich: true,
         icon: "warning",
       });
       setSaving(false);
@@ -146,7 +150,6 @@ export function GroupDialog({ service, view, preselected, showIcon, ask, onDone 
       title={editing ? tr("Edit Profile Group") : tr("Create Profile Group")}
       onClose={() => onDone(null)}
       width={500}
-      height={editing ? 704 : 550}
       className="group-dialog"
     >
       <div className="group-scroll">

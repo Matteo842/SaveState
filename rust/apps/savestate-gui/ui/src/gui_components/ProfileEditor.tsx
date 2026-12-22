@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { IconChange, OverridesView, ProfileEditView } from "../api/types";
 import { asErrorView } from "../api/types";
+import { errorBox } from "../common/errors";
 import { tr } from "../common/i18n";
 import type { MessageOptions } from "../dialogs/Dialog";
 import overridesIllustration from "@icons/overrides_illustration.png";
@@ -128,52 +129,18 @@ export function ProfileEditor({ service, profileId, showIcon, iconKey, ask, addL
       onDone(saved, raised ? tr(" Backup interval raised to {0} minutes (minimum for online sync).", MIN_INTERVAL_WITH_SYNC) : "");
     } catch (error) {
       const problem = asErrorView(error);
-      const detail = problem.details[0] ?? "";
-      const warn = (title: string, text: string) => ask({ title, text, icon: "warning" });
-      switch (problem.code) {
-        case "invalidProfileName":
-        case "profileNameEmpty":
-          await warn(tr("Name Error"), tr("Invalid or empty profile name: '{0}'.", detail || name));
-          break;
-        case "profileExists":
-          await warn(tr("Duplicate Name"), tr("A profile named '{0}' already exists.", detail));
-          break;
-        case "pathEmpty":
-          await warn(tr("Path Error"), tr("The path cannot be empty."));
-          break;
-        case "pathIsRoot":
-          await warn(
-            tr("Path Error"),
-            tr(
-              "Cannot use a drive root ('{0}') as the save folder for '{1}'.\nPlease choose or create a specific subfolder.",
-              detail,
-              name.trim(),
-            ),
-          );
-          break;
-        case "pathNotFound":
-          await warn(tr("Path Error"), tr("The specified path does not exist:\n'{0}'", detail));
-          break;
-        case "pathInsideBackup":
-          await ask({
-            title: tr("Invalid Path"),
-            text: tr(
-              "CRITICAL ERROR: Cannot save profile with this path!\n\nThe path is INSIDE the backup folder:\n{0}\n\nThis would cause recursive backups and data loss.\nPlease select the actual game save folder, not the backup location.",
-              detail,
-            ),
-            icon: "critical",
-          });
-          break;
-        case "noGameProcess":
-          await warn(
-            tr("Automatic Backup"),
-            tr("Choose the game's program for the automatic backup: write its name or pick it from the list."),
-          );
-          break;
-        default:
-          addLog(`edit profile: ${problem.message}`);
-          await ask({ title: tr("Save Error"), text: tr("Unable to save the profiles file."), icon: "critical" });
-      }
+      addLog(`edit profile: ${problem.message}`);
+      const titles: Record<string, string> = {
+        invalidProfileName: tr("Name Error"),
+        profileNameEmpty: tr("Name Error"),
+        profileExists: tr("Duplicate Name"),
+        noGameProcess: tr("Automatic Backup"),
+        pathEmpty: tr("Path Error"),
+        pathIsRoot: tr("Path Error"),
+        pathNotFound: tr("Path Error"),
+        pathInsideBackup: tr("Path Error"),
+      };
+      await ask({ title: titles[problem.code] ?? tr("Save Error"), text: errorBox(problem), rich: true, icon: "warning" });
     } finally {
       setSaving(false);
     }

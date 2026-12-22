@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { AutoBackupEdit, AutoBackupMode, OnlineSyncView } from "../api/types";
 import { asErrorView } from "../api/types";
+import { errorBox } from "../common/errors";
+import { escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { onlineSyncReason } from "../common/notices";
 import { type MessageOptions, yesNo } from "../dialogs/Dialog";
@@ -212,7 +214,7 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
       const answer = await ask({
         title: tr("Minimize to tray required"),
         text: tr(
-          'Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>"Minimize to tray on close" is <b>off</b>. Turn it on, so automatic backup can work?',
+          '<b>Keep SaveState open near the clock when you close its window?</b> The automatic backups work only while it is open.<br><br>This turns on "Minimize to tray on close" in the settings.',
         ),
         rich: true,
         icon: "question",
@@ -223,7 +225,7 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
     } catch (error) {
       onChange({ enabled: false });
       addLog(`settings: ${asErrorView(error).message}`);
-      await ask({ title: tr("Save Error"), text: tr("Failed to save settings to file."), icon: "warning" });
+      await ask({ title: tr("Save Error"), text: errorBox(asErrorView(error)), rich: true, icon: "warning" });
     }
   };
 
@@ -237,9 +239,10 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
       await ask({
         title: tr("Online sync unavailable"),
         text: tr(
-          "Cannot enable online sync:\n\n{0}\n\nOpen the Cloud panel, configure your cloud provider, and connect before turning on this option.",
-          view ? onlineSyncReason(view) : tr("the cloud provider is unavailable"),
+          "<b>The online sync needs a connected cloud.</b> Open the Cloud panel, connect, then turn on this option.<br><br>{0}",
+          escapeHtml(view ? onlineSyncReason(view) : tr("the cloud provider is unavailable")),
         ),
+        rich: true,
         icon: "warning",
       });
       return;
@@ -249,7 +252,7 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
     const answer = await ask({
       title: tr("Backup interval too short"),
       text: tr(
-        "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?",
+        "<b>Back up every {0} minutes instead of {1}?</b> With the online sync on, the interval cannot be shorter than {0} minutes.",
         MIN_INTERVAL_WITH_SYNC,
         minutes,
       ),

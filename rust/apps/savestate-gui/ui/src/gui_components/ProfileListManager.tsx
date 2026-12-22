@@ -6,6 +6,7 @@
 
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { ProfileRow } from "../api/types";
+import { errorLine } from "../common/errors";
 import { backupInfo } from "../common/format";
 import { tr } from "../common/i18n";
 import { Icon, TrashIcon } from "./svg_icons";
@@ -181,7 +182,7 @@ export function ProfileListManager({
               >
                 <Icon name={row.favorite ? "star" : "emptyStar"} size={16} />
               </div>
-              <div className="cell col-name" title={row.unsupported ?? undefined}>
+              <div className="cell col-name" title={row.unsupported ? errorLine({ code: "handlerMissing" }) : undefined}>
                 {icon}
                 <span className="profile-name">{row.name}</span>
                 {row.note && (

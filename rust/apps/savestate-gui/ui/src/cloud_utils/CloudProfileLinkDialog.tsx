@@ -38,11 +38,11 @@ export function CloudProfileLinkDialog({ service, info, ask, onDone }: Props) {
     if (picked) setPath(index, picked);
   };
 
-  const refuse = (text: string) => ask({ title: tr("Cannot Link Backup"), text, icon: "warning" });
+  const refuse = (text: string) => ask({ title: tr("Cannot Link Backup"), text, rich: true, icon: "warning" });
   const accept = async () => {
     if (chosen && !chosen.emulator && chosen.paths.length > info.paths.length) {
       await refuse(
-        tr("This profile has more Save Paths than the downloaded backup. Choose another profile or edit this one first."),
+        tr("<b>This profile has more save paths than the downloaded backup.</b> Choose another profile or edit this one first."),
       );
       return;
     }

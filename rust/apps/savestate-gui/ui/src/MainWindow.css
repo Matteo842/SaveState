@@ -408,9 +408,27 @@ button:disabled .inline-svg {
 }
 
 .status-text {
+  flex: 0 1 auto;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* The rest of the bar, while SaveState works. */
+.busy-indicator {
+  flex: 1;
+  min-width: 100px;
+  height: 14px;
+  margin-left: 10px;
+  background: var(--busy-track);
+}
+
+.status-text:has(+ .busy-indicator) {
+  max-width: 70%;
+}
+
+.status-text:empty + .busy-indicator {
+  margin-left: 0;
 }
 
 .size-grip {
@@ -680,6 +698,25 @@ button:disabled .inline-svg {
 /* A search is running: no clicks on the window below. */
 .drop-overlay.blocking {
   pointer-events: auto;
+}
+
+/* The bar at the bottom moves meanwhile: it stays in sight. */
+.search-overlay {
+  bottom: 23px;
+  flex-direction: column;
+  gap: 24px;
+  transition: none;
+}
+
+/* Most looks at a dropped file end at once: no flash of the words. */
+.search-overlay > * {
+  animation: search-words 150ms 250ms both;
+}
+
+@keyframes search-words {
+  from {
+    opacity: 0;
+  }
 }
 
 .drop-overlay-text {

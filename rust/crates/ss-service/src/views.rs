@@ -3,6 +3,9 @@
 //! `ui/src/api/types.ts`). Dates are local civil times in ISO form
 //! (`2026-12-12T09:20:00`); the page formats them for the user's locale.
 
+use std::fmt;
+use std::path::Path;
+
 use serde::Serialize;
 
 /// The application and its configuration, for the title bar and the log.
@@ -90,11 +93,14 @@ pub struct ProfileOutcome {
     pub status: OutcomeStatus,
     /// Stable error code (see `ErrorView::code`), for failed and skipped.
     pub code: Option<&'static str>,
-    /// English detail, for failed and skipped.
+    /// The problem in English, for the log and the command line.
     pub message: Option<String>,
-    /// One line per path or file the problem is about, or notes about a
-    /// finished job (old backups that could not be deleted, ...).
+    /// One line per path or file the problem is about.
     pub details: Vec<String>,
+    /// The sizes in bytes the text of `code` names (see `ErrorView::sizes`).
+    pub sizes: Vec<u64>,
+    /// What a finished job could not do (old backups not deleted, ...).
+    pub notes: Vec<OutcomeNote>,
     /// The zip written by a backup, or restored by a restore.
     pub archive: Option<String>,
     /// After a backup: backups of the profile now on disk.
@@ -115,12 +121,71 @@ impl ProfileOutcome {
             code: None,
             message: None,
             details: Vec::new(),
+            sizes: Vec::new(),
+            notes: Vec::new(),
             archive: None,
             kept: None,
             max_backups: None,
             rotated: Vec::new(),
             files: None,
             bytes: None,
+        }
+    }
+}
+
+/// Something a finished job left undone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoteKind {
+    /// The file could not be read and is not in the backup.
+    FileLeftOut,
+    /// The rotation could not delete this old backup.
+    OldBackupNotDeleted,
+    /// The rotation deleted nothing.
+    OldBackupsKept,
+    /// After a restore: the replaced saves could not be deleted.
+    OldSavesNotDeleted,
+}
+
+impl NoteKind {
+    /// Stable code: the window has a text for each.
+    pub fn note_code(self) -> &'static str {
+        match self {
+            Self::FileLeftOut => "fileLeftOut",
+            Self::OldBackupNotDeleted => "oldBackupNotDeleted",
+            Self::OldBackupsKept => "oldBackupsKept",
+            Self::OldSavesNotDeleted => "oldSavesNotDeleted",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutcomeNote {
+    pub code: &'static str,
+    /// The file or folder it is about.
+    pub path: Option<String>,
+    /// Why, in English, for the log and the command line.
+    #[serde(skip)]
+    pub reason: String,
+}
+
+impl OutcomeNote {
+    pub(crate) fn new(kind: NoteKind, path: Option<&Path>, reason: impl Into<String>) -> Self {
+        Self {
+            code: kind.note_code(),
+            path: path.map(|path| path.display().to_string()),
+            reason: reason.into(),
+        }
+    }
+}
+
+/// One English line, for the log and the command line.
+impl fmt::Display for OutcomeNote {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.reason)?;
+        match &self.path {
+            Some(path) => write!(f, ": {path}"),
+            None => Ok(()),
         }
     }
 }
@@ -171,8 +236,8 @@ pub struct RestorePlanView {
 pub struct RestoreDiskView {
     pub path: String,
     pub state: RestoreDiskState,
-    /// The exact problem, when there is one.
-    pub message: Option<String>,
+    /// The code of the exact problem, when there is one.
+    pub code: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -202,6 +267,7 @@ pub struct DeleteReport {
     pub deleted: Vec<String>,
     /// Locked backups are never deleted.
     pub kept_locked: Vec<String>,
-    /// Path and reason.
+    /// Path and reason (in English or in the words of the system: for the
+    /// log).
     pub failed: Vec<(String, String)>,
 }

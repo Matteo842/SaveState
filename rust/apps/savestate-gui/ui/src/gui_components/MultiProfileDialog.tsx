@@ -1,6 +1,8 @@
 // MultiProfileDialog.tsx — "Manage Profiles": several games at once (3.x
 // gui_components/multi_profile_dialog.py). One list for files dropped
 // together, a launcher's library and the games checked in the Steam window.
+// 3.x opened a window with high cards; here it is a page in place of the
+// Home, one line for each game, so that a library can be looked through.
 //
 // Three phases: the list (remove what is not wanted), the search (results
 // come one by one, Cancel stops it and creates nothing), the result ("Add
@@ -11,8 +13,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { ExistingProfile, GameAnalyzed, GameSource } from "../api/types";
 import { asErrorView } from "../api/types";
+import { errorBox } from "../common/errors";
 import { tr, trn } from "../common/i18n";
-import { Dialog, type MessageOptions } from "../dialogs/Dialog";
+import { logLine } from "../common/log";
+import { topLayer } from "../controller/layers";
+import { type MessageOptions, typedCharacter } from "../dialogs/Dialog";
 import { TrashIcon } from "./svg_icons";
 
 /** One line of the list. */
@@ -51,15 +56,23 @@ export function progressText(done: number, total: number): string {
   return tr("%v/%m file processed (%p%)").replace("%v", String(done)).replace("%m", String(total)).replace("%p", String(percent));
 }
 
-/** The line above the list. The 3.x texts are all bold: here only their number is. */
+/** The line above the list, all bold as in 3.x (some translations have no <b>). */
 function headline(phase: Phase, source: GameSource, launcher: string | null, count: number): string {
   let text: string;
-  if (phase === "searching") return tr("<b>Analysis in progress...</b>").replace(/<\/?b>/g, "");
-  if (phase === "done") return tr("<b>Analysis complete</b>").replace(/<\/?b>/g, "");
-  if (source.kind === "steam") text = trn("{0} Steam game selected", "<b>{0} Steam games selected</b>", count);
+  if (phase === "searching") text = tr("<b>Analysis in progress...</b>");
+  else if (phase === "done") text = tr("<b>Analysis complete</b>");
+  else if (source.kind === "steam") text = trn("{0} Steam game selected", "<b>{0} Steam games selected</b>", count);
   else if (launcher) text = trn("{0} item", "<b>{0} items</b>", count);
   else text = trn("{0} file detected", "<b>{0} files detected</b>", count);
-  return text.replace(/<\/?b>/g, "").replace(String(count), `<b>${count}</b>`);
+  return text.replace(/<\/?b>/g, "");
+}
+
+/** The two parts of a long path: only the first one is shortened, because
+ *  the last folders tell which game it is. */
+export function pathParts(path: string): [string, string] {
+  const parts = path.split(/(?<=[\\/])/);
+  const tail = parts.splice(-2).join("");
+  return [parts.join(""), tail];
 }
 
 function explanation(phase: Phase, source: GameSource): string {
@@ -70,52 +83,63 @@ function explanation(phase: Phase, source: GameSource): string {
     : tr("Click 'Start Analysis' to scan for save paths. You can remove items you don't want before starting.");
 }
 
-/** Memoized: a result draws one card again, not hundreds. */
-const Card = memo(function Card({
+function FoundPathText({ path }: { path: string }) {
+  const [head, tail] = pathParts(path);
+  return (
+    <span className="game-row-path" title={path}>
+      <span className="path-head">{head}</span>
+      <span className="path-tail">{tail}</span>
+    </span>
+  );
+}
+
+/** Memoized: a result draws one row again, not hundreds. */
+const Row = memo(function Row({
   game,
   result,
   searching,
+  started,
   remove,
 }: {
   game: ListedGame;
   result: GameAnalyzed | undefined;
   /** This one is being searched now. */
   searching: boolean;
+  /** The search started: before it the whole line is for the name. */
+  started: boolean;
   remove: (id: number) => void;
 }) {
   return (
-    <div className="game-card" role="listitem">
-      <div className="game-card-text">
-        <div className="game-card-name" title={game.path}>
-          <span className="item-text">{game.name}</span>
-          {game.existing && (
-            <span className="existing-mark" title={`${game.existing.name}\n${game.existing.path}`}>
-              {tr("[EXISTING PROFILE]")}
-            </span>
-          )}
-        </div>
-        {result?.found && (
-          <div className="game-card-path" title={result.found.path}>
-            {result.found.path}
-          </div>
+    <div className={`game-row ${started ? "searched" : ""}`} role="listitem">
+      <span className="game-row-name" title={game.path}>
+        <span className="item-text">{game.name}</span>
+        {game.existing && (
+          <span className="existing-mark" title={`${game.existing.name}\n${game.existing.path}`}>
+            {tr("[EXISTING PROFILE]")}
+          </span>
         )}
-        {result && !result.found && <div className="game-card-path missing">{tr("(No path found)")}</div>}
-        {!result && searching && <div className="game-card-path waiting">{tr("Analyzing...")}</div>}
-      </div>
-      <button type="button" className="game-card-bin" title={tr("Remove this profile")} aria-label={tr("Remove this profile")} onClick={() => remove(game.id)}>
-        <TrashIcon size={22} />
+      </span>
+      {result?.found && <FoundPathText path={result.found.path} />}
+      {started && !result?.found && (
+        <span className={`game-row-path ${result ? "missing" : "waiting"}`}>
+          {result ? tr("(No path found)") : searching ? tr("Analyzing...") : ""}
+        </span>
+      )}
+      <button type="button" className="game-row-bin" title={tr("Remove this profile")} aria-label={tr("Remove this profile")} onClick={() => remove(game.id)}>
+        <TrashIcon size={18} />
       </button>
     </div>
   );
 });
 
-export function MultiProfileDialog({
+export function MultiProfilePage({
   service,
   ask,
   source,
   launcher,
   games: first,
   save,
+  onSearching,
   onDone,
 }: {
   service: Service;
@@ -126,6 +150,8 @@ export function MultiProfileDialog({
   games: ListedGame[];
   /** Saves the profiles; false = not done, the list stays open. */
   save: (games: GameWithFolder[]) => Promise<boolean>;
+  /** The search starts or ends: the bar at the bottom of the window. */
+  onSearching: (now: boolean) => void;
   onDone: (saved: boolean) => void;
 }) {
   const [games, setGames] = useState(first);
@@ -136,7 +162,18 @@ export function MultiProfileDialog({
   const [saving, setSaving] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => list.current?.focus(), []);
-  // False after the window closes: late answers are ignored.
+  const tellSearching = useRef(onSearching);
+  useEffect(() => {
+    tellSearching.current = onSearching;
+  });
+  const isSearching = phase === "searching";
+  useEffect(() => {
+    if (!isSearching) return;
+    const tell = tellSearching.current;
+    tell(true);
+    return () => tell(false);
+  }, [isSearching]);
+  // False after the page closes: late answers are ignored.
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -176,7 +213,7 @@ export function MultiProfileDialog({
       if (!open.current) return;
       setPhase("ready");
       setResults(new Map());
-      await ask({ title: tr("Path Search Error"), text: asErrorView(error).message, icon: "critical" });
+      await ask({ title: tr("Path Search Error"), text: errorBox(asErrorView(error)), rich: true, icon: "critical" });
     }
   };
 
@@ -188,8 +225,33 @@ export function MultiProfileDialog({
 
   // Not while saving: the profiles are already on their way.
   const cancel = () => {
-    if (!saving) onDone(false);
+    if (saving) return;
+    if (phase === "searching") logLine("info", "The user stopped the search of the games to add");
+    onDone(false);
   };
+  const latest = useRef({ cancel, filter });
+  useEffect(() => {
+    latest.current = { cancel, filter };
+  });
+  // Esc goes back (first out of the search box), any other character
+  // searches; a message box over the page has the keyboard for itself.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (topLayer()) return;
+      if (event.key === "Escape") {
+        if (latest.current.filter === null) latest.current.cancel();
+        else {
+          setFilter(null);
+          list.current?.focus();
+        }
+      } else if (typedCharacter(event)) {
+        event.preventDefault();
+        setFilter((text) => (text ?? "") + event.key);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const add = async () => {
     setSaving(true);
     const saved = await save(ready).finally(() => setSaving(false));
@@ -212,69 +274,58 @@ export function MultiProfileDialog({
   }
 
   return (
-    <Dialog
-      title={launcher ? tr("{0} Library", launcher) : tr("Manage Profiles")}
-      onClose={cancel}
-      width={680}
-      height={720}
-      className="games-dialog"
-      onType={(character) => setFilter((text) => (text ?? "") + character)}
-      onEscape={() => {
-        if (filter === null) return false;
-        setFilter(null);
-        list.current?.focus();
-        return true;
-      }}
-    >
-      {/* Our own translations, with <b>; the only value is a number. */}
-      <div className="games-headline" dangerouslySetInnerHTML={{ __html: headline(phase, source, launcher, games.length) }} />
-      <div className="games-explanation">{explanation(phase, source)}</div>
-      {phase !== "ready" && (
-        <div
-          className="games-progress"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={games.length}
-          aria-valuenow={processed}
-        >
-          <div className="games-progress-fill" style={{ width: `${games.length ? (processed * 100) / games.length : 0}%` }} />
-          <div className="games-progress-text">{progressText(processed, games.length)}</div>
+    <fieldset className="group panel-group games-page">
+      <legend>{launcher ? tr("{0} Library", launcher) : tr("Manage Profiles")}</legend>
+      <div className="panel-body">
+        <div className="games-head">
+          <b>{headline(phase, source, launcher, games.length)}</b>
+          <span className="games-explanation">{explanation(phase, source)}</span>
         </div>
-      )}
-      {line && (
-        <div className="games-line" role="status">
-          {line}
+        {phase !== "ready" && (
+          <div
+            className="games-progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={games.length}
+            aria-valuenow={processed}
+          >
+            <div className="games-progress-fill" style={{ width: `${games.length ? (processed * 100) / games.length : 0}%` }} />
+            <div className="games-progress-text">{progressText(processed, games.length)}</div>
+          </div>
+        )}
+        {filter !== null && (
+          <input
+            className="text-input game-search"
+            autoFocus
+            value={filter}
+            placeholder={tr("Search profiles...")}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+        )}
+        <div ref={list} className="games-list" role="list" tabIndex={0}>
+          {shown.map((game) => (
+            <Row key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && game.id === now} started={phase !== "ready"} remove={remove} />
+          ))}
         </div>
-      )}
-      {filter !== null && (
-        <input
-          className="text-input game-search"
-          autoFocus
-          value={filter}
-          placeholder={tr("Search profiles...")}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      )}
-      <div ref={list} className="games-list" role="list" tabIndex={0}>
-        {shown.map((game) => (
-          <Card key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && game.id === now} remove={remove} />
-        ))}
+        <div className="panel-buttons">
+          <span className="games-line" role="status">
+            {line}
+          </span>
+          <button
+            type="button"
+            className="panel-button wide-button save-button"
+            data-pad-key="Start"
+            data-pad-first
+            disabled={!main.enabled}
+            onClick={() => void (phase === "done" ? add() : start())}
+          >
+            {main.text}
+          </button>
+          <button type="button" className="panel-button" data-pad-key="B" disabled={saving} onClick={cancel}>
+            {tr("Cancel")}
+          </button>
+        </div>
       </div>
-      <div className="dialog-buttons">
-        <button
-          type="button"
-          className="save-button"
-          data-pad-key="Start"
-          data-pad-first
-          disabled={!main.enabled}
-          onClick={() => void (phase === "done" ? add() : start())}
-        >
-          {main.text}
-        </button>
-        <button type="button" disabled={saving} onClick={cancel}>
-          {tr("Cancel")}
-        </button>
-      </div>
-    </Dialog>
+    </fieldset>
   );
 }

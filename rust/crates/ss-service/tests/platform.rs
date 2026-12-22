@@ -226,11 +226,7 @@ fn run_sends_the_result_to_the_running_window_of_the_same_configuration() {
 #[test]
 fn run_reports_a_service_that_could_not_open() {
     let fixture = Fixture::new();
-    let error = ss_service::ErrorView {
-        code: "noSandbox",
-        message: "no sandbox".to_owned(),
-        details: Vec::new(),
-    };
+    let error = ss_service::ErrorView::new("noSandbox", "no sandbox");
     let run = run_shortcut_backup(Err(error), &fixture.env(), "Celeste");
     assert_eq!(run.exit_code(), 1);
     assert_eq!(run.view.error.as_ref().map(|e| e.code), Some("noSandbox"));
@@ -259,6 +255,22 @@ fn shortcut_goes_into_the_given_folder_inside_the_sandbox() {
         assert_eq!(link.arguments, r#"--backup "Celeste""#);
         assert_eq!(link.description, "Esegue il backup di 'Celeste'");
     }
+    // Dropped on the window, it is not a game.
+    let dropped = ss_sources::drop::DropPayload {
+        text: None,
+        items: vec![ss_sources::drop::DroppedItem::Local(
+            path.display().to_string(),
+        )],
+    };
+    let ss_service::DropView::Message { code, values } = service.identify_drop(&dropped, None)
+    else {
+        panic!("a game");
+    };
+    assert_eq!(code, "ownShortcut");
+    assert_eq!(
+        values,
+        [path.file_name().expect("name").to_string_lossy().as_ref()]
+    );
     #[cfg(not(windows))]
     {
         let text = fs::read_to_string(&path).expect("desktop file");

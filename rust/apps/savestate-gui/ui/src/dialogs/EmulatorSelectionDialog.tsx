@@ -11,13 +11,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmulatorGameGroup, EmulatorGameView } from "../api/types";
+import { escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { Dialog } from "./Dialog";
-
-/** Game names go into our rich text: escape them (3.x `html.escape`). */
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
 
 /** `datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M")`. */
 function localDate(seconds: number): string {
@@ -84,8 +80,10 @@ function addText(count: number): string {
 }
 
 interface Props {
-  /** The emulator key, shown as 3.x did (`Select yuzu Game`). */
+  /** The emulator key. */
   emulator: string;
+  /** Its name, for the user (3.x wrote the key: "Select yuzu Game"). */
+  name: string;
   games: EmulatorGameGroup[];
   onDone: (picked: EmulatorGameView[] | null) => void;
   /** The emulator can save next to the ROMs: a button to choose the ROM folder (`current`: the one read). */
@@ -205,7 +203,7 @@ function PageListDialog({
     event.preventDefault();
   };
   return (
-    <Dialog title={title} onClose={onCancel} minWidth={520} height={440} className="emulator-dialog">
+    <Dialog title={title} onClose={onCancel} minWidth={520} className="emulator-dialog">
       <div className="dialog-label">{prompt}</div>
       <div ref={list} className="list-box emu-list" tabIndex={0} role="listbox" onKeyDown={onKey}>
         {pages.map((page, index) => (
@@ -239,7 +237,7 @@ interface GameListProps extends Props {
   chosen?: { title: string; prompt: string; name: string; back: () => void };
 }
 
-function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }: GameListProps) {
+function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: GameListProps) {
   // Game page: selected rows (indexes into games), and the row shift-clicks start from.
   const [selected, setSelected] = useState<number[]>(games.length > 0 ? [0] : []);
   const [anchor, setAnchor] = useState(0);
@@ -364,10 +362,9 @@ function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }
 
   return (
     <Dialog
-      title={listPage?.title ?? tr("Select {0} Game", emulator)}
+      title={listPage?.title ?? tr("Select {0} Game", name)}
       onClose={() => onDone(null)}
       minWidth={listPage ? 520 : 460}
-      height={listPage ? 440 : undefined}
       className="emulator-dialog"
     >
       {page === 0 ? (
@@ -382,7 +379,7 @@ function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }
           )}
           <div className="dialog-label pre">
             {listPage?.prompt ??
-              tr("The following profiles/games have been found for {0}.\nSelect one or more games to add:", emulator)}
+              tr("The following profiles/games have been found for {0}.\nSelect one or more games to add:", name)}
           </div>
           <div className="emu-select-row">
             <label className="check-item">
@@ -402,7 +399,7 @@ function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }
                 key={game.options[0].id}
                 role="option"
                 aria-selected={selected.includes(row)}
-                className={`list-item emu-item ${selected.includes(row) ? "selected" : ""}`}
+                className={`list-item emu-item ${selected.includes(row) ? "selected" : ""} ${selected.length > 1 ? "multi" : ""}`}
                 onClick={(event) => click(row, event)}
                 onDoubleClick={accept}
               >
@@ -425,7 +422,7 @@ function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }
             className="dialog-label"
             dangerouslySetInnerHTML={{
               __html: tr(
-                "<b>{0}</b>{1} has saves in more than one folder.<br>Select the folder to use (the most recently saved one is selected):",
+                "<b>{0} has saves in more than one folder. Which one do you want to use?</b>{1}<br>The one saved last is selected.",
                 escapeHtml(group?.name ?? ""),
                 counter,
               ),

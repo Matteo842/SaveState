@@ -29,7 +29,7 @@ interface DialogProps {
 const open: symbol[] = [];
 
 /** A plain character typed on the dialog itself, not in one of its fields. */
-function typedCharacter(event: KeyboardEvent): boolean {
+export function typedCharacter(event: KeyboardEvent): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || event.key === " ") return false;
   const target = event.target;
   return !(target instanceof HTMLElement && target.closest("input:not([type=checkbox]), select, textarea"));
@@ -144,6 +144,11 @@ export interface MessageOptions {
   buttons?: MessageButton[];
   /** The text holds <b> and <br> of our own translations (never user data). */
   rich?: boolean;
+}
+
+/** A text of our own translations with <b>; the values in it are escaped. */
+export function Rich({ text }: { text: string }) {
+  return <span dangerouslySetInnerHTML={{ __html: text }} />;
 }
 
 function okButtons(): MessageButton[] {

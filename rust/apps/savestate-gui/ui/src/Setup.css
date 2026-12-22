@@ -86,8 +86,7 @@
 }
 
 .update-version,
-.update-status,
-.update-detail {
+.update-status {
   color: var(--status-text);
   user-select: text;
 }
@@ -104,13 +103,6 @@
   color: var(--update-problem);
 }
 
-.update-detail {
-  margin-top: 6px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
 .update-command {
   display: block;
   margin-top: 6px;
@@ -123,7 +115,8 @@
 }
 
 .update-notes {
-  height: 220px;
+  min-height: 60px;
+  max-height: 220px;
   overflow-y: auto;
   padding: 8px 10px;
   background: var(--notes-bg);

@@ -116,8 +116,9 @@ pub fn xemu_running_error(process_names: &[String]) -> Error {
 /// with `allow_allocate=True`).
 ///
 /// # Errors
-/// [`Error::Restore`] for refusals and failed restores (the message says
-/// whether the undo worked); format errors of the image as they are.
+/// [`Error::Restore`] for refusals and failed restores that were undone,
+/// [`Error::RestoreNotUndone`] when the undo failed too; format errors of
+/// the image as they are.
 pub fn restore_to_path(
     backup: &GameBackup,
     path: &Path,
@@ -175,7 +176,7 @@ pub fn restore_to_device<F: HostFile>(
                     "Restore failed ({error}). HDD restored to previous state (guest undo + QCOW2 checkpoint)."
                 ))
             } else {
-                restore_error(format!(
+                Error::RestoreNotUndone(format!(
                     "Restore failed ({error}). WARNING: incomplete undo — do not start xemu on this HDD; restore from a previous SaveState backup if available."
                 ))
             });

@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ErrorView, type UpdateState } from "../api/types";
 import { tr } from "../common/i18n";
-import { percent, progressText, updateDetail, updateProblem } from "../common/updates";
+import { percent, progressText, updateProblem } from "../common/updates";
 import { Dialog } from "./Dialog";
 import { ReleaseNotes } from "./ReleaseNotes";
 
@@ -31,8 +31,6 @@ interface Look {
   title: string;
   /** Instead of the release notes. */
   text?: string;
-  /** The English detail under the text. */
-  detail?: string;
   button?: { label: string; action: () => Promise<void>; disabled?: boolean };
 }
 
@@ -96,7 +94,6 @@ export function UpdateDialog({ service, update, onClose }: Props) {
         return {
           title: tr("Update error"),
           text: updateProblem(update.error.code),
-          detail: updateDetail(update.error),
           button: { label: tr("Retry"), action: service.checkForUpdate },
         };
       default:
@@ -107,7 +104,8 @@ export function UpdateDialog({ service, update, onClose }: Props) {
         };
     }
   };
-  const { title, text, detail, button } = look();
+  const { title, text, button } = look();
+  const command = install?.managerCommand ? <code className="update-command">{install.managerCommand}</code> : null;
   const done = update.state === "downloading" ? percent(update.done, update.total) : 100;
   const installing = update.state === "installing";
 
@@ -122,13 +120,15 @@ export function UpdateDialog({ service, update, onClose }: Props) {
       )}
       <div className="update-notes" tabIndex={0} data-pad-scroll>
         {text !== undefined ? (
-          <div className="update-text">{text}</div>
+          <div className="update-text">
+            {text}
+            {update.state === "failed" && update.error.code === "updateManaged" && command}
+          </div>
         ) : release?.notes?.trim() ? (
           <ReleaseNotes notes={release.notes} onOpen={(url) => void run(() => service.openWebPage(url))} />
         ) : (
           tr("(No release notes provided.)")
         )}
-        {detail && <div className="update-detail">{detail}</div>}
       </div>
       {(update.state === "downloading" || update.state === "downloaded") && (
         <div className={`update-progress ${done === null ? "unknown" : ""}`} role="progressbar" aria-valuenow={done ?? undefined}>
@@ -145,13 +145,13 @@ export function UpdateDialog({ service, update, onClose }: Props) {
       {mustDoByHand && (
         <div className="update-status">
           {updateProblem(install.problemCode ?? "")}
-          {install.managerCommand ? <code className="update-command">{install.managerCommand}</code> : null}
+          {command}
         </div>
       )}
       {problem && (
         <div className="update-status problem" role="alert">
           {updateProblem(problem.code)}
-          {updateDetail(problem) && <div className="update-detail">{updateDetail(problem)}</div>}
+          {problem.code === "updateManaged" && command}
         </div>
       )}
       {update.state === "available" && release && (

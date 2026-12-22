@@ -34,12 +34,12 @@ pub fn service(state: &AppState) -> Answer<Arc<AppService>> {
     state.service.clone()
 }
 
+/// An error of the window itself. The page shows only the words of `code`,
+/// so the message goes to the log here.
 pub fn failure(code: &'static str, message: &impl ToString) -> ErrorView {
-    ErrorView {
-        code,
-        message: message.to_string(),
-        details: Vec::new(),
-    }
+    let message = message.to_string();
+    tracing::error!("[{code}] {message}");
+    ErrorView::new(code, message)
 }
 
 /// Runs blocking work on a background thread.

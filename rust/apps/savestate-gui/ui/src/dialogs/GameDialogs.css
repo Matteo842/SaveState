@@ -1,7 +1,7 @@
-/* GameDialogs.css — the windows that add games: "Manage Steam", "Select
-   Minecraft World" and "Manage Profiles". */
+/* GameDialogs.css — what adds games: the windows "Manage Steam" and "Select
+   Minecraft World", the page "Manage Profiles". */
 
-.dialog-body .game-search {
+:is(.dialog-body, .panel-body) .game-search {
   flex: none;
 }
 
@@ -19,7 +19,7 @@
 
 .steam-table {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
   background: var(--input-bg);
@@ -52,13 +52,14 @@
 }
 
 .steam-list {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: scroll;
   outline: none;
 }
 
 .steam-row {
+  position: relative;
   height: 38px;
   border-bottom: 1px solid var(--game-row-line);
   cursor: default;
@@ -73,8 +74,8 @@
 }
 
 .steam-row.selected {
-  background: var(--game-selected-bg);
-  color: var(--game-selected-text);
+  background: var(--row-selected-bg);
+  color: var(--row-selected-text);
 }
 
 .steam-row.selected .existing-mark {
@@ -139,14 +140,21 @@
   color: var(--status-text);
 }
 
-/* ---- Manage Profiles (drop-multi-profile-*.png) ---- */
-.games-headline,
-.games-explanation,
-.games-line {
-  text-align: center;
+/* ---- Manage Profiles: a page, one line for each game ---- */
+.games-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.games-explanation {
+  color: var(--status-text);
 }
 
 .games-line {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--status-text);
   text-overflow: ellipsis;
@@ -180,80 +188,94 @@
 }
 
 .games-list {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: 10px;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
-  background: var(--games-bg);
+  background: var(--input-bg);
   border: 1px solid var(--input-border);
-  border-radius: 8px;
+  border-radius: 3px;
   outline: none;
 }
 
-.game-card {
-  display: flex;
-  flex: none;
+.game-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
   align-items: center;
-  gap: 10px;
-  height: 68px;
-  padding: 0 14px 0 16px;
-  background: var(--game-card-bg);
-  border: 1px solid var(--game-card-border);
-  border-radius: 8px;
-  /* A library can have hundreds: cards out of sight are not drawn. */
+  gap: 12px;
+  height: 32px;
+  padding: 0 6px 0 10px;
+  border-bottom: 1px solid var(--game-row-line);
+  /* A library can have hundreds: rows out of sight are not drawn. */
   content-visibility: auto;
-  contain-intrinsic-height: 68px;
+  contain-intrinsic-height: 32px;
 }
 
-.game-card-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+.game-row.searched {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 30px;
 }
 
-.game-card-name {
+.game-row:hover {
+  background: var(--cell-hover-bg);
+}
+
+.game-row-name {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-weight: 700;
 }
 
-.game-card-name .item-text {
+.game-row-name .item-text {
   flex: 0 1 auto;
 }
 
-.game-card-path {
+.game-row-path {
+  display: flex;
+  min-width: 0;
   overflow: hidden;
   color: var(--game-path-found);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.game-card-path.missing {
+.path-head,
+.path-tail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.path-head {
+  flex: 0 1 auto;
+}
+
+.path-tail {
+  flex: none;
+  max-width: 75%;
+}
+
+.game-row-path.missing {
   color: var(--game-path-missing);
 }
 
-.game-card-path.waiting {
+.game-row-path.waiting {
   color: var(--status-text);
 }
 
-.dialog-body button.game-card-bin {
-  flex: none;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+.game-row-bin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
   padding: 0;
   background: transparent;
-  border-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
   color: inherit;
 }
 
-.dialog-body button.game-card-bin:hover:enabled {
+.game-row-bin:hover {
   background: var(--button-hover-bg);
   border-color: var(--button-hover-border);
 }

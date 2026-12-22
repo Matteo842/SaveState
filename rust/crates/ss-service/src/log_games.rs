@@ -258,6 +258,7 @@ fn why_refused(code: &str) -> &'static str {
         "desktopExecMissing" => "the program of the .desktop file does not exist",
         "fileTypeNotSupported" => "not a shortcut or a program SaveState knows",
         "notALauncherLink" => "the link is not of a game launcher",
+        "ownShortcut" => "a backup shortcut made by SaveState, not a game",
         "pathNotFound" => "it does not exist",
         "profileNameEmpty" => "nothing is left of the name",
         _ => "not usable",

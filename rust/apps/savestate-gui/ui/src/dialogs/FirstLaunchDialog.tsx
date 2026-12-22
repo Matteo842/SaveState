@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type SettingsView } from "../api/types";
+import { errorBox } from "../common/errors";
 import { AUTO, currentLanguage, tr } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
 import { Dialog, type MessageOptions } from "./Dialog";
@@ -81,9 +82,6 @@ export function FirstLaunchDialog({ service, ask, onLanguage, onDone }: Props) {
         (settings) =>
           service.answerStartup({ kind: "save", setup: { settings, language, portable: view.portable, restore: restores } }),
         ask,
-        restores
-          ? tr("Could not restore configuration files.\n\nPlease check that backup files exist in the .savestate folder.")
-          : tr("Unable to save initial settings."),
       );
       if (done) onDone();
     } finally {
@@ -95,7 +93,8 @@ export function FirstLaunchDialog({ service, ask, onLanguage, onDone }: Props) {
     if (saving) return;
     const answer = await ask({
       title: tr("Default Settings"),
-      text: tr("No specific settings saved. Use default settings and continue?"),
+      text: tr("Nothing was saved yet. <b>Go on with the default settings?</b>"),
+      rich: true,
       icon: "question",
       buttons: [
         { id: "yes", label: tr("Yes"), isDefault: true },
@@ -113,7 +112,8 @@ export function FirstLaunchDialog({ service, ask, onLanguage, onDone }: Props) {
       } catch (error) {
         await ask({
           title: tr("Save Error"),
-          text: `${tr("Unable to save default settings.")}\n\n${asErrorView(error).message}`,
+          text: errorBox(asErrorView(error)),
+          rich: true,
           icon: "critical",
         });
       } finally {

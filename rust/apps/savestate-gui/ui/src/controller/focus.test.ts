@@ -482,14 +482,17 @@ test("without a controller the look ends", () => {
   expect(document.documentElement.dataset.pad).toBe("on");
 });
 
-test("nothing happens while the window is covered by a search", () => {
+test("while a search covers the window only its Cancel can be pressed", () => {
   wake();
   const cover = document.createElement("div");
   cover.className = "drop-overlay visible blocking";
+  cover.innerHTML = `<div class="panel-buttons"><button id="stop" data-pad-key="B" data-at="0 0 100 30">Cancel</button></div>`;
   document.body.append(cover);
-  press("A");
+  const close = openLayer(cover);
   go("down");
-  expect(clicks).toEqual([]);
+  press("B");
+  close();
+  expect(clicks).toEqual(["stop"]);
   expect(home.move).not.toHaveBeenCalled();
 });
 

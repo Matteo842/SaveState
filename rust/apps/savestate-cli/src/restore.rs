@@ -74,8 +74,8 @@ pub fn run(
                     outcome.files.unwrap_or_default(),
                     size(outcome.bytes.unwrap_or_default())
                 );
-                for detail in &outcome.details {
-                    println!("    {detail} (can be deleted by hand)");
+                for note in &outcome.notes {
+                    println!("    {note} (can be deleted by hand)");
                 }
             }
             OutcomeStatus::Failed => {
@@ -85,6 +85,9 @@ pub fn run(
                     outcome.profile,
                     outcome.message.as_deref().unwrap_or_default()
                 );
+                for detail in &outcome.details {
+                    println!("    {detail}");
+                }
             }
         }
     }

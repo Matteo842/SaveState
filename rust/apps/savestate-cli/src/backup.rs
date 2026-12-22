@@ -96,6 +96,9 @@ fn print_outcome(outcome: &ProfileOutcome) {
     for detail in &outcome.details {
         println!("    {detail}");
     }
+    for note in &outcome.notes {
+        println!("    {note}");
+    }
     for deleted in &outcome.rotated {
         println!("    old backup deleted: {deleted}");
     }

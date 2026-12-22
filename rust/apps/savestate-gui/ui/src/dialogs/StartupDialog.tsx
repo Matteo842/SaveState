@@ -6,16 +6,18 @@
 // a dialog of its own.
 //
 // While the question is about something that can come back (a drive that is
-// not ready) or end (SaveState 3 is open), the page looks again by itself (Startup.tsx) and the dialog
-// goes away alone. 3.x needed "Retry", and for the backup folder a restart.
+// not ready) or end (SaveState 3 is open), the page looks again by itself
+// (Startup.tsx) and the dialog goes away alone. 3.x needed "Retry", and for
+// the backup folder a restart.
 
 import { useState, type ReactNode } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type StartupAnswer, type StartupQuestion } from "../api/types";
-import { baseName } from "../common/format";
+import { errorBox } from "../common/errors";
+import { baseName, escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { problemText } from "../common/startup";
-import { Dialog, type MessageOptions } from "./Dialog";
+import { Dialog, Rich, type MessageOptions } from "./Dialog";
 
 interface Props {
   service: Service;
@@ -37,15 +39,14 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
   const [working, setWorking] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
 
-  const answer = async (value: StartupAnswer, failure: (message: string) => string) => {
+  const answer = async (value: StartupAnswer) => {
     try {
       await service.answerStartup(value);
       onAnswered();
     } catch (error) {
-      await ask({ title: tr("Error"), text: failure(asErrorView(error).message), icon: "critical" });
+      await ask({ title: tr("Error"), text: errorBox(asErrorView(error)), rich: true, icon: "critical" });
     }
   };
-  const plain = (message: string) => message;
   const pick = (start: string | null) => service.pickFolder(tr("Select Backup Folder"), start).catch(() => null);
   const quit: Button = { label: tr("Quit"), action: () => service.quit() };
 
@@ -56,24 +57,28 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
   switch (question.kind) {
     case "settingsMissing":
       title = tr("SaveState - Settings Not Found");
-      body = tr(
-        "SaveState is in portable mode, but its settings file can't be found:\n\n{0}\n\nThe drive may not be ready yet. Make sure it's connected, then click Retry.",
-        question.file,
+      body = (
+        <Rich
+          text={tr(
+            "<b>SaveState cannot find its settings:</b>\n\n{0}\n\nThey are in portable mode, and the drive may not be ready yet. <b>Connect it, then click Retry.</b>",
+            escapeHtml(question.file),
+          )}
+        />
       );
       buttons = [
-        { label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }, plain) },
-        { label: tr("Set Up Again"), action: () => answer({ kind: "setUpAgain" }, plain) },
+        { label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }) },
+        { label: tr("Set Up Again"), action: () => answer({ kind: "setUpAgain" }) },
         quit,
       ];
       break;
     case "portableFound":
       title = tr("Portable Mode");
-      body = tr("Portable settings and profiles were found here:\n\n{0}\n\nDo you want to use them?", question.folder);
+      body = <Rich text={tr("<b>Portable settings and profiles were found. Use them?</b>\n\n{0}", escapeHtml(question.folder))} />;
       buttons = [
-        { label: tr("Yes"), confirm: true, action: () => answer({ kind: "usePortable" }, plain) },
+        { label: tr("Yes"), confirm: true, action: () => answer({ kind: "usePortable" }) },
         {
           label: question.perUser ? tr("Use this computer's settings") : tr("Set Up Again"),
-          action: () => answer({ kind: "refusePortable" }, plain),
+          action: () => answer({ kind: "refusePortable" }),
         },
         quit,
       ];
@@ -84,27 +89,31 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
       body = (
         <>
           {question.problems.map((problem) => (
-            <p key={problem.file}>{problemText(problem)}</p>
+            <p key={problem.file}>
+              <Rich text={problemText(problem)} />
+            </p>
           ))}
           <p>
-            {question.canRestore
-              ? tr("The backup folder has a good copy: you can restore it.")
-              : broken
-                ? tr("You can restore the copy that SaveState keeps in the backup folder.")
-                : tr("Close the programs that may use the file, then click Retry.")}
+            <Rich
+              text={
+                question.canRestore
+                  ? tr("<b>The backup folder has a good copy: you can restore it.</b>")
+                  : broken
+                    ? tr("<b>You can restore the copy</b> that SaveState keeps in the backup folder.")
+                    : tr("<b>Close the programs that may use the file,</b> then click Retry.")
+              }
+            />
           </p>
         </>
       );
-      const failure = (message: string) =>
-        `${tr("Could not restore configuration files.\n\nPlease check that backup files exist in the .savestate folder.")}\n\n${message}`;
       const restore = async () => {
         const folder = question.canRestore ? null : await pick(null);
-        if (folder || question.canRestore) await answer({ kind: "restore", folder }, failure);
+        if (folder || question.canRestore) await answer({ kind: "restore", folder });
       };
       buttons = [
         ...(broken || question.canRestore
           ? [{ label: question.canRestore ? tr("Restore") : `${tr("Restore")}...`, confirm: true, action: restore }]
-          : [{ label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }, plain) }]),
+          : [{ label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }) }]),
         { label: tr("Continue Without Them"), action: onProblemsSeen },
         quit,
       ];
@@ -113,32 +122,40 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
     case "safetyCopyFailed":
       title = tr("Safety Copy Not Made");
       body = (
-        <>
-          <p>
-            {tr(
-              "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.",
-              question.folder,
-            )}
-          </p>
-          <p>{question.detail}</p>
-        </>
+        <Rich
+          text={tr(
+            "<b>SaveState could not make a copy of the files of SaveState 3, so it changed nothing.</b>\n\n{0}\n\n<b>Check that the disk has free space,</b> then click Retry.",
+            escapeHtml(question.folder),
+          )}
+        />
       );
-      buttons = [{ label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }, plain) }, quit];
+      buttons = [{ label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }) }, quit];
       break;
     case "from3x": {
       const { copy, running } = question;
       title = copy ? tr("Coming from SaveState 3") : tr("SaveState 3 Is Open");
-      const seen = () => answer({ kind: "from3xSeen" }, plain);
+      const seen = () => answer({ kind: "from3xSeen" });
       if (!running) icon = "information";
       body = (
         <>
           {running && (
             <p>
-              <b>{tr("SaveState 3 is open now.")}</b> {tr("Close it before you go on, also from its icon near the clock.")}
+              <Rich text={tr("<b>SaveState 3 is open: close it before you go on,</b> also from its icon near the clock.")} />
             </p>
           )}
-          {copy && <p>{tr("This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}", copy)}</p>}
-          <p>{tr("Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.")}</p>
+          {copy && (
+            <p>
+              <Rich
+                text={tr(
+                  "<b>This version uses your profiles and settings of SaveState 3.</b> A copy of the old files is here:\n\n{0}",
+                  escapeHtml(copy),
+                )}
+              />
+            </p>
+          )}
+          <p>
+            <Rich text={tr("<b>Don't use SaveState 3 together with this version:</b> each one would overwrite the changes of the other.")} />
+          </p>
         </>
       );
       buttons = running
@@ -150,19 +167,17 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
       title = tr("Backup Folder Not Found");
       const { folder, elsewhere } = question;
       const chosen = picked && elsewhere.includes(picked) ? picked : elsewhere[0];
-      const failure = (message: string) => tr("Cannot create folder:\n{0}", message);
-      const take = (path: string, create = false) => answer({ kind: "backupFolder", folder: path, create }, create ? failure : plain);
+      const take = (path: string, create = false) => answer({ kind: "backupFolder", folder: path, create });
       const browse = async () => {
         const path = await pick(null);
         if (path) await take(path);
       };
-      const missing = tr("The backup folder could not be found at:\n{0}\n\n", folder);
+      const missing = <Rich text={tr("<b>The backup folder was not found:</b>\n{0}\n\n", escapeHtml(folder))} />;
       if (elsewhere.length) {
         body = (
           <>
             {missing}
-            {tr("However, a folder named '{0}' was found on other drives.\n", baseName(folder))}
-            {tr("Would you like to use one of these locations instead?\n\n")}
+            <Rich text={tr("<b>A folder named '{0}' is on another drive. Use it?</b>", escapeHtml(baseName(folder)))} />
             <div className="startup-places" role="radiogroup">
               {elsewhere.map((path) => (
                 <label key={path} className="check-row">
@@ -183,7 +198,7 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
         body = (
           <>
             {missing}
-            {tr("The drive may not be connected. If you connect it now, this message closes by itself.")}
+            <Rich text={tr("<b>Is its drive connected?</b> If you connect it now, this message closes by itself.")} />
           </>
         );
         buttons = [

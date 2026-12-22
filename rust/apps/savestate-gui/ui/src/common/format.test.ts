@@ -72,7 +72,7 @@ describe("format", () => {
   });
 
   it("formats sizes and base names", () => {
-    expect(formatSize(512)).toBe("512 B");
+    expect(formatSize(512)).toBe("0.5 KB");
     expect(formatSize(1536)).toBe("1.5 KB");
     expect(formatSize(5 * 1024 * 1024)).toBe("5.0 MB");
     expect(baseName("C:\\Backups\\X\\b.zip")).toBe("b.zip");

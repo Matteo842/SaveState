@@ -1077,7 +1077,7 @@ fn an_emulator_without_games_or_not_ported_is_a_message() {
         drop("emus/eden/eden.exe"),
         DropView::Message {
             code: "emulatorNoGames",
-            values: vec!["eden".into()]
+            values: vec!["Eden".into()]
         }
     );
     // melonDS without settings saves next to the ROMs, which are never
@@ -1945,7 +1945,7 @@ fn the_restore_window_knows_the_xemu_disk_and_its_problems() {
         let view = service.restore_disk(&profile).expect("known profile");
         let view = view.expect("an xemu profile");
         assert_eq!(Path::new(&view.path), hdd);
-        assert_eq!(view.message.is_none(), view.state == State::Ready);
+        assert_eq!(view.code.is_none(), view.state == State::Ready);
         view.state
     };
     let latest = || RestoreRequest::Latest {

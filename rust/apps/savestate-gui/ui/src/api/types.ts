@@ -5,9 +5,13 @@
 export type Theme = "dark" | "light";
 
 export interface ErrorView {
+  /** The words for the user come from it (common/errors.ts). */
   code: string;
+  /** English, only for the log. */
   message: string;
   details: string[];
+  /** Bytes, in the order of the text of `code`. */
+  sizes?: number[];
 }
 
 export interface AppInfo {
@@ -58,13 +62,23 @@ export interface ProfileOutcome {
   profile: string;
   status: OutcomeStatus;
   code: string | null;
+  /** English, only for the log. */
   message: string | null;
   details: string[];
+  /** Bytes, in the order of the text of `code`. */
+  sizes: number[];
+  notes: OutcomeNote[];
   archive: string | null;
   kept: number | null;
   maxBackups: number | null;
   files: number | null;
   bytes: number | null;
+}
+
+/** Something a finished job left undone (ss-service `OutcomeNote`). */
+export interface OutcomeNote {
+  code: "fileLeftOut" | "oldBackupNotDeleted" | "oldBackupsKept" | "oldSavesNotDeleted";
+  path: string | null;
 }
 
 export interface JobReport {
@@ -93,8 +107,8 @@ export interface RestorePlanView {
 export interface RestoreDiskView {
   path: string;
   state: "ready" | "missing" | "xemuRunning" | "unusable";
-  /** The exact problem, when there is one. */
-  message: string | null;
+  /** The code of the exact problem, when there is one. */
+  code: string | null;
 }
 
 export interface RestorePreview {
@@ -105,6 +119,7 @@ export interface RestorePreview {
 export interface DeleteReport {
   deleted: string[];
   keptLocked: string[];
+  /** Path and reason; the reason is only for the log. */
   failed: [string, string][];
 }
 
@@ -374,6 +389,7 @@ export type Detection =
   | { status: "found"; paths: FoundPath[] }
   | { status: "notFound" }
   | { status: "interrupted" }
+  /** `message`: English, only for the log. */
   | { status: "error"; message: string | null };
 
 export interface NewProfile {
@@ -829,7 +845,7 @@ export interface GoogleAddress {
 export function asErrorView(error: unknown): ErrorView {
   if (error && typeof error === "object" && "code" in error && "message" in error) {
     const view = error as Partial<ErrorView>;
-    return { code: String(view.code), message: String(view.message), details: view.details ?? [] };
+    return { code: String(view.code), message: String(view.message), details: view.details ?? [], sizes: view.sizes ?? [] };
   }
   return { code: "internal", message: String(error), details: [] };
 }

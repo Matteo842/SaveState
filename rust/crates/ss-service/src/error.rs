@@ -6,7 +6,10 @@ use std::io;
 use std::path::PathBuf;
 
 use serde::Serialize;
-use ss_engine::{PlanError, ProfileError, XemuError};
+use ss_archive::{ArchiveError, RestoreError, UnreadableFile};
+use ss_engine::{
+    CardError, PlanError, ProfileError, RestoreFailure, XemuDiskError, XemuError, YmirError,
+};
 use ss_store::{LocationError, StoreError};
 
 #[derive(Debug, thiserror::Error)]
@@ -128,9 +131,47 @@ pub enum ServiceError {
     #[error("the Steam game {0} is not installed")]
     SteamGameNotInstalled(String),
     /// Importing the configuration from the `.savestate` mirror, or
-    /// switching portable mode, cannot be done (the reason in English).
-    #[error("{0}")]
-    Config(String),
+    /// switching portable mode, cannot be done (the reason in English, for
+    /// the log).
+    #[error("{reason}")]
+    Config {
+        problem: ConfigRefusal,
+        reason: String,
+    },
+}
+
+/// Why the configuration cannot be imported or moved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfigRefusal {
+    /// There is no copy of the configuration in the backup folder.
+    NoCopy,
+    /// The copy in the backup folder cannot be read.
+    BrokenCopy,
+    /// Portable mode cannot be used from here.
+    PortableUnavailable,
+    /// The configuration is already in the place that was asked for.
+    AlreadyThere,
+    /// Anything else.
+    Other,
+}
+
+impl ConfigRefusal {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::NoCopy => "configNoCopy",
+            Self::BrokenCopy => "configBrokenCopy",
+            Self::PortableUnavailable => "configPortableUnavailable",
+            Self::AlreadyThere => "configAlreadyThere",
+            Self::Other => "config",
+        }
+    }
+}
+
+pub(crate) fn config_error(problem: ConfigRefusal, reason: impl Into<String>) -> ServiceError {
+    ServiceError::Config {
+        problem,
+        reason: reason.into(),
+    }
 }
 
 /// What the GUI receives when a command fails.
@@ -139,10 +180,25 @@ pub enum ServiceError {
 pub struct ErrorView {
     /// Stable name of the error kind, for example `"busy"`.
     pub code: &'static str,
-    /// One English sentence (the detail under the translated headline).
+    /// One English sentence for the log and the command line. The window
+    /// never shows it: its words come from `code`.
     pub message: String,
     /// One line per path or file the error is about.
     pub details: Vec<String>,
+    /// The sizes in bytes the text of `code` names, in its order.
+    pub sizes: Vec<u64>,
+}
+
+impl ErrorView {
+    /// An error with a code and the technical sentence only.
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+            details: Vec::new(),
+            sizes: Vec::new(),
+        }
+    }
 }
 
 impl ServiceError {
@@ -194,7 +250,7 @@ impl ServiceError {
             Self::GroupWithoutMembers => "groupWithoutMembers",
             Self::SteamNotFound => "steamNotFound",
             Self::SteamGameNotInstalled(_) => "steamGameNotInstalled",
-            Self::Config(_) => "config",
+            Self::Config { problem, .. } => problem.code(),
         }
     }
 
@@ -226,6 +282,10 @@ impl ServiceError {
             code: self.code(),
             message: self.to_string(),
             details,
+            sizes: match self {
+                Self::Profile(problem) => profile_sizes(problem),
+                _ => Vec::new(),
+            },
         }
     }
 }
@@ -243,7 +303,7 @@ pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
         ProfileError::Path { .. } => "path",
         ProfileError::InsideBackupFolder { .. } => "insideBackupFolder",
         ProfileError::ContainsBackupFolder { .. } => "containsBackupFolder",
-        ProfileError::Sources(_) => "sources",
+        ProfileError::Sources(problem) => archive_code(problem),
         ProfileError::Unreadable(_) => "unreadable",
         ProfileError::NoFiles => "noFiles",
         ProfileError::TooBig { .. } => "tooBig",
@@ -251,13 +311,139 @@ pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
         ProfileError::SpaceUnknown { .. } => "spaceUnknown",
         ProfileError::NoBackup => "noBackup",
         ProfileError::List { .. } => "list",
-        ProfileError::Restore(_) => "restore",
-        ProfileError::Card { .. } => "card",
-        ProfileError::Xemu(XemuError::Running) => "xemuRunning",
-        ProfileError::Xemu(_) => "xemu",
-        ProfileError::Ymir(_) => "ymir",
+        ProfileError::Restore(problem) => restore_code(problem),
+        ProfileError::Card { source, .. } => card_code(source),
+        ProfileError::Xemu(problem) => xemu_code(problem),
+        ProfileError::Ymir(problem) => ymir_code(problem),
         ProfileError::LooseArchive(_) => "looseArchive",
     }
+}
+
+/// Stable code of a backup that was not written.
+pub(crate) fn archive_code(problem: &ArchiveError) -> &'static str {
+    match problem {
+        ArchiveError::SourceMissing(_) => "pathsMissing",
+        ArchiveError::SourceUnreadable { .. } | ArchiveError::Unreadable(_) => "unreadable",
+        ArchiveError::UnsupportedName(_) => "badFileName",
+        ArchiveError::NoFiles => "noFiles",
+        ArchiveError::Cancelled => "cancelled",
+        ArchiveError::ConflictingPaths { .. }
+        | ArchiveError::AlreadyExists(_)
+        | ArchiveError::Io { .. }
+        | ArchiveError::Zip { .. }
+        | ArchiveError::Verify { .. } => "archive",
+    }
+}
+
+/// Stable code of a backup that cannot be restored, or was not.
+pub(crate) fn restore_code(problem: &RestoreError) -> &'static str {
+    match problem {
+        RestoreError::Open { .. }
+        | RestoreError::NotAZip { .. }
+        | RestoreError::UnsafeEntry(_)
+        | RestoreError::DuplicateEntry(_)
+        | RestoreError::DuplicateNames
+        | RestoreError::NoFiles
+        | RestoreError::Damaged { .. } => "backupDamaged",
+        RestoreError::UnsupportedHandler(_)
+        | RestoreError::NoMapping { .. }
+        | RestoreError::NothingFor(_)
+        | RestoreError::UnmappedEntries(_)
+        | RestoreError::AmbiguousEntry(_)
+        | RestoreError::FolderOverFile(_)
+        | RestoreError::FileOverFolder(_) => "backupMismatch",
+        RestoreError::NoDestinations
+        | RestoreError::NotAbsolute(_)
+        | RestoreError::DestinationIsRoot(_)
+        | RestoreError::DuplicateDestination(_)
+        | RestoreError::OverlappingDestinations { .. }
+        | RestoreError::ArchiveInsideDestination { .. } => "restorePaths",
+        RestoreError::Cancelled => "cancelled",
+        RestoreError::Io { .. } => "restore",
+        RestoreError::Swap { .. } => "savesInUse",
+        RestoreError::SwapNotUndone { .. } => "restoreNotUndone",
+    }
+}
+
+/// Stable code of a planned restore that did not happen.
+pub(crate) fn restore_failure_code(problem: &RestoreFailure) -> &'static str {
+    match problem {
+        RestoreFailure::Archive(problem) => restore_code(problem),
+        RestoreFailure::Card { source, .. } => card_code(source),
+        RestoreFailure::Io { .. } => "restore",
+        RestoreFailure::Xemu(problem) => xemu_code(problem),
+        RestoreFailure::Ymir(problem) => ymir_code(problem),
+    }
+}
+
+/// The paths a failed restore is about: the ones that need a look.
+pub(crate) fn restore_failure_details(problem: &RestoreFailure) -> Vec<String> {
+    match problem {
+        RestoreFailure::Archive(RestoreError::SwapNotUndone { problems, .. }) => problems
+            .iter()
+            .map(|problem| {
+                tracing::error!(
+                    "Not put back: {}: {}",
+                    problem.path.display(),
+                    problem.detail
+                );
+                problem.path.display().to_string()
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn card_code(problem: &CardError) -> &'static str {
+    match problem {
+        CardError::Full => "cardFull",
+        CardError::FolderNotFound(_) => "cardNoSave",
+        _ => "card",
+    }
+}
+
+fn xemu_code(problem: &XemuError) -> &'static str {
+    match problem {
+        XemuError::Running => "xemuRunning",
+        XemuError::TitleMismatch { .. } => "backupMismatch",
+        XemuError::Backup { .. } => "backupDamaged",
+        XemuError::Disk {
+            source: XemuDiskError::RestoreNotUndone(_),
+            ..
+        } => "xemuNotUndone",
+        XemuError::Disk { .. } => "xemu",
+    }
+}
+
+fn ymir_code(problem: &YmirError) -> &'static str {
+    match problem {
+        YmirError::SaveMismatch { .. } => "backupMismatch",
+        YmirError::Backup { .. } => "backupDamaged",
+        YmirError::BackupRam { .. } => "ymir",
+    }
+}
+
+/// The sizes in bytes an engine problem is about, in the order of its text.
+pub(crate) fn profile_sizes(problem: &ProfileError) -> Vec<u64> {
+    match problem {
+        ProfileError::TooBig { bytes, limit } => vec![*bytes, *limit],
+        ProfileError::NotEnoughSpace {
+            available, needed, ..
+        } => vec![*needed, *available],
+        _ => Vec::new(),
+    }
+}
+
+/// The files that could not be read. Why goes into the log only: the
+/// system says it in its own words.
+pub(crate) fn unreadable_paths(files: &[UnreadableFile]) -> Vec<String> {
+    files
+        .iter()
+        .map(|file| {
+            tracing::warn!("Cannot read {}: {}", file.path.display(), file.error);
+            file.path.display().to_string()
+        })
+        .collect()
 }
 
 /// The paths or files an engine problem is about, one per line.
@@ -267,10 +453,16 @@ pub(crate) fn profile_details(problem: &ProfileError) -> Vec<String> {
             .iter()
             .map(|path| path.display().to_string())
             .collect(),
-        ProfileError::Unreadable(files) => files
-            .iter()
-            .map(|file| format!("{}: {}", file.path.display(), file.error))
-            .collect(),
+        ProfileError::Unreadable(files)
+        | ProfileError::Sources(ArchiveError::Unreadable(files)) => unreadable_paths(files),
+        ProfileError::Path { path, .. }
+        | ProfileError::Sources(
+            ArchiveError::SourceMissing(path)
+            | ArchiveError::SourceUnreadable { path, .. }
+            | ArchiveError::UnsupportedName(path),
+        )
+        | ProfileError::InsideBackupFolder { path, .. }
+        | ProfileError::ContainsBackupFolder { path, .. } => vec![path.display().to_string()],
         _ => Vec::new(),
     }
 }
@@ -288,5 +480,51 @@ mod tests {
         let view = error.view();
         assert_eq!(view.code, "pathsMissing");
         assert_eq!(view.details, ["a", "b"]);
+        assert_eq!(view.sizes, Vec::<u64>::new());
+    }
+
+    #[test]
+    fn sizes_travel_as_bytes_in_the_order_of_the_text() {
+        let too_big = ServiceError::Profile(ProfileError::TooBig {
+            bytes: 750 << 20,
+            limit: 500 << 20,
+        });
+        assert_eq!(too_big.quiet_view().sizes, [750 << 20, 500 << 20]);
+        let no_space = ServiceError::Profile(ProfileError::NotEnoughSpace {
+            folder: PathBuf::from("a"),
+            available: 1,
+            needed: 2,
+        });
+        assert_eq!(no_space.quiet_view().sizes, [2, 1]);
+    }
+
+    #[test]
+    fn a_failed_restore_says_what_the_user_can_do() {
+        let in_use = RestoreFailure::Archive(RestoreError::Swap {
+            destination: PathBuf::from("a"),
+            source: io::Error::other("in use"),
+        });
+        assert_eq!(restore_failure_code(&in_use), "savesInUse");
+        let halfway = RestoreFailure::Archive(RestoreError::SwapNotUndone {
+            destination: PathBuf::from("a"),
+            source: io::Error::other("in use"),
+            problems: vec![ss_archive::RollbackProblem {
+                path: PathBuf::from("b"),
+                detail: "in use".to_owned(),
+            }],
+        });
+        assert_eq!(restore_failure_code(&halfway), "restoreNotUndone");
+        assert_eq!(restore_failure_details(&halfway), ["b"]);
+        // The disk of xemu is broken: "cannot be used" would not be enough.
+        let xemu = |source| {
+            RestoreFailure::Xemu(XemuError::Disk {
+                path: PathBuf::from("a"),
+                source,
+            })
+        };
+        let undone = xemu(XemuDiskError::Restore("undone".to_owned()));
+        assert_eq!(restore_failure_code(&undone), "xemu");
+        let broken = xemu(XemuDiskError::RestoreNotUndone("not undone".to_owned()));
+        assert_eq!(restore_failure_code(&broken), "xemuNotUndone");
     }
 }

@@ -5,6 +5,7 @@ const DROP = (names) => `async (h) => { await h.home(); h.drop(${JSON.stringify(
 const MENU = (row, label, then = "") =>
   `async (h) => { await h.home(); await h.menu(${JSON.stringify(row)}); await h.press(${JSON.stringify(label)}); ${then} }`;
 const HOME = (label, then = "") => `async (h) => { await h.home(); await h.press(${JSON.stringify(label)}); ${then} }`;
+const GAMES = (names) => DROP(names).replace(".dialog", ".games-page");
 /** The cloud panel with a service chosen. */
 const CLOUD = (provider, then) =>
   `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${JSON.stringify(provider)}); await h.sleep(100); ${then} }`;
@@ -41,7 +42,9 @@ export const SCENES = [
   { name: "ask-exists", steps: DROP(["Neon Drift.exe"]) },
   { name: "ask-nothing", query: "steam=none", steps: HOME("Manage Steam", `await h.shown(".message-box");`) },
   { name: "ask-minecraft-none", query: "minecraft=none", steps: HOME("New Profile...", `h.click(await h.shown(".minecraft-button")); await h.shown(".message-box");`) },
-  { name: "ask-tray", steps: `async (h) => { await h.home(); await h.menu("Clockwork Garden"); await h.press("Edit Profile"); await h.shown(".auto-backup-group, .sub-group"); }` },
+  { name: "ask-tray", query: "tray=off", steps: MENU("Neon Drift", "Edit Profile", `await h.tick("Enable automatic backup"); await h.shown(".message-box");`) },
+  { name: "ask-tray-off", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".settings-grid"); await h.tick("Minimize to tray on close"); await h.shown(".message-box"); }` },
+  { name: "ask-sync", steps: MENU("Clockwork Garden", "Edit Profile", `await h.shown(".process-field"); await h.tick("Sync backups online (upload to cloud)"); await h.shown(".message-box");`) },
   // ---- Backups
   { name: "restore", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Restore"); await h.shown(".list-item"); }` },
   { name: "restore-xemu", query: "xemu", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Restore"); await h.shown(".restore-disk"); }` },
@@ -58,10 +61,16 @@ export const SCENES = [
   { name: "drop-one", steps: `async (h) => { await h.home(); h.drop(["Beta.exe"]); await h.shown(".path-choice-dialog"); }` },
   { name: "drop-one-list", steps: `async (h) => { await h.home(); h.drop(["Beta.exe"]); h.click(await h.shown(".path-combo")); await h.shown(".path-combo-list"); }` },
   { name: "drop-manual", steps: `async (h) => { await h.home(); h.drop(["Beta.exe"]); h.click(await h.shown(".path-combo")); h.click([...(await h.shown(".path-combo-list")).children].at(-1)); await h.press("OK"); await h.shown(".save-path-dialog"); }` },
-  { name: "games", steps: DROP(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]) },
-  { name: "games-running", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]); await h.shown(".games-dialog"); await h.press("Start Analysis"); await h.sleep(300); }`, settle: 0 },
-  { name: "games-done", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe"]); await h.shown(".games-dialog"); await h.press("Start Analysis"); await h.shown(".games-dialog .save-button:enabled", 5000); }` },
-  { name: "games-library", steps: DROP(["playnite.exe"]) },
+  { name: "games", steps: GAMES(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]) },
+  { name: "drop-searching", steps: `async (h) => { await h.home(); h.drop(["slow.exe"]); await h.shown(".search-overlay"); await h.sleep(500); }` },
+  { name: "drop-own-shortcut", steps: DROP(["Backup - Neon Drift.lnk"]) },
+  { name: "drop-own-shortcuts", steps: DROP(["Backup - Neon Drift.lnk", "Backup - Lunar Farm.lnk"]) },
+  { name: "drop-no-games", steps: DROP(["nogames.exe"]) },
+  { name: "backup-failed", query: "fail=tooBig", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); h.click(await h.shown(".backup-button:enabled")); await h.shown(".message-box"); }` },
+  { name: "backup-all-failed", query: "fail=notEnoughSpace", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Weekend Pack", true); await h.press("Backup Selected"); await h.shown(".message-box", 9000); }` },
+  { name: "games-running", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.sleep(300); }`, settle: 0 },
+  { name: "games-done", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.shown(".games-page .save-button:enabled", 5000); }` },
+  { name: "games-library", steps: GAMES(["playnite.exe"]) },
   { name: "emulator", steps: DROP(["yuzu.exe"]) },
   { name: "emulator-folder", steps: `async (h) => { await h.home(); h.drop(["yuzu.exe"]); await h.shown(".emu-list"); h.click(document.querySelector(".emu-select-row input")); await h.press("Next"); await h.shown(".emu-back-row"); }` },
   { name: "emulator-users", steps: DROP(["shadps4.exe"]) },
@@ -135,6 +144,11 @@ export function helpers() {
     sleep,
     shown,
     click,
+    /** The checkbox with this label. */
+    tick: async (label) => {
+      const boxes = () => [...document.querySelectorAll("label input[type=checkbox]")];
+      (await until(() => boxes().find((box) => box.closest("label").textContent.trim() === tr(label)), label)).click();
+    },
     home: () => shown(".profile-row"),
     /** Presses the button (or menu line) with this English text. */
     press: async (label, ...values) => {

@@ -40,5 +40,9 @@ pub use restore::{
     list_profile_backups, plan_latest_restore, plan_profile_restore, run_restore,
 };
 pub use select::Skipped;
+/// The error inside [`ProfileError::Card`].
+pub use ss_ps2mc::CardError;
+/// The error inside [`XemuError::Disk`].
+pub use ss_xemu::Error as XemuDiskError;
 pub use xemu::{XemuDisk, XemuError, XemuRestore, xemu_disk};
 pub use ymir::{YmirError, YmirRestore};

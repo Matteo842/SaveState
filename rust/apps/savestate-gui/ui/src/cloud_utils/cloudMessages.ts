@@ -1,7 +1,8 @@
 // cloudMessages.ts — the sentences of the Cloud panel. Rust sends stable
 // codes (ss-cloud `error.rs`, `link.rs`, `google/login.rs`); the words are
-// here, most of them the 3.x ones. A code without a sentence shows the
-// English text it came with.
+// here, most of them the 3.x ones, with the words that matter in bold
+// (`plainText` takes the bold away). The English text of a code is never
+// shown: it is in the log.
 
 import type {
   CloudDeleteView,
@@ -11,6 +12,8 @@ import type {
   LoginPages,
   ProviderId,
 } from "../api/types";
+import { errorHtml } from "../common/errors";
+import { escapeHtml, plainText } from "../common/format";
 import { tr } from "../common/i18n";
 import { cloudProblem, providerName } from "../common/notices";
 
@@ -39,69 +42,77 @@ export function connectionLost(code: string): boolean {
 export function cloudError(provider: ProviderId, error: ErrorView): string {
   const name = providerName(provider);
   switch (error.code) {
-    case "busy":
-      return tr("Please wait for the current operation to complete before starting a new one.");
-    case "cloudNotConfigured":
-      return cloudProblem(provider, error.code, error.message);
     case "cloudNoGoogleClient":
-      return tr("This copy of SaveState was built without the Google client, so it cannot use Google Drive. The other services work.");
+      return tr("<b>This copy of SaveState cannot use Google Drive:</b> it was built without the Google client. The other services work.");
     case "cloudLoginNeeded":
     case "cloudLoginFailed":
       return provider === "google_drive"
-        ? tr("Google asks you to sign in again. Press \"Connect to Google Drive\".")
-        : error.message;
+        ? tr("<b>Google asks you to sign in again.</b> Press \"Connect to Google Drive\".")
+        : tr("<b>{0} did not accept the sign-in.</b> Check username and password.", name);
     case "cloudLoginTimedOut":
-      return tr(
-        "Authentication timed out or was cancelled.\n\nTry connecting again and complete the browser authorization within {0} minutes.",
-        LOGIN_MINUTES,
-      );
+      return tr("<b>The sign-in was not completed in time.</b> Connect again and finish it in the browser within {0} minutes.", LOGIN_MINUTES);
     case "cloudLoginDenied":
-      return tr("Google authorization was not completed. Please try connecting again.");
+      return tr("<b>Google did not authorize SaveState.</b> Try connecting again.");
     case "cloudLoginWithoutDrive":
-      return tr("SaveState did not get the permission to use Google Drive. Connect again and leave the Google Drive box ticked on the Google page.");
+      return tr("<b>SaveState did not get the permission to use Google Drive.</b> Connect again and leave the Google Drive box ticked on the Google page.");
     case "cloudConnect":
-      return `${tr("{0} does not answer. Check the address, and that the server is on and reachable from this computer.", name)}\n\n${error.message}`;
+      return tr("<b>{0} does not answer.</b> Check the address, and that the server is on and reachable from this computer.", name);
     case "cloudAuth":
-      return tr("Authentication failed. Check username and password.");
+      return tr("<b>Username or password is wrong.</b>");
     case "cloudMissingPassword":
-      return tr("The password is missing: type it in the configuration window.");
+      return tr("<b>The password is missing:</b> type it in the configuration window.");
     case "cloudCertificate":
-      return `${tr("The security certificate of the server is not valid. If it is your own server with a certificate made by you, untick the certificate check in the configuration window.")}\n\n${error.message}`;
+      return tr("<b>The security certificate of the server is not valid.</b> If it is your own server with a certificate made by you, untick the certificate check in the configuration window.");
     case "cloudKeychain":
-      return tr("The password store of the system does not answer:\n{0}", error.message);
+      return tr("<b>The password store of the system does not answer,</b> so the password cannot be read or saved.");
+    case "cloudServer":
+    case "cloudGit":
+      return tr("<b>{0} answered with an error.</b> Try again later.", name);
+    case "cloudIo":
+      return tr("<b>A file of the backup folder cannot be read or written.</b> The disk may be full or disconnected.");
+    case "cloudNotConfigured":
+    case "cloudNotAvailable":
+    case "cloudNotFound":
+    case "cloudUnsafeName":
+    case "cloudDamagedDownload":
+      return `<b>${cloudProblem(provider, error.code)}</b>`;
     default:
-      return error.message;
+      return errorHtml(error);
   }
 }
 
 /** Why a folder was not linked (3.x profile_linking.py). */
 export function linkError(error: ErrorView): string {
-  const [first, second] = error.details;
+  const [first, second] = error.details.map(escapeHtml);
   switch (error.code) {
     case "linkEmptyName":
-      return tr("Enter a profile name.");
+      return errorHtml({ code: "profileNameEmpty" });
     case "linkNameTaken":
-      return tr("A profile with this name already exists. Select it from the list instead.");
+      return tr("<b>A profile with this name already exists.</b> Choose it from the list instead.");
+    case "linkUnknownProfile":
+      return errorHtml({ code: "unknownProfile" });
     case "linkOutsideBackupFolder":
-      return tr("The selected backup folder is outside the backup directory.");
+      return tr("<b>This folder is outside the backup folder.</b>");
     case "linkNoBackups":
-      return tr("Download a backup for this game before linking it.");
+      return tr("<b>There is no backup of this game on this computer.</b> Download one first.");
     case "linkFolderInUse":
-      return tr("This backup folder is already linked to '{0}'.", first);
+      return tr("<b>These backups already belong to the profile '{0}'.</b>", first);
     case "linkGroup":
-      return tr("A group cannot be linked to one backup folder.");
+      return tr("<b>A group cannot be linked to a backup folder.</b>");
     case "linkOldFolderHasBackups":
       return tr(
-        "'{0}' already has backups in '{1}'. Move or merge those backups before linking this folder. Nothing was changed.",
+        "<b>'{0}' already has other backups</b> in '{1}'. Move or merge them before linking this folder. Nothing was changed.",
         first,
         second,
       );
     case "linkInvalidSavePath":
-      return tr("Choose existing local save files or folders outside the backup directory.");
+      return tr("<b>This save path cannot be used.</b> Choose a file or folder that exists, outside the backup folder.");
     case "linkNoSavePath":
-      return tr("This profile has no valid local Save Path. Edit its path before linking.");
+      return tr("<b>This profile has no save path that exists.</b> Correct it in \"Edit Profile\" first.");
+    case "linkEmulatorProfile":
+      return tr("<b>An emulator profile finds its saves by itself:</b> its save path cannot be changed here.");
     default:
-      return error.message;
+      return errorHtml(error);
   }
 }
 
@@ -117,7 +128,7 @@ export function pasteError(error: ErrorView): string {
     case "pasteNotWaiting":
       return tr("No Google authorization is currently waiting for a callback.");
     default:
-      return error.message;
+      return plainText(errorHtml(error));
   }
 }
 
@@ -146,7 +157,11 @@ export function loginPages(): LoginPages {
 export interface TransferMessage {
   ok: boolean;
   title: string;
+  /** With <b> and <br>; names are escaped. */
   text: string;
+  /** Needs a message box: something failed, or the user has something to do.
+   *  Otherwise the status line and the notification are enough. */
+  box: boolean;
 }
 
 /** At most this many failed files are listed. */
@@ -154,8 +169,8 @@ const LISTED = 8;
 
 const folderOf = (place: string) => place.split("/")[0];
 
-function failureList(failed: CloudFailure[]): string {
-  const lines = failed.slice(0, LISTED).map((one) => `• ${one.file ?? one.folder}: ${one.message}`);
+function failureList(provider: string, failed: CloudFailure[]): string {
+  const lines = failed.slice(0, LISTED).map((one) => `• ${escapeHtml(one.file ?? one.folder)}: ${cloudProblem(provider, one.code)}`);
   const more = failed.length > LISTED ? tr("\n... and {0} more", failed.length - LISTED) : "";
   return `${lines.join("\n")}${more}`;
 }
@@ -165,11 +180,12 @@ function cancelledMessage(files: number): TransferMessage {
     ok: false,
     title: tr("Operation cancelled"),
     text: tr("The operation was stopped. Files already transferred: {0}.", files),
+    box: false,
   };
 }
 
 /** The result of an upload of `folders` backup folders. */
-export function uploadMessage(view: CloudSyncView, folders: number): TransferMessage {
+export function uploadMessage(provider: string, view: CloudSyncView, folders: number): TransferMessage {
   if (view.cancelled) return cancelledMessage(view.uploaded.length);
   const uploaded = new Set(view.uploaded.map(folderOf));
   const failed = new Set(view.failed.map((one) => one.folder));
@@ -189,22 +205,27 @@ export function uploadMessage(view: CloudSyncView, folders: number): TransferMes
     text = tr("Uploaded changes for {0} of {1} profile(s). {2} up-to-date (cloud newer or identical).", uploaded.size, folders, same);
   }
   text += tr("\nFiles: {0} uploaded, {1} skipped.", view.uploaded.length, view.unchanged + view.skipped.length);
-  if (overLimit) text += `\n\n${tr("{0} file(s) not uploaded: the storage limit of the cloud settings is reached.", overLimit)}`;
-  if (view.failed.length) text += `\n\n${tr("Not uploaded:")}\n${failureList(view.failed)}`;
-  return { ok: view.failed.length === 0 && overLimit === 0, title, text };
+  if (overLimit) {
+    text += `\n\n${tr("<b>{0} file(s) not uploaded: the storage limit is reached.</b> You can raise it in the cloud settings.", overLimit)}`;
+  }
+  if (view.failed.length) {
+    text += `\n\n${tr("<b>{0} file(s) not uploaded:</b>", view.failed.length)}\n${failureList(provider, view.failed)}`;
+  }
+  const ok = view.failed.length === 0 && overLimit === 0;
+  return { ok, title, text, box: !ok };
 }
 
 /** The result of a download; `linked` and `pending` count the folders that
  *  got a profile and those that still need one. */
-export function downloadMessage(view: CloudSyncView, linked: number, pending: number): TransferMessage {
+export function downloadMessage(provider: string, view: CloudSyncView, linked: number, pending: number): TransferMessage {
   const setup =
     (linked ? tr("\n{0} profile(s) linked to this device.", linked) : "") +
     (pending
-      ? tr("\n{0} backup folder(s) still need setup. Double-click a 'Needs setup' row to resume.", pending)
+      ? tr("\n<b>{0} backup folder(s) still need a profile.</b> Double-click a \"Needs setup\" row.", pending)
       : "");
   if (view.cancelled) {
     const message = cancelledMessage(view.downloaded.length);
-    return { ...message, text: message.text + setup };
+    return { ...message, text: message.text + setup, box: pending > 0 };
   }
   const skipped = view.unchanged + view.skipped.length;
   let title = tr("Download Complete");
@@ -217,21 +238,26 @@ export function downloadMessage(view: CloudSyncView, linked: number, pending: nu
     if (skipped) text += tr(" Skipped {0} file(s) (already up-to-date).", skipped);
   }
   if (view.failed.length) {
-    text += `${tr("\n\nWarning: {0} file(s) failed to download or verify.", view.failed.length)}\n${failureList(view.failed)}`;
+    text += `\n\n${tr("<b>{0} file(s) not downloaded:</b>", view.failed.length)}\n${failureList(provider, view.failed)}`;
   }
-  return { ok: view.failed.length === 0, title, text: text + setup };
+  const ok = view.failed.length === 0;
+  return { ok, title, text: text + setup, box: !ok || pending > 0 };
 }
 
 /** The result of deleting `folders` folders from the cloud. */
-export function deleteMessage(view: CloudDeleteView, folders: number): TransferMessage {
+export function deleteMessage(provider: string, view: CloudDeleteView, folders: number): TransferMessage {
   if (view.cancelled) {
     return {
       ok: false,
       title: tr("Operation cancelled"),
       text: tr("Successfully deleted {0} of {1} backups from cloud.", view.deleted.length, folders),
+      box: false,
     };
   }
   let text = tr("Successfully deleted {0} of {1} backups from cloud.", view.deleted.length, folders);
-  if (view.failed.length) text += `\n\n${failureList(view.failed)}`;
-  return { ok: view.failed.length === 0, title: tr("Deletion Complete"), text };
+  if (view.failed.length) {
+    text += `\n\n${tr("<b>{0} not deleted from the cloud:</b>", view.failed.length)}\n${failureList(provider, view.failed)}`;
+  }
+  const ok = view.failed.length === 0;
+  return { ok, title: tr("Deletion Complete"), text, box: !ok };
 }

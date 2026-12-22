@@ -16,48 +16,48 @@ const failure = (folder: string) => ({ folder, file: "b.zip", code: "cloudServer
 
 describe("uploadMessage", () => {
   it("tells complete, partial and nothing to do apart", () => {
-    expect(uploadMessage(view({ uploaded: ["A/1.zip", "B/1.zip"] }), 2)).toMatchObject({ ok: true, title: "Upload Complete" });
-    const partial = uploadMessage(view({ uploaded: ["A/1.zip"], unchanged: 3 }), 2);
+    expect(uploadMessage("webdav", view({ uploaded: ["A/1.zip", "B/1.zip"] }), 2)).toMatchObject({ ok: true, title: "Upload Complete" });
+    const partial = uploadMessage("webdav", view({ uploaded: ["A/1.zip"], unchanged: 3 }), 2);
     expect(partial.title).toBe("Upload Complete (Partial)");
     expect(partial.text).toContain("1 of 2 profile(s). 1 up-to-date");
-    expect(uploadMessage(view({ unchanged: 3 }), 2).title).toBe("No Upload Needed");
+    expect(uploadMessage("webdav", view({ unchanged: 3 }), 2).title).toBe("No Upload Needed");
   });
   it("never says complete when something failed or did not fit", () => {
-    const failed = uploadMessage(view({ uploaded: ["A/1.zip"], failed: [failure("A")] }), 1);
+    const failed = uploadMessage("webdav", view({ uploaded: ["A/1.zip"], failed: [failure("A")] }), 1);
     expect(failed.ok).toBe(false);
     expect(failed.title).toBe("Upload Complete (Partial)");
-    expect(failed.text).toContain("b.zip: 507 full");
-    const full = uploadMessage(view({ skipped: [["A/1.zip", "storageLimit"]] }), 1);
+    expect(failed.text).toContain("b.zip: WebDAV answered with an error");
+    const full = uploadMessage("webdav", view({ skipped: [["A/1.zip", "storageLimit"]] }), 1);
     expect(full.ok).toBe(false);
     expect(full.text).toContain("storage limit");
   });
   it("counts what went up before a cancel", () => {
-    expect(uploadMessage(view({ uploaded: ["A/1.zip"], cancelled: true }), 3).text).toContain("1");
+    expect(uploadMessage("webdav", view({ uploaded: ["A/1.zip"], cancelled: true }), 3).text).toContain("1");
   });
 });
 
 describe("downloadMessage", () => {
   it("adds what was linked and what still needs a profile", () => {
-    const done = downloadMessage(view({ downloaded: ["A/1.zip", "B/1.zip"], unchanged: 1 }), 1, 1);
+    const done = downloadMessage("webdav", view({ downloaded: ["A/1.zip", "B/1.zip"], unchanged: 1 }), 1, 1);
     expect(done.title).toBe("Download Complete");
     expect(done.text).toContain("Downloaded 2 file(s). Skipped 1 file(s)");
     expect(done.text).toContain("1 profile(s) linked");
-    expect(done.text).toContain("1 backup folder(s) still need setup");
+    expect(done.text).toContain("1 backup folder(s) still need a profile");
   });
   it("a failed download is not 'nothing needed'", () => {
-    const failed = downloadMessage(view({ failed: [failure("A")] }), 0, 0);
+    const failed = downloadMessage("webdav", view({ failed: [failure("A")] }), 0, 0);
     expect(failed.ok).toBe(false);
     expect(failed.title).toBe("Download Complete");
-    expect(failed.text).toContain("1 file(s) failed");
+    expect(failed.text).toContain("1 file(s) not downloaded");
   });
 });
 
 describe("errors", () => {
   const error = (code: string, details: string[] = []) => ({ code, message: "english", details });
-  it("has a sentence for the usual problems and the English text for the rest", () => {
-    expect(cloudError("ftp", error("cloudAuth"))).toBe("Authentication failed. Check username and password.");
+  it("has a sentence for the usual problems, and never the English text", () => {
+    expect(cloudError("ftp", error("cloudAuth"))).toBe("<b>Username or password is wrong.</b>");
     expect(cloudError("webdav", error("cloudConnect"))).toContain("WebDAV does not answer");
-    expect(cloudError("ftp", error("somethingNew"))).toBe("english");
+    expect(cloudError("ftp", error("somethingNew"))).not.toContain("english");
     expect(linkError(error("linkFolderInUse", ["Alpha"]))).toContain("'Alpha'");
   });
   it("knows which problems end the connection", () => {
@@ -66,7 +66,7 @@ describe("errors", () => {
     expect(connectionLost("cloudServer")).toBe(false);
   });
   it("says how many folders were deleted, also with failures", () => {
-    const done = deleteMessage({ deleted: ["A"], failed: [failure("B")], cancelled: false }, 2);
+    const done = deleteMessage("webdav", { deleted: ["A"], failed: [failure("B")], cancelled: false }, 2);
     expect(done).toMatchObject({ ok: false });
     expect(done.text).toContain("1 of 2");
   });

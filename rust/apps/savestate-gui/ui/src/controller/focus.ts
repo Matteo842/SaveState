@@ -326,8 +326,6 @@ export class PadFocus {
   // ---- Where we are ------------------------------------------------------
 
   private findPlace(): Place | null {
-    // "Searching..." covers everything and has nothing to press.
-    if (document.querySelector(".drop-overlay.blocking")) return null;
     const layer = topLayer();
     const panel = document.querySelector<HTMLElement>(".panel-group");
     const root = layer ?? panel;

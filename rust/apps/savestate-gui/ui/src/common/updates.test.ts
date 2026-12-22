@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UpdateState, UpdateView } from "../api/types";
-import { indicatorMark, percent, progressText, updateDetail, updateProblem } from "./updates";
+import { indicatorMark, percent, progressText, updateProblem } from "./updates";
 
 const release: UpdateView = {
   current: "4.0.0",
@@ -33,10 +33,8 @@ describe("updates", () => {
     expect(percent(5, 4)).toBe(100);
   });
 
-  it("explains an error in words and keeps the detail", () => {
+  it("explains an error in words", () => {
     expect(updateProblem("updateDidNotStart")).toContain("put back");
-    expect(updateProblem("somethingNew")).toBe("Unknown error");
-    expect(updateDetail({ code: "updateNetwork", message: "timed out", details: [] })).toBe("timed out");
-    expect(updateDetail({ code: "busy", message: "busy", details: [] })).toBe("");
+    expect(updateProblem("somethingNew")).toContain("Something unexpected went wrong");
   });
 });

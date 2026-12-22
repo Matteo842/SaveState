@@ -11,7 +11,6 @@ import type {
   ControllerSettings,
   ControllerShortcut,
   DropArgs,
-  ErrorView,
   JobReport,
   ProfileOutcome,
   ProfileRow,
@@ -24,9 +23,10 @@ import type {
 import { asErrorView } from "./api/types";
 import { CloudPanel } from "./cloud_utils/CloudPanel";
 import { useCloud } from "./cloud_utils/useCloud";
-import { baseName, escapeHtml } from "./common/format";
+import { errorBox, errorHtml, errorLine, errorShort, leftOutBox, noteText, outcomesBox } from "./common/errors";
+import { baseName, escapeHtml, formatDateTime } from "./common/format";
 import { tr } from "./common/i18n";
-import { skippedTexts } from "./common/notices";
+import { backupProblem, skippedTexts } from "./common/notices";
 import { notesKey, problemText } from "./common/startup";
 import { padFocus } from "./controller/focus";
 import { PROFILE_ACTIONS } from "./controller/model";
@@ -38,6 +38,7 @@ import { SettingsPanel } from "./dialogs/SettingsDialog";
 import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { UpdateDialog } from "./dialogs/UpdateDialog";
+import { BusyIndicator } from "./gui_components/BusyIndicator";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { ConsoleLog, LogButton } from "./gui_components/ConsoleLog";
 import { ControllerPanel, MIN_PROFILES_FOR_ALL } from "./gui_components/ControllerPanel";
@@ -49,6 +50,7 @@ import { NOTE_HIDE_DELAY, type NoteAnchor, NotePopupWidget } from "./gui_compone
 import { ProfileEditor } from "./gui_components/ProfileEditor";
 import { RowIcon } from "./gui_components/ProfileIcon";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
+import { useSearch } from "./gui_components/SearchOverlay";
 import { UpdateIndicator } from "./gui_components/UpdateIndicator";
 import {
   CloseGlyph,
@@ -86,6 +88,8 @@ type Panel =
   | { kind: "controller" }
   /** `settings`: the gear shows the cloud settings in the Cloud panel. */
   | { kind: "cloud"; settings: boolean }
+  /** A step of a longer job (the list of games to add): only its own buttons close it. */
+  | { kind: "step"; name: string; element: ReactNode }
   | null;
 
 interface Job {
@@ -105,15 +109,15 @@ interface Props {
 /** localStorage: the small problems already told (`notesKey`). */
 const NOTES_TOLD = "savestate.configurationNotes";
 
-/** "• name (2026-12-12 09:20)" as the 3.x batch restore list. */
+/** "• name (12/12/2026 09:20)" in the question before a restore of several. */
 function batchLine(row: ProfileRow | undefined, name: string): string {
-  const date = row?.lastBackup ? row.lastBackup.slice(0, 16).replace("T", " ") : tr("Unknown");
-  return `• ${name} (${date})\n`;
+  const date = row?.lastBackup ? formatDateTime(row.lastBackup) : tr("Unknown");
+  return `• ${escapeHtml(name)} (${date})`;
 }
 
-function outcomeLine(outcome: ProfileOutcome): string {
-  const detail = [outcome.message, ...outcome.details].filter(Boolean).join("\n   ");
-  return `${outcome.profile}: ${detail}`;
+/** What a finished job left undone, after the words of the status line. */
+function withNotes(status: string, outcomes: ProfileOutcome[]): string {
+  return [status, ...outcomes.flatMap((outcome) => outcome.notes.map(noteText))].join(" ");
 }
 
 export function MainWindow({ service, info, firstTheme, notes }: Props) {
@@ -162,7 +166,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
   // Small problems of the configuration: told once, until they change.
   useEffect(() => {
     if (!notes?.length || localStorage.getItem(NOTES_TOLD) === notesKey(notes)) return;
-    void ask({ title: tr("Application Settings"), text: notes.map(problemText).join("\n\n"), icon: "warning" }).then(() =>
+    void ask({ title: tr("Application Settings"), text: notes.map(problemText).join("\n\n"), rich: true, icon: "warning" }).then(() =>
       localStorage.setItem(NOTES_TOLD, notesKey(notes)),
     );
   }, [notes, ask]);
@@ -201,7 +205,9 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         ? `editor of '${edited ?? "a profile"}'`
         : panel.kind === "cloud" && panel.settings
           ? "cloud settings"
-          : panel.kind;
+          : panel.kind === "step"
+            ? panel.name
+            : panel.kind;
   const lastScreen = useRef("profile list");
   useEffect(() => {
     if (screen === lastScreen.current) return;
@@ -241,8 +247,9 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     };
   }, [service, addLog]);
 
-  /** "Searching..." over the window, for a search not started by a drop. */
-  const [searching, setSearching] = useState<string | null>(null);
+  const { overlay: searchOverlay, searching, search: runSearch } = useSearch(service);
+  /** The search of the "Manage Profiles" list, which shows its own progress. */
+  const [analyzing, setAnalyzing] = useState(false);
 
   /** A dialog over the window; resolves with its answer. */
   const showDialog = useCallback(
@@ -256,6 +263,23 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           }),
         }),
       ),
+    [],
+  );
+
+  /** The same in place of the Home. */
+  const showPage = useCallback(
+    <T,>(name: string, make: (done: (value: T) => void) => ReactNode) =>
+      new Promise<T>((resolve) => {
+        setSearch(null);
+        setPanel({
+          kind: "step",
+          name,
+          element: make((value) => {
+            setPanel(null);
+            resolve(value);
+          }),
+        });
+      }),
     [],
   );
 
@@ -365,9 +389,9 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
   const iconFor = (row: ProfileRow): ReactNode => <RowIcon service={service} row={row} size={16} show={showIcons} />;
 
   const showError = (title: string, error: unknown) => {
-    const view: ErrorView = asErrorView(error);
+    const view = asErrorView(error);
     addLog(`${title}: ${view.message}`);
-    return ask({ title, text: [view.message, ...view.details].join("\n"), icon: "critical" });
+    return ask({ title, text: errorBox(view), rich: true, icon: "critical" });
   };
 
   const toast = (ok: boolean, title: string, message: string, row?: ProfileRow) => {
@@ -397,46 +421,40 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     }
   };
 
+  /** A backup without some of the saves is told in a box, also when the rest went well. */
+  const tellLeftOut = async (outcomes: ProfileOutcome[], quiet: boolean) => {
+    const text = quiet ? null : leftOutBox(outcomes);
+    if (text) await ask({ title: tr("Backup Completed with Issues"), text, rich: true, icon: "warning" });
+  };
+
+  // What went well is in the status line and in the notification; a box
+  // only for what did not.
   const reportBatch = async (report: JobReport, allMode: boolean, quiet: boolean) => {
     const done = report.results.filter((outcome) => outcome.status === "done");
     const failed = report.results.filter((outcome) => outcome.status === "failed");
     const skipped = report.results.filter((outcome) => outcome.status === "skipped");
-    let summary = report.cancelled
-      ? tr(allMode ? "Backup All cancelled by user.\n\n" : "Backup cancelled by user.\n\n")
-      : tr(allMode ? "Backup All completed.\n\n" : "Backup completed.\n\n");
-    summary += tr("✓ Successful: {0}\n", done.length);
-    if (failed.length) summary += tr("✗ Failed: {0}\n", failed.length);
-    if (skipped.length) summary += tr("⊘ Skipped: {0}\n", skipped.length);
     if (report.cancelled) {
       setStatus(tr("Backup cancelled: {0} profile(s) backed up before cancellation.", done.length));
       toast(false, tr("Backup Cancelled"), tr("Backup cancelled.\n✓ {0} completed before cancellation.", done.length));
-      let text = summary;
-      if (done.length) text += tr("\n\nBackups completed before cancellation are safe and preserved.");
-      if (!quiet) await ask({ title: tr("Backup Cancelled"), text, icon: "information" });
       return;
     }
     if (failed.length === 0 && skipped.length === 0) {
-      setStatus(tr("Backup completed: {0} profile(s) backed up.", done.length));
+      setStatus(withNotes(tr("Backup completed: {0} profile(s) backed up.", done.length), done));
       toast(true, tr("Backup Complete"), tr("Backup All completed successfully.\n✓ {0} profile(s) backed up.", done.length));
-      if (quiet) return;
-      await ask({ title: tr(allMode ? "Backup All Completed" : "Backup Completed"), text: summary, icon: "information" });
+      await tellLeftOut(done, quiet);
       return;
     }
     setStatus(tr("Backup: {0} succeeded, {1} failed, {2} skipped.", done.length, failed.length, skipped.length));
     toast(false, tr("Backup Error"), tr("Backup All: {0} succeeded, {1} failed.", done.length, failed.length + skipped.length));
     if (quiet) return;
-    let text = `${summary}\n`;
-    if (failed.length) {
-      text += `\n${tr("--- Failed ---")}\n${failed.slice(0, 10).map(outcomeLine).join("\n")}`;
-      if (failed.length > 10) text += tr("\n... and {0} more", failed.length - 10);
-    }
-    if (skipped.length) {
-      text += `\n\n${tr("--- Skipped ---")}\n${skipped.slice(0, 5).map(outcomeLine).join("\n")}`;
-      if (skipped.length > 5) text += tr("\n... and {0} more", skipped.length - 5);
-    }
+    const problems = [...failed, ...skipped];
+    const parts = [tr("<b>Profiles not backed up: {0}.</b> Backed up: {1}.", problems.length, done.length), outcomesBox(problems)];
+    const leftOut = leftOutBox(done);
+    if (leftOut) parts.push(leftOut);
     await ask({
       title: tr(allMode ? "Backup All Completed with Issues" : "Backup Completed with Issues"),
-      text,
+      text: parts.join("<br><br>"),
+      rich: true,
       icon: "warning",
     });
   };
@@ -448,7 +466,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       if (!quiet) {
         const answer = await ask({
           title: tr("Backup All Profiles"),
-          text: tr("This will backup all <b>{0}</b> profile(s).<br><br>Do you want to proceed?", profiles.length),
+          text: tr("<b>Back up all {0} profiles?</b>", profiles.length),
           rich: true,
           icon: "question",
           buttons: yesNo(true),
@@ -464,7 +482,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
 
   const backupFailed = async (error: unknown, quiet: boolean) => {
     setStatus(tr("Backup Error"));
-    toast(false, tr("Backup Error"), asErrorView(error).message);
+    toast(false, tr("Backup Error"), errorLine(asErrorView(error)));
     if (!quiet) await showError(tr("Operation Error"), error);
   };
 
@@ -486,14 +504,16 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       if (report.cancelled) {
         setStatus(tr("Backup cancelled: {0} profile(s) backed up before cancellation.", 0));
       } else if (problems.length === 0) {
-        setStatus(tr("Backup completed: {0} profile(s) backed up.", report.results.length));
+        setStatus(withNotes(tr("Backup completed: {0} profile(s) backed up.", report.results.length), report.results));
         const archives = report.results.map((outcome) => baseName(outcome.archive ?? outcome.profile));
         addLog(`backup: ${archives.join(", ")}`);
         toast(true, tr("Backup Complete"), tr("Backup completed successfully:\n'{0}'", row.name), row);
+        await tellLeftOut(report.results, quiet);
       } else {
-        setStatus(`ERROR: ${problems[0].message ?? ""}`);
-        toast(false, tr("Backup Error"), tr("Backup failed for: {0}", row.name), row);
-        if (!quiet) await ask({ title: tr("Operation Error"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
+        const [problem] = problems;
+        setStatus(`${problem.profile}: ${errorShort(problem)}`);
+        toast(false, tr("Backup Error"), backupProblem(problem.profile, problem), row);
+        if (!quiet) await ask({ title: tr("Backup Error"), text: outcomesBox(problems), rich: true, icon: "critical" });
       }
     } catch (error) {
       await backupFailed(error, quiet);
@@ -516,10 +536,10 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       if (report.cancelled) {
         setStatus(tr("Restore cancelled."));
       } else if (problems.length === 0) {
-        setStatus(tr("Restore completed successfully."));
+        setStatus(withNotes(tr("Restore completed successfully."), report.results));
       } else {
         setStatus(tr("Restore failed."));
-        await ask({ title: tr("Restore Failed"), text: problems.map(outcomeLine).join("\n\n"), icon: "critical" });
+        await ask({ title: tr("Restore Failed"), text: outcomesBox(problems), rich: true, icon: "critical" });
       }
     } catch (error) {
       setStatus(tr("Restore failed."));
@@ -535,25 +555,27 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       const preview = await service.previewRestore({ kind: "archive", profile: profile.id, archive });
       const plan = preview.restores[0];
       if (!plan) {
-        const reason = preview.skipped.map(outcomeLine).join("\n") || tr("No backup selected for restore.");
-        await ask({ title: tr("Restore Failed"), text: reason, icon: "critical" });
+        for (const outcome of preview.skipped) addLog(`${outcome.profile}: ${outcome.message ?? outcome.code}`);
+        const text = preview.skipped.length > 0 ? outcomesBox(preview.skipped) : errorHtml({ code: "noBackup" });
+        await ask({ title: tr("Restore Failed"), text, rich: true, icon: "critical" });
         return;
       }
       const list = (replaced: boolean) =>
         plan.targets
           .filter((target) => target.replaced === replaced)
-          .map((target) => `- ${target.destination}`)
-          .join("\n");
+          .map((target) => `• ${escapeHtml(target.destination)}`)
+          .join("<br>");
       // A path that joined the profile after this backup (a second memory
       // card), or a folder that was empty then.
       const untouched = list(false);
       const answer = await ask({
         title: tr("Confirm Final Restore"),
         text: tr(
-          "WARNING!\nRestoring '{0}' will overwrite files in the following destinations:\n{1}\n\nProceed?",
-          baseName(archive),
-          untouched ? `${list(true)}\n\n${tr("Not in this backup, left as they are:")}\n${untouched}` : list(true),
+          "<b>Replace the current saves with the backup '{0}'?</b><br><br>They are here:<br>{1}",
+          escapeHtml(baseName(archive)),
+          untouched ? `${list(true)}<br><br>${tr("Not in this backup, left as they are:")}<br>${untouched}` : list(true),
         ),
+        rich: true,
         icon: "warning",
         buttons: yesNo(false),
       });
@@ -575,23 +597,23 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         if (outcome.code !== "noBackup" && outcome.message) addLog(`${outcome.profile}: ${outcome.message}`);
       }
       if (preview.restores.length === 0) {
-        let text = tr("No profiles can be restored.\n\n");
-        text += skipped.join("\n");
-        await ask({ title: tr("Nothing to Restore"), text, icon: "warning" });
+        const text = [tr("<b>No profile can be restored.</b>"), "", ...skipped.map(escapeHtml)].join("<br>");
+        await ask({ title: tr("Nothing to Restore"), text, rich: true, icon: "warning" });
         return;
       }
-      let text = tr("The following {0} profile(s) will be restored from their latest backup:\n\n", preview.restores.length);
-      const allRows = profiles.flatMap((row) => [row]);
-      for (const plan of preview.restores) {
-        text += batchLine(
-          allRows.find((row) => row.name === plan.profile),
-          plan.profile,
-        );
-      }
-      for (const line of skipped) text += `\n${line}`;
-      if (preview.restores.some((plan) => plan.xemu)) text += `\n\n${tr("Keep xemu closed while restoring.")}`;
-      text += tr("\n\nWARNING: This will overwrite existing save files!\nProceed?");
-      const answer = await ask({ title: tr("Confirm Batch Restore"), text, icon: "warning", buttons: yesNo(false) });
+      const lines = [
+        tr("<b>Replace the current saves of these profiles with their latest backup?</b>"),
+        "",
+        ...preview.restores.map((plan) =>
+          batchLine(
+            profiles.find((row) => row.name === plan.profile),
+            plan.profile,
+          ),
+        ),
+      ];
+      if (skipped.length) lines.push("", ...skipped.map(escapeHtml));
+      if (preview.restores.some((plan) => plan.xemu)) lines.push("", tr("<b>Keep xemu closed while restoring.</b>"));
+      const answer = await ask({ title: tr("Confirm Batch Restore"), text: lines.join("<br>"), rich: true, icon: "warning", buttons: yesNo(false) });
       if (answer !== "yes") {
         setStatus(tr("Batch restore cancelled."));
         return;
@@ -607,7 +629,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     const [first] = rows;
     if (!first) {
       // 3.x restores a loose ZIP here; the 4.0 engine needs a profile.
-      await ask({ title: tr("Restore"), text: `${tr("No profile selected.")}\n${notPorted}`, icon: "information" });
+      await ask({ title: tr("Restore"), text: tr("<b>Select a profile first,</b> then click Restore."), rich: true, icon: "information" });
       return;
     }
     if (rows.length > 1) {
@@ -616,9 +638,10 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         await ask({
           title: tr("Groups in Selection"),
           text: tr(
-            "Groups cannot be batch-restored with regular profiles.\n\nGroups selected: {0}\n\nPlease restore groups individually.",
-            groups.join(", "),
+            "<b>Groups are restored one at a time.</b> Select only one group, or only profiles.<br><br>Groups selected: {0}",
+            escapeHtml(groups.join(", ")),
           ),
+          rich: true,
           icon: "warning",
         });
         return;
@@ -627,7 +650,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       return;
     }
     if (first.unsupported) {
-      await ask({ title: tr("Restore"), text: first.unsupported, icon: "information" });
+      await ask({ title: tr("Restore"), text: errorHtml({ code: "handlerMissing" }), rich: true, icon: "information" });
       return;
     }
     setModal(first.isGroup ? { kind: "group", profile: first } : { kind: "restore", profile: first });
@@ -660,8 +683,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       await service.setFavorite(row.id, !row.favorite);
       await reload();
     } catch (error) {
-      addLog(asErrorView(error).message);
-      await ask({ title: tr("Error"), text: tr("Unable to save favorite status for '{0}'.", row.name), icon: "warning" });
+      await showError(tr("Save Error"), error);
     }
   };
 
@@ -679,22 +701,21 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       if (targets.length > 5) list += tr("<br>• ... and {0} more", targets.length - 5);
       title = tr("Confirm Multiple Deletion");
       text = tr(
-        "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.",
+        "<b>Delete {0} profiles?</b><br><br>{1}{2}<br><br>The backups already made stay.",
         targets.length,
         list,
-        groups ? tr("<br><br><b>Note:</b> {0} group(s) will be ungrouped (members become visible).", groups) : "",
+        groups ? `<br><br>${tr("The profiles of a group are not deleted: they go back to the list.")}` : "",
       );
     } else if (first.isGroup) {
       title = tr("Confirm Group Deletion");
       text = tr(
-        "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.",
+        "<b>Delete the group '{0}'?</b><br><br>Its profiles are not deleted: they go back to the list.",
         escapeHtml(first.name),
-        first.members.length,
       );
     } else {
       title = tr("Confirm Deletion");
       text = tr(
-        "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.",
+        "<b>Delete the profile '{0}'?</b><br><br>The backups already made stay.",
         escapeHtml(first.name),
       );
     }
@@ -795,10 +816,10 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     const answer = await ask({
       title: tr("Confirm Ungroup"),
       text: tr(
-        "Are you sure you want to ungroup '{0}'?\n\nThis will dissolve the group and make its {1} member profile(s) visible again.\nThe member profiles will NOT be deleted.",
-        row.name,
-        row.members.length,
+        "<b>Delete the group '{0}'?</b><br><br>Its profiles are not deleted: they go back to the list.",
+        escapeHtml(row.name),
       ),
+      rich: true,
       icon: "question",
       buttons: yesNo(false),
     });
@@ -819,24 +840,9 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     try {
       const path = await service.createBackupShortcut(row.id, tr("Runs the SaveState backup for the profile '{0}'", row.name));
       addLog(`shortcut: ${path}`);
-      await ask({
-        title: tr("Shortcut Creation"),
-        text: path.endsWith(".desktop")
-          ? tr("Desktop file for '{0}' created successfully on the desktop.", row.name)
-          : tr("Shortcut for '{0}' created successfully on the desktop.", row.name),
-        icon: "information",
-      });
+      setStatus(tr("Shortcut for '{0}' created successfully on the desktop.", row.name));
     } catch (error) {
-      const problem = asErrorView(error);
-      addLog(`shortcut: ${problem.message}`);
-      await ask({
-        title: tr("Error Creating Shortcut"),
-        text:
-          problem.code === "noDesktopFolder"
-            ? tr("Unable to find Desktop folder.")
-            : tr("Shortcut creation error: {0}", problem.message),
-        icon: "critical",
-      });
+      await showError(tr("Error Creating Shortcut"), error);
     }
   };
 
@@ -858,9 +864,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         ),
       });
     } catch (error) {
-      const problem = asErrorView(error);
-      addLog(`${kind} script: ${problem.message}`);
-      await ask({ title: tr("Error"), text: tr("Failed to generate script: {0}", problem.message), icon: "critical" });
+      await showError(tr("Error"), error);
     }
   };
 
@@ -871,6 +875,9 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     setStatus,
     addLog,
     showDialog,
+    showPage,
+    search: runSearch,
+    analyzing: setAnalyzing,
     created: async (id) => {
       await reload();
       setSelection({ ids: [id], anchor: id });
@@ -940,7 +947,8 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
   const askToClose = async () => {
     const answer = await ask({
       title: "SaveState",
-      text: tr("Close SaveState?"),
+      text: tr("<b>Close SaveState?</b>"),
+      rich: true,
       icon: "question",
       buttons: [
         { id: "ok", label: tr("Close") },
@@ -1028,11 +1036,11 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       const wanted = local.profiles.filter((profile) => selectedRows.some((row) => row.id === profile.id));
       const folders = [...new Set(wanted.flatMap((profile) => profile.folders))].filter((folder) => withBackups.has(folder));
       if (folders.length === 0) {
-        await ask({ title: tr("No Backups"), text: tr("No local backups found for the selected profiles."), icon: "information" });
+        await ask({ title: tr("No Backups"), text: tr("<b>The selected profiles have no backups yet.</b> Make a backup, then upload it."), rich: true, icon: "information" });
         return;
       }
       setUploadingIds(selectedRows.map((row) => row.id));
-      await cloud.transferNow("upload", folders, false);
+      await cloud.transferNow("upload", folders);
     } catch (error) {
       await showError(tr("Cloud Sync"), error);
     } finally {
@@ -1052,7 +1060,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     heroic: (row) => void showScript("heroic", row),
   };
 
-  const onDropped = (drop: DropArgs, overlay: (text: string | null) => void) => handleDrop(drop, overlay, creationDeps());
+  const onDropped = (drop: DropArgs) => handleDrop(drop, creationDeps());
 
   // ---- Layout ------------------------------------------------------------
   const backupText = busy
@@ -1070,7 +1078,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     runner.state === "otherProgram"
       ? tr("Another SaveState is already making the automatic backups.")
       : runner.state === "failed"
-        ? tr("Automatic backup is not running: {0}", runner.error.message)
+        ? tr("Automatic backup is not running: {0}", errorLine(runner.error))
         : "";
   // A message that must stay is hidden by the ones that come and go only for
   // a while.
@@ -1088,6 +1096,8 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         : `${transfer.label} ${transfer.percent}%`
       : status || runnerText;
   const cloudPanel = panel?.kind === "cloud" ? panel : null;
+  /** The buttons of the title bar would close it without an answer. */
+  const inStep = panel?.kind === "step";
   const toggleSettings = () => {
     if (cloudPanel) setPanel({ kind: "cloud", settings: !cloudPanel.settings });
     else setPanel(panel?.kind === "settings" ? null : { kind: "settings" });
@@ -1110,7 +1120,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           type="button"
           className={`title-button controller-button ${panel?.kind === "controller" ? "lit" : ""}`}
           title={tr("Controller Settings")}
-          disabled={busy || cloudBusy}
+          disabled={busy || cloudBusy || inStep}
           onClick={() => setPanel(panel?.kind === "controller" ? null : { kind: "controller" })}
         >
           <Icon name="controller" size={20} />
@@ -1124,7 +1134,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
             className="title-button"
             data-pad-above
             data-pad-key={cloudPanel ? "View/Select" : undefined}
-            disabled={busy || cloudBusy}
+            disabled={busy || cloudBusy || inStep}
             title={cloudPanel ? tr("Cloud Settings") : undefined}
             onClick={toggleSettings}
           >
@@ -1190,6 +1200,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
             covered={modal !== null || messageBox !== null}
           />
         )}
+        {panel?.kind === "step" && panel.element}
         <fieldset className="group profiles-group">
           <legend>{tr("Profiles")}</legend>
           <div className="group-body">
@@ -1279,7 +1290,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
                 icon={<Icon name="steam" size={20} />}
                 text={tr("Manage Steam")}
                 disabled={busy}
-                onClick={() => void handleSteam(setSearching, creationDeps())}
+                onClick={() => void handleSteam(creationDeps())}
                 padGeneral="restore"
               />
               <CenteredIconButton
@@ -1331,6 +1342,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
 
       <div className="status-bar">
         <span className="status-text">{statusText}</span>
+        {(busy || cloudBusy || searching || analyzing) && <BusyIndicator />}
         <span className="size-grip" onMouseDown={(event) => event.button === 0 && void service.startResizing()} />
       </div>
 
@@ -1389,11 +1401,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       {updateOpen && <UpdateDialog service={service} update={update} onClose={() => setUpdateOpen(false)} />}
       {messageBox}
       <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox && !panel && !searching && !updateOpen} onDrop={onDropped} />
-      {searching && (
-        <div className="drop-overlay visible blocking" role="status">
-          <span className="drop-overlay-text">{searching}</span>
-        </div>
-      )}
+      {searchOverlay}
     </div>
   );
 }

@@ -410,6 +410,7 @@ fn outcome_view(outcome: DropOutcome) -> DropView {
             message("fileTypeNotSupported", vec![file_name])
         }
         DropOutcome::NotALauncherLink { file_name } => message("notALauncherLink", vec![file_name]),
+        DropOutcome::OwnShortcut { file_names } => message("ownShortcut", file_names),
         DropOutcome::PathNotFound { path } => message("pathNotFound", vec![path]),
         DropOutcome::ProfileNameEmpty => message("profileNameEmpty", vec![]),
         // The last three are answered by `identify_drop_with`, which knows

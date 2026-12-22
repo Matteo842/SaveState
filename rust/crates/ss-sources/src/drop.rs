@@ -18,6 +18,7 @@ use crate::lnk::{ShellLink, expand_windows_vars};
 use crate::names::{
     acronym_to_folder_name, multi_drop_item_name, sanitize_profile_name, single_drop_profile_name,
 };
+use crate::own_shortcut::is_own_shortcut;
 use crate::py::{Environ, Os, text};
 use crate::steam::InstalledSteamGames;
 use crate::{anker, desktop, fsx, url_file};
@@ -146,6 +147,10 @@ pub enum DropOutcome {
     /// searched saves next to it (test
     /// `differs_from_3x_website_link_is_refused`).
     NotALauncherLink { file_name: String },
+    /// Only backup shortcuts made by `SaveState` itself (3.x or 4.0): they
+    /// are not games. New in 4.0: 3.x searched the saves of `SaveState`
+    /// (test `differs_from_3x_own_shortcuts_are_refused`).
+    OwnShortcut { file_names: Vec<String> },
     /// "Path Error": the dropped item or its target does not exist.
     PathNotFound { path: String },
     /// "Profile Name Error": nothing left of the name.
@@ -250,7 +255,14 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
     }
 
     let mut files = Vec::new();
+    // The backup shortcuts of SaveState among what was dropped.
+    let mut own = Vec::new();
     if let [DroppedItem::Local(path)] = payload.items.as_slice() {
+        if is_own_shortcut(path) {
+            return DropOutcome::OwnShortcut {
+                file_names: vec![ctx.os.basename(path).to_owned()],
+            };
+        }
         if is_windows_link(path, ctx.os)
             && let Some((_, target)) = link_target(path, ctx.environ)
             && fsx::isdir(&target)
@@ -258,8 +270,8 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
             return DropOutcome::FolderShortcutNotSupported;
         }
         if fsx::isdir(path) {
-            files = scan_folder(path, ctx);
-            if files.is_empty() {
+            (files, own) = scan(path, ctx);
+            if files.is_empty() && own.is_empty() {
                 return DropOutcome::NoExecutableInFolder {
                     folder: path.clone(),
                 };
@@ -281,6 +293,11 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
                 out.add(path, left_out::FOLDER_WITH_OTHERS);
                 continue;
             }
+            if is_own_shortcut(path) {
+                out.add(path, left_out::OWN_SHORTCUT);
+                own.push(ctx.os.basename(path).to_owned());
+                continue;
+            }
             if is_windows_link(path, ctx.os)
                 && let Some((_, target)) = link_target(path, ctx.environ)
                 && fsx::isdir(&target)
@@ -293,6 +310,7 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
         out.log();
     }
     match files.as_slice() {
+        [] if !own.is_empty() => DropOutcome::OwnShortcut { file_names: own },
         [] => DropOutcome::Ignored,
         [file] => single_file(file, ctx),
         _ => multi_files(&files, ctx),
@@ -302,9 +320,16 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
 /// `_scan_directory_for_executables`: the files at the top of the folder
 /// that can start a game.
 pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
+    scan(folder, ctx).0
+}
+
+/// [`scan_folder`], and the names of the backup shortcuts of `SaveState`:
+/// they are not games.
+fn scan(folder: &str, ctx: &DropContext<'_>) -> (Vec<String>, Vec<String>) {
+    let mut own = Vec::new();
     let Some(names) = fsx::listdir(folder) else {
         tracing::warn!("The folder {folder} cannot be read");
-        return Vec::new();
+        return (Vec::new(), own);
     };
     let total = names.len();
     let mut out = LeftOut::default();
@@ -314,6 +339,11 @@ pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
         ss_log::looking_in(std::path::Path::new(&item));
         if fsx::isdir(&item) {
             out.add(&item, left_out::FOLDER);
+            continue;
+        }
+        if is_own_shortcut(&item) {
+            out.add(&item, left_out::OWN_SHORTCUT);
+            own.push(name);
             continue;
         }
         let extension = text::lower(ctx.os.splitext(&item).1);
@@ -380,7 +410,7 @@ pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
         found.len()
     );
     out.log();
-    found
+    (found, own)
 }
 
 /// `is_known_launcher` for a dropped file (a shortcut is followed).
@@ -775,6 +805,75 @@ mod tests {
         };
         let names: Vec<_> = items.iter().map(|item| item.name.as_str()).collect();
         assert_eq!(names, ["Epic Game"]);
+    }
+
+    /// 3.x followed the shortcut and searched the saves of `SaveState`.
+    #[test]
+    fn differs_from_3x_own_shortcuts_are_refused() {
+        use crate::lnk::build::{LnkSpec, lnk_bytes};
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let link = |name: &str, target: &str, arguments: &str| {
+            let path = dir.path().join(name);
+            let bytes = lnk_bytes(&LnkSpec {
+                id_list_target: Some(target.to_owned()),
+                arguments: Some(arguments.to_owned()),
+                ..LnkSpec::default()
+            });
+            std::fs::write(&path, bytes).expect("write");
+            path
+        };
+        let program = link(
+            "Backup - Celeste.lnk",
+            r"C:\Tools\SaveState.exe",
+            r#"--backup "Celeste""#,
+        );
+        let sources = link(
+            "Backup - Hades.lnk",
+            r"C:\Python\pythonw.exe",
+            r#""D:\SaveState\main.py" --backup "Hades""#,
+        );
+        let linux = dir.path().join("SaveState-Backup-Celeste.desktop");
+        std::fs::write(
+            &linux,
+            "[Desktop Entry]\nType=Application\nName=Backup - Celeste\nExec=/opt/SaveState --backup Celeste\n",
+        )
+        .expect("write");
+        let refused = |names: &[&str]| DropOutcome::OwnShortcut {
+            file_names: names.iter().map(|&name| name.to_owned()).collect(),
+        };
+        assert_eq!(drop_items(&[&program]), refused(&["Backup - Celeste.lnk"]));
+        assert_eq!(drop_items(&[&sources]), refused(&["Backup - Hades.lnk"]));
+        assert_eq!(
+            drop_items(&[&linux]),
+            refused(&["SaveState-Backup-Celeste.desktop"])
+        );
+        // Several together, or a folder with nothing else.
+        assert_eq!(
+            drop_items(&[&program, &sources]),
+            refused(&["Backup - Celeste.lnk", "Backup - Hades.lnk"])
+        );
+        assert!(matches!(
+            drop_items(&[dir.path()]),
+            DropOutcome::OwnShortcut { file_names } if file_names.len() == 3
+        ));
+        // Next to games they are left out: a folder, then several items.
+        for name in ["One.exe", "Two.exe"] {
+            let game = dir.path().join(name);
+            std::fs::write(&game, b"").expect("write");
+        }
+        let names = |outcome| match outcome {
+            DropOutcome::MultiProfile { items } => {
+                let mut names: Vec<_> = items.into_iter().map(|item| item.name).collect();
+                names.sort();
+                names
+            }
+            other => panic!("expected the list: {other:?}"),
+        };
+        assert_eq!(names(drop_items(&[dir.path()])), ["One", "Two"]);
+        let one = dir.path().join("One.exe");
+        let two = dir.path().join("Two.exe");
+        assert_eq!(names(drop_items(&[&one, &program, &two])), ["One", "Two"]);
     }
 
     #[test]

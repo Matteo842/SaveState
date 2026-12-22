@@ -296,7 +296,7 @@ fn games_view(
     }
     DropView::Message {
         code: "emulatorNoGames",
-        values: vec![key],
+        values: vec![name],
     }
 }
 

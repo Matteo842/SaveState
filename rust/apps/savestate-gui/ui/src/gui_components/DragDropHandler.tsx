@@ -3,9 +3,9 @@
 //
 // The "Drop Here" overlay covers the whole window while something is
 // dragged over it (black 78%, white 24 pt bold, 400 ms fade, 08-ui-ux.md
-// §14) and stays with a message while the drop is handled. Enter and leave
-// events are counted, so moving over child elements does not make it
-// flicker (the 3.x problem, 08 §21).
+// §14); what comes after the drop has its own (SearchOverlay.tsx). Enter
+// and leave events are counted, so moving over child elements does not make
+// it flicker (the 3.x problem, 08 §21).
 
 import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
@@ -22,16 +22,12 @@ interface Props {
   service: Service;
   /** False while a dialog is open or a job runs: drops are refused. */
   enabled: boolean;
-  /**
-   * Handles one drop. `overlay` changes the overlay text ("Searching...")
-   * or hides it (`null`) before a dialog opens, as 3.x does.
-   */
-  onDrop: (drop: DropArgs, overlay: (text: string | null) => void) => Promise<void>;
+  /** Handles one drop. */
+  onDrop: (drop: DropArgs) => Promise<void>;
 }
 
 export function DragDropOverlay({ service, enabled, onDrop }: Props) {
-  // The text stays while the overlay fades out.
-  const [overlay, setOverlay] = useState({ visible: false, text: "" });
+  const [visible, setVisible] = useState(false);
   const live = useRef({ enabled, onDrop, depth: 0, handling: false });
   useEffect(() => {
     live.current.enabled = enabled;
@@ -40,14 +36,12 @@ export function DragDropOverlay({ service, enabled, onDrop }: Props) {
 
   useEffect(() => {
     const state = live.current;
-    const setText = (text: string | null) =>
-      setOverlay((now) => (text === null ? { ...now, visible: false } : { visible: true, text }));
     const accept = (event: DragEvent) => state.enabled && !state.handling && canDrop(event);
     const onEnter = (event: DragEvent) => {
       event.preventDefault();
       if (!accept(event)) return;
       state.depth += 1;
-      setText(tr("Drop Here"));
+      setVisible(true);
     };
     const onOver = (event: DragEvent) => {
       // Always: without it WebView2 opens the dropped file itself.
@@ -57,16 +51,14 @@ export function DragDropOverlay({ service, enabled, onDrop }: Props) {
     const onLeave = () => {
       if (state.handling || state.depth === 0) return;
       state.depth -= 1;
-      if (state.depth === 0) setText(null);
+      if (state.depth === 0) setVisible(false);
     };
     const onDropEvent = (event: DragEvent) => {
       event.preventDefault();
       const ok = accept(event) && event.dataTransfer;
       state.depth = 0;
-      if (!ok || !event.dataTransfer) {
-        setText(null);
-        return;
-      }
+      setVisible(false);
+      if (!ok || !event.dataTransfer) return;
       // Read everything now: the browser empties the DataTransfer after
       // this event.
       const data = event.dataTransfer;
@@ -78,13 +70,15 @@ export function DragDropOverlay({ service, enabled, onDrop }: Props) {
         .filter((line) => line && !line.startsWith("#"));
       const plain = data.getData("text/plain").trim();
       state.handling = true;
+      // The keyboard is still in the Explorer: without this, Esc would not
+      // reach the search that starts now.
+      void service.showWindow().catch(() => {});
       void (async () => {
         try {
           const paths = await service.droppedPaths(files);
-          await state.onDrop({ text: plain || null, paths, uris }, setText);
+          await state.onDrop({ text: plain || null, paths, uris });
         } finally {
           state.handling = false;
-          setText(null);
         }
       })();
     };
@@ -101,8 +95,8 @@ export function DragDropOverlay({ service, enabled, onDrop }: Props) {
   }, [service]);
 
   return (
-    <div className={`drop-overlay ${overlay.visible ? "visible" : ""}`} aria-hidden={!overlay.visible}>
-      <span className="drop-overlay-text">{overlay.text}</span>
+    <div className={`drop-overlay ${visible ? "visible" : ""}`} aria-hidden={!visible}>
+      <span className="drop-overlay-text">{tr("Drop Here")}</span>
     </div>
   );
 }

@@ -10,6 +10,8 @@ function outcome(profile: string, change: Partial<ProfileOutcome> = {}): Profile
     code: null,
     message: null,
     details: [],
+    sizes: [],
+    notes: [],
     archive: null,
     kept: 3,
     maxBackups: 5,
@@ -32,9 +34,9 @@ describe("notification texts", () => {
     expect(keptLine("Alpha", null, 5)).toBe("Backup completed for 'Alpha'.");
   });
 
-  it("names the problem in one line, and shows an unknown one as it came", () => {
-    expect(backupProblem("Alpha", { code: "pathsMissing", message: "x" })).toBe("Alpha: save folder not found.");
-    expect(backupProblem("Alpha", { code: "new", message: "why" })).toBe("Automatic backup failed for 'Alpha'.\nwhy");
+  it("names the problem in one line, and never shows the words of the engine", () => {
+    expect(backupProblem("Alpha", { code: "pathsMissing" })).toBe("Alpha: save folder not found.");
+    expect(backupProblem("Alpha", { code: "tooBig" })).toContain("Alpha: The saves are larger than the size limit.");
   });
 
   it("tells which save folders disappeared, in one notification", () => {
@@ -65,8 +67,10 @@ describe("notification texts", () => {
     const error = { code: "unknownProfile", message: "no profile", details: [] };
     expect(shortcut({ profile: null, ok: false, error }).message).toBe("Profile not found: Alpha");
     // Not "Automatic backup failed": it was a shortcut.
-    const failed = outcome("Alpha", { status: "failed", code: "new", message: "why" });
-    expect(shortcut({ ok: false, report: report(failed) }).message).toBe("Alpha: why");
+    const failed = outcome("Alpha", { status: "failed", code: "savesInUse", message: "why" });
+    expect(shortcut({ ok: false, report: report(failed) }).message).toBe(
+      "Alpha: The saves are in use, so nothing was restored. Close the game, then try again.",
+    );
     // A group, also one with a single member.
     expect(shortcut({ report: report(outcome("Beta")) }).message).toContain("1/1 profiles");
     const mixed = shortcut({ ok: false, report: report(outcome("Beta"), outcome("Gamma", { status: "skipped" })) });
@@ -85,7 +89,7 @@ describe("notification texts", () => {
 
   it("explains what the cloud misses", () => {
     expect(cloudProblem("ftp", "cloudNotConfigured")).toContain("FTP server is not configured");
-    expect(cloudProblem("smb", "cloudServer", "server text")).toBe("server text");
+    expect(cloudProblem("smb", "cloudServer")).toContain("answered with an error");
   });
 });
 

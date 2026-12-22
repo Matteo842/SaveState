@@ -1,7 +1,8 @@
 // updates.ts — the words of the update dialog and the state of its mark in
 // the title bar, from what src/updates.rs sends.
 
-import type { ErrorView, UpdateState } from "../api/types";
+import type { UpdateState } from "../api/types";
+import { errorLine } from "./errors";
 import { formatSize } from "./format";
 import { tr } from "./i18n";
 
@@ -47,7 +48,7 @@ export function progressText(done: number, total: number): string {
   return value === null ? formatSize(done) : `${value}%  (${formatSize(done)} / ${formatSize(total)})`;
 }
 
-/** What went wrong, in plain words. The English detail goes under it. */
+/** What went wrong, in plain words. The English detail is in the log. */
 export function updateProblem(code: string): string {
   switch (code) {
     case "updateNetwork":
@@ -62,6 +63,13 @@ export function updateProblem(code: string): string {
       return tr("The new version is not ready for this computer yet. Try again later.");
     case "updateNoKey":
       return tr("This copy of SaveState cannot verify updates, so it never installs them by itself.");
+    case "updateIo":
+      return tr("The files of the update could not be written. The disk may be full, or SaveState may not write in its folder.");
+    case "updateRollbackFailed":
+      return tr("The new version did not start and the previous one could not be put back. Download SaveState again from its page.");
+    case "updateCancelled":
+    case "cancelled":
+      return tr("The update was stopped.");
     case "updateManaged":
       return tr("SaveState was installed with a package manager. To update it, run this command:");
     case "updateNotInstallable":
@@ -79,11 +87,6 @@ export function updateProblem(code: string): string {
     case "notWithSandbox":
       return tr("This is a test configuration: SaveState does not look for updates.");
     default:
-      return tr("Unknown error");
+      return errorLine({ code });
   }
-}
-
-/** The detail under the words: the English message, unless it adds nothing. */
-export function updateDetail(error: ErrorView): string {
-  return ["busy", "notWithSandbox"].includes(error.code) ? "" : [error.message, ...error.details].join("\n");
 }

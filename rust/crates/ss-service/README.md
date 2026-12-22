@@ -135,9 +135,11 @@ profili non dice niente. xemu aperto si riconosce dall'elenco dei processi
 ## Messaggi e traduzioni
 
 Il servizio non scrive testi per l'utente. Un errore arriva alla GUI come
-codice fisso (`notEnoughSpace`, `lockedBackup`, `outsideSandbox`, ...) più i dettagli;
-la GUI sceglie la frase tradotta dal codice. I dettagli che vengono dal
-motore per ora sono in inglese.
+codice fisso (`notEnoughSpace`, `lockedBackup`, `outsideSandbox`, ...) più i
+percorsi (`details`) e le grandezze in byte (`sizes`); la GUI sceglie la frase
+tradotta dal codice. Il messaggio inglese del motore (`message`) è solo per
+il registro. Un codice nuovo vuole il suo testo nella GUI
+(`common/errors.ts`): un test della pagina controlla che ci siano tutti.
 
 ## Cose temporanee
 

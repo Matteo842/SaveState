@@ -41,7 +41,7 @@ use ss_store::{
 
 use crate::config_files::{ConfigMoveReport, Import, keep_copy, keep_refused_configuration};
 use crate::edit::{LANGUAGE_CHOICES, SettingsEdit};
-use crate::error::ServiceError;
+use crate::error::{ConfigRefusal, ServiceError, config_error};
 use crate::guard::check;
 use crate::service::AppService;
 
@@ -216,7 +216,8 @@ impl AppService {
         let Some(StartupQuestion::PortableFound { folder, .. }) =
             portable_question(&self.store(), true)
         else {
-            return Err(ServiceError::Config(
+            return Err(config_error(
+                ConfigRefusal::NoCopy,
                 "no portable configuration without pointer was found".to_owned(),
             ));
         };

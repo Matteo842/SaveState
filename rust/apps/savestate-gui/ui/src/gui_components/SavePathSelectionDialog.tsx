@@ -8,8 +8,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { FoundPath } from "../api/types";
 import { developerMode } from "../common/developer";
+import { escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
-import { Dialog } from "../dialogs/Dialog";
+import { Dialog, Rich } from "../dialogs/Dialog";
 
 /** The same Windows folder: capital letters and the kind of slash do not count. */
 export function samePath(a: string, b: string): boolean {
@@ -77,10 +78,12 @@ export function SavePathSelectionDialog({
   return (
     <Dialog title={tr("Confirm Save Path")} onClose={() => onDone(null)} minWidth={500} className="path-choice-dialog">
       <div className="save-path-prompt">
-        {tr(
-          "These potential paths have been found for '{0}'.\nSelect the correct one (sorted by probability) or choose manual input:",
-          profileName,
-        )}
+        <Rich
+          text={tr(
+            "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.",
+            escapeHtml(profileName),
+          )}
+        />
       </div>
       {/* Never change an existing profile without saying what it has now. */}
       {used !== undefined && (current === null || !samePath(current.path, used)) && (

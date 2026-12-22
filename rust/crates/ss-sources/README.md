@@ -42,6 +42,7 @@ su Linux `rustix` (per sapere se un file è eseguibile). Nei test:
 |---|---|
 | `src/drop.rs` | il trascinamento: decide cosa è stato trascinato e cosa fare |
 | `src/left_out.rs` | che cosa è stato lasciato fuori e perché: un riassunto nel log, i dettagli a `DEBUG` |
+| `src/own_shortcut.rs` | i collegamenti di backup di SaveState (3.x e 4.0), riconosciuti da `--backup` negli argomenti: non sono giochi |
 | `src/lnk.rs` | lettore dei collegamenti `.lnk` (formato Microsoft MS-SHLLINK) |
 | `src/anker.rs` | collegamenti di Anker: dal launcher al gioco vero |
 | `src/url_file.rs` | lettore dei file `.url` (regole INI di Windows) |
@@ -116,6 +117,10 @@ motivo e la risposta esatta della 4.0).
   il nome del file o la sua prima parola, non un pezzo qualsiasi.
 - **Anker:** un valore strano in `library.json` non rende più
   "illeggibile" il collegamento.
+- **Collegamenti di SaveState:** un collegamento con `--backup` negli
+  argomenti (fatto dalla 3.x o dalla 4.0) non è un gioco: da solo è
+  rifiutato, in una cartella o tra altri file viene saltato. La 3.x lo
+  cercava come un gioco.
 - **File sparito:** un file trascinato che nel frattempo è stato cancellato
   dà "Path Error" invece di un errore interno.
 

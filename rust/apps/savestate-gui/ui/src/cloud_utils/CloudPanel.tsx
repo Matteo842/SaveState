@@ -6,6 +6,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ErrorView, type ProviderId } from "../api/types";
+import { escapeHtml, plainText } from "../common/format";
 import { tr, trn } from "../common/i18n";
 import { providerName } from "../common/notices";
 import { type MessageOptions, yesNo } from "../dialogs/Dialog";
@@ -129,7 +130,8 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
     const reason = cloudError(provider, problem);
     await ask({
       title: tr("Connection Failed"),
-      text: place ? `${tr("Could not connect to:\n{0}", place)}\n\n${reason}` : reason,
+      text: place ? `${reason}\n\n${escapeHtml(place)}` : reason,
+      rich: true,
       icon: "warning",
     });
     // The answer is in the form: show it.
@@ -160,25 +162,20 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
     const answer = await ask({
       title: tr("Confirm Logout"),
       text: tr(
-        "Are you sure you want to logout from Google Drive?\n\nThis will delete your saved credentials and you will need to\nre-authenticate next time you connect.\n\nThis action cannot be undone!",
+        "<b>Log out from Google Drive?</b>\n\nThe saved sign-in is deleted from this computer: next time <b>you will have to sign in again</b>. The backups in the cloud stay.",
       ),
+      rich: true,
       icon: "warning",
       buttons: yesNo(false),
     });
     if (answer !== "yes") return;
     try {
       const stored = await cloud.googleLogout();
-      await ask({
-        title: stored ? tr("Logout Successful") : tr("Logout Complete"),
-        text: stored
-          ? tr("You have been logged out successfully.\n\nYour saved credentials have been deleted.")
-          : tr("Logged out (no saved credentials found)."),
-        icon: "information",
-      });
+      setStatus(stored ? tr("Logged out from Google Drive.") : tr("Logged out (no saved credentials found)."));
     } catch (error) {
       const problem = asErrorView(error);
       addLog(`Google Drive: ${problem.message}`);
-      await ask({ title: tr("Logout Error"), text: tr("An error occurred during logout:\n{0}", problem.message), icon: "critical" });
+      await ask({ title: tr("Logout Error"), text: cloudError(provider, problem), rich: true, icon: "critical" });
     }
   };
 
@@ -191,8 +188,9 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
     await ask({
       title: lost ? tr("Connection Lost") : tr("Refresh Error"),
       text: lost
-        ? `${tr("The connection to {0} was lost or is no longer accessible.\n\nYou can try connecting again.", providerName(provider))}\n\n${cloudError(provider, problem)}`
-        : tr("Could not refresh cloud status:\n{0}", cloudError(provider, problem)),
+        ? `${tr("<b>The connection to {0} was lost.</b> Try connecting again.", providerName(provider))}\n\n${plainText(cloudError(provider, problem))}`
+        : cloudError(provider, problem),
+      rich: true,
       icon: "warning",
     });
   };
@@ -203,17 +201,18 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
       const answer = await ask({
         title: tr("Confirm Deletion"),
         text: tr(
-          "Are you sure you want to delete {0} backup(s) from {1}?\n\nThis action cannot be undone!",
+          "<b>Delete the backups of {0} profile(s) from {1}?</b>\n\nThe backups on this computer stay. The ones in the cloud <b>cannot be recovered</b>.",
           folders.length,
           providerName(provider),
         ),
+        rich: true,
         icon: "warning",
         buttons: yesNo(false),
       });
       if (answer !== "yes") return;
     }
     setChecked(new Set());
-    await cloud.transferNow(kind, folders, true);
+    await cloud.transferNow(kind, folders);
   };
 
   const saved = async (wantsConnection: boolean) => {
@@ -262,7 +261,7 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
   );
 
   const notes = [
-    noGoogle && cloudError("google_drive", { code: "cloudNoGoogleClient", message: "", details: [] }),
+    noGoogle && plainText(cloudError("google_drive", { code: "cloudNoGoogleClient", message: "", details: [] })),
     setup?.corruptCopy && tr("The cloud settings file was damaged: a copy is in {0}", setup.corruptCopy),
     setup?.lostPasswords.length &&
       tr("The saved password could not be read for: {0}. Type it again in the configuration window.", setup.lostPasswords.join(", ")),

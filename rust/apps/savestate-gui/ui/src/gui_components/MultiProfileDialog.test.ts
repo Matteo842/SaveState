@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BatchSaved, FoundPath, GameAnalyzed } from "../api/types";
-import { gamesWithFolder, type GameWithFolder, type ListedGame, progressText } from "./MultiProfileDialog";
+import { gamesWithFolder, type GameWithFolder, type ListedGame, pathParts, progressText } from "./MultiProfileDialog";
 import { notSavedLines, profilesToChange } from "./ProfileCreationManager";
 import { samePath } from "./SavePathSelectionDialog";
 
@@ -54,6 +54,14 @@ describe("Manage Profiles list", () => {
       { name: "Comet", error: { code: "pathNotFound", message: "not found", details: ["C:\\Gone"] } },
       { name: "Saga", error: { code: "pathEmpty", message: "empty", details: [] } },
     ];
-    expect(notSavedLines(failed)).toEqual(["Comet: C:\\Gone", "Saga: The path cannot be empty."]);
+    expect(notSavedLines(failed)).toEqual([
+      "• Comet: This path does not exist.<br>C:\\Gone",
+      "• Saga: The path is empty. Choose a folder.",
+    ]);
+  });
+
+  it("shortens a long path from its beginning", () => {
+    expect(pathParts("C:\\Users\\Me\\AppData\\Comet\\Saves")).toEqual(["C:\\Users\\Me\\AppData\\", "Comet\\Saves"]);
+    expect(pathParts("D:\\Saves")).toEqual(["", "D:\\Saves"]);
   });
 });

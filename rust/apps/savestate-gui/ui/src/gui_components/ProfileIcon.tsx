@@ -86,7 +86,8 @@ export function IconRow({ service, ask, id, iconKey, hasCustomIcon, isGroup, cha
       console.warn("icon", asErrorView(error).message);
       await ask({
         title: tr("Icon Error"),
-        text: tr("Could not load the selected image.\nMake sure the file is a valid image (PNG, JPG, BMP, ICO, WEBP, SVG)."),
+        text: tr("<b>This file is not a picture that SaveState can use.</b> Choose a PNG, JPG, BMP, ICO, WEBP or SVG file."),
+        rich: true,
         icon: "warning",
       });
     } finally {

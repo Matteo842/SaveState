@@ -28,6 +28,7 @@ pub mod litedb;
 pub mod lnk;
 pub mod minecraft;
 pub mod names;
+mod own_shortcut;
 pub mod playnite;
 pub mod py;
 pub mod steam;

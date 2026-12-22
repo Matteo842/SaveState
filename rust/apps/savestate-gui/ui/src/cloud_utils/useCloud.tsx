@@ -20,7 +20,10 @@ import {
   type GoogleAddress,
   type ProviderId,
 } from "../api/types";
+import { errorHtml } from "../common/errors";
+import { plainText } from "../common/format";
 import { tr } from "../common/i18n";
+import { oneLine } from "../common/log";
 import { providerName } from "../common/notices";
 import { type MessageOptions, yesNo } from "../dialogs/Dialog";
 import {
@@ -82,7 +85,7 @@ export interface Cloud {
   googleSignIn: () => Promise<ErrorView | null>;
   cancelSignIn: () => void;
   googleLogout: () => Promise<boolean>;
-  transferNow: (kind: TransferKind, folders: string[], fromPanel: boolean) => Promise<void>;
+  transferNow: (kind: TransferKind, folders: string[]) => Promise<void>;
   cancelTransfer: () => void;
   /** "Set Up Downloaded Backup"; true when the folder has a profile now. */
   setUpFolder: (folder: string, announce: boolean) => Promise<boolean>;
@@ -249,10 +252,11 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       await ask({
         title: tr("Storage Limit Reached"),
         text: tr(
-          "Cloud storage limit reached!\n\nCurrent: {0} GB\nLimit: {1} GB\n\nPlease delete old backups or increase the limit in settings.",
+          "<b>The cloud storage limit is reached:</b> {0} GB of {1} GB.\n\nDelete old backups or raise the limit in the cloud settings.",
           check.usedGb,
           check.limitGb,
         ),
+        rich: true,
         icon: "warning",
       });
       return false;
@@ -260,11 +264,12 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     const answer = await ask({
       title: tr("Storage Warning"),
       text: tr(
-        "Cloud storage is at {0}% of limit.\n\nCurrent: {1} GB\nLimit: {2} GB\n\nContinue with upload?",
+        "<b>The cloud storage is at {0}% of the limit</b> ({1} GB of {2} GB).\n\n<b>Continue with the upload?</b>",
         check.percent,
         check.usedGb,
         check.limitGb,
       ),
+      rich: true,
       icon: "warning",
       buttons: yesNo(true),
     });
@@ -276,15 +281,16 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     try {
       info = await service.cloudLinkInfo(folder);
     } catch (error) {
-      await ask({ title: tr("Cannot Link Backup"), text: linkError(asErrorView(error)), icon: "warning" });
+      await ask({ title: tr("Cannot Link Backup"), text: linkError(asErrorView(error)), rich: true, icon: "warning" });
       return false;
     }
     if (info.special) {
       await ask({
         title: tr("Special Backup"),
         text: tr(
-          "This backup uses an emulator-specific restore format. Set up its emulator profile on this device before linking the downloaded backups.",
+          "<b>These are backups of an emulator.</b> First add the emulator on this computer, dropping it on the SaveState window; then link the backups.",
         ),
+        rich: true,
         icon: "warning",
       });
       return false;
@@ -293,8 +299,9 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       await ask({
         title: tr("Backup Manifest Unavailable"),
         text: tr(
-          "SaveState could not read the original save paths from this backup. Configure a local profile for this game before restoring it.",
+          "<b>This backup does not say where its saves go.</b> First add a profile for this game on this computer.",
         ),
+        rich: true,
         icon: "warning",
       });
       return false;
@@ -306,15 +313,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     setNeedsSetup((current) => new Set([...current].filter((other) => other !== folder)));
     void loadLocal();
     reloadProfiles();
-    if (announce) {
-      await ask({
-        title: tr("Profile Ready"),
-        text: tr(
-          "The backup is linked to this device's Save Path. Exit Cloud, then use Manage Backups to choose a backup to restore.",
-        ),
-        icon: "information",
-      });
-    }
+    if (announce) setStatus(tr("The backups of '{0}' are linked: now you can restore them from the list of the profiles.", folder));
     return true;
   };
 
@@ -330,17 +329,17 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
         pending -= 1;
       }
     }
-    return downloadMessage(view, linked, pending);
+    return downloadMessage(provider, view, linked, pending);
   };
 
   /** Runs the transfer; returns what makes the words for its result. */
   const runTransfer = async (kind: TransferKind, folders: string[]): Promise<() => Promise<TransferMessage>> => {
     if (kind === "delete") {
       const view = await service.cloudDelete(folders);
-      return async () => deleteMessage(view, folders.length);
+      return async () => deleteMessage(provider, view, folders.length);
     }
     const view = await service.cloudSync(kind, folders);
-    if (kind === "upload") return async () => uploadMessage(view, folders.length);
+    if (kind === "upload") return async () => uploadMessage(provider, view, folders.length);
     // Every asked folder, not only the ones with new files: one that came
     // down last time may still be without a profile.
     const links = await service.cloudAutoLink(folders);
@@ -352,11 +351,12 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     return () => offerSetup(view, links);
   };
 
-  const transferNow = async (kind: TransferKind, folders: string[], fromPanel: boolean) => {
+  const transferNow = async (kind: TransferKind, folders: string[]) => {
     if (running.current) {
       await ask({
         title: tr("Operation in Progress"),
-        text: tr("Please wait for the current operation to complete before starting a new one."),
+        text: errorHtml({ code: "busy" }),
+        rich: true,
         icon: "warning",
       });
       return;
@@ -381,11 +381,12 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       if (connectionLost(problem.code)) drop();
       const message: TransferMessage =
         problem.code === "cancelled"
-          ? { ok: false, title: tr("Operation cancelled"), text: tr("The operation was stopped. Files already transferred: {0}.", 0) }
+          ? { ok: false, title: tr("Operation cancelled"), text: tr("The operation was stopped. Files already transferred: {0}.", 0), box: false }
           : {
               ok: false,
               title: problem.code === "busy" ? tr("Operation in Progress") : tr("Cloud Sync"),
               text: cloudError(provider, problem),
+              box: true,
             };
       words = async () => message;
     } finally {
@@ -395,16 +396,17 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     void refresh();
     if (kind === "download") reloadProfiles();
     const result = await words();
-    addLog(`cloud ${kind}: ${result.title}: ${result.text.replace(/\s*\n+\s*/g, " | ")}`);
-    setStatus(result.title);
+    const text = plainText(result.text);
+    addLog(`cloud ${kind}: ${result.title}: ${text.replace(/\s*\n+\s*/g, " | ")}`);
+    setStatus(result.box ? result.title : oneLine(text));
     if (settings?.sync.showSyncNotifications ?? true) {
       service
-        .showToast({ ok: result.ok, title: result.title, message: result.text })
+        .showToast({ ok: result.ok, title: result.title, message: text })
         .catch((error) => addLog(`toast: ${asErrorView(error).message}`));
     }
-    // From the Home a good result is only a notification, as in 3.x.
-    if (fromPanel || !result.ok) {
-      await ask({ title: result.title, text: result.text, icon: result.ok ? "information" : "warning" });
+    // A good result is in the status line and in the notification.
+    if (result.box) {
+      await ask({ title: result.title, text: result.text, rich: true, icon: result.ok ? "information" : "warning" });
     }
   };
 

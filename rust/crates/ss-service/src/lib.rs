@@ -82,7 +82,7 @@ pub use emulators::{
     EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, JoinedProfile,
     RomFolderRequest,
 };
-pub use error::{ErrorView, ServiceError};
+pub use error::{ConfigRefusal, ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use game_process::pickable_programs;
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
@@ -138,6 +138,7 @@ pub use update::{
     program_to_start,
 };
 pub use views::{
-    AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
-    ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview, TargetView,
+    AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, NoteKind, OutcomeNote, OutcomeStatus,
+    ProfileOutcome, ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview,
+    TargetView,
 };

@@ -38,6 +38,10 @@ pub enum Error {
     /// The restore was refused or failed (`RestoreError`).
     #[error("{0}")]
     Restore(String),
+    /// The restore failed and the disk could not be put back as it was: it
+    /// must not be used (3.x: a `RestoreError` too, only the text differs).
+    #[error("{0}")]
+    RestoreNotUndone(String),
     /// A safety check refused the operation (`SafetyError`).
     #[error("{0}")]
     Safety(String),
@@ -59,7 +63,7 @@ impl Error {
             Self::FatxKind(_) => "IsADirectoryError",
             Self::Backup(_) => "BackupError",
             Self::Remap(_) => "RemapError",
-            Self::Restore(_) => "RestoreError",
+            Self::Restore(_) | Self::RestoreNotUndone(_) => "RestoreError",
             Self::Safety(_) => "SafetyError",
             Self::Io(_) => "OSError",
         }

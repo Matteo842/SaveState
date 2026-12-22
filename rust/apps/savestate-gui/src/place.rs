@@ -69,11 +69,7 @@ impl Place {
                 config_dir_arg: Some(config_dir.map_or_else(exe_dir, PathBuf::from)),
                 ..Env::default()
             },
-            sandbox: Err(ErrorView {
-                code,
-                message,
-                details: Vec::new(),
-            }),
+            sandbox: Err(ErrorView::new(code, message)),
         }
     }
 
