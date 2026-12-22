@@ -51,6 +51,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
+use crate::toolbox::consoles::Console;
 use crate::toolbox::{ini::Ini, names, notes, places, rom_folder, rom_saves, saves, toml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
@@ -304,6 +305,7 @@ impl EmulatorAdapter for Melonds {
         Some(RomSaves {
             save_stem,
             roms: Roms::Extensions(&ROMS),
+            consoles: &[Console::NintendoDs],
             name: names::sanitize_display_name,
         })
     }

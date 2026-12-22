@@ -43,15 +43,17 @@
 //! there), else the title id (as in 3.x). The same title in more than one
 //! place (two profiles, two content folders) gives one entry each, labelled
 //! with the profile's XUID, so the GUI shows them as one game with folders
-//! to choose from.
+//! to choose from. The user reads which Xenia the folder is of and, when
+//! Canary has more than one profile, its number: the gamertag is only in
+//! the profile's `Account` file, encrypted with a key of the console.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
 use crate::toolbox::{names, notes, places, saves, titles, toml, win_registry};
-use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
+use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, Place};
 
 /// The Xenia adapter of the registry (Xenia and Xenia Canary share the key
 /// `xenia`).
@@ -255,7 +257,7 @@ struct Found {
 /// The save of one title folder, when it has one.
 fn title_save(title_dir: &Path, title_id: &str, xuid: Option<&str>) -> Option<Found> {
     let saves = title_dir.join(SAVED_GAME);
-    if !has_entries(&saves) {
+    if !has_files(&saves) {
         notes::left_out(title_dir, notes::NOTHING_INSIDE);
         return None;
     }
@@ -271,9 +273,28 @@ fn title_save(title_dir: &Path, title_id: &str, xuid: Option<&str>) -> Option<Fo
     })
 }
 
-/// True when `dir` is a folder with something in it.
-fn has_entries(dir: &Path) -> bool {
-    std::fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_some())
+/// True when `dir` holds a file, at any depth: a save folder with only
+/// empty folders in it is not a save to choose.
+fn has_files(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries.flatten().any(|entry| {
+            entry.file_type().is_ok_and(|kind| {
+                if kind.is_dir() {
+                    has_files(&entry.path())
+                } else {
+                    kind.is_file()
+                }
+            })
+        })
+    })
+}
+
+/// The Xbox profile whose folder holds the save, in Canary's layout
+/// (`<XUID>/<title id>/00000001`).
+fn profile_of(game: &EmulatorGame) -> Option<String> {
+    let folder = game.save_folder.ancestors().nth(2)?;
+    let name = folder.file_name()?.to_str()?;
+    saves::is_hex_id(name, 16).then(|| name.to_ascii_uppercase())
 }
 
 /// Every title folder with a save in a content folder, both layouts.
@@ -353,6 +374,23 @@ impl EmulatorAdapter for Xenia {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         EmulatorScan::Games(Self::find_games(exe_dir, ctx))
+    }
+
+    /// Only Canary has profiles. They are numbered in the order of their
+    /// folders, the same for every game of the list.
+    fn place(&self, game: &EmulatorGame, games: &[EmulatorGame]) -> Place {
+        let [xenia, canary] = &VARIANTS;
+        let Some(profile) = profile_of(game) else {
+            return Place::emulator(xenia.name);
+        };
+        let profiles: BTreeSet<String> = games.iter().filter_map(profile_of).collect();
+        let number = profiles.iter().position(|one| *one == profile);
+        Place {
+            profile: number
+                .filter(|_| profiles.len() > 1)
+                .and_then(|at| u32::try_from(at + 1).ok()),
+            ..Place::emulator(canary.name)
+        }
     }
 }
 

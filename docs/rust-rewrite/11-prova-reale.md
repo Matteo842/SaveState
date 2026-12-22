@@ -110,7 +110,7 @@ trascinato da solo è rifiutato, come nella 3.x; insieme ad altri viene
 accettato. Il messaggio ora dice di trascinare il collegamento. Si può
 accettare anche da solo: non è stato cambiato.
 
-## Pezzo 8b — Emulatori
+## Pezzo 8b — Emulatori: fatto (2026-12-22)
 
 | # | Problema | Causa |
 |---|---|---|
@@ -121,7 +121,37 @@ accettare anche da solo: non è stato cambiato.
 | 14 | SameBoy trova solo "he" | Visto sul PC: in `E:\ROM` ci sono 4 file `.sav` e nessuno è di Game Boy. `he.sav` sta in `Dolphin-rom`: un salvataggio senza la sua ROM accanto viene accettato sempre. Va scartato quando la cartella è di un'altra console; la risposta giusta era "nessun salvataggio di SameBoy qui" |
 
 Regola per tutti gli emulatori: un elenco non mostra mai due righe con lo
-stesso testo. Va provata con un test che passa su ognuno.
+stesso testo.
+
+**Fatto.** Le righe dell'elenco le fa un posto solo (`list.rs` in
+`ss-emulators`), e un test prova la regola su tutti i 32 emulatori. Confronto
+prima e dopo, in sola lettura, su 73 programmi e collegamenti del PC di Matteo.
+
+- **10:** stesso utente e stesso gioco = una riga, con la scelta tra "Cartella
+  nuova di ShadPS4" e "Cartella vecchia di ShadPS4". Due utenti restano due
+  righe e due profili, anche in RPCS3. L'elenco passa da 5 righe a 3.
+- **11:** Azahar e Citra mostrano il gioco una volta, con la scelta tra
+  "Cartella Azahar" e "Cartella Citra".
+- **12:** se l'elenco dei titoli non ha il nome, si legge dal salvataggio
+  (`sce_sys/param.sfo`): `CUSA00207` ora è "Bloodborne". Un titolo generico
+  ("GAME DATA") non viene usato e resta il codice.
+- **13:** Xenia dice "Cartella Xenia Canary" o "Cartella Xenia", con la data
+  dell'ultimo salvataggio; "profilo 1", "profilo 2" solo se i profili sono più
+  di uno. Una cartella senza file non si propone.
+- **14:** un salvataggio senza ROM viene scartato se la cartella è di
+  un'altra console. SameBoy ora chiede di nuovo la cartella delle ROM. "he"
+  è sparito anche da mGBA, melonDS e ares, che facevano lo stesso errore.
+  Tolti anche un salvataggio di Game Boy Advance da melonDS e uno di DS da
+  ares: il primo resta nell'elenco di mGBA. Snes9x e RetroArch: niente cambia.
+
+Gli altri elenchi hanno gli stessi giochi di prima. I profili già fatti si
+riconoscono dalla cartella: niente doppioni e stessi backup. Se un gioco ha
+già il profilo di una cartella e si sceglie l'altra, prima non succedeva
+niente; ora nasce un secondo profilo con il nome della cartella.
+
+**Da decidere (Matteo).** Il nome vero del profilo Xbox (gamertag) c'è, ma è
+in un file cifrato. Per leggerlo bisogna mettere nel programma una chiave
+della console Xbox 360: non è stato fatto.
 
 ## Pezzo 8c — Velocità e blocco
 

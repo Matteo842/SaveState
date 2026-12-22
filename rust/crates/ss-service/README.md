@@ -19,7 +19,8 @@ Drop: cosa è stato trascinato (con `ss-sources`), ricerca dei salvataggi
 (con `ss-detect`, percorsi accorciati come la 3.x e controllo "con
 salvataggi") e nuovo profilo con il controllo del percorso.
 Emulatori (con `ss-emulators`): elenco dei giochi di un emulatore
-trascinato, raggruppati come la 3.x, e i profili dei giochi scelti. Per
+trascinato, con le righe di `ss_emulators::list` (una per gioco, con le
+cartelle tra cui scegliere), e i profili dei giochi scelti. Per
 gli emulatori che salvano accanto alle ROM (mGBA, SameBoy, Snes9x,
 melonDS, ares, RetroArch): la domanda "dov'è la cartella delle ROM?"
 (`DropView::RomFolder`), la lettura della cartella scelta
@@ -86,7 +87,7 @@ in lettura.
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
-| `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`); un gioco che ha già un profilo si riconosce dai percorsi, e i salvataggi nuovi (la seconda memory card) entrano in quel profilo (`joined`) |
+| `src/emulators.rs` | emulatore trascinato: le righe di `ss_emulators::list` per la pagina, con il posto di ogni cartella (`PlaceView`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`); un gioco che ha già un profilo si riconosce dai percorsi, e i salvataggi nuovi (la seconda memory card) entrano in quel profilo (`joined`) |
 | `src/edit.rs` | modifica profilo (anche il backup automatico) e impostazioni: i valori da mostrare e il salvataggio |
 | `src/missing_saves.rs` | cosa è già stato detto delle cartelle sparite (`auto_backup_state.json`, vedi sotto) |
 | `src/controller.rs` | le impostazioni del controller: supporto, azione di ogni pulsante, scorciatoie (stesse chiavi della 3.x) |
@@ -181,7 +182,11 @@ il registro. Un codice nuovo vuole il suo testo nella GUI
   Super Mario Odyssey™ (Cartella Yuzu)`), con l'etichetta della cartella
   tradotta come la mostrava la 3.x; i campi `emulator`, `id`, `title_id`,
   `label` ed `emulator_executable` sono quelli della 3.x. Un nome già
-  usato si salta (come la 3.x). Tutti i 32 emulatori della 3.x sono
+  usato si salta (come la 3.x), tranne quando quel profilo ha i salvataggi
+  di un'altra cartella dello stesso gioco: la cartella scelta non sarebbe in
+  nessun backup, quindi ha un profilo suo con il nome `other_name` mandato
+  dalla pagina (`Gioco (Cartella vecchia di ShadPS4)`; test
+  `a_ps4_game_in_the_old_and_the_new_folder`). Tutti i 32 emulatori della 3.x sono
   portati; una chiave sconosciuta risponde `emulatorNotPorted`.
 - **Cartella delle ROM ricordata** (test
   `differs_from_3x_rom_folders_are_remembered_in_custom_paths`): quando la

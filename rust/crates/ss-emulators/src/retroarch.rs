@@ -811,6 +811,7 @@ impl EmulatorAdapter for RetroArch {
         Some(RomSaves {
             save_stem: rom_folder_save_stem,
             roms: Roms::Any,
+            consoles: &[],
             name: names::strip_language_list,
         })
     }

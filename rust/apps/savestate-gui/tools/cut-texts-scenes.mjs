@@ -73,6 +73,10 @@ export const SCENES = [
   { name: "games-library", steps: GAMES(["playnite.exe"]) },
   { name: "emulator", steps: DROP(["yuzu.exe"]) },
   { name: "emulator-folder", steps: `async (h) => { await h.home(); h.drop(["yuzu.exe"]); await h.shown(".emu-list"); h.click(document.querySelector(".emu-select-row input")); await h.press("Next"); await h.shown(".emu-back-row"); }` },
+  ...["shadps4", "xenia", "azahar"].map((key) => ({
+    name: `emulator-places-${key}`,
+    steps: `async (h) => { await h.home(); h.drop(["${key}.exe"]); await h.shown(".emu-list"); if (${key === "shadps4"}) h.click(document.querySelector(".emu-select-row input")); await h.press("Next"); await h.shown(".emu-choice"); }`,
+  })),
   { name: "emulator-users", steps: DROP(["shadps4.exe"]) },
   { name: "emulator-joined", query: "joined", steps: `async (h) => { await h.home(); h.drop(["shadps4.exe"]); await h.shown(".emu-list"); await h.press("Add Game"); await h.shown(".message-box"); }` },
   { name: "emulator-cores", steps: DROP(["retroarch.exe"]) },

@@ -29,6 +29,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
+use crate::toolbox::consoles::Console;
 use crate::toolbox::saves::{self, WalkLimit};
 use crate::toolbox::{names, notes, places, rom_folder, rom_saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
@@ -325,6 +326,7 @@ impl EmulatorAdapter for SameBoy {
         Some(RomSaves {
             save_stem,
             roms: Roms::Extensions(&ROMS),
+            consoles: &[Console::GameBoy],
             name: names::strip_language_list,
         })
     }

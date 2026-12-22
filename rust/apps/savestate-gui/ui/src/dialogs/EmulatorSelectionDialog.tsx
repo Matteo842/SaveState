@@ -3,14 +3,15 @@
 //
 // Two pages in the same dialog, as 3.x: the games (one or more), then, for
 // each picked game with saves in more than one folder, which folder to use.
-// The groups and their order come from ss-service (3.x `_group_profiles`
-// and `_folder_choices`); here only the texts and the selection.
+// The rows, their order and the place of each folder come from Rust
+// (`ss_emulators::list`): never two with the same text. Here only the texts
+// and the selection.
 // RetroArch and ares have one more page before these (3.x
 // retroarch_dialog.py, ares_dialog.py): the core or the console, then only
 // its games. Resolves with one save per picked game, or null.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { EmulatorGameGroup, EmulatorGameView } from "../api/types";
+import type { EmulatorGameGroup, EmulatorGameView, EmulatorPlace } from "../api/types";
 import { escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { Dialog } from "./Dialog";
@@ -22,11 +23,9 @@ function localDate(seconds: number): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
-/** The folder label as 3.x showed it: yuzu and Citron translated, the Eden family's in English. */
+/** The folder label in a profile name, as 3.x wrote it: yuzu and Citron translated, the Eden family's in English. */
 export function folderLabel(label: string): string {
   switch (label) {
-    case "":
-      return tr("Folder");
     case "Yuzu Folder":
       return tr("Yuzu Folder");
     case "Citron Folder":
@@ -41,9 +40,14 @@ export function folderLabel(label: string): string {
 
 /** A row of the list: the game, with its user when that tells two rows apart. */
 export function rowName(game: EmulatorGameGroup): string {
-  const [only] = game.options;
-  if (game.options.length > 1) return tr("{0}   ({1} folders)", game.name, game.options.length);
-  return only?.name === game.name ? translatedName(only) : game.name;
+  const name = gameName(game);
+  return game.options.length > 1 ? tr("{0}   ({1} folders)", name, game.options.length) : name;
+}
+
+/** The game of a row, with "(user 2)" translated. */
+function gameName(game: EmulatorGameGroup): string {
+  const same = game.options.find((option) => option.name === game.name);
+  return same ? translatedName(same) : game.name;
 }
 
 /** The name of a save as 3.x wrote it, with the translated folder label (also the profile name). */
@@ -55,15 +59,34 @@ export function translatedName(game: EmulatorGameView): string {
   return game.name;
 }
 
-/** 3.x `_folder_choices`: one text per folder (the options are already newest first). */
+/** Which folder it is: "Citra Folder", "New ShadPS4 folder", a memory card file. */
+function placeName(place: EmulatorPlace): string {
+  switch (place.kind) {
+    case "emulator":
+      return tr("{0} Folder", place.name);
+    case "newer":
+      return tr("New {0} folder", place.name);
+    case "older":
+      return tr("Old {0} folder", place.name);
+    case "named":
+      return place.name;
+  }
+}
+
+/** What tells it from another folder of the same name: the profile, the user, the folder on the disk. */
+function placeDetails(place: EmulatorPlace, folder: string | null): string[] {
+  const out = [];
+  if (place.profile !== null) out.push(tr("profile {0}", place.profile));
+  if (place.user !== null) out.push(tr("user {0}", place.user));
+  if (folder !== null) out.push(folder);
+  return out;
+}
+
+/** One text per folder of a game (the options are already newest first): where it is and its last save. */
 export function folderChoiceTexts(options: EmulatorGameView[]): string[] {
-  const labels = options.map((option) => folderLabel(option.label));
   return options.map((option, index) => {
-    let text = labels[index];
-    // Same folder twice (different Switch users): add the user folder.
-    if (labels.filter((label) => label === text).length > 1 && option.savePath) {
-      text += tr(" · user {0}", option.user.slice(0, 8));
-    }
+    const { place } = option;
+    let text = place ? [placeName(place), ...placeDetails(place, place.folder)].join(" · ") : folderLabel(option.label);
     if (option.lastSaved !== null && option.lastSaved > 0) {
       const date = localDate(option.lastSaved);
       text += index === 0 ? tr(" — Latest — last saved {0}", date) : tr(" — last saved {0}", date);
@@ -72,6 +95,21 @@ export function folderChoiceTexts(options: EmulatorGameView[]): string[] {
     }
     return text;
   });
+}
+
+/**
+ * The profile name when the game has a profile for another of its folders:
+ * the name with the place, or "" when the name says it already.
+ */
+export function otherName(game: EmulatorGameView): string {
+  const { place } = game;
+  if (!place) return "";
+  const name = translatedName(game);
+  const said = game.name.endsWith(` (${game.label})`) && game.label === `${place.name} Folder`;
+  // A path is no name: only its last folder.
+  const folder = place.folder?.split(/[\\/]/).filter(Boolean).at(-1) ?? null;
+  const parts = [...(said ? [] : [placeName(place)]), ...placeDetails(place, folder)];
+  return parts.length > 0 ? `${name} (${parts.join(", ")})` : "";
 }
 
 /** "Add Game" / "Add {0} Games". */
@@ -396,7 +434,7 @@ function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: Ga
           <div ref={list} className="list-box emu-list" tabIndex={0} role="listbox" aria-multiselectable="true" onKeyDown={onKey}>
             {games.map((game, row) => (
               <div
-                key={game.options[0].id}
+                key={game.options[0].id + game.options[0].savePath}
                 role="option"
                 aria-selected={selected.includes(row)}
                 className={`list-item emu-item ${selected.includes(row) ? "selected" : ""} ${selected.length > 1 ? "multi" : ""}`}
@@ -423,7 +461,7 @@ function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: Ga
             dangerouslySetInnerHTML={{
               __html: tr(
                 "<b>{0} has saves in more than one folder. Which one do you want to use?</b>{1}<br>The one saved last is selected.",
-                escapeHtml(group?.name ?? ""),
+                escapeHtml(group ? gameName(group) : ""),
                 counter,
               ),
             }}
@@ -436,7 +474,7 @@ function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: Ga
                   role="option"
                   aria-selected={folder === row}
                   title={group.options[row].savePath}
-                  className={`list-item emu-item ${folder === row ? "selected" : ""}`}
+                  className={`list-item emu-item emu-choice ${folder === row ? "selected" : ""}`}
                   onClick={() => setFolder(row)}
                   onDoubleClick={accept}
                 >

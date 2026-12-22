@@ -577,6 +577,12 @@
   white-space: pre;
 }
 
+/* A folder to choose is never cut: its end may be what tells it apart. */
+.emu-choice .item-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* "←  Back": a text link, as in 3.x. */
 .dialog-body button.link-button {
   min-width: 0;

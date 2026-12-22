@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
+use crate::toolbox::consoles::Console;
 use crate::toolbox::{names, notes, places, rom_folder, rom_saves, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
@@ -248,6 +249,7 @@ impl EmulatorAdapter for Snes9x {
         Some(RomSaves {
             save_stem,
             roms: Roms::Extensions(&ROMS),
+            consoles: &[Console::Snes],
             name: names::sanitize_display_name,
         })
     }

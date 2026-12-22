@@ -14,6 +14,47 @@ pub fn fallback_name(id: &str) -> String {
     format!("Game ({id})")
 }
 
+/// Words of a save title that name no game (`GAME DATA`, `Slot 1`).
+const SAVE_WORDS: [&str; 12] = [
+    "auto", "autosave", "data", "file", "game", "option", "options", "save", "savedata", "slot",
+    "system", "user",
+];
+
+/// The game in the title a game gave to its save, without the "save" part
+/// (`GoW_SoS_Save_Data_999` → `GoW SoS`, `Ember Trials SaveData` → `Ember
+/// Trials`): `_` as space, then a trailing "save data", "save" or "slot"
+/// word with its number removed (3.x `clean_save_title`). `None` when no
+/// game is named (`GAME DATA`).
+pub fn game_of_save_title(title: &str) -> Option<String> {
+    let cleaned = clean_title(&title.replace('_', " "));
+    let is_sep = |c: char| c.is_whitespace() || matches!(c, '-' | ':' | '#');
+    let rest = cleaned
+        .trim_end_matches(|c: char| c.is_numeric())
+        .trim_end_matches(is_sep);
+    let lower = rest.to_lowercase();
+    let keyword = ["save data", "savedata", "save", "slot"]
+        .into_iter()
+        .find(|word| lower.ends_with(word));
+    // The word must start a word (3.x regex `\b`).
+    let head = keyword
+        .and_then(|word| rest.get(..rest.len() - word.len()))
+        .filter(|head| {
+            !head
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_alphanumeric() || c == '_')
+        });
+    let result = head.map_or(cleaned.as_str(), |head| head.trim_end_matches(is_sep));
+    let names_a_game = result
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .any(|word| {
+            !word.chars().all(char::is_numeric)
+                && !SAVE_WORDS.contains(&word.to_lowercase().as_str())
+        });
+    names_a_game.then(|| result.trim().to_owned())
+}
+
 /// The 3.x `sanitize_profile_display_name` (`common/utils.py`), kept
 /// identical (what the user sees as the game name of a save file named
 /// after its ROM): cut at the first bracket (`Game (Europe) (Rev A)`),
@@ -80,6 +121,22 @@ pub fn strip_language_list(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_titles_that_name_a_game() {
+        for (title, game) in [
+            ("Ember Trials SaveData", Some("Ember Trials")),
+            ("Ember Trials - Save Data 03", Some("Ember Trials")),
+            ("Ember Trials 2", Some("Ember Trials 2")),
+            ("GAME DATA", None),
+            ("SLOT DATA", None),
+            ("Autosave 1", None),
+            ("Save", None),
+            ("", None),
+        ] {
+            assert_eq!(game_of_save_title(title).as_deref(), game, "{title}");
+        }
+    }
 
     #[test]
     fn white_space_is_collapsed() {

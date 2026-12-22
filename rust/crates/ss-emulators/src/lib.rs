@@ -5,7 +5,9 @@
 //! - [`registry`]: every emulator 3.x knows, in the 3.x recognition order,
 //!   with the 3.x keywords (deliberate choices, kept identical);
 //! - [`probe`]: [`Emulators`], the `ss_sources::drop::EmulatorProbe` used by
-//!   the drop flow, and [`Emulators::find_profiles`] for the game list;
+//!   the drop flow, and [`Emulators::find_profiles`] for the games found;
+//! - [`list`]: the rows the user sees, made of the games found: one per
+//!   game and user, never two with the same text;
 //! - [`toolbox`]: what every emulator needs, written once (data folders,
 //!   config files, save folders, title names, Switch `control.nacp`);
 //! - one file per emulator family ([`yuzu`]: yuzu and all its forks;
@@ -29,6 +31,7 @@ pub mod duckstation;
 pub mod flycast;
 pub mod gopher64;
 pub mod kyty;
+pub mod list;
 pub mod mednafen;
 pub mod melonds;
 pub mod mgba;
@@ -58,6 +61,7 @@ use std::path::{Path, PathBuf};
 use ss_model::{EmulatorKey, EmulatorSave};
 use ss_sources::py::{Environ, Os};
 
+pub use list::{Place, PlaceKind};
 pub use probe::Emulators;
 pub use registry::{EMULATORS, EmulatorInfo, UNSUPPORTED_EMULATORS};
 pub use toolbox::rom_folder::{RomFolder, RomSaves, Roms};
@@ -130,9 +134,23 @@ pub trait EmulatorAdapter: Sync {
 
     /// The folder label of its games is the user who saved them (a PS3 or
     /// PS4 user), not a folder to choose from: the saves of two users are
-    /// two games in the list, each with its own profile.
+    /// two games in the list, each with its own profile. The saves of one
+    /// user in two folders are one game, as for the other emulators.
     fn label_is_user(&self) -> bool {
         false
+    }
+
+    /// Where the save of `game` is, in words that tell the folders of one
+    /// game apart (`games`: all the games found). By default the folder
+    /// label, else the emulator's own data folder; [`list`] adds the user or
+    /// the folder on the disk when two saves of a game get the same place.
+    fn place(&self, game: &EmulatorGame, games: &[EmulatorGame]) -> Place {
+        let _ = games;
+        if game.folder_label.is_empty() || self.label_is_user() {
+            Place::emulator(self.display_name())
+        } else {
+            Place::from_label(&game.folder_label)
+        }
     }
 
     /// What the emulator writes next to its ROMs, for the emulators that

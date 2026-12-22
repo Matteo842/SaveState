@@ -995,8 +995,8 @@ fn a_dropped_yuzu_lists_its_games_and_makes_working_profiles() {
     assert_eq!(folders, [odyssey_yuzu.clone(), odyssey_citron]);
     assert!(odyssey.options[0].last_saved.is_some());
     assert_eq!(odyssey.options[1].last_saved, None);
-    assert_eq!(odyssey.options[0].label, "Yuzu Folder");
-    assert_eq!(odyssey.options[0].user, "97A1DAE861CD445AB9645267B3AB99BE");
+    let place = odyssey.options[0].place.as_ref().expect("place");
+    assert_eq!(place.text, "Yuzu folder");
     let names: Vec<String> = games.iter().map(|game| game.name.to_lowercase()).collect();
     let mut sorted = names.clone();
     sorted.sort();
@@ -1345,6 +1345,79 @@ fn two_ps4_users_with_the_same_game() {
         |_| {},
         ["THE PLAYROOM", "THE PLAYROOM"],
     );
+}
+
+/// One user with the saves of a game in the folder of an old shadPS4 and in
+/// the one of today: one row. The profile made for the old folder stays the
+/// profile of that folder; the new folder, when picked, gets its own, since
+/// its saves are in no backup yet. Then nothing is made twice.
+#[test]
+fn a_ps4_game_in_the_old_and_the_new_folder() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/shadps4/shadPS4.exe", b"");
+    let folder = |user: &str| format!("emus/shadps4/user/{user}/CUSA00001");
+    let (old, new) = (folder("savedata/1"), folder("home/1000/savedata"));
+    for dir in [&old, &new] {
+        write_file(&fixture, &format!("{dir}/SAVEDATA00/data.bin"), b"x");
+    }
+    let profile = serde_json::json!({"shadps4 - THE PLAYROOM": {
+        "paths": [fixture.root.join(&old)],
+        "emulator": "shadps4",
+        "backup_folder_name": "Old folder"
+    }});
+    fs::write(
+        fixture.config().join("game_save_profiles.json"),
+        profile.to_string(),
+    )
+    .expect("profiles");
+    let service = fixture.open();
+    assert_eq!(
+        listed_games(&service, &emulators, &exe),
+        ["THE PLAYROOM"],
+        "one row"
+    );
+
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator { key, games, .. } =
+        service.identify_drop_with(&payload, None, &emulators)
+    else {
+        panic!("expected a game list");
+    };
+    let pick = |kind: &str| {
+        let mut game = games[0]
+            .options
+            .iter()
+            .find(|option| {
+                option
+                    .place
+                    .as_ref()
+                    .is_some_and(|place| place.kind == kind)
+            })
+            .expect("folder")
+            .clone();
+        game.other_name = format!("THE PLAYROOM ({kind})");
+        let request = EmulatorProfiles {
+            key: key.clone(),
+            executable: None,
+            games: vec![game],
+        };
+        service.create_emulator_profiles(&request).expect("picked")
+    };
+    assert_eq!((pick("older").added.len(), pick("older").skipped), (0, 1));
+    assert_eq!(pick("newer").added.len(), 1);
+    assert_eq!((pick("newer").added.len(), pick("newer").skipped), (0, 1));
+
+    let profiles = profiles_json(&fixture);
+    let profiles = profiles["profiles"].as_object().expect("profiles");
+    assert_eq!(profiles.len(), 2);
+    let first = &profiles["shadps4 - THE PLAYROOM"];
+    assert_eq!(first["backup_folder_name"], "Old folder");
+    assert_eq!(saved_paths(first), [fixture.root.join(&old)]);
+    let second = &profiles["shadps4 - THE PLAYROOM (newer)"];
+    assert_eq!(saved_paths(second), [fixture.root.join(&new)]);
 }
 
 #[test]
@@ -2794,6 +2867,37 @@ fn dropped_ares_without_a_saves_folder_asks_for_the_rom_folder() {
             searched: None,
         }
     );
+}
+
+/// `SameBoy` with the ROM folder of a `GameCube` emulator: the lone `.sav`
+/// there belongs to a Game Boy Advance game and has no ROM beside it, so it
+/// is not listed and the page asks for the right folder. A save without its
+/// ROM in a folder of Game Boy ROMs is still listed.
+#[test]
+fn sameboy_leaves_out_the_saves_of_another_console() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/sameboy/sameboy.exe", b"");
+    write_file(&fixture, "Roms/GameCube/Moon Quest (USA).rvz", b"rom");
+    write_file(&fixture, "Roms/GameCube/gb.sav", b"save");
+    let folder = fixture.root.join("Roms/GameCube");
+    fs::write(
+        fixture.config().join("settings.json"),
+        serde_json::json!({"custom_paths": {"sameboy_rom_dir": folder}}).to_string(),
+    )
+    .expect("settings");
+    let service = fixture.open();
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let view = service.identify_drop_with(&payload, None, &emulators);
+    let DropView::RomFolder { key, .. } = view else {
+        panic!("expected the question of the ROM folder, got {view:?}");
+    };
+    assert_eq!(key, "sameboy");
+
+    write_file(&fixture, "Roms/GameCube/Tetris (World).gb", b"rom");
+    assert_eq!(listed_games(&service, &emulators, &exe), ["gb"]);
 }
 
 /// A dropped `RetroArch`: one row per game, the same game in two cores is

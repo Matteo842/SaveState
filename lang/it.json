@@ -1780,5 +1780,9 @@
   "<b>These games already have a profile with another save folder. Use the new folder?</b>": "<b>Questi giochi hanno già un profilo con un'altra cartella dei salvataggi. Usare la cartella nuova?</b>",
   "Their backups and settings stay.": "I loro backup e le loro impostazioni restano.",
   "<b>This file is not a picture that SaveState can use.</b> Choose a PNG, JPG, BMP, ICO, WEBP or SVG file.": "<b>Questo file non è un'immagine che SaveState può usare.</b> Scegli un file PNG, JPG, BMP, ICO, WEBP o SVG.",
-  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>Quale di queste cartelle contiene i salvataggi di '{0}'?</b> La più probabile è la prima."
+  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>Quale di queste cartelle contiene i salvataggi di '{0}'?</b> La più probabile è la prima.",
+  "{0} Folder": "Cartella {0}",
+  "New {0} folder": "Cartella nuova di {0}",
+  "Old {0} folder": "Cartella vecchia di {0}",
+  "profile {0}": "profilo {0}"
 }

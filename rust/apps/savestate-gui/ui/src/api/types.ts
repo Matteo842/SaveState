@@ -331,6 +331,19 @@ export interface RomFolderRequest {
   folder: string;
 }
 
+/** Where one save of a game is (ss-service `PlaceView`): never two the same in one game. */
+export interface EmulatorPlace {
+  /** The emulator's data folder; the one it uses now, or used before; a name to show as it is. */
+  kind: "emulator" | "newer" | "older" | "named";
+  name: string;
+  /** The console profile, from 1, when there is more than one. */
+  profile: number | null;
+  /** The start of the user's folder name, when only the user differs. */
+  user: string | null;
+  /** The folder on the disk, when nothing else tells two places apart. */
+  folder: string | null;
+}
+
 /** One save of one emulator game (ss-service `EmulatorGameView`). */
 export interface EmulatorGameView {
   id: string;
@@ -342,8 +355,10 @@ export interface EmulatorGameView {
   savePath: string;
   /** More folders of the same save, backed up in the same profile (PSP/PS3 save slots). */
   extraPaths?: string[];
-  /** The folder above the save (Switch user). */
-  user: string;
+  /** Where the save is, when the game has more than one folder to choose from. */
+  place: EmulatorPlace | null;
+  /** The profile name to use when `name` is of a profile with other saves (written by the page). */
+  otherName?: string;
   /** Newest file change, seconds since 1970; null = no files. */
   lastSaved: number | null;
 }

@@ -76,7 +76,9 @@ impl Kyty {
                     .iter()
                     .find(|(id, _)| *id == title_id)
                     .map(|(_, name)| name.clone())
-                    .or_else(|| save_title(&save_folder).and_then(|t| clean_save_title(&t)))
+                    .or_else(|| {
+                        save_title(&save_folder).and_then(|t| names::game_of_save_title(&t))
+                    })
                     .unwrap_or_else(|| title_id.clone());
                 EmulatorGame {
                     emulator: KYTY.key(),
@@ -219,40 +221,6 @@ fn param_bin_title(path: &Path) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
 
-/// The save title without the "save" part chosen by the game:
-/// `GoW_SoS_Save_Data_999` → `GoW SoS`. `None` if nothing is left. (3.x
-/// `clean_save_title`: `_` as space, then a trailing "save data", "save"
-/// or "slot" word with its number removed.)
-fn clean_save_title(title: &str) -> Option<String> {
-    let cleaned = names::clean_title(&title.replace('_', " "));
-    let is_sep = |c: char| c.is_whitespace() || matches!(c, '-' | ':' | '#');
-    let rest = cleaned
-        .trim_end_matches(|c: char| c.is_numeric())
-        .trim_end_matches(is_sep);
-    let lower = rest.to_lowercase();
-    let keyword = ["save data", "savedata", "save", "slot"]
-        .into_iter()
-        .find(|word| lower.ends_with(word));
-    let result = match keyword {
-        Some(word) => {
-            let head = &rest[..rest.len() - word.len()];
-            // The word must start a word (regex `\b`).
-            if head
-                .chars()
-                .next_back()
-                .is_some_and(|c| c.is_alphanumeric() || c == '_')
-            {
-                cleaned.as_str()
-            } else {
-                head.trim_end_matches(is_sep)
-            }
-        }
-        None => cleaned.as_str(),
-    };
-    let result = result.trim();
-    (!result.is_empty()).then(|| result.to_owned())
-}
-
 impl EmulatorAdapter for Kyty {
     fn key(&self) -> &'static str {
         "kyty"
@@ -311,12 +279,12 @@ mod tests {
             ("Demon's Souls - Save #01", Some("Demon's Souls")),
             ("Returnal savedata", Some("Returnal")),
             ("MySave 1", Some("MySave 1")),
-            ("Save Data Save 1", Some("Save Data")),
+            ("Save Data Save 1", None),
             ("Save 01", None),
             ("Ratchet", Some("Ratchet")),
         ];
         for (title, want) in cases {
-            assert_eq!(clean_save_title(title).as_deref(), want, "{title}");
+            assert_eq!(names::game_of_save_title(title).as_deref(), want, "{title}");
         }
     }
 

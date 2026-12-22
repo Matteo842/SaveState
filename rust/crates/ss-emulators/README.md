@@ -100,6 +100,7 @@ cosa è rimasto fuori e perché. Un emulatore nuovo usa `toolbox::notes`.
 | `src/lib.rs` | tipi comuni: `EmuContext` (sistema e variabili), `EmulatorAdapter` (il contratto di ogni emulatore), `EmulatorScan`, `EmulatorGame` |
 | `src/registry.rs` | i 32 emulatori della 3.x in ordine, i 56 non supportati, le due regole di riconoscimento della 3.x |
 | `src/probe.rs` | `Emulators`: implementa `EmulatorProbe` di `ss-sources` e `find_profiles` |
+| `src/list.rs` | l'elenco che vede l'utente, uguale per tutti: una riga per gioco e utente, le cartelle tra cui scegliere (`Place`), mai due righe con lo stesso testo |
 | `src/yuzu.rs` | yuzu e tutti i fork: la tabella `MEMBERS` (cartelle di ognuno) e la ricerca |
 | `src/shadps4.rs` | shadPS4 (PS4): cartella `user`, i due schemi delle cartelle, impostazioni `config.toml`/`config.json` |
 | `src/kyty.rs` | KytyPS5 (PS5): `_SaveData`, `Kyty.ini`, `param.json`, `param.bin` |
@@ -137,13 +138,14 @@ cosa è rimasto fuori e perché. Un emulatore nuovo usa `toolbox::notes`.
 | `src/toolbox/vmu.rs` | VMU del Dreamcast (immagini da 128 KB): i file sulla VMU e la descrizione scritta dal gioco |
 | `src/toolbox/rom_saves.rs` | emulatori con un file di salvataggio per gioco col nome della ROM (mGBA, SameBoy, Snes9x, DeSmuME, melonDS; gopher64 con più file per gioco); due nomi puliti uguali tengono il nome intero della ROM |
 | `src/toolbox/rom_folder.rs` | la cartella delle ROM scelta dall'utente: letta con limiti fissi (2 livelli di sottocartelle, 20.000 voci, niente collegamenti, niente cartelle nascoste o di sistema) e i salvataggi che ogni emulatore scrive accanto alle sue ROM (`RomSaves`) |
+| `src/toolbox/consoles.rs` | di quale console è una cartella (`GameCube`, `NDS`, `Dolphin`, ...) o una ROM (dall'estensione) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
 | `src/toolbox/users.rs` | due utenti PS3 o PS4 con lo stesso gioco: il nome dell'utente o "user N" |
-| `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
+| `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, PS4, Vita): il nome del gioco |
 | `src/toolbox/toml.rs` | file TOML (`config.toml` di shadPS4, `xemu.toml`, `melonDS.toml`): un testo o un elenco di testi di una tabella |
 | `src/toolbox/yaml.rs` | file YAML scritti da yaml-cpp (`vfs.yml` di RPCS3, `config.yml` di Vita3K) |
-| `src/toolbox/names.rs` | pulizia dei nomi (anche quella della 3.x per i file: `sanitize_profile_display_name`, e quella di SameBoy) |
+| `src/toolbox/names.rs` | pulizia dei nomi (anche quella della 3.x per i file: `sanitize_profile_display_name`, e quella di SameBoy); il nome del gioco dentro il titolo di un salvataggio (`game_of_save_title`: KytyPS5, shadPS4) |
 | `src/fixture.rs` | costruisce le cartelle finte dei test di confronto |
 | `data/titles/switch.tsv` | titoli Switch: `ID<TAB>nome`, ordinati (generato, non toccare a mano) |
 | `data/titles/ps4.tsv` | titoli PS4, stesso formato (generato) |
@@ -161,6 +163,7 @@ cosa è rimasto fuori e perché. Un emulatore nuovo usa `toolbox::notes`.
 | `tests/parity_flycast.rs` | confronto con la 3.x per Flycast |
 | `tests/parity_ymir.rs` | confronto con la 3.x per Ymir |
 | `tests/parity_melonds.rs` | confronto con la 3.x per melonDS |
+| `tests/list.rs` | l'elenco di ogni emulatore del registro: mai due righe uguali, mai due cartelle uguali nella stessa riga |
 | `tests/drop.rs` | un `eden.exe` trascinato, dal `handle_drop` vero fino ai giochi |
 
 Per aggiungere un emulatore: un file `src/<famiglia>.rs` con i suoi dati
@@ -207,9 +210,14 @@ tutti e due gli schemi:
 - dalla v0.21: `home/<utente>/savedata/<CUSA…>` (spostabile con
   `config.json`, `General.home_dir`).
 
-Un gioco per ogni cartella `<CUSA…>` di ogni utente; nome dal database
-PS4, altrimenti il codice (come la 3.x). Nessuna etichetta, tranne quando
-due utenti hanno lo stesso gioco: vedi "Due utenti con lo stesso gioco".
+Un gioco per ogni cartella `<CUSA…>` di ogni utente. Il nome viene dal
+database PS4; se manca, dal salvataggio stesso (`MAINTITLE` di
+`<salvataggio>/sce_sys/param.sfo`, senza le parole "Save Data"; un titolo
+generico come "GAME DATA" non dà nessun nome); altrimenti resta il codice.
+Lo stesso utente con il gioco nei due schemi (chi ha aggiornato shadPS4) è
+una riga sola con due cartelle, "nuova" e "vecchia". Nessuna etichetta,
+tranne quando due utenti hanno lo stesso gioco: vedi "Due utenti con lo
+stesso gioco".
 
 ### Due utenti con lo stesso gioco (shadPS4, RPCS3)
 
@@ -308,7 +316,8 @@ nel profilo di un altro; se il gioco non ha dati extra c'è solo il
 salvataggio. Quelli
 della cartella di un altro emulatore hanno l'etichetta nel nome
 (`Kid Icarus™: Uprising (Citra Folder)`), quelli della propria no (come la
-3.x).
+3.x). Nell'elenco il gioco è una riga sola e la scelta dice quale cartella
+è di Azahar e quale di Citra.
 
 ### Dove cerca Dolphin
 
@@ -478,10 +487,16 @@ Dentro `content`: Canary `<profilo>/<title id>/00000001/<salvataggio>`
 senza profilo come DLC e aggiornamenti, si salta come nella 3.x), Xenia
 `<title id>/00000001/<salvataggio>`. Un gioco = la cartella `00000001`
 (tutti i salvataggi del gioco) più `Headers` (Canary vede un salvataggio
-solo se c'è il suo file `Headers/00000001/<salvataggio>.header`). Lo
-stesso gioco in due profili Xbox (o due cartelle) dà due voci con
-l'etichetta = il codice del profilo. Il profilo Xbox stesso
-(`FFFE07D1/00010000`: gamertag, obiettivi) non si salva, come nella 3.x.
+solo se c'è il suo file `Headers/00000001/<salvataggio>.header`). Una
+cartella senza nessun file non è un salvataggio e non si propone. Lo
+stesso gioco in più posti è una riga sola; la scelta dice "Cartella Xenia
+Canary" o "Cartella Xenia" e, solo se quel Xenia ha più di un profilo Xbox,
+"profilo 1", "profilo 2" (nell'ordine delle cartelle). Il codice del
+profilo resta l'etichetta interna (`folder_label`), per non cambiare i
+profili già fatti. Il gamertag non si mostra: sta nel file `Account`,
+cifrato con una chiave della console che il programma non contiene. Il
+profilo Xbox stesso (`FFFE07D1/00010000`: gamertag, obiettivi) non si
+salva, come nella 3.x.
 
 ### Dove cerca gopher64
 
@@ -949,8 +964,15 @@ chiede all'utente dov'è la cartella delle ROM (deciso con Matteo il
 - **Cartella di ROM condivisa** (`ROMs/GBA`, `ROMs/NDS`, ...): un
   salvataggio con accanto file con lo stesso nome, nessuno dei quali è una
   ROM di quell'emulatore, non è suo (`Mario.sav` accanto a `Mario.nds`
-  non è di mGBA). Un salvataggio da solo resta (la ROM può essere stata
-  spostata). ares e RetroArch aprono ROM di ogni tipo: tengono tutto.
+  non è di mGBA). Un salvataggio **senza ROM** resta (la ROM può essere
+  stata spostata), tranne quando la cartella è chiaramente di un'altra
+  console: lo dicono il suo nome (`GameCube`, `NDS`, `Dolphin`, ...; anche
+  quello delle cartelle sopra, esclusa quella scelta) o, se il nome non dice
+  niente, le ROM che contiene. Ogni emulatore elenca le sue console
+  (`RomSaves::consoles`); una cartella con un nome qualsiasi e senza ROM
+  riconoscibili tiene tutto. Il log dice che cosa è rimasto fuori e perché.
+  ares segue la stessa regola con le sue 18 console; RetroArch apre ROM di
+  ogni tipo e tiene tutto.
 - **Nomi:** puliti come gli altri giochi dello stesso emulatore; due nomi
   uguali tengono il nome intero della ROM; lo stesso gioco in due
   sottocartelle ha la sottocartella tra parentesi (`Tetris (USA)`), così
@@ -989,10 +1011,22 @@ Per ogni `EmulatorGame`: `display_name()` (nome come nella 3.x),
 `title_id`, `save_folder`; `to_save()` dà l'`EmulatorSave` del nuovo
 profilo (file normali, o una cartella di una card PCSX2, o un titolo del
 disco xemu); `ss_emulators::profile_save(key, title_id, paths)` fa lo stesso
-dai valori che la pagina rimanda indietro. La finestra di scelta fa come la 3.x
-(`dialogs/emulator_selection_dialog.py`): stesso `title_id` con etichetta
-= un solo gioco con più cartelle, giochi in ordine di nome, cartelle dalla
-più recente ("Latest"). L'etichetta va tradotta: le chiavi `Yuzu Folder` e
+dai valori che la pagina rimanda indietro. Le righe della finestra di scelta
+le fa `list::rows(&key, &giochi)`, uguale per tutti gli emulatori:
+
+- stesso gioco e stesso utente = una riga sola, in ordine di nome; due
+  utenti restano due righe;
+- più cartelle = più `Choice` nella riga, la più recente per prima, ognuna
+  con il suo `Place`: di quale emulatore è la cartella, nuova o vecchia,
+  quale profilo, quale utente, e il percorso solo se il resto non basta;
+- due giochi diversi con lo stesso nome si distinguono con il codice, poi
+  con la cartella, poi con un numero.
+
+Un emulatore dice solo che cosa ha di speciale (`EmulatorAdapter::place`,
+`label_is_user`, `list_page`). `tests/list.rs` prova la regola su ogni
+emulatore del registro, anche con elenchi fatti apposta per romperla.
+
+L'etichetta va tradotta: le chiavi `Yuzu Folder` e
 `Citron Folder` esistono già nei file di lingua della 3.x (per Eden,
 Eglantine e Lichii la 3.x la mostrava in inglese). Il nome del nuovo
 profilo è `ss_emulators::profile_prefix(key, label, primo percorso)` +

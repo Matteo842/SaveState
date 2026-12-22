@@ -25,10 +25,12 @@
 //!   `SameBoy`, Snes9x);
 //! - [`rom_folder`]: a ROM folder the user chose, read within firm limits,
 //!   and the saves each emulator writes next to its ROMs;
+//! - [`consoles`]: which console a ROM folder is for (its name, its ROMs);
 //! - [`vmu`]: Dreamcast VMU images (the files on them and their
 //!   descriptions: Flycast).
 
 pub mod bml;
+pub mod consoles;
 pub mod ini;
 pub mod nacp;
 pub mod names;

@@ -1780,5 +1780,9 @@
   "<b>These games already have a profile with another save folder. Use the new folder?</b>": "<b>これらのゲームには、別のセーブデータのフォルダーを使うプロファイルがすでにあります。新しいフォルダーを使いますか?</b>",
   "Their backups and settings stay.": "バックアップと設定は残ります。",
   "<b>This file is not a picture that SaveState can use.</b> Choose a PNG, JPG, BMP, ICO, WEBP or SVG file.": "<b>このファイルは SaveState で使える画像ではありません。</b>PNG、JPG、BMP、ICO、WEBP、SVG のファイルを選んでください。",
-  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>'{0}' のセーブデータはどのフォルダーにありますか?</b>最も可能性が高いのは最初のものです。"
+  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>'{0}' のセーブデータはどのフォルダーにありますか?</b>最も可能性が高いのは最初のものです。",
+  "{0} Folder": "{0} フォルダー",
+  "New {0} folder": "{0} の新しいフォルダー",
+  "Old {0} folder": "{0} の古いフォルダー",
+  "profile {0}": "プロファイル {0}"
 }

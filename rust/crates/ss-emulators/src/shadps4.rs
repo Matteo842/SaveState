@@ -15,7 +15,10 @@
 //!
 //! Both are searched: an update does not move the old saves. One game per
 //! `<title id>` folder of each user; the name comes from the PS4 title
-//! database, else the title id (as in 3.x).
+//! database, else from the title the game gave to its saves
+//! (`<save>/sce_sys/param.sfo`, `MAINTITLE`: `Ember Trials SaveData`), else
+//! it is the title id (as in 3.x). The same game of one user in both
+//! layouts is one row, with the two folders to choose from.
 //!
 //! A game saved by two PS4 users says which one (see
 //! [`crate::toolbox::users`]). The user names are in `users.json` of the
@@ -26,8 +29,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::toolbox::{names, notes, places, saves, titles, toml, users};
-use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
+use crate::toolbox::{names, notes, places, saves, sfo, titles, toml, users};
+use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, Place, PlaceKind};
 
 /// The shadPS4 adapter of the registry.
 pub struct ShadPs4;
@@ -65,6 +68,14 @@ impl ShadPs4 {
             for (user, name) in user_names(&user_dir) {
                 names.entry(user).or_insert(name);
             }
+            // From v0.21, the folder shadPS4 uses now, so first:
+            // <home>/<user>/savedata/<title id>.
+            let homes = [Some(user_dir.join("home")), home_setting(&user_dir, ctx)];
+            for home in places::existing(homes.into_iter().flatten()) {
+                for (id, user) in saves::subdirs(&home) {
+                    add_titles(&id, &user.join("savedata"), &mut games, &mut seen);
+                }
+            }
             // Up to v0.20: <savedata>/<user>/<title id>.
             let old_roots = [
                 Some(user_dir.join("savedata")),
@@ -73,13 +84,6 @@ impl ShadPs4 {
             for root in places::existing(old_roots.into_iter().flatten()) {
                 for (id, user) in saves::subdirs(&root) {
                     add_titles(&id, &user, &mut games, &mut seen);
-                }
-            }
-            // From v0.21: <home>/<user>/savedata/<title id>.
-            let homes = [Some(user_dir.join("home")), home_setting(&user_dir, ctx)];
-            for home in places::existing(homes.into_iter().flatten()) {
-                for (id, user) in saves::subdirs(&home) {
-                    add_titles(&id, &user.join("savedata"), &mut games, &mut seen);
                 }
             }
         }
@@ -141,6 +145,7 @@ fn add_titles(
             .get(&title_id)
             .map(names::clean_title)
             .filter(|name| !name.is_empty())
+            .or_else(|| save_title(&save_folder))
             .unwrap_or_else(|| title_id.clone());
         let game = EmulatorGame {
             emulator: SHADPS4.key(),
@@ -153,6 +158,22 @@ fn add_titles(
         };
         games.push((user, game));
     }
+}
+
+/// The game's name in its first save that has it (`param.sfo`). The title
+/// is the game's choice: one without a name (`GAME DATA`) is passed over.
+fn save_title(title_dir: &Path) -> Option<String> {
+    let name = saves::subdirs(title_dir)
+        .into_iter()
+        .find_map(|(_, save)| {
+            let param = sfo::Sfo::read(&save.join("sce_sys").join("param.sfo"))?;
+            names::game_of_save_title(param.text("MAINTITLE")?)
+        })?;
+    tracing::debug!(
+        "The name '{name}' is from the saves in {}",
+        title_dir.display()
+    );
+    Some(name)
 }
 
 /// `saveDataPath` of the `[GUI]` table in `<user>/config.toml` (shadPS4
@@ -191,6 +212,17 @@ impl EmulatorAdapter for ShadPs4 {
 
     fn label_is_user(&self) -> bool {
         true
+    }
+
+    /// The layout the save is in: `<user>/savedata/<title id>` from v0.21.
+    fn place(&self, game: &EmulatorGame, _: &[EmulatorGame]) -> Place {
+        let folder = game.save_folder.parent().and_then(Path::file_name);
+        let kind = if folder.is_some_and(|name| name.eq_ignore_ascii_case("savedata")) {
+            PlaceKind::Newer
+        } else {
+            PlaceKind::Older
+        };
+        Place::of(kind, self.display_name())
     }
 }
 
@@ -237,12 +269,12 @@ mod tests {
             found(&games),
             [
                 (
-                    "THE PLAYROOM".to_owned(),
-                    old.parent().expect("p").to_owned()
-                ),
-                (
                     "inFAMOUS Second Son".to_owned(),
                     new.parent().expect("p").to_owned()
+                ),
+                (
+                    "THE PLAYROOM".to_owned(),
+                    old.parent().expect("p").to_owned()
                 ),
             ]
         );
@@ -301,7 +333,7 @@ mod tests {
         fs::write(user.join("config.json"), json.to_string()).expect("write");
         let games = ShadPs4::find_games(None, ctx);
         let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
-        assert_eq!(names, ["THE PLAYROOM", "KILLZONE SHADOW FALL"]);
+        assert_eq!(names, ["KILLZONE SHADOW FALL", "THE PLAYROOM"]);
     }
 
     #[test]
@@ -355,7 +387,7 @@ mod tests {
         let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
         assert_eq!(
             names,
-            ["THE PLAYROOM", "THE PLAYROOM", "KILLZONE SHADOW FALL"]
+            ["THE PLAYROOM", "KILLZONE SHADOW FALL", "THE PLAYROOM"]
         );
         assert!(games.iter().all(|g| g.id() == g.title_id));
     }

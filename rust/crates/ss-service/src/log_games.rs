@@ -218,7 +218,9 @@ fn emulator_rows(name: &str, games: &[EmulatorGameGroup], rom_folder: Option<&st
                 if !option.extra_paths.is_empty() {
                     let _ = write!(text, " and {} more", option.extra_paths.len());
                 }
-                if !option.label.is_empty() {
+                if let Some(place) = &option.place {
+                    let _ = write!(text, " ({})", place.text);
+                } else if !option.label.is_empty() {
                     let _ = write!(text, " ({})", option.label);
                 }
                 text

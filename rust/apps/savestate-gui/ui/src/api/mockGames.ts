@@ -159,7 +159,7 @@ function pagedGames(pages: Record<string, string[]>): EmulatorGameGroup[] {
         name,
         page,
         options: [
-          { id: `${page}/${game}`, name, titleId: "", label: "", savePath: `C:\\Mock\\saves\\${page}\\${game}.srm`, user: "", lastSaved: 1_796_000_000 },
+          { id: `${page}/${game}`, name, titleId: "", label: "", savePath: `C:\\Mock\\saves\\${page}\\${game}.srm`, place: null, lastSaved: 1_796_000_000 },
         ],
       };
     }),

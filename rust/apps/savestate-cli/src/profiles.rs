@@ -171,8 +171,21 @@ fn detect(
                 .iter()
                 .filter_map(|group| group.options.first().cloned())
                 .collect();
-            for game in &picked {
-                println!("  {}  {}", game.name, game.save_path);
+            for group in &games {
+                for (index, game) in group.options.iter().enumerate() {
+                    let place = game.place.as_ref().map(|place| place.text.as_str());
+                    match (index, place) {
+                        (0, None) => println!("  {}  {}", game.name, game.save_path),
+                        (0, Some(place)) => {
+                            println!("  {}  {} ({place})", game.name, game.save_path);
+                        }
+                        (_, place) => println!(
+                            "    or {} ({})",
+                            game.save_path,
+                            place.unwrap_or("another folder")
+                        ),
+                    }
+                }
             }
             if !add {
                 println!("Nothing was changed. Run again with --add to create these profiles.");

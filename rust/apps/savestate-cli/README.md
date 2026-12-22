@@ -42,7 +42,7 @@ librerie esterne (`src/args.rs`).
 | `delete-backup <profilo> <zip>...` | **mostra** quali backup verrebbero cancellati; con `--yes` li cancella (quello bloccato resta) |
 | `export-json` | quello che la 4.0 ha letto dalla configurazione, in JSON |
 | `doctor` | versione, cartelle in uso, stato dei file, spazio libero, avanzi di un crash |
-| `detect <cartella\|programma\|collegamento>` | come trascinarlo sulla finestra: il gioco e le cartelle dei salvataggi trovate (la migliore per prima), oppure l'emulatore e i suoi giochi; non cambia niente |
+| `detect <cartella\|programma\|collegamento>` | come trascinarlo sulla finestra: il gioco e le cartelle dei salvataggi trovate (la migliore per prima), oppure l'emulatore e i suoi giochi, con tutte le cartelle di ognuno; non cambia niente |
 | `detect ... --add` | crea anche il profilo (o i profili dell'emulatore) che la finestra proporrebbe per primo |
 | `new-profile <nome> <cartella>` | crea un profilo con quella cartella dei salvataggi |
 | `delete-profile <profilo>` | **mostra** cosa verrebbe cancellato; con `--yes` cancella il profilo o il gruppo. I backup restano sempre; la cartella dei backup va via solo se è vuota; i membri di un gruppo tornano profili normali |

@@ -18,12 +18,15 @@
 //!
 //! Each emulator says which files near a ROM are its saves with a
 //! [`RomSaves`] (`EmulatorAdapter::rom_folder_saves`); [`games`] turns
-//! them into the game list.
+//! them into the game list. A save of another console is left out: its ROM
+//! is next to it, or the folder is clearly of that console
+//! ([`super::consoles`]).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{DirEntry, FileType};
 use std::path::{Path, PathBuf};
 
+use super::consoles::{self, Console};
 use crate::EmulatorGame;
 
 /// How much of a ROM folder is read.
@@ -211,11 +214,9 @@ pub enum Roms {
     /// The ROM extensions (lower case, without the first dot; may have
     /// more parts: `nds.zst`). A save is kept unless files with the same
     /// ROM name are next to it and none of them is one of these ROMs
-    /// (`Game.sav` next to `Game.nds` is not an mGBA save). A save alone
-    /// is kept: its ROM may have been moved.
+    /// (`Game.sav` next to `Game.nds` is not an mGBA save).
     Extensions(&'static [&'static str]),
-    /// The emulator runs ROMs of every kind (`RetroArch`, ares): every
-    /// save is kept.
+    /// The emulator runs ROMs of many kinds (`RetroArch`, ares).
     Any,
 }
 
@@ -228,6 +229,10 @@ pub struct RomSaves {
     pub save_stem: fn(&str) -> Option<&str>,
     /// The ROMs it runs.
     pub roms: Roms,
+    /// The consoles it runs; empty when it can be any (`RetroArch`). A save
+    /// alone is kept, its ROM may have been moved, unless its folder is
+    /// clearly of consoles that are not here (see [`other_console`]).
+    pub consoles: &'static [Console],
     /// The name shown for a ROM name (cleaned as the emulator's other
     /// games are).
     pub name: fn(&str) -> String,
@@ -250,14 +255,61 @@ struct Found<'a> {
     files: Vec<PathBuf>,
 }
 
-/// The saves of one folder grouped by ROM name, those `rule` keeps (see
-/// [`Roms`]).
-fn saves_in<'a>(folder: &'a Folder, rule: &RomSaves) -> Vec<Found<'a>> {
+/// Archives: they do not say which console the ROM inside is of.
+const ARCHIVES: [&str; 6] = ["7z", "gz", "rar", "tar", "zip", "zst"];
+
+/// The consoles `folder` is clearly for, when none of them is one of
+/// `own`; `None` when a save without its ROM there may be of the emulator.
+/// - A ROM of the emulator in the folder: the folder is its own.
+/// - Else the name of the folder, or of the nearest folder above it with a
+///   console in its name, below the folder the user chose (`root`): that
+///   one was chosen for this emulator, so its name alone is no proof.
+/// - Else the ROMs in it, when they can all be of one console.
+fn other_console(folder: &Folder, root: &Path, own: &[Console]) -> Option<Vec<Console>> {
+    if own.is_empty() {
+        return None;
+    }
+    let is_own = |consoles: &[Console]| consoles.iter().any(|one| own.contains(one));
+    let roms: Vec<&[Console]> = folder
+        .files
+        .iter()
+        .map(|name| consoles::of_rom(name))
+        .filter(|consoles| !consoles.is_empty())
+        .collect();
+    if roms
+        .iter()
+        .any(|consoles| consoles.iter().all(|one| own.contains(one)))
+    {
+        return None;
+    }
+    let named = folder
+        .path
+        .ancestors()
+        .take_while(|path| *path != root)
+        .filter_map(|path| Some(consoles::of_folder_name(path.file_name()?.to_str()?)))
+        .find(|consoles| !consoles.is_empty());
+    if let Some(named) = named {
+        return (!is_own(&named)).then_some(named);
+    }
+    let (first, rest) = roms.split_first()?;
+    let shared: Vec<Console> = first
+        .iter()
+        .filter(|one| rest.iter().all(|consoles| consoles.contains(one)))
+        .copied()
+        .collect();
+    (!shared.is_empty() && !roms.iter().any(|consoles| is_own(consoles))).then_some(shared)
+}
+
+/// The saves of one folder grouped by ROM name, those of the emulator (see
+/// [`Roms`] and [`other_console`]).
+fn saves_in<'a>(folder: &'a Folder, root: &Path, rule: &RomSaves) -> Vec<Found<'a>> {
     let mut groups: BTreeMap<&str, Vec<PathBuf>> = BTreeMap::new();
-    // ROM names that other files have, and those that are a ROM of the
-    // emulator.
+    // ROM names that other files have, and those of a ROM of the emulator,
+    // of an archive it reads, of a ROM of another console.
     let mut others: HashSet<String> = HashSet::new();
     let mut roms: HashSet<String> = HashSet::new();
+    let mut archives: HashSet<String> = HashSet::new();
+    let mut foreign: HashSet<String> = HashSet::new();
     for name in &folder.files {
         if let Some(stem) = (rule.save_stem)(name) {
             groups.entry(stem).or_default().push(folder.path.join(name));
@@ -266,6 +318,13 @@ fn saves_in<'a>(folder: &'a Folder, rule: &RomSaves) -> Vec<Found<'a>> {
         let lower = name.to_lowercase();
         if let Some(dot) = lower.rfind('.') {
             others.insert(lower[..dot].to_owned());
+            let consoles = consoles::of_rom(&lower);
+            if !consoles.is_empty()
+                && !rule.consoles.is_empty()
+                && !consoles.iter().any(|one| rule.consoles.contains(one))
+            {
+                foreign.insert(lower[..dot].to_owned());
+            }
         }
         if let Roms::Extensions(extensions) = rule.roms {
             for ext in extensions {
@@ -274,31 +333,57 @@ fn saves_in<'a>(folder: &'a Folder, rule: &RomSaves) -> Vec<Found<'a>> {
                     .and_then(|rest| rest.strip_suffix('.'))
                 {
                     others.insert(stem.to_owned());
-                    roms.insert(stem.to_owned());
+                    if ARCHIVES.contains(ext) {
+                        archives.insert(stem.to_owned());
+                    } else {
+                        roms.insert(stem.to_owned());
+                    }
                 }
             }
         }
     }
-    groups
-        .into_iter()
-        .filter(|(stem, _)| {
-            let lower = stem.to_lowercase();
-            let own =
-                matches!(rule.roms, Roms::Any) || roms.contains(&lower) || !others.contains(&lower);
-            if !own {
+    let other = other_console(folder, root, rule.consoles);
+    let mut elsewhere: Vec<&str> = Vec::new();
+    let mut out = Vec::new();
+    for (stem, files) in groups {
+        let lower = stem.to_lowercase();
+        if !roms.contains(&lower) {
+            let any = matches!(rule.roms, Roms::Any);
+            if foreign.contains(&lower)
+                || (!any && others.contains(&lower) && !archives.contains(&lower))
+            {
                 tracing::debug!(
                     "Left out '{stem}' in {}: the ROM next to it is not of this emulator",
                     folder.path.display()
                 );
+                continue;
             }
-            own
-        })
-        .map(|(stem, files)| Found {
+            if other.is_some() {
+                elsewhere.push(stem);
+                continue;
+            }
+        }
+        out.push(Found {
             folder: &folder.path,
             stem: stem.to_owned(),
             files,
-        })
-        .collect()
+        });
+    }
+    if let Some(consoles) = other
+        && !elsewhere.is_empty()
+    {
+        tracing::info!(
+            "Left out {} without a ROM in {}, a folder of {}: {}",
+            ss_log::count(elsewhere.len(), "save"),
+            folder.path.display(),
+            match consoles.as_slice() {
+                [one] => one.to_string(),
+                _ => "other consoles".to_owned(),
+            },
+            elsewhere.join(", ")
+        );
+    }
+    out
 }
 
 /// The games of emulator `emulator` in `folder`, sorted by name. Each is
@@ -311,7 +396,7 @@ pub fn games(emulator: &'static str, folder: &RomFolder, rule: &RomSaves) -> Vec
     let found: Vec<Found<'_>> = folder
         .folders()
         .iter()
-        .flat_map(|f| saves_in(f, rule))
+        .flat_map(|f| saves_in(f, folder.root(), rule))
         .collect();
     let mut games: Vec<EmulatorGame> = found
         .iter()
@@ -422,6 +507,7 @@ mod tests {
     const GBA: RomSaves = RomSaves {
         save_stem: sav,
         roms: Roms::Extensions(&["gba", "gb", "zip"]),
+        consoles: &[Console::GameBoy, Console::GameBoyAdvance],
         name: str::to_owned,
     };
 
@@ -555,10 +641,49 @@ mod tests {
         );
         let any = RomSaves {
             roms: Roms::Any,
+            consoles: &[],
             ..GBA
         };
         let found = games("retroarch", &RomFolder::read(tmp.path()), &any);
         assert_eq!(found.len(), 4);
+    }
+
+    #[test]
+    fn a_save_alone_in_the_folder_of_another_console_is_left_out() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        for rel in [
+            // Between disc images, and by the name of the folder.
+            "Discs/Galaxy.iso",
+            "Discs/one.sav",
+            "NDS/two.sav",
+            "NDS/old/three.sav",
+            // The archive with the save's name does not say more.
+            "NDS/Four.zip",
+            "NDS/Four.sav",
+            // Kept: nothing says that they are of another console.
+            "Moved/five.sav",
+            "GBA/six.sav",
+            "Mixed/Kart.nds",
+            "Mixed/Kart.sfc",
+            "Mixed/seven.sav",
+            "N64/Tetris.gb",
+            "N64/eight.sav",
+            "Zipped/Nine.zip",
+            "Zipped/Nine.sav",
+        ] {
+            touch(tmp.path(), rel);
+        }
+        let kept = |root: &Path| -> Vec<String> {
+            games("mgba", &RomFolder::read(root), &GBA)
+                .into_iter()
+                .map(|game| game.game_name)
+                .collect()
+        };
+        assert_eq!(kept(tmp.path()), ["eight", "five", "Nine", "seven", "six"]);
+        // The folder chosen for this emulator: its name alone is no proof,
+        // the ROMs in it are.
+        assert_eq!(kept(&tmp.path().join("NDS")), ["Four", "three", "two"]);
+        assert_eq!(kept(&tmp.path().join("Discs")), [""; 0]);
     }
 
     #[test]

@@ -442,13 +442,12 @@ mod tests {
         let error = swap_with(staged, &rename).expect_err("must fail");
         assert!(matches!(error, UpdateError::Io { .. }), "{error}");
         assert_eq!(fs::read(&program).expect("old back"), b"old");
-        // The staged file is removed, nothing else is left.
-        let mut names: Vec<_> = fs::read_dir(dir.path())
-            .expect("dir")
-            .map(|e| e.expect("entry").file_name())
-            .collect();
-        names.sort();
-        assert_eq!(names, [OsString::from("SaveState.exe")]);
+        // The staged file is removed and so is the name put aside. Not a list
+        // of the whole folder: on Windows something outside SaveState (seen
+        // with an antivirus installed) may make an empty
+        // `SAVESTATE.EXE.OLD.tmp` there for a few milliseconds.
+        assert!(!dir.path().join("SaveState.exe.new").exists());
+        assert!(!dir.path().join("SaveState.exe.old").exists());
     }
 
     #[test]

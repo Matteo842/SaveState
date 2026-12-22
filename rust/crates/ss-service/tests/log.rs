@@ -12,8 +12,8 @@ use ss_cloud::{ProviderKind, Secret};
 use ss_emulators::{EmuContext, Emulators};
 use ss_service::{
     AppService, BackupChoices, DropView, EmulatorProfiles, GameRequest, GameSource, GameToAnalyze,
-    GroupEdit, NewGroup, NewProfile, NoEvents, RestoreRequest, SANDBOX_COMPUTER_DIR,
-    SANDBOX_MARKER_FILE_NAME, ServiceConfig, ss_log,
+    GroupEdit, NewGroup, NewProfile, NoEvents, RestoreRequest, RomFolderRequest,
+    SANDBOX_COMPUTER_DIR, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ss_log,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
 use ss_sources::py::{Environ, Os};
@@ -257,6 +257,10 @@ fn emulators(s: &mut Session) {
             {"path": "emu/yuzu/yuzu.exe", "text": "x"},
             {"path": "emu/Roaming/shadPS4/home/1000/savedata/CUSA00900/SPRJ0005/memory.dat",
              "text": "x"},
+            {"path": "emu/shadps4/user/savedata/1/CUSA00900/SPRJ0005/memory.dat", "text": "x"},
+            {"path": "emu/sameboy/sameboy.exe", "text": "x"},
+            {"path": "emu/roms/GameCube/Moon Quest.rvz", "text": "x"},
+            {"path": "emu/roms/GameCube/Another.sav", "text": "x"},
             {"path": "emu/Roaming/yuzu/nand/user/save/0000000000000000/\
                       97A1DAE861CD445AB9645267B3AB99BE/0100000000010000/slot.bin", "text": "x"},
         ],
@@ -277,7 +281,32 @@ fn emulators(s: &mut Session) {
         s.service
             .identify_drop_with(&payload(&s.at(exe)), None, &emulators)
     };
-    find("emu/shadps4/shadPS4.exe");
+    let shadps4 = find("emu/shadps4/shadPS4.exe");
+    let DropView::Emulator { key, games, .. } = shadps4 else {
+        panic!("expected the games of shadPS4, got {shadps4:?}");
+    };
+    // One folder after the other: the second gets a profile of its own.
+    for option in &games[0].options {
+        let mut game = option.clone();
+        game.other_name = "Bloodborne (other folder)".into();
+        s.service
+            .create_emulator_profiles(&EmulatorProfiles {
+                key: key.clone(),
+                executable: None,
+                games: vec![game],
+            })
+            .expect("profile");
+    }
+    s.service
+        .emulator_rom_folder_with(
+            &RomFolderRequest {
+                key: "sameboy".into(),
+                folder: s.at("emu/roms").display().to_string(),
+                target: s.at("emu/sameboy/sameboy.exe").display().to_string(),
+            },
+            &emulators,
+        )
+        .expect("ROM folder");
     let yuzu = find("emu/yuzu/yuzu.exe");
     let DropView::Emulator { key, games, .. } = yuzu else {
         panic!("expected the games of yuzu, got {yuzu:?}");
@@ -293,6 +322,12 @@ fn emulators(s: &mut Session) {
         &s.told(),
         &[
             "Recognised as the emulator ShadPS4: ",
+            "ShadPS4: 1 game in the list, 2 saves (",
+            "new ShadPS4 folder",
+            "old ShadPS4 folder",
+            "the new one is called 'shadps4 - Bloodborne (other folder)'",
+            "Left out 1 save without a ROM in ",
+            "a folder of GameCube: Another",
             "Recognised as the emulator Yuzu: ",
             "Looked in ",
             "1 save",

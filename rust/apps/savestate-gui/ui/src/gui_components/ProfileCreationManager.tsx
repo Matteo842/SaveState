@@ -36,7 +36,7 @@ import { errorBox, errorLine, unknownProblem } from "../common/errors";
 import { baseName, escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageIcon, type MessageOptions, Rich, yesNo } from "../dialogs/Dialog";
-import { EmulatorGameSelectionDialog, translatedName } from "../dialogs/EmulatorSelectionDialog";
+import { EmulatorGameSelectionDialog, otherName, translatedName } from "../dialogs/EmulatorSelectionDialog";
 import { MinecraftDialog } from "../dialogs/MinecraftDialog";
 import { SteamAccountDialog, SteamDialog } from "../dialogs/SteamDialog";
 import { type GameWithFolder, type ListedGame, MultiProfilePage } from "./MultiProfileDialog";
@@ -563,7 +563,7 @@ async function addEmulatorGames(view: EmulatorDropView, deps: DropDeps) {
     result = await service.createEmulatorProfiles({
       key,
       executable,
-      games: picked.map((game) => ({ ...game, name: translatedName(game) })),
+      games: picked.map((game) => ({ ...game, name: translatedName(game), otherName: otherName(game) })),
     });
   } catch (error) {
     deps.addLog(`emulator profiles: ${asErrorView(error).message}`);

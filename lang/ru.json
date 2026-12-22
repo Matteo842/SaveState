@@ -1780,5 +1780,9 @@
   "<b>These games already have a profile with another save folder. Use the new folder?</b>": "<b>У этих игр уже есть профиль с другой папкой сохранений. Использовать новую папку?</b>",
   "Their backups and settings stay.": "Их копии и настройки останутся.",
   "<b>This file is not a picture that SaveState can use.</b> Choose a PNG, JPG, BMP, ICO, WEBP or SVG file.": "<b>Этот файл — не изображение, которое SaveState может использовать.</b> Выберите файл PNG, JPG, BMP, ICO, WEBP или SVG.",
-  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>В какой из этих папок сохранения '{0}'?</b> Самая вероятная — первая."
+  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>В какой из этих папок сохранения '{0}'?</b> Самая вероятная — первая.",
+  "{0} Folder": "Папка {0}",
+  "New {0} folder": "Новая папка {0}",
+  "Old {0} folder": "Старая папка {0}",
+  "profile {0}": "профиль {0}"
 }

@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
+use crate::toolbox::consoles::Console;
 use crate::toolbox::ini::Ini;
 use crate::toolbox::qt_ini::QtIni;
 use crate::toolbox::{names, places, rom_folder, rom_saves, saves};
@@ -168,6 +169,7 @@ impl EmulatorAdapter for Mgba {
         Some(RomSaves {
             save_stem,
             roms: Roms::Extensions(&ROMS),
+            consoles: &[Console::GameBoy, Console::GameBoyAdvance],
             name: names::sanitize_display_name,
         })
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { EmulatorGameView } from "../api/types";
-import { folderChoiceTexts, gamePages, rowName, translatedName } from "./EmulatorSelectionDialog";
+import type { EmulatorGameView, EmulatorPlace } from "../api/types";
+import { folderChoiceTexts, gamePages, otherName, rowName, translatedName } from "./EmulatorSelectionDialog";
 
 const save = (label: string, user: string, lastSaved: number | null): EmulatorGameView => ({
   id: `0100000000010000_${label.replace(/ /g, "_")}`,
@@ -8,8 +8,17 @@ const save = (label: string, user: string, lastSaved: number | null): EmulatorGa
   titleId: "0100000000010000",
   label,
   savePath: `C:\\appdata\\x\\${user}\\0100000000010000`,
-  user,
+  place: label.endsWith(" Folder") ? place({ name: label.replace(" Folder", "") }) : null,
   lastSaved,
+});
+
+const place = (more: Partial<EmulatorPlace>): EmulatorPlace => ({
+  kind: "emulator",
+  name: "Yuzu",
+  profile: null,
+  user: null,
+  folder: null,
+  ...more,
 });
 
 describe("emulator game list texts (3.x _folder_choices)", () => {
@@ -29,11 +38,37 @@ describe("emulator game list texts (3.x _folder_choices)", () => {
     ]);
   });
 
-  it("adds the Switch user when the same folder appears twice", () => {
-    expect(folderChoiceTexts([save("Yuzu Folder", "97A1DAE861CD", null), save("Yuzu Folder", "11112222FFFF", null)])).toEqual([
-      "Yuzu Folder · user 97A1DAE8 — no save files",
-      "Yuzu Folder · user 11112222 — no save files",
+  it("says which folder it is", () => {
+    const texts = [
+      place({ user: "97A1DAE8" }),
+      place({ kind: "newer", name: "ShadPS4" }),
+      place({ kind: "older", name: "ShadPS4" }),
+      place({ name: "Xenia Canary", profile: 2 }),
+      place({ name: "RPCS3", folder: "D:\\RPCS3 old" }),
+      place({ kind: "named", name: "Mcd001.ps2" }),
+    ].map((one) => folderChoiceTexts([{ ...save("", "A", null), place: one }])[0].replace(" — no save files", ""));
+    expect(texts).toEqual([
+      "Yuzu Folder · user 97A1DAE8",
+      "New ShadPS4 folder",
+      "Old ShadPS4 folder",
+      "Xenia Canary Folder · profile 2",
+      "RPCS3 Folder · D:\\RPCS3 old",
+      "Mcd001.ps2",
     ]);
+  });
+
+  it("has another profile name for another folder of the game", () => {
+    const ember = { ...save("", "A", null), name: "Ember" };
+    const named = (more: Partial<EmulatorPlace>) => otherName({ ...ember, place: place(more) });
+    expect(otherName({ ...ember, place: null })).toBe("");
+    expect(named({ kind: "older", name: "ShadPS4" })).toBe("Ember (Old ShadPS4 folder)");
+    // Never a whole path in a name.
+    expect(named({ name: "RPCS3", folder: "D:\\Games\\RPCS3 old" })).toBe("Ember (RPCS3 Folder, RPCS3 old)");
+    // The name has the folder already: only what it does not say.
+    expect(otherName(save("Yuzu Folder", "A", null))).toBe("");
+    expect(otherName({ ...save("Yuzu Folder", "A", null), place: place({ user: "97A1DAE8" }) })).toBe(
+      "Super Mario Odyssey (Yuzu Folder) (user 97A1DAE8)",
+    );
   });
 
   it("keeps the name when the label is not in it", () => {
@@ -50,6 +85,9 @@ describe("two users of RPCS3 or shadPS4", () => {
     };
     expect(rowName(row("user 2"))).toBe("Demon's Souls (user 2)");
     expect(translatedName(row("Matteo").options[0])).toBe("Demon's Souls (Matteo)");
+    // The same user in two folders: one row, still with the user.
+    const two = row("user 2");
+    expect(rowName({ ...two, options: [two.options[0], two.options[0]] })).toBe("Demon's Souls (user 2)   (2 folders)");
     // One folder of a game with a label: only the game, as 3.x.
     expect(rowName({ name: "Odyssey", page: null, options: [save("Yuzu Folder", "A", null)] })).toBe("Odyssey");
   });

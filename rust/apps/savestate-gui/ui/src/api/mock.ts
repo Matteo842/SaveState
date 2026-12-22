@@ -32,6 +32,7 @@ import type {
   BackupRow,
   EmulatorGameGroup,
   EmulatorGameView,
+  EmulatorPlace,
   GroupSettingsEdit,
   IconChange,
   JobReport,
@@ -520,14 +521,14 @@ export function mockService(): Service {
       if (games) return games;
       const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
       // A dropped yuzu-family program: its games (as the ss-service test).
-      const emulator = /(yuzu|citron|eden|eglantine|lichii|shadps4|rpcs3)/i.exec(name)?.[1].toLowerCase();
+      const emulator = /(yuzu|citron|eden|eglantine|lichii|shadps4|rpcs3|xenia|azahar)/i.exec(name)?.[1].toLowerCase();
       if (emulator) {
         return {
           kind: "emulator",
           key: emulator,
           name: MOCK_EMULATORS[emulator] ?? emulator,
           executable: file,
-          games: /shadps4|rpcs3/.test(emulator) ? mockTwoUsers() : mockEmulatorGames(),
+          games: MOCK_CHOICES[emulator] ?? (/shadps4|rpcs3/.test(emulator) ? mockTwoUsers() : mockEmulatorGames()),
           target: file,
           asksRomFolder: false,
           romFolder: null,
@@ -801,18 +802,59 @@ export function mockService(): Service {
   };
 }
 
-/** PS3 or PS4 games: one of them saved by two users, one with a name and one without. */
+const place = (kind: EmulatorPlace["kind"], name: string, more: Partial<EmulatorPlace> = {}): EmulatorPlace => ({
+  kind,
+  name,
+  profile: null,
+  user: null,
+  folder: null,
+  ...more,
+});
+
+/** A game with saves in these places, the last saved first. */
+function mockPlaces(name: string, places: EmulatorPlace[]): EmulatorGameGroup {
+  const options = places.map((one, index) => ({
+    id: `mock_${name}`,
+    name,
+    titleId: `mock_${name}`,
+    label: "",
+    savePath: `D:\\Emulators\\${index}\\${name}`,
+    place: one,
+    lastSaved: 1765700000 - index * 86_400 * 40,
+  }));
+  return { name, page: null, options };
+}
+
+/** Xbox 360: two profiles of Xenia Canary and the folder of Xenia. 3DS: two installs and the folder of Citra. */
+const MOCK_CHOICES: Record<string, EmulatorGameGroup[]> = {
+  xenia: [
+    mockPlaces("Moss Kingdom", [
+      place("emulator", "Xenia Canary", { profile: 1 }),
+      place("emulator", "Xenia Canary", { profile: 2 }),
+      place("emulator", "Xenia"),
+    ]),
+  ],
+  azahar: [
+    mockPlaces("Paper Harbor", [
+      place("emulator", "Azahar", { folder: "D:\\Emulators\\Portable\\Azahar\\user" }),
+      place("emulator", "Azahar", { folder: "C:\\Users\\Player\\AppData\\Roaming\\Azahar" }),
+      place("emulator", "Citra"),
+    ]),
+  ],
+};
+
+/** PS3 or PS4 games: one of them saved by two users, one with a name and one without; one in two folders. */
 function mockTwoUsers(): EmulatorGameGroup[] {
   const game = (name: string, titleId: string, user: number, label: string | null): EmulatorGameGroup => {
     const shown = label ? `${name} (${label})` : name;
     const savePath = `D:\\Emulators\\user\\savedata\\${user}\\${titleId}`;
-    const option = { id: `${titleId}_${user}`, name: shown, titleId, label: label ?? "", savePath, user: "", lastSaved: 1765700000 };
+    const option = { id: `${titleId}_${user}`, name: shown, titleId, label: label ?? "", savePath, place: null, lastSaved: 1765700000 };
     return { name: shown, page: null, options: [option] };
   };
   return [
     game("Ember Trials", "CUSA10001", 1, "Giulia"),
     game("Ember Trials", "CUSA10001", 2, "user 2"),
-    game("Paper Harbor", "CUSA10002", 1, null),
+    mockPlaces("Paper Harbor", [place("newer", "ShadPS4"), place("older", "ShadPS4")]),
   ];
 }
 
@@ -825,19 +867,21 @@ const MOCK_EMULATORS: Record<string, string> = {
   lichii: "Lichii",
   shadps4: "ShadPS4",
   rpcs3: "RPCS3",
+  xenia: "Xenia",
+  azahar: "Azahar",
 };
 
 /** Switch games of a dropped yuzu: one in two folders, one never saved. */
 function mockEmulatorGames(): EmulatorGameGroup[] {
   const user = "97A1DAE861CD445AB9645267B3AB99BE";
   const save = (folder: string, id: string) => `C:\\Users\\Player\\AppData\\Roaming\\${folder}\\nand\\user\\save\\0000000000000000\\${user}\\${id}`;
-  const game = (name: string, titleId: string, label: string, folder: string, lastSaved: number | null): EmulatorGameView => ({
+  const game = (name: string, titleId: string, label: string, folder: string, lastSaved: number | null, one: EmulatorPlace | null = null): EmulatorGameView => ({
     id: `${titleId}_${label.replace(/ /g, "_")}`,
     name: `${name} (${label})`,
     titleId,
     label,
     savePath: save(folder, titleId),
-    user,
+    place: one,
     lastSaved,
   });
   return [
@@ -846,8 +890,8 @@ function mockEmulatorGames(): EmulatorGameGroup[] {
       name: "Thunder Kart 2",
       page: null,
       options: [
-        game("Thunder Kart 2", "0100000000B20000", "Citron Folder", "citron", 1765790000),
-        game("Thunder Kart 2", "0100000000B20000", "Yuzu Folder", "yuzu", 1765000000),
+        game("Thunder Kart 2", "0100000000B20000", "Citron Folder", "citron", 1765790000, place("emulator", "Citron")),
+        game("Thunder Kart 2", "0100000000B20000", "Yuzu Folder", "yuzu", 1765000000, place("emulator", "Yuzu")),
       ],
     },
     { name: "Velvet Knights", page: null, options: [game("Velvet Knights", "0100000000C30000", "Yuzu Folder", "yuzu", null)] },

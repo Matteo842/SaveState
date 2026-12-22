@@ -1780,5 +1780,9 @@
   "<b>These games already have a profile with another save folder. Use the new folder?</b>": "<b>这些游戏已有使用其他存档文件夹的配置文件。要使用新文件夹吗？</b>",
   "Their backups and settings stay.": "它们的备份和设置会保留。",
   "<b>This file is not a picture that SaveState can use.</b> Choose a PNG, JPG, BMP, ICO, WEBP or SVG file.": "<b>此文件不是 SaveState 可用的图片。</b>请选择 PNG、JPG、BMP、ICO、WEBP 或 SVG 文件。",
-  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>“{0}”的存档在哪个文件夹中？</b>第一个的可能性最大。"
+  "<b>Which of these folders holds the saves of '{0}'?</b> The most likely one is the first.": "<b>“{0}”的存档在哪个文件夹中？</b>第一个的可能性最大。",
+  "{0} Folder": "{0} 文件夹",
+  "New {0} folder": "{0} 的新文件夹",
+  "Old {0} folder": "{0} 的旧文件夹",
+  "profile {0}": "配置文件 {0}"
 }

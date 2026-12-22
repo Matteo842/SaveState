@@ -3,18 +3,17 @@
 //! the game list of a recognized emulator (`ss-emulators`) and the profiles
 //! of the games the user picked.
 //!
-//! The grouping and order of the list are the ones of 3.x
-//! `_group_profiles` and `_folder_choices`; the page only writes the texts.
+//! The rows of the list are made by `ss_emulators::list`, the same for
+//! every emulator; the page only writes the texts.
 
-use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
 
 use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use ss_emulators::list::{self, Choice, Row};
 use ss_emulators::toolbox::places::same_folder_key;
-use ss_emulators::{EmulatorGame, EmulatorScan, Emulators};
+use ss_emulators::{EmulatorGame, EmulatorScan, Emulators, Place, PlaceKind};
 use ss_log::{Work, count};
 use ss_model::{
     EmulatorSave, FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
@@ -49,14 +48,50 @@ pub struct EmulatorGameView {
     /// and PS3 games keep one folder per save slot). Usually empty.
     #[serde(default)]
     pub extra_paths: Vec<String>,
-    /// The folder above the save (the Switch user), to tell apart two
-    /// saves of the same game in the same data folder.
+    /// Where the save is, for a game with more than one to choose from.
     #[serde(default)]
-    pub user: String,
+    pub place: Option<PlaceView>,
+    /// The name of the profile when another one, with other saves, has
+    /// `name` already: written by the page, with the place. Empty: none.
+    #[serde(default)]
+    pub other_name: String,
     /// Newest change of a file in the save, in seconds since 1970; `None`
     /// when the folder has no files (3.x "no save files").
     #[serde(default)]
     pub last_saved: Option<i64>,
+}
+
+/// [`Place`] for the page, which writes the text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaceView {
+    /// `emulator`, `newer`, `older` or `named` ([`PlaceKind`]).
+    pub kind: String,
+    pub name: String,
+    pub profile: Option<u32>,
+    pub user: Option<String>,
+    pub folder: Option<String>,
+    /// The English text, for the log and the command line.
+    pub text: String,
+}
+
+impl From<&Place> for PlaceView {
+    fn from(place: &Place) -> Self {
+        let kind = match place.kind {
+            PlaceKind::Emulator => "emulator",
+            PlaceKind::Newer => "newer",
+            PlaceKind::Older => "older",
+            PlaceKind::Named => "named",
+        };
+        Self {
+            kind: kind.to_owned(),
+            name: place.name.clone(),
+            profile: place.profile,
+            user: place.user.clone(),
+            folder: place.folder.clone(),
+            text: place.to_string(),
+        }
+    }
 }
 
 /// One row of the game list: a game and the folders it has saves in, the
@@ -276,7 +311,7 @@ fn games_view(
             // 3.x `_resolve_emulator_executable`: the shortcut target when
             // it exists.
             executable,
-            games: group_games(&key, games),
+            games: list::rows(&key, games).into_iter().map(row_view).collect(),
             target: target.to_string(),
             asks_rom_folder: asks,
             rom_folder,
@@ -447,61 +482,16 @@ impl AppService {
     }
 }
 
-/// 3.x `_group_profiles`: saves with the same title id are one game with
-/// several folders; games sorted by name. Then 3.x `_folder_choices`: the
-/// folders of a game from the most recently saved (same time: list order).
-/// Saves of two cores of `RetroArch` are two games, each in its own list;
-/// so are the saves of two users (RPCS3, shadPS4).
-fn group_games(key: &str, games: &[EmulatorGame]) -> Vec<EmulatorGameGroup> {
-    let mut groups: Vec<(String, EmulatorGameGroup)> = Vec::new();
-    let users = ss_emulators::label_is_user(key);
-    for game in games {
-        let view = game_view(game);
-        let page = ss_emulators::list_page(key, game);
-        let grouped = !users && !game.title_id.is_empty() && !game.folder_label.is_empty();
-        if grouped
-            && let Some((_, group)) = groups
-                .iter_mut()
-                .find(|(id, group)| *id == game.title_id && group.page == page)
-        {
-            group.options.push(view);
-            continue;
-        }
-        let name = if grouped {
-            game.game_name.clone()
-        } else {
-            view.name.clone()
-        };
-        let id = if grouped {
-            game.title_id.clone()
-        } else {
-            String::new()
-        };
-        groups.push((
-            id,
-            EmulatorGameGroup {
-                name,
-                page,
-                options: vec![view],
-            },
-        ));
+fn row_view(row: Row) -> EmulatorGameGroup {
+    EmulatorGameGroup {
+        name: row.name,
+        page: row.page,
+        options: row.choices.iter().map(game_view).collect(),
     }
-    let mut groups: Vec<EmulatorGameGroup> = groups.into_iter().map(|(_, group)| group).collect();
-    groups.sort_by_key(|group| group.name.to_lowercase());
-    for group in &mut groups {
-        group
-            .options
-            .sort_by_key(|option| std::cmp::Reverse(option.last_saved.unwrap_or(0)));
-    }
-    groups
 }
 
-fn game_view(game: &EmulatorGame) -> EmulatorGameView {
-    let user = game
-        .save_folder
-        .parent()
-        .and_then(Path::file_name)
-        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+fn game_view(choice: &Choice) -> EmulatorGameView {
+    let game = &choice.game;
     EmulatorGameView {
         id: game.id(),
         name: game.display_name(),
@@ -513,44 +503,10 @@ fn game_view(game: &EmulatorGame) -> EmulatorGameView {
             .iter()
             .map(|folder| folder.display().to_string())
             .collect(),
-        user,
-        last_saved: game.folders().filter_map(|f| latest_save_time(f)).max(),
+        place: choice.place.as_ref().map(PlaceView::from),
+        other_name: String::new(),
+        last_saved: choice.last_saved,
     }
-}
-
-/// 3.x `_latest_save_time`: the newest change of any file in the folder.
-/// A save that is one file (mGBA `.sav`, Dolphin `.gci`) gives its own
-/// time.
-fn latest_save_time(folder: &Path) -> Option<i64> {
-    if folder.is_file() {
-        let modified = fs::metadata(folder).and_then(|meta| meta.modified()).ok()?;
-        return Some(
-            modified
-                .duration_since(UNIX_EPOCH)
-                .map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(i64::MAX)),
-        );
-    }
-    let mut latest: Option<i64> = None;
-    let mut pending: Vec<PathBuf> = vec![folder.to_path_buf()];
-    while let Some(dir) = pending.pop() {
-        let Ok(entries) = fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            if kind.is_dir() {
-                pending.push(entry.path());
-            } else if let Ok(modified) = entry.metadata().and_then(|meta| meta.modified()) {
-                let seconds = modified
-                    .duration_since(UNIX_EPOCH)
-                    .map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(i64::MAX));
-                latest = Some(latest.map_or(seconds, |known| known.max(seconds)));
-            }
-        }
-    }
-    latest
 }
 
 /// The profile of a picked game.
@@ -606,7 +562,9 @@ impl AppService {
     /// taken is skipped, not overwritten.
     ///
     /// A game whose saves are in a profile already gets no second one,
-    /// whatever the profile is called now. When that profile has only some
+    /// whatever the profile is called now. A game whose profile has the
+    /// saves of another folder gets a second one, called
+    /// [`EmulatorGameView::other_name`]. When that profile has only some
     /// of them (made when the game had one memory card), the others join
     /// it.
     ///
@@ -641,12 +599,15 @@ impl AppService {
             // `<key> - <game>`; RetroArch: `<core> - <game>` (3.x).
             let prefix =
                 ss_emulators::profile_prefix(&request.key, &game.label, Path::new(&game.save_path));
-            let name = format!("{prefix} - {}", game.name);
+            let mut name = format!("{prefix} - {}", game.name);
             let paths = std::iter::once(&game.save_path)
                 .chain(&game.extra_paths)
                 .map(|path| save_path(path));
-            let taken = store.profiles().find_by_name(&name).is_some()
-                || new_profiles.iter().any(|profile| profile.name == name);
+            let is_taken = |name: &str| {
+                store.profiles().find_by_name(name).is_some()
+                    || new_profiles.iter().any(|profile| profile.name == name)
+            };
+            let taken = is_taken(&name);
             let paths = match paths.collect::<Result<Vec<_>, _>>() {
                 Ok(paths) => paths,
                 // The list is old and the save is gone: nothing to add.
@@ -670,6 +631,19 @@ impl AppService {
                     continue;
                 }
                 Known::New if !taken => {}
+                // The game has a profile for another of its folders: this
+                // one was picked, and is in no backup yet.
+                Known::New
+                    if !game.other_name.is_empty()
+                        && !is_taken(&format!("{prefix} - {}", game.other_name)) =>
+                {
+                    let other = format!("{prefix} - {}", game.other_name);
+                    tracing::info!(
+                        "The profile '{name}' has the saves of another folder: the new one is \
+                         called '{other}'"
+                    );
+                    name = other;
+                }
                 _ => {
                     already.push(name);
                     skipped += 1;

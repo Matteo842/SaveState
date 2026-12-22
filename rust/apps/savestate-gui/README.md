@@ -56,8 +56,12 @@ primo avvio e log).
   programma o il suo collegamento) apre "Seleziona gioco ..." come la
   3.4: elenco dei giochi, "Seleziona tutti", e per un gioco salvato in più
   cartelle la seconda pagina con la cartella da usare (la più recente è
-  scelta, "Più recente"). Ogni gioco scelto diventa il profilo
-  `<emulatore> - <gioco>`; un nome già usato viene saltato. Nessun gioco:
+  scelta, "Più recente"). Ogni cartella ha un nome che si capisce
+  ("Cartella Citra", "Cartella nuova di ShadPS4", "Cartella Xenia Canary ·
+  profilo 1") e la data dell'ultimo salvataggio. Ogni gioco scelto diventa
+  il profilo `<emulatore> - <gioco>`; un gioco che ha già un profilo per
+  quella cartella viene saltato, un'altra cartella dello stesso gioco ne ha
+  uno suo. Nessun gioco:
   il messaggio della 3.x "Nessun profilo di gioco trovato". RetroArch e
   ares hanno due pagine, come la 3.4: prima il core o la console, poi i
   suoi giochi, con Avanti e Indietro. I nomi dei profili non cambiano.
@@ -419,7 +423,8 @@ già configurati), `error`, `password` (rifiutata), `slow`, `nogoogle`,
 rovinato); senza, il primo collegamento a Google apre l'accesso. Per i
 giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 `?minecraft=none`; i file trascinati contano per il nome: più file insieme,
-`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`, un nome con
+`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`, `shadps4`,
+`xenia` e `azahar` (un gioco in più cartelle), un nome con
 `backup` (un collegamento di SaveState), `nogames` (emulatore senza giochi) o
 `slow` (ricerca lunga, per provare Annulla). `?fail=tooBig` (o un altro
 codice) fa fallire i backup. Per il

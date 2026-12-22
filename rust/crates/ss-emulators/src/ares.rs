@@ -51,6 +51,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
+use crate::toolbox::consoles::Console;
 use crate::toolbox::{bml, names, notes, places, rom_folder};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, RomSaves, Roms};
 
@@ -115,6 +116,29 @@ pub const SYSTEMS: [&str; 45] = [
     "WonderSwan Color",
     "ZX Spectrum",
     "ZX Spectrum 128",
+];
+
+/// The consoles of [`SYSTEMS`]: a save next to a ROM of another one (a
+/// Nintendo DS game), or alone in its folder, is not of ares.
+const CONSOLES: [Console; 18] = [
+    Console::Arcade,
+    Console::Atari,
+    Console::ColecoVision,
+    Console::GameBoy,
+    Console::GameBoyAdvance,
+    Console::MasterSystem,
+    Console::MegaDrive,
+    Console::Msx,
+    Console::NeoGeo,
+    Console::NeoGeoPocket,
+    Console::Nes,
+    Console::Nintendo64,
+    Console::PcEngine,
+    Console::PlayStation,
+    Console::Saturn,
+    Console::Snes,
+    Console::WonderSwan,
+    Console::ZxSpectrum,
 ];
 
 /// The endings of save files, longest first (`.external.eeprom` before
@@ -412,11 +436,12 @@ impl EmulatorAdapter for Ares {
     }
 
     /// `<ROM name><ending>` next to the ROM; ares runs ROMs of many
-    /// systems, so every such file is kept.
+    /// systems: only the saves of the others are left out.
     fn rom_folder_saves(&self) -> Option<RomSaves> {
         Some(RomSaves {
             save_stem: rom_folder_save_stem,
             roms: Roms::Any,
+            consoles: &CONSOLES,
             name: names::sanitize_display_name,
         })
     }
