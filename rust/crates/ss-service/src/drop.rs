@@ -238,7 +238,7 @@ impl AppService {
         let path = save_path(&new.path)?;
         let extra = game_fields(new.executable.as_deref(), new.install_dir.as_deref());
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         match store.profiles().find_by_name(name) {
             Some(profile) if !new.overwrite || profile.as_group().is_some() => {

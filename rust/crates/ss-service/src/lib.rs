@@ -37,6 +37,7 @@ mod log;
 mod missing_saves;
 mod platform;
 mod profiles;
+mod safety;
 mod service;
 mod startup;
 mod steam;
@@ -96,6 +97,7 @@ pub use platform::{AutostartView, ShortcutRequest};
 pub use profiles::{
     GroupEdit, GroupEditView, GroupMemberView, GroupSettingsEdit, NewGroup, ProfileDeleted,
 };
+pub use safety::SANDBOX_OLD_SAVESTATE_FILE_NAME;
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
 /// The cloud types the window needs.
 pub use ss_cloud::{

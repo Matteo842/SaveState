@@ -25,7 +25,6 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use crate::batch::KnownProfiles;
 use crate::detect::{Detection, Search, SteamSearch};
 use crate::error::ServiceError;
-use crate::guard::check;
 use crate::service::AppService;
 
 /// The largest store answer read (one game's categories: a few KB).
@@ -297,7 +296,7 @@ impl AppService {
         let Some(store) = store else {
             return Ok(rows);
         };
-        check(self.sandbox(), &self.config_dir().join(CACHE_FILE_NAME))?;
+        self.before_change(&self.store())?;
         let agent = store_agent();
         let due: Vec<(usize, String)> = rows
             .iter()

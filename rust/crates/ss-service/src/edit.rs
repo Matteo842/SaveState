@@ -272,7 +272,7 @@ impl AppService {
         }
         let overrides = checked_overrides(&edit.overrides)?;
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         let backup_dir = store.settings().backup_base_dir.clone();
         check(self.sandbox(), &backup_dir)?;
         let profiles = store.profiles();
@@ -411,7 +411,7 @@ impl AppService {
         let compression = CompressionMode::parse(&edit.compression)
             .ok_or(ServiceError::InvalidValue("compression_mode"))?;
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         // The backups and the mirror of settings.json go into the new folder.
         check(self.sandbox(), &typed)?;
         if !typed.is_dir() {
@@ -477,7 +477,7 @@ impl AppService {
     /// Outside the sandbox, or `settings.json` cannot be saved.
     pub fn set_minimize_to_tray(&self, on: bool) -> Result<(), ServiceError> {
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         store.update_settings(&ZonedDateTime::now(), |settings| {
             settings
@@ -497,7 +497,7 @@ impl AppService {
             return Err(ServiceError::InvalidValue("language"));
         }
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         store.update_settings(&ZonedDateTime::now(), |settings| {
             settings

@@ -120,8 +120,8 @@ primo avvio e log).
   "Salva". Si spengono dalle impostazioni. L'icona del gioco va anche sul
   collegamento sul desktop.
 - In una sandbox il collegamento finisce in `<sandbox>/Desktop`, mai sul
-  Desktop vero. Da questa versione di sviluppo il doppio clic non fa un
-  backup: il programma parte solo con `--config-dir`.
+  Desktop vero, e il doppio clic non fa un backup: un programma di sviluppo
+  parte solo con `--config-dir`.
 - Impostazioni (passo 6): l'ingranaggio apre "Impostazioni applicazione"
   al posto della lista. Si salvano: cartella dei backup (se manca, chiede
   se crearla), dimensione massima, numero di backup, compressione,
@@ -183,15 +183,68 @@ primo avvio e log).
 `docs/rust-rewrite/07-tauri-e-velocita.md`,
 `docs/rust-rewrite/02-architettura-rust.md` §7.
 
-## Sicurezza: solo sandbox
+## Sicurezza
 
-Questa versione parte **solo** con `--config-dir` dentro una cartella
-sandbox (una copia, con il file `SAVESTATE-SANDBOX.txt`). Senza, la finestra
-mostra un errore e non legge niente. La configurazione vera in `AppData`,
-i salvataggi veri e la cartella dei backup vera non vengono mai toccati.
+Quale configurazione si apre lo decide `src/place.rs`:
 
-La 4.0 scrive la configurazione nel formato v2, che la 3.x non legge del
-tutto: un motivo in più per non usarla sulla configurazione vera.
+| Programma | `--config-dir` dentro una sandbox | tutto il resto |
+|---|---|---|
+| di sviluppo (`pnpm sandbox`, `pnpm sandbox:build`, i test) | la sandbox | la finestra mostra un errore e non legge niente |
+| pubblicato (`pnpm tauri build`) | la sandbox | la configurazione dell'utente: puntatore della modalità portatile, `--config-dir`, poi `%LOCALAPPDATA%\SaveState` |
+
+Una sandbox è una copia con dentro il file `SAVESTATE-SANDBOX.txt`: lì,
+in ogni versione, `ss-service` rifiuta qualunque scrittura fuori dalla sua
+cartella. Le nostre prove non possono quindi toccare la configurazione, i
+salvataggi e i backup veri.
+
+**Attenzione:** un programma compilato senza `--debug` e avviato con un
+doppio clic apre i profili veri e può fare backup automatici. Per provarlo
+durante lo sviluppo serve `--config-dir <sandbox>/config`.
+
+Per compilare il programma pubblicato (il risultato è
+`rust/target/gui-profile-menu/release/SaveState.exe`):
+
+```powershell
+pnpm tauri build --no-bundle -- --locked --target-dir ../../target/gui-profile-menu --bin savestate-gui
+```
+
+Google Drive c'è solo se durante la compilazione la variabile
+`SAVESTATE_GOOGLE_CLIENT_SECRET_JSON` contiene il client di Google.
+
+### Il primo avvio su una configurazione della 3.x
+
+1. Prima di qualunque scrittura i file della 3.x vengono copiati in
+   `backup-v3/<data_ora>/`, nella cartella di configurazione (vedi il README
+   di `ss-store`). Se la copia non riesce, la finestra dice "Copia di
+   sicurezza non riuscita" e offre solo Riprova ed Esci.
+2. Un messaggio, una volta sola, dice dov'è la copia e di non usare la 3.x
+   insieme alla 4.0.
+3. Se la 3.x è aperta, il messaggio lo dice a ogni avvio. Si aggiorna da
+   solo quando la si chiude; "Continua comunque" va avanti.
+
+Backup automatici, sincronizzazione e controllo degli aggiornamenti partono
+solo dopo queste risposte. Con `--minimized` la finestra si mostra lo stesso
+se c'è una domanda.
+
+Per provarlo in una sandbox: il file `savestate-3x-running.txt` nella
+sandbox fa finta che la 3.x sia aperta. Nel browser:
+`?start=old`, `old-running`, `old-open`, `copy-failed`.
+
+### Tornare alla 3.x
+
+Chiudere la 4.0 (anche dall'icona vicino all'orologio) e copiare il
+contenuto di `backup-v3/<data_ora>/` nella cartella di configurazione,
+sostituendo i file. Tornano byte per byte quelli di prima (test
+`real_configuration.rs` di `ss-service`). Di solito la copia è una sola; ce
+n'è un'altra ogni volta che la 3.x ha riscritto i file dopo la 4.0, quindi
+si sceglie per data.
+
+Senza tornare indietro, la 3.x apre i file della 4.0 così (provato con i
+moduli veri della 3.x): i profili ci sono tutti, i **gruppi** no e i loro
+profili compaiono sciolti; mancano le password FTP e WebDAV. Al primo
+salvataggio la 3.x riscrive i file e i gruppi si perdono anche per la 4.0.
+
+### La sandbox
 
 La sandbox si crea con `make-sandbox` (`src/bin/make-sandbox.rs`):
 
@@ -399,6 +452,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `src/updates.rs` | aggiornamenti: controllo silenzioso, scaricamento, installazione |
 | `src/startup.rs` | le domande prima della Home, riavvio, righe del log per il pannello |
 | `src/handover.rs` | lasciare il posto a un altro SaveState (dopo un aggiornamento o un riavvio) e riprenderlo se non parte |
+| `src/place.rs` | quale configurazione si può aprire (sandbox o quella vera) e dove stanno i dati della pagina |
 | `src/controller.rs` | il controller: thread di lettura, "la finestra è davanti", eventi per la pagina, quello finto della sandbox |
 | `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |

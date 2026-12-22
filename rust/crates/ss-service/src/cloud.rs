@@ -222,8 +222,8 @@ impl AppService {
             .settings()
             .backup_base_dir
             .join(BACKUP_CONFIG_DIR_NAME);
+        self.before_change(&store)?;
         drop(store);
-        check(self.sandbox(), &config_dir)?;
         check(self.sandbox(), &mirror)?;
         Ok((config_dir, mirror))
     }
@@ -688,7 +688,7 @@ impl AppService {
         };
         let mut store = self.store();
         let backup_root = store.settings().backup_base_dir.clone();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         // Checked once before saving, so a refused link writes nothing.
         link_profile(store.profiles(), &backup_root, &request)?;
         let mut result = Ok(());

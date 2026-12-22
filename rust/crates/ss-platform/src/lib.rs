@@ -14,6 +14,7 @@
 //! - [`notify`]: native notifications, only for Wayland.
 //! - [`instance`]: one SaveState per user and configuration, with a
 //!   message channel to it.
+//! - [`old_savestate`]: whether SaveState 3.x is open.
 //! - [`quote`]: the quoting rules of the formats above.
 //! - [`steam`]: where Steam is installed, from the registry (read only).
 //! - [`tray`]: whether the desktop shows tray icons.
@@ -31,6 +32,7 @@ pub mod instance;
 #[cfg(windows)]
 mod lnk_windows;
 pub mod notify;
+pub mod old_savestate;
 pub mod open;
 pub mod process;
 pub mod quote;

@@ -16,7 +16,7 @@ use ss_model::{
     SaveProfile, SaveSource,
 };
 use ss_store::{
-    ConfigLocation, ConfigStore, FileStatus, LocationKind, MirrorOutcome,
+    ConfigLocation, ConfigStore, FILES_3X, FOLDERS_3X, FileStatus, LocationKind, MirrorOutcome,
     PORTABLE_POINTER_FILE_NAME, Retry, StoreError,
 };
 
@@ -326,17 +326,172 @@ fn the_first_change_copies_the_3x_files_into_backup_v3() {
         .update_profiles(&now(), add(&root, "Second"))
         .expect("save");
     assert_eq!(report.backup_v3, None);
-    // settings.json is still the 3.x one: its first change makes one more copy.
-    let report = store
-        .update_settings(&now(), |settings| settings.max_backups = 4)
+    // settings.json is still the 3.x one, and it is in that copy.
+    for max_backups in [4, 6] {
+        let report = store
+            .update_settings(&now(), |settings| settings.max_backups = max_backups)
+            .expect("save");
+        assert_eq!(report.backup_v3, None);
+    }
+    assert_eq!(names_in(&root.app_data().join("backup-v3")).len(), 1);
+}
+
+/// Everything 3.x keeps in its folder, as it writes it.
+fn whole_3x(root: &TestRoot) {
+    app_data_3x(root, Some("profiles-groups.json"));
+    for (name, text) in [
+        ("favorites_status.json", r#"{"Moss Rally": true}"#),
+        ("cloud_settings.json", r#"{"ftp_password": "secret"}"#),
+        (
+            "locked_backups.json",
+            r#"{"Moss Rally": "Backup_Moss Rally_1.zip"}"#,
+        ),
+        ("profile_notes.json", "{\r\n  \"Moss Rally\": \"note\"\r\n}"),
+        ("backup_notes.json", "{}"),
+        ("steam_cloud_cache.json", "{}"),
+        ("custom_icons/rally.png", "not really a picture"),
+        ("google_drive_token.pickle", "login"),
+        ("logs/savestate.log", "a line"),
+    ] {
+        root.write(root.app_data().join(name), text);
+    }
+}
+
+fn copies(root: &TestRoot) -> Vec<String> {
+    names_in(&root.app_data().join("backup-v3"))
+}
+
+#[test]
+fn the_safety_copy_has_everything_of_3x_and_is_made_once() {
+    let root = TestRoot::new();
+    whole_3x(&root);
+    let store = open(&root);
+
+    let copy = store.safety_copy(&now()).expect("copy").expect("3.x");
+    assert!(copy.made);
+    assert!(!copy.is_told());
+    let mut expected: Vec<&str> = FILES_3X.iter().chain(FOLDERS_3X).copied().collect();
+    expected.sort_unstable();
+    assert_eq!(names_in(&copy.folder), expected);
+    for name in FILES_3X.iter().chain(&["custom_icons/rally.png"]) {
+        assert_eq!(
+            read(&copy.folder.join(name)),
+            read(&root.app_data().join(name)),
+            "{name}"
+        );
+    }
+
+    copy.mark_told().expect("mark");
+    let later = "2026-12-13T09:00:00+01:00[+01:00]".parse().expect("time");
+    let again = open(&root).safety_copy(&later).expect("look").expect("3.x");
+    assert!(!again.made && again.is_told());
+    assert_eq!(again.folder, copy.folder);
+    assert_eq!(copies(&root), ["20261212_170550", "20261212_170550.told"]);
+}
+
+#[test]
+fn using_3x_again_makes_a_new_copy_and_keeps_the_first() {
+    let root = TestRoot::new();
+    whole_3x(&root);
+    let mut store = open(&root);
+    let first = store.safety_copy(&now()).expect("copy").expect("3.x");
+    first.mark_told().expect("mark");
+    let settings = read(&first.folder.join("settings.json"));
+    store
+        .update_profiles(&now(), add(&root, "New"))
         .expect("save");
-    let second_copy = root.app_data().join("backup-v3").join("20261212_170550-2");
-    assert_eq!(report.backup_v3.as_deref(), Some(second_copy.as_path()));
-    let report = store
-        .update_settings(&now(), |settings| settings.max_backups = 6)
+    store
+        .update_settings(&now(), |settings| settings.max_backups = 9)
         .expect("save");
-    assert_eq!(report.backup_v3, None);
-    assert_eq!(names_in(&root.app_data().join("backup-v3")).len(), 2);
+    let cloud = root.app_data().join("cloud_settings.json");
+    root.write(cloud, r#"{"active_provider": "ftp"}"#);
+    assert_eq!(store.safety_copy(&now()).expect("look"), None, "all is 4.0");
+    let last = store.last_safety_copy().expect("still known");
+    assert_eq!(last.folder, first.folder);
+    assert!(last.is_told());
+
+    app_data_3x(&root, Some("profiles-basic.json"));
+    let second = open(&root).safety_copy(&now()).expect("copy").expect("3.x");
+    assert!(second.made && !second.is_told());
+    assert_ne!(second.folder, first.folder);
+    assert_eq!(read(&first.folder.join("settings.json")), settings);
+}
+
+#[test]
+fn the_passwords_that_4_0_takes_out_are_copied_first() {
+    let root = TestRoot::new();
+    whole_3x(&root);
+    let mut store = open(&root);
+    store
+        .update_profiles(&now(), add(&root, "New"))
+        .expect("save");
+    store.update_settings(&now(), |_| {}).expect("save");
+    // 3.x wrote it once more, with another password.
+    let cloud = root.app_data().join("cloud_settings.json");
+    root.write(&cloud, r#"{"webdav_password": "other"}"#);
+    let copy = store.safety_copy(&now()).expect("copy").expect("3.x");
+    assert!(copy.made);
+    assert_eq!(read(&copy.folder.join("cloud_settings.json")), read(&cloud));
+    // As 4.0 writes it: nothing to copy.
+    root.write(&cloud, r#"{"active_provider": "ftp"}"#);
+    assert_eq!(store.safety_copy(&now()).expect("look"), None);
+}
+
+#[test]
+fn an_interrupted_copy_does_not_count() {
+    let root = TestRoot::new();
+    whole_3x(&root);
+    for name in ["settings.json", "game_save_profiles.json"] {
+        let bytes = read(&root.app_data().join(name));
+        let partial = root.app_data().join("backup-v3/20261212_170550.partial");
+        root.write(partial.join(name), &String::from_utf8(bytes).expect("text"));
+    }
+    let store = open(&root);
+    assert_eq!(store.last_safety_copy(), None);
+    let copy = store.safety_copy(&now()).expect("copy").expect("3.x");
+    assert!(copy.made);
+    assert!(copy.folder.join("cloud_settings.json").is_file());
+}
+
+#[test]
+fn broken_3x_files_are_copied_as_they_are() {
+    let root = TestRoot::new();
+    root.write(root.app_data().join("settings.json"), "{ half");
+    root.write(root.app_data().join("game_save_profiles.json"), "");
+    let copy = open(&root).safety_copy(&now()).expect("copy").expect("3.x");
+    assert_eq!(read(&copy.folder.join("settings.json")), b"{ half");
+    assert_eq!(read(&copy.folder.join("game_save_profiles.json")), b"");
+}
+
+/// Going back to 3.x: the files of the copy over those of 4.0.
+#[test]
+fn the_copy_put_back_gives_the_3x_files_byte_for_byte() {
+    let root = TestRoot::new();
+    whole_3x(&root);
+    let names = || FILES_3X.iter().chain(&["custom_icons/rally.png"]);
+    let before: Vec<Vec<u8>> = names()
+        .map(|name| read(&root.app_data().join(name)))
+        .collect();
+    let mut store = open(&root);
+    let copy = store.safety_copy(&now()).expect("copy").expect("3.x");
+    store
+        .update_profiles(&now(), add(&root, "New"))
+        .expect("save");
+    store
+        .update_settings(&now(), |settings| settings.max_backups = 9)
+        .expect("save");
+    for name in names() {
+        let there = root.app_data().join(name);
+        if !["settings.json", "game_save_profiles.json"].contains(name) {
+            root.write(&there, "{}  changed by 4.0");
+        }
+        assert_ne!(read(&there), read(&copy.folder.join(name)), "{name}");
+        fs::copy(copy.folder.join(name), &there).expect("put back");
+    }
+    let after: Vec<Vec<u8>> = names()
+        .map(|name| read(&root.app_data().join(name)))
+        .collect();
+    assert_eq!(before, after);
 }
 
 #[test]

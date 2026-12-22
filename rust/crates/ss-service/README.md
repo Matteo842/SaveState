@@ -57,8 +57,10 @@ dalla finestra, aggiornamenti in due passi, righe del log.
 
 ## Sicurezza durante lo sviluppo (sandbox)
 
-Finché la 4.0 è giovane, gira solo su una **copia** della configurazione:
-una cartella "sandbox" con dentro il file `SAVESTATE-SANDBOX.txt`.
+Le prove si fanno solo su una **copia** della configurazione: una cartella
+"sandbox" con dentro il file `SAVESTATE-SANDBOX.txt`. Senza una sandbox il
+servizio lavora sulla configurazione dell'utente; che un programma di
+sviluppo non ci arrivi lo garantisce la finestra (`src/place.rs` della GUI).
 
 Con una sandbox, ogni posto dove il servizio scrive deve stare dentro
 quella cartella: la configurazione, la cartella dei backup, i salvataggi
@@ -92,6 +94,7 @@ in lettura.
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), anche di un gioco Steam con il suo account; percorsi accorciati (3.x `shorten_save_path`) |
 | `src/batch.rs` | più giochi insieme: analisi uno per uno e salvataggio di tutti i profili in una scrittura (3.x `multi_profile_dialog.py`, `drop_event_logic.py`) |
 | `src/computer.rs` | dove si cercano Steam, Minecraft, launcher ed emulatori: il computer vero o `pc/` della sandbox |
+| `src/safety.rs` | prima di ogni modifica alla configurazione: la copia dei file 3.x; se la 3.x è aperta |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
@@ -102,6 +105,7 @@ in lettura.
 | `src/update.rs` | aggiornamenti: controllo, scaricamento, installazione, versione saltata |
 | `src/log.rs` | cosa si scrive nel log: esito dei lavori, backup automatici, errori mostrati all'utente |
 | `src/steam.rs` | cartella di Steam, giochi installati, account, profilo che un gioco ha già, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
+| `tests/real_configuration.rs` | senza sandbox, su un computer finto con i file della 3.x: copia al primo avvio, copia che non riesce, ritorno alla 3.x byte per byte, 3.x aperta, modalità portatile |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
 | `tests/games.rs` | Steam (account, stato cloud), Minecraft, più giochi insieme, computer finto della sandbox, pagine di RetroArch e ares |
 | `tests/startup.rs` | le domande all'avvio e la modalità portatile, con dischi finti |

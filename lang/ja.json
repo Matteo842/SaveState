@@ -1616,5 +1616,14 @@
   "<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}": "<b>xemu のディスクを使用できません</b> (読み取り専用、破損、または他のプログラムで使用中): {0}",
   "<b>Keep xemu closed</b> while restoring. Disk: {0}": "復元中は <b>xemu を閉じておいてください</b>。ディスク: {0}",
   "Saves Added to a Profile": "プロファイルにセーブを追加しました",
-  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "同じゲームの新しいセーブを既存のプロファイルに追加しました:<br><b>{0}</b><br><br>まだどのバックアップにも含まれていません。今すぐバックアップしてください。"
+  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "同じゲームの新しいセーブを既存のプロファイルに追加しました:<br><b>{0}</b><br><br>まだどのバックアップにも含まれていません。今すぐバックアップしてください。",
+  "Safety Copy Not Made": "安全コピーを作成できませんでした",
+  "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.": "SaveState 3 のプロファイルと設定を使う前に、SaveState はそのコピーを作成します。今回は作成できませんでした:\n\n{0}\n\n何も変更されていません。ディスクの空き容量を確認してから「再試行」をクリックしてください。",
+  "Coming from SaveState 3": "SaveState 3 からの移行",
+  "SaveState 3 Is Open": "SaveState 3 が開いています",
+  "SaveState 3 is open now.": "SaveState 3 が現在開いています。",
+  "Close it before you go on, also from its icon near the clock.": "続ける前に、時計の近くのアイコンからも終了してください。",
+  "This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}": "このバージョンは SaveState 3 のプロファイルと設定を使います。古いファイルのコピーはここにあります:\n\n{0}",
+  "Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.": "SaveState 3 をこのバージョンと同時に使わないでください。互いの変更を上書きしてしまいます。",
+  "Continue Anyway": "このまま続ける"
 }

@@ -148,7 +148,7 @@ impl AppService {
             .clone();
         let mut store = self.store();
         let config_dir = store.location().dir.clone();
-        check(self.sandbox(), &config_dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         let backup_folder = target
             .as_saves()
@@ -308,7 +308,7 @@ impl AppService {
         let settings = new.settings.as_ref().map(checked_settings).transpose()?;
         let mut store = self.store();
         let config_dir = store.location().dir.clone();
-        check(self.sandbox(), &config_dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         let profiles = store.profiles();
         if profiles.find_by_name(name).is_some() {
@@ -361,7 +361,7 @@ impl AppService {
         let settings = edit.settings.as_ref().map(checked_settings).transpose()?;
         let mut store = self.store();
         let config_dir = store.location().dir.clone();
-        check(self.sandbox(), &config_dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         let profiles = store.profiles();
         if profiles

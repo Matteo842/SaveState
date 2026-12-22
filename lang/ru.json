@@ -1616,5 +1616,14 @@
   "<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}": "<b>Диск xemu нельзя использовать</b> (только чтение, повреждён или открыт в другой программе): {0}",
   "<b>Keep xemu closed</b> while restoring. Disk: {0}": "<b>Не запускайте xemu</b> во время восстановления. Диск: {0}",
   "Saves Added to a Profile": "Сохранения добавлены в профиль",
-  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "Новые сохранения той же игры добавлены в уже имеющийся профиль:<br><b>{0}</b><br><br>Их ещё нет ни в одной копии: создайте копию сейчас."
+  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "Новые сохранения той же игры добавлены в уже имеющийся профиль:<br><b>{0}</b><br><br>Их ещё нет ни в одной копии: создайте копию сейчас.",
+  "Safety Copy Not Made": "Резервная копия не создана",
+  "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.": "Перед использованием профилей и настроек SaveState 3 программа делает их копию. На этот раз не получилось:\n\n{0}\n\nНичего не изменено. Проверьте, есть ли свободное место на диске, и нажмите «Повторить».",
+  "Coming from SaveState 3": "Переход с SaveState 3",
+  "SaveState 3 Is Open": "SaveState 3 открыт",
+  "SaveState 3 is open now.": "SaveState 3 сейчас открыт.",
+  "Close it before you go on, also from its icon near the clock.": "Закройте его, прежде чем продолжить, в том числе через значок рядом с часами.",
+  "This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}": "Эта версия использует ваши профили и настройки из SaveState 3. Копия старых файлов находится здесь:\n\n{0}",
+  "Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.": "Не используйте SaveState 3 одновременно с этой версией: каждая из них перезапишет изменения другой.",
+  "Continue Anyway": "Всё равно продолжить"
 }

@@ -17,7 +17,9 @@ use ss_model::{
 };
 
 use crate::atomic::{Retry, write_atomic};
-use crate::backup_v3::{BACKUP_V3_DIR_NAME, copy_3x_files, is_3x_file};
+use crate::backup_v3::{
+    BACKUP_V3_DIR_NAME, CopyState, SafetyCopy, copies_in, copy_state, ensure_copy, is_3x_file,
+};
 use crate::location::{BACKUP_CONFIG_DIR_NAME, ConfigLocation, LocationKind};
 use crate::mirror::{same_dir, write_mirror};
 use crate::stamp::{file_stamp, iso_stamp, modified_local};
@@ -302,6 +304,64 @@ impl ConfigStore {
         Ok(report)
     }
 
+    /// The copy of the 3.x files, made now when it is not there yet. Every
+    /// change of the configuration comes after this. `None`: this is not a
+    /// 3.x configuration (any more), or its folder is only read.
+    ///
+    /// # Errors
+    /// [`StoreError::BackupV3`]: the copy cannot be made. Nothing may be
+    /// changed then.
+    pub fn safety_copy(&self, now: &ZonedDateTime) -> Result<Option<SafetyCopy>, StoreError> {
+        self.safety_copy_of(&self.location.dir, now)
+    }
+
+    /// The newest copy in `backup-v3/`, also when 4.0 has saved every file
+    /// since then.
+    pub fn last_safety_copy(&self) -> Option<SafetyCopy> {
+        let folder = copies_in(&self.location.dir.join(BACKUP_V3_DIR_NAME)).pop()?;
+        Some(SafetyCopy {
+            folder,
+            made: false,
+        })
+    }
+
+    /// The same for the 3.x files of another folder (the mirror in the
+    /// backup folder, before they are imported): the copy goes into the
+    /// `backup-v3/` of this configuration.
+    ///
+    /// # Errors
+    /// See [`ConfigStore::safety_copy`].
+    pub fn safety_copy_of(
+        &self,
+        source: &Path,
+        now: &ZonedDateTime,
+    ) -> Result<Option<SafetyCopy>, StoreError> {
+        if self.location.kind.is_read_only() {
+            return Ok(None);
+        }
+        let dir = &self.location.dir;
+        match copy_state(source, dir) {
+            CopyState::NotNeeded => Ok(None),
+            CopyState::There(folder) => Ok(Some(SafetyCopy {
+                folder,
+                made: false,
+            })),
+            CopyState::Missing => {
+                // Looked at again under the lock: another SaveState may have
+                // made it meanwhile.
+                let _lock = self.lock()?;
+                self.copied(ensure_copy(source, dir, now))
+            }
+        }
+    }
+
+    fn copied<T>(&self, result: io::Result<T>) -> Result<T, StoreError> {
+        result.map_err(|source| StoreError::BackupV3 {
+            dir: self.location.dir.join(BACKUP_V3_DIR_NAME),
+            source,
+        })
+    }
+
     fn check_writable_location(&self) -> Result<(), StoreError> {
         if self.location.kind.is_read_only() {
             return Err(StoreError::ReadOnlyLocation(self.location.dir.clone()));
@@ -322,10 +382,9 @@ impl ConfigStore {
     ) -> Result<SaveReport, StoreError> {
         let dir = self.location.dir.clone();
         let backup_v3 = if is_3x_file(&dir, file_name) {
-            copy_3x_files(&dir, &dir, now).map_err(|source| StoreError::BackupV3 {
-                dir: dir.join(BACKUP_V3_DIR_NAME),
-                source,
-            })?
+            self.copied(ensure_copy(&dir, &dir, now))?
+                .filter(|copy| copy.made)
+                .map(|copy| copy.folder)
         } else {
             None
         };

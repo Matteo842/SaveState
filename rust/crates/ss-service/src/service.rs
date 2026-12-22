@@ -89,6 +89,10 @@ impl Programs for RunningPrograms {
 pub struct AppService {
     store: Mutex<ConfigStore>,
     sandbox: Option<Sandbox>,
+    /// Whether 3.x is open (see [`AppService::with_old_savestate`]).
+    pub(crate) old_savestate: Box<dyn Fn() -> bool + Send + Sync>,
+    /// The user went on with 3.x open.
+    pub(crate) old_savestate_seen: AtomicBool,
     /// True while a backup or restore runs.
     busy: AtomicBool,
     /// Set by [`AppService::cancel`]; read by the running job.
@@ -146,6 +150,8 @@ impl AppService {
             setting_up: AtomicBool::new(false),
             store: Mutex::new(store),
             sandbox,
+            old_savestate: Box::new(crate::safety::old_savestate_runs),
+            old_savestate_seen: AtomicBool::new(false),
             busy: AtomicBool::new(false),
             cancel: Arc::new(AtomicBool::new(false)),
             secrets: Mutex::new(None),
@@ -346,8 +352,8 @@ impl AppService {
         let ctx = self.context();
         let id = profile_id(&ctx, profile)?;
         let name = name_of(&ctx, id);
+        self.before_change(&self.store())?;
         let dir = self.config_dir();
-        check(self.sandbox.as_ref(), &dir)?;
         write_favorite(&dir, &name, favorite)
     }
 
@@ -359,8 +365,8 @@ impl AppService {
     pub fn set_note(&self, profile: &str, text: &str) -> Result<(), ServiceError> {
         let ctx = self.context();
         let id = profile_id(&ctx, profile)?;
+        self.before_change(&self.store())?;
         let dir = self.config_dir();
-        check(self.sandbox.as_ref(), &dir)?;
         write_profile_note(&dir, &name_of(&ctx, id), text)
     }
 
@@ -372,8 +378,8 @@ impl AppService {
     pub fn set_lock(&self, profile: &str, archive: Option<&Path>) -> Result<(), ServiceError> {
         let ctx = self.context();
         let id = profile_id(&ctx, profile)?;
+        self.before_change(&self.store())?;
         let dir = self.config_dir();
-        check(self.sandbox.as_ref(), &dir)?;
         let archive = match archive {
             Some(archive) => Some(own_backup(&ctx, id, archive)?),
             None => None,
@@ -436,7 +442,7 @@ impl AppService {
     pub fn set_theme(&self, theme: &str) -> Result<(), ServiceError> {
         let theme = if theme == "light" { "light" } else { "dark" };
         let mut store = self.store();
-        check(self.sandbox.as_ref(), &store.location().dir)?;
+        self.before_change(&store)?;
         // The mirror of settings.json goes into the backup folder.
         check(self.sandbox.as_ref(), &store.settings().backup_base_dir)?;
         store.update_settings(&ZonedDateTime::now(), |settings| {

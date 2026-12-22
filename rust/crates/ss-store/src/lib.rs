@@ -22,7 +22,7 @@ mod stamp;
 mod store;
 
 pub use atomic::{Retry, write_atomic};
-pub use backup_v3::{BACKUP_V3_DIR_NAME, FILES_3X, backup_3x_files};
+pub use backup_v3::{BACKUP_V3_DIR_NAME, FILES_3X, FOLDERS_3X, SafetyCopy, backup_3x_files};
 pub use env::{
     APP_DIR_NAME, DEFAULT_BACKUP_DIR_NAME, Env, default_backup_dir, windows_default_backup_dir,
 };

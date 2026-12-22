@@ -1,5 +1,5 @@
-//! Development safety net. While the 4.0 GUI is young it runs on a copy of
-//! the configuration (a "sandbox" folder). With a [`Sandbox`] every place
+//! Development safety net. Our own trials run on a copy of the
+//! configuration (a "sandbox" folder). With a [`Sandbox`] every place
 //! the service writes to must be inside that folder: the configuration, the
 //! backup folder, the saves a restore replaces, the backups it deletes or
 //! locks. Anything outside is refused before a single byte is written, so a
@@ -34,9 +34,11 @@ impl Sandbox {
     }
 
     /// The sandbox folder that contains `config_dir`: the nearest folder,
-    /// `config_dir` itself or one of its parents, with the marker file.
+    /// `config_dir` itself or one of its parents, with the marker file. The
+    /// configuration folder may not exist yet: a release build would take it
+    /// for the real one otherwise.
     pub fn find_for(config_dir: &Path) -> Option<PathBuf> {
-        let start = std::fs::canonicalize(config_dir).ok()?;
+        let start = physical_path(&std::path::absolute(config_dir).ok()?).ok()?;
         start
             .ancestors()
             .find(|folder| folder.join(SANDBOX_MARKER_FILE_NAME).is_file())
@@ -102,5 +104,7 @@ mod tests {
         std::fs::write(dir.path().join("box").join(SANDBOX_MARKER_FILE_NAME), "x").expect("write");
         let found = Sandbox::find_for(&config).expect("found");
         assert!(found.ends_with("box"));
+        let not_made_yet = Sandbox::find_for(&dir.path().join("box/new/config"));
+        assert_eq!(not_made_yet, Some(found));
     }
 }

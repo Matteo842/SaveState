@@ -1616,5 +1616,14 @@
   "<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}": "<b>Die xemu-Festplatte ist nicht verwendbar</b> (schreibgeschützt, beschädigt oder in einem anderen Programm geöffnet): {0}",
   "<b>Keep xemu closed</b> while restoring. Disk: {0}": "<b>Lass xemu geschlossen</b>, solange wiederhergestellt wird. Festplatte: {0}",
   "Saves Added to a Profile": "Spielstände zu einem Profil hinzugefügt",
-  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "Neue Spielstände desselben Spiels wurden zu deinem vorhandenen Profil hinzugefügt:<br><b>{0}</b><br><br>Sie sind noch in keinem Backup: Erstelle jetzt ein Backup."
+  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "Neue Spielstände desselben Spiels wurden zu deinem vorhandenen Profil hinzugefügt:<br><b>{0}</b><br><br>Sie sind noch in keinem Backup: Erstelle jetzt ein Backup.",
+  "Safety Copy Not Made": "Sicherheitskopie nicht erstellt",
+  "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.": "Bevor SaveState die Profile und Einstellungen von SaveState 3 verwendet, erstellt es eine Kopie davon. Diesmal ist das nicht gelungen:\n\n{0}\n\nEs wurde nichts geändert. Prüfe, ob auf dem Laufwerk genug Speicherplatz frei ist, und klicke dann auf Wiederholen.",
+  "Coming from SaveState 3": "Umstieg von SaveState 3",
+  "SaveState 3 Is Open": "SaveState 3 ist geöffnet",
+  "SaveState 3 is open now.": "SaveState 3 ist gerade geöffnet.",
+  "Close it before you go on, also from its icon near the clock.": "Schließe es, bevor du fortfährst, auch über sein Symbol neben der Uhr.",
+  "This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}": "Diese Version verwendet deine Profile und Einstellungen aus SaveState 3. Eine Kopie der alten Dateien liegt hier:\n\n{0}",
+  "Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.": "Verwende SaveState 3 nicht zusammen mit dieser Version: Jede würde die Änderungen der anderen überschreiben.",
+  "Continue Anyway": "Trotzdem fortfahren"
 }

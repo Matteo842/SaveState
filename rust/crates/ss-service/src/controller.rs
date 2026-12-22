@@ -239,7 +239,7 @@ impl AppService {
             return Err(ServiceError::InvalidValue(MAPPINGS));
         }
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         store.update_settings(&ZonedDateTime::now(), |settings| write(settings, edit))?;
         tracing::info!("Controller settings saved");

@@ -1616,5 +1616,14 @@
   "<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}": "<b>Le disque de xemu est inutilisable</b> (lecture seule, endommagé ou ouvert dans un autre programme) : {0}",
   "<b>Keep xemu closed</b> while restoring. Disk: {0}": "<b>Gardez xemu fermé</b> pendant la restauration. Disque : {0}",
   "Saves Added to a Profile": "Données ajoutées à un profil",
-  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "De nouvelles données du même jeu ont été ajoutées au profil que vous avez déjà :<br><b>{0}</b><br><br>Elles ne sont encore dans aucune sauvegarde : faites-en une maintenant."
+  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "De nouvelles données du même jeu ont été ajoutées au profil que vous avez déjà :<br><b>{0}</b><br><br>Elles ne sont encore dans aucune sauvegarde : faites-en une maintenant.",
+  "Safety Copy Not Made": "Copie de sécurité non effectuée",
+  "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.": "Avant d'utiliser les profils et les paramètres de SaveState 3, SaveState en fait une copie. Cette fois, il n'a pas réussi :\n\n{0}\n\nRien n'a été modifié. Vérifiez qu'il y a de l'espace libre sur le disque, puis cliquez sur Réessayer.",
+  "Coming from SaveState 3": "Vous venez de SaveState 3",
+  "SaveState 3 Is Open": "SaveState 3 est ouvert",
+  "SaveState 3 is open now.": "SaveState 3 est ouvert en ce moment.",
+  "Close it before you go on, also from its icon near the clock.": "Fermez-le avant de continuer, y compris depuis son icône près de l'horloge.",
+  "This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}": "Cette version utilise vos profils et vos paramètres de SaveState 3. Une copie des anciens fichiers se trouve ici :\n\n{0}",
+  "Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.": "N'utilisez pas SaveState 3 en même temps que cette version : chacun écraserait les modifications de l'autre.",
+  "Continue Anyway": "Continuer quand même"
 }

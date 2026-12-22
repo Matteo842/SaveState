@@ -53,6 +53,9 @@ quello che il sistema si aspetta.
   parlare (Windows: niente client remoti; Linux: controllo dell'utente
   dall'altra parte del socket). Il canale si può lasciare
   (`InstanceServer::release`) prima di avviare il programma aggiornato.
+- **La 3.x è aperta?** (`src/old_savestate.rs`): Windows, il nome della sua
+  named pipe tra quelle aperte; Linux, il processo scritto in
+  `savestate.lock`. Guarda soltanto: non la contatta e non la chiude.
 - **File nascosto** (`write_hidden` in `src/fsx.rs`): il puntatore della
   modalità portatile su Windows ha l'attributo "nascosto", come nella 3.x.
 - **Aprire una cartella** (`src/open.rs`): Windows con Esplora risorse;

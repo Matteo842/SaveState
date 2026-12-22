@@ -30,6 +30,8 @@ pub enum StartupAnswer {
         setup: Box<FirstSetup>,
     },
     Defaults,
+    /// The notice about SaveState 3 (its copy, and that it is open).
+    From3xSeen,
     /// The broken files, from the copy in this backup folder (`None`: the
     /// one of the settings).
     Restore {
@@ -59,6 +61,10 @@ pub async fn startup_answer(answer: StartupAnswer, state: State<'_, AppState>) -
             StartupAnswer::RefusePortable => service.refuse_portable_found(),
             StartupAnswer::Save { setup } => service.first_setup(&setup).map(drop),
             StartupAnswer::Defaults => service.use_defaults(),
+            StartupAnswer::From3xSeen => {
+                service.from_3x_seen();
+                Ok(())
+            }
             StartupAnswer::Restore { folder } => {
                 service.restore_broken(folder.as_deref()).map(drop)
             }

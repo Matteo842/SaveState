@@ -209,7 +209,7 @@ impl AppService {
             profiles,
             extra,
         } = read_mirror(&mirror, which, &default_backup_dir)?;
-        check(self.sandbox(), &config_dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &default_backup_dir)?;
         if let Some(folder) = root.or(settings
             .as_ref()
@@ -219,6 +219,9 @@ impl AppService {
         }
 
         let now = ZonedDateTime::now();
+        // The next saves write the mirror in the 4.0 layout: here its 3.x
+        // files may be the only good ones.
+        store.safety_copy_of(&mirror, &now)?;
         let mut report = ConfigMoveReport {
             from: mirror.display().to_string(),
             to: config_dir.display().to_string(),
@@ -425,7 +428,7 @@ impl AppService {
                 to.display()
             )));
         }
-        check(self.sandbox(), &from)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &to)?;
         check(self.sandbox(), pointer)?;
         check(self.sandbox(), &settings.backup_base_dir)?;

@@ -861,7 +861,11 @@ export type StartupQuestion =
   | { kind: "portableFound"; folder: string; perUser: boolean }
   | { kind: "firstLaunch" }
   | { kind: "problems"; problems: ConfigProblem[]; canRestore: boolean }
-  | { kind: "backupFolderMissing"; folder: string; elsewhere: string[] };
+  | { kind: "backupFolderMissing"; folder: string; elsewhere: string[] }
+  /** SaveState does not go on without the copy. `detail` is English. */
+  | { kind: "safetyCopyFailed"; folder: string; detail: string }
+  /** `copy`: where the files of 3.x were copied (null: told already). */
+  | { kind: "from3x"; copy: string | null; running: boolean };
 
 export interface StartupView {
   question: StartupQuestion | null;
@@ -882,7 +886,7 @@ export interface FirstSetup {
 
 /** src/startup.rs `StartupAnswer`. */
 export type StartupAnswer =
-  | { kind: "retry" | "setUpAgain" | "usePortable" | "refusePortable" | "defaults" }
+  | { kind: "retry" | "setUpAgain" | "usePortable" | "refusePortable" | "defaults" | "from3xSeen" }
   | { kind: "save"; setup: FirstSetup }
   | { kind: "restore"; folder: string | null }
   | { kind: "backupFolder"; folder: string; create: boolean };

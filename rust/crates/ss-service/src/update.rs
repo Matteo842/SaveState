@@ -224,7 +224,7 @@ impl AppService {
     /// Outside the sandbox, or `settings.json` cannot be saved.
     pub fn skip_update(&self, tag: Option<&str>) -> Result<(), ServiceError> {
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         store.update_settings(&ZonedDateTime::now(), |settings| {
             // 3.x keeps the key, empty.

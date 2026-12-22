@@ -12,7 +12,8 @@ import { StartupDialog } from "./dialogs/StartupDialog";
 import { CloseGlyph, MinimizeGlyph } from "./gui_components/svg_icons";
 import { MainWindow } from "./MainWindow";
 
-/** A drive that comes back is noticed within this time. */
+/** A drive that comes back, and SaveState 3 that is closed, are noticed
+ *  within this time. */
 const LOOK_AGAIN_MS = 3000;
 
 interface Props {
@@ -70,9 +71,10 @@ export function Startup({ service, info, first }: Props) {
     if (!question) void Promise.resolve().then(() => open(view));
   }, [question, view, open]);
 
-  const kind = question?.kind;
+  // What can change while the question is open: the drive, SaveState 3.
+  const kind = question?.kind === "from3x" && !question.running ? undefined : question?.kind;
   useEffect(() => {
-    if (kind !== "settingsMissing" && kind !== "backupFolderMissing") return;
+    if (kind !== "settingsMissing" && kind !== "backupFolderMissing" && kind !== "from3x") return;
     const timer = setInterval(() => {
       if (kind === "settingsMissing") service.answerStartup({ kind: "retry" }).then(look, () => {});
       else void look();

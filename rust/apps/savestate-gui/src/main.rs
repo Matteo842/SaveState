@@ -7,10 +7,9 @@
 //! the window. `--minimized` (start with the system) opens it hidden in the
 //! tray.
 //!
-//! Development safety: the program runs only on a sandbox, a copy of the
-//! configuration made by `make-sandbox` (`--config-dir <sandbox>/config`,
-//! with the `SAVESTATE-SANDBOX.txt` marker). Without it the page shows why
-//! and nothing is read or written.
+//! A development build runs only on a sandbox, a copy of the configuration
+//! made by `make-sandbox`: see [`place`]. Without it the page shows why and
+//! nothing is read or written.
 
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -24,6 +23,7 @@ mod drop_payload;
 mod games;
 mod handover;
 mod icon_protocol;
+mod place;
 mod startup;
 mod toast;
 mod tray;
@@ -39,13 +39,14 @@ use std::time::{Duration, Instant};
 
 use ss_service::{
     AppService, Env, ErrorView, InstanceListener, InstanceMessage, InstanceServer, InstanceStart,
-    Sandbox, ShortcutBackupView, sandbox_env, ss_log,
+    ShortcutBackupView, ss_log,
 };
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent,
 };
 
 use crate::background::Background;
+use crate::place::Place;
 use crate::toast::{Game, Notice, Toasts};
 use crate::tray::Tray;
 
@@ -90,18 +91,15 @@ pub struct AppState {
 }
 
 impl AppState {
-    fn new(service: Result<(AppService, PathBuf), ErrorView>, args: &args::Args) -> Self {
-        let (service, root) = match service {
-            Ok((service, root)) => (Ok(Arc::new(service)), Some(root)),
-            Err(error) => (Err(error), None),
-        };
+    fn new(place: Place, args: &args::Args) -> Self {
+        let service = open_service(&place).map(Arc::new);
         Self {
-            webview_data_dir: root.unwrap_or_else(exe_dir).join("webview-data"),
+            webview_data_dir: place.webview_data_dir(),
             window_state_file: service
                 .as_ref()
                 .ok()
                 .map(|service| service.config_folder().join(window_state::FILE_NAME)),
-            env: environment(args),
+            env: place.env,
             instance: Mutex::new(None),
             ready: AtomicBool::new(false),
             service,
@@ -121,64 +119,20 @@ impl AppState {
     }
 }
 
-/// Where the configuration is looked for: the pretended computer of the
-/// sandbox, so the first launch and portable mode work without the real
-/// one. Without a sandbox nothing is opened, and nothing is looked for.
-fn environment(args: &args::Args) -> Env {
-    let config_dir = args.config_dir.clone().unwrap_or_else(exe_dir);
-    match Sandbox::find_for(&config_dir) {
-        Some(root) => sandbox_env(&root, &config_dir),
-        None => Env {
-            config_dir_arg: Some(config_dir),
-            ..Env::default()
-        },
-    }
-}
-
-fn open_service(args: &args::Args) -> Result<(AppService, PathBuf), ErrorView> {
-    let error = |code: &'static str, message: String| ErrorView {
-        code,
-        message,
-        details: Vec::new(),
-    };
-    let Some(config_dir) = &args.config_dir else {
-        return Err(error(
-            "noConfigDir",
-            "this development version starts only with --config-dir (a sandbox)".into(),
-        ));
-    };
-    let Some(root) = Sandbox::find_for(config_dir) else {
-        return Err(error(
-            "noSandbox",
-            format!(
-                "{} is not inside a sandbox folder (no {} found)",
-                config_dir.display(),
-                ss_service::SANDBOX_MARKER_FILE_NAME
-            ),
-        ));
-    };
-    let service =
-        AppService::open_in(environment(args), Some(&root)).map_err(|error| error.view())?;
+fn open_service(place: &Place) -> Result<AppService, ErrorView> {
+    let sandbox = place.sandbox.as_ref().map_err(Clone::clone)?.as_deref();
+    let service = AppService::open_in(place.env.clone(), sandbox).map_err(|error| error.view())?;
     let info = service.info();
     tracing::info!(
-        "SaveState {} on {} {}, configuration {} ({}), sandbox {}",
+        "SaveState {} on {} {}, configuration {} ({}){}",
         info.version,
         std::env::consts::OS,
         std::env::consts::ARCH,
         info.config_dir,
         info.config_location,
-        root.display()
+        sandbox.map_or_else(String::new, |root| format!(", sandbox {}", root.display()))
     );
-    Ok((service, root))
-}
-
-/// The folder of the running program (WebView2 data goes next to it when
-/// there is no sandbox, never into `AppData`).
-fn exe_dir() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from("."))
+    Ok(service)
 }
 
 fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
@@ -327,8 +281,8 @@ fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
 /// `--backup` without another SaveState: the notification of this process,
 /// then the end. Without it (no `WebView2`, no screen) the result is
 /// printed.
-fn show_backup_result(args: &args::Args, view: &ShortcutBackupView, code: i32) -> ! {
-    let mut state = AppState::new(open_service(args), args);
+fn show_backup_result(place: Place, args: &args::Args, view: &ShortcutBackupView, code: i32) -> ! {
+    let mut state = AppState::new(place, args);
     state.exit_after_toasts = Some(code);
     let result = serde_json::to_value(view).unwrap_or_default();
     let app = builder(state)
@@ -358,11 +312,10 @@ fn main() {
     } else {
         "window"
     });
-    let env = environment(&args);
+    let place = Place::of_this_start(args.config_dir.as_deref());
     if let Some(profile) = &launch.backup {
         // No window: back up, tell the open SaveState, exit 0 or 1.
-        let service = open_service(&args).map(|(service, _)| service);
-        let run = ss_service::run_shortcut_backup(service, &env, profile);
+        let run = ss_service::run_shortcut_backup(open_service(&place), &place.env, profile);
         if run.delivered {
             ss_log::flush(Duration::from_secs(2));
             std::process::exit(run.exit_code());
@@ -370,13 +323,13 @@ fn main() {
         for line in ss_service::shortcut_summary(&run.view) {
             eprintln!("{line}");
         }
-        show_backup_result(&args, &run.view, run.exit_code());
+        show_backup_result(place, &args, &run.view, run.exit_code());
     }
     let forwarded: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
-    let instance = match ss_service::start_instance(&env, &forwarded) {
+    let instance = match ss_service::start_instance(&place.env, &forwarded) {
         // The open SaveState comes to the front instead.
         InstanceStart::Forwarded => return,
         InstanceStart::First(listener) => Some(listener),
@@ -385,7 +338,7 @@ fn main() {
             None
         }
     };
-    let mut state = AppState::new(open_service(&args), &args);
+    let mut state = AppState::new(place, &args);
     state.started = started;
     state.start_minimized = AtomicBool::new(launch.minimized);
     let result = builder(state)

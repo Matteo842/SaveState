@@ -343,7 +343,7 @@ impl AppService {
     /// Outside the sandbox, or the file cannot be saved (then nothing is).
     pub fn create_profiles(&self, batch: &BatchProfiles) -> Result<BatchSaved, ServiceError> {
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         let mut saved = BatchSaved::default();
         // Everything that can be refused is, before the file is touched.

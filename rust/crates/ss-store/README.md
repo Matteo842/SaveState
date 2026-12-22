@@ -68,12 +68,34 @@ ordine:
    altro SaveState ha salvato nel frattempo, la sua modifica non si perde.
    Gli id dei profili sono gli stessi a ogni lettura, anche in un file 3.x
    (vedi il README di `ss-model`), quindi la modifica trova il profilo per id.
-3. Se il file da sostituire è ancora in formato 3.x, copia tutti i file 3.x
-   (impostazioni, profili, preferiti, cloud, lock, note) in
-   `backup-v3/<data_ora>/`. Se la copia fallisce, il salvataggio si ferma.
+3. Se il file da sostituire è ancora in formato 3.x, controlla che ci sia la
+   copia dei file 3.x (sotto). Se manca la fa; se non riesce, il salvataggio
+   si ferma.
 4. Scrittura atomica.
 5. Specchio nella cartella dei backup, con gli stessi byte. In modalità
    portable non serve: la configurazione è già lì.
+
+### La copia dei file 3.x (`backup-v3/`)
+
+`ConfigStore::safety_copy` la fa al primo avvio della finestra, prima di
+qualunque scrittura; `ss-service` la controlla prima di ogni modifica.
+
+- **Cosa copia:** `settings.json`, `game_save_profiles.json` (anche i
+  gruppi), `favorites_status.json`, `cloud_settings.json`,
+  `locked_backups.json`, `profile_notes.json`, `backup_notes.json`,
+  `steam_cloud_cache.json` e la cartella `custom_icons/`. Non copia
+  `google_drive_token.pickle`: la 4.0 non lo tocca mai, quindi resta al suo
+  posto.
+- **Quando serve:** finché impostazioni o profili sono in formato 3.x, o
+  `cloud_settings.json` contiene password (la 4.0 le toglie da sola).
+- **Una volta sola:** se una copia ha già quei file, uguali, non se ne fa
+  un'altra. Una copia non viene mai sovrascritta: se la 3.x viene usata di
+  nuovo, la copia nuova ha la sua cartella.
+- **Intera o niente:** si riempie una cartella `.partial`, ogni file viene
+  scritto sul disco e riletto, poi la cartella prende il suo nome.
+- Può contenere le password in chiaro della 3.x: resta nella cartella di
+  configurazione, con gli stessi permessi, e nel log va solo il percorso.
+- `<data_ora>.told`, accanto alla copia: l'utente sa già dov'è.
 
 Lo specchio contiene solo `settings.json` e `game_save_profiles.json`: mai
 password. Se all'avvio il file principale mancava o era rotto e uno specchio

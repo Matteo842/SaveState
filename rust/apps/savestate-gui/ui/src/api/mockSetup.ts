@@ -65,6 +65,21 @@ function firstQuestion(start: string | null): StartupQuestion | null {
         folder: "E:\\Games\\Backups",
         elsewhere: start === "folder" ? [] : ["F:\\Games\\Backups", "G:\\Games\\Backups"],
       };
+    case "copy-failed":
+      return {
+        kind: "safetyCopyFailed",
+        folder: "C:\\Users\\Player\\AppData\\Local\\SaveState",
+        detail: "the safety copy of the 3.x files could not be made: There is not enough space on the disk. (os error 112)",
+      };
+    case "old":
+    case "old-running":
+      return {
+        kind: "from3x",
+        copy: "C:\\Users\\Player\\AppData\\Local\\SaveState\\backup-v3\\20261222_101500",
+        running: start === "old-running",
+      };
+    case "old-open":
+      return { kind: "from3x", copy: null, running: true };
     default:
       return null;
   }

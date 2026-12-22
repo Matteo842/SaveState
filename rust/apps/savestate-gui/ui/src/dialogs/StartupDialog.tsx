@@ -1,11 +1,12 @@
 // StartupDialog.tsx — the questions before the Home (3.x main.py
 // `ask_portable_settings_missing` and backup/backup_dir_validator.py): the
 // portable settings are not there, a portable configuration without its
-// pointer, broken files, the backup folder is gone. The first launch has a
-// dialog of its own.
+// pointer, broken files, the backup folder is gone; and what 4.0 says about
+// SaveState 3 (the copy of its files, that it is open). The first launch has
+// a dialog of its own.
 //
 // While the question is about something that can come back (a drive that is
-// not ready), the page looks again by itself (Startup.tsx) and the dialog
+// not ready) or end (SaveState 3 is open), the page looks again by itself (Startup.tsx) and the dialog
 // goes away alone. 3.x needed "Retry", and for the backup folder a restart.
 
 import { useState, type ReactNode } from "react";
@@ -51,6 +52,7 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
   let title: string;
   let body: ReactNode;
   let buttons: Button[];
+  let icon: "information" | "warning" = "warning";
   switch (question.kind) {
     case "settingsMissing":
       title = tr("SaveState - Settings Not Found");
@@ -106,6 +108,42 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
         { label: tr("Continue Without Them"), action: onProblemsSeen },
         quit,
       ];
+      break;
+    }
+    case "safetyCopyFailed":
+      title = tr("Safety Copy Not Made");
+      body = (
+        <>
+          <p>
+            {tr(
+              "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.",
+              question.folder,
+            )}
+          </p>
+          <p>{question.detail}</p>
+        </>
+      );
+      buttons = [{ label: tr("Retry"), confirm: true, action: () => answer({ kind: "retry" }, plain) }, quit];
+      break;
+    case "from3x": {
+      const { copy, running } = question;
+      title = copy ? tr("Coming from SaveState 3") : tr("SaveState 3 Is Open");
+      const seen = () => answer({ kind: "from3xSeen" }, plain);
+      if (!running) icon = "information";
+      body = (
+        <>
+          {running && (
+            <p>
+              <b>{tr("SaveState 3 is open now.")}</b> {tr("Close it before you go on, also from its icon near the clock.")}
+            </p>
+          )}
+          {copy && <p>{tr("This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}", copy)}</p>}
+          <p>{tr("Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.")}</p>
+        </>
+      );
+      buttons = running
+        ? [{ label: tr("Continue Anyway"), action: seen }, quit]
+        : [{ label: tr("OK"), confirm: true, action: seen }];
       break;
     }
     default: {
@@ -168,7 +206,7 @@ export function StartupDialog({ service, question, ask, onAnswered, onProblemsSe
   return (
     <Dialog title={title} onClose={() => void service.quit()} width={560} className="message-box startup-dialog">
       <div className="message-content">
-        <div className="message-icon message-icon-warning">!</div>
+        <div className={`message-icon message-icon-${icon}`}>{icon === "information" ? "i" : "!"}</div>
         <div className="message-text">{body}</div>
       </div>
       <div className="dialog-buttons">

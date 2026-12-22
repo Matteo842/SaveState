@@ -105,12 +105,24 @@ fn question(service: &AppService) -> StartupQuestion {
     service.startup(false).question.expect("a question")
 }
 
+/// The start after the user read what 4.0 says once about the files of 3.x
+/// (see `real_configuration.rs`).
+fn settled(service: &AppService, problems_seen: bool) -> StartupView {
+    let view = service.startup(problems_seen);
+    let Some(StartupQuestion::From3x { copy, running }) = view.question else {
+        return view;
+    };
+    assert!(copy.is_some() && !running);
+    service.from_3x_seen();
+    service.startup(problems_seen)
+}
+
 fn assert_ready(service: &AppService) {
     let StartupView {
         question,
         restart_needed,
         ..
-    } = service.startup(false);
+    } = settled(service, false);
     assert_eq!((question, restart_needed), (None, false));
 }
 
@@ -301,7 +313,7 @@ fn first_launch_can_be_portable() {
     service
         .first_setup(&fixture.setup("stick", true, false))
         .expect("save");
-    let view = service.startup(false);
+    let view = settled(&service, false);
     assert_eq!((view.question, view.restart_needed), (None, true));
     let service = fixture.open();
     assert_ready(&service);
@@ -354,7 +366,7 @@ fn portable_drive_gone_then_set_up_again() {
     service
         .first_setup(&fixture.setup("new", false, false))
         .expect("save");
-    let view = service.startup(false);
+    let view = settled(&service, false);
     assert_eq!((view.question, view.restart_needed), (None, true));
     assert!(!fixture.path(POINTER).exists());
     let kept = fs::read_dir(fixture.path("app"))
@@ -395,7 +407,7 @@ fn differs_from_3x_a_portable_configuration_without_pointer_can_be_used_again() 
             }
         );
         service.use_portable_found().expect("use it");
-        assert_eq!(service.startup(false).question, None);
+        assert_eq!(settled(&service, false).question, None);
         let again = fixture.open();
         assert_ready(&again);
         assert_eq!(names(&again), ["New"]);
@@ -409,7 +421,7 @@ fn a_portable_configuration_found_can_be_refused() {
     fs::remove_file(fixture.path(POINTER)).expect("rm");
     let service = fixture.open();
     service.refuse_portable_found().expect("refuse");
-    let view = service.startup(false);
+    let view = settled(&service, false);
     assert_eq!((view.question, view.restart_needed), (None, true));
     let service = fixture.open();
     assert_ready(&service);
@@ -563,7 +575,7 @@ fn differs_from_3x_broken_files_are_told_and_restored_from_their_copy() {
         "{\"profiles\": {\"Alp"
     );
     // The user may go on without.
-    assert_eq!(service.startup(true).question, None);
+    assert_eq!(settled(&service, true).question, None);
 
     let report = service.restore_broken(None).expect("restore");
     assert_eq!(report.copied, ["game_save_profiles.json"]);
@@ -626,7 +638,7 @@ fn small_problems_are_notes_and_do_not_stop_the_start() {
     fixture.write(PROFILES, &list);
     fixture.write_text(POINTER, "12");
     let service = fixture.open();
-    let view = service.startup(false);
+    let view = settled(&service, false);
     assert_eq!(view.question, None);
     let codes: Vec<&str> = view.notes.iter().map(|note| note.code).collect();
     assert_eq!(

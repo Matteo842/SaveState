@@ -786,11 +786,12 @@ pub fn save_cloud_settings(
     fs::create_dir_all(config_dir).map_err(|e| CloudSettingsError::io(config_dir, e))?;
     let _lock = lock(config_dir)?;
     let path = config_dir.join(CLOUD_SETTINGS_FILE_NAME);
-    let mut report = CloudSaveReport::default();
-    if path.is_file() && !has_backup_v3_copy(config_dir) {
-        report.backup_v3 = backup_3x_files(config_dir, now)
-            .map_err(|e| CloudSettingsError::io(&config_dir.join(BACKUP_V3_DIR_NAME), e))?;
-    }
+    let backup_v3 = backup_3x_files(config_dir, now)
+        .map_err(|e| CloudSettingsError::io(&config_dir.join(BACKUP_V3_DIR_NAME), e))?;
+    let mut report = CloudSaveReport {
+        backup_v3,
+        mirror_error: None,
+    };
     let text = write_cloud_settings(settings);
     write_atomic(&path, text.as_bytes(), Retry::DEFAULT)
         .map_err(|e| CloudSettingsError::io(&path, e))?;
@@ -803,17 +804,6 @@ pub fn save_cloud_settings(
         }
     }
     Ok(report)
-}
-
-/// True when some `backup-v3/<time>/` already holds `cloud_settings.json`:
-/// the 3.x file is safe, no new copy is needed for a 4.0 save.
-fn has_backup_v3_copy(config_dir: &Path) -> bool {
-    let Ok(entries) = fs::read_dir(config_dir.join(BACKUP_V3_DIR_NAME)) else {
-        return false;
-    };
-    entries
-        .filter_map(Result::ok)
-        .any(|entry| entry.path().join(CLOUD_SETTINGS_FILE_NAME).is_file())
 }
 
 /// Removes passwords from the mirror file, in place. Returns true when it

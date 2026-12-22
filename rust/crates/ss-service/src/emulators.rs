@@ -392,7 +392,7 @@ impl AppService {
         let shown = folder.display().to_string();
         if !found.is_empty() {
             let mut store = self.store();
-            check(self.sandbox(), &store.location().dir)?;
+            self.before_change(&store)?;
             check(self.sandbox(), &store.settings().backup_base_dir)?;
             let entry = rom_dir_key(&request.key);
             store.update_settings(&ZonedDateTime::now(), |settings| {
@@ -609,7 +609,7 @@ impl AppService {
             .as_deref()
             .filter(|path| Path::new(path).exists());
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
 
         let mut new_profiles: Vec<Profile> = Vec::new();

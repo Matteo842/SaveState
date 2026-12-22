@@ -5,12 +5,15 @@
 //! 2. a portable configuration was found without its pointer;
 //! 3. first launch: the settings, or the configuration kept in the backup
 //!    folder;
-//! 4. a configuration file that cannot be used;
-//! 5. the backup folder is gone.
+//! 4. the 3.x files could not be copied (`crate::safety`): SaveState does
+//!    not go on;
+//! 5. a configuration file that cannot be used;
+//! 6. the backup folder is gone;
+//! 7. where the copy of the 3.x files is (once), and that 3.x is open.
 //!
-//! [`AppService::startup`] only looks; each answer has its own call, and
-//! the page asks again after it until nothing is left to ask. Nothing is
-//! written before an answer.
+//! [`AppService::startup`] only looks, except for the copy of the 3.x
+//! files; each answer has its own call, and the page asks again after it
+//! until nothing is left to ask. Nothing else is written before an answer.
 //!
 //! Differences from 3.x, each with a `differs_from_3x_` test:
 //! - a missing backup folder is never made silently: on a drive that is not
@@ -74,6 +77,16 @@ pub enum StartupQuestion {
         folder: String,
         elsewhere: Vec<String>,
     },
+    /// The files of 3.x in `folder` could not be copied: only "Retry" and
+    /// "Quit".
+    SafetyCopyFailed {
+        folder: String,
+        /// English.
+        detail: String,
+    },
+    /// This configuration comes from 3.x. `copy`: where its copy is, `None`
+    /// when that was told already. `running`: 3.x is open now.
+    From3x { copy: Option<String>, running: bool },
 }
 
 /// One thing wrong in the configuration, without words: the page has them.
@@ -133,25 +146,33 @@ impl AppService {
             .partition(|problem| problem.serious);
         let setting_up = self.setting_up.load(Ordering::SeqCst);
         let backup_dir = store.settings().backup_base_dir.clone();
-        let question = if setting_up || store.is_first_launch() {
-            Some(StartupQuestion::FirstLaunch)
+        let asked = if setting_up || store.is_first_launch() {
+            Err(Box::new(StartupQuestion::FirstLaunch))
         } else if let Some(question) = portable_question(&store, self.has_per_user_settings()) {
-            Some(question)
-        } else if !serious.is_empty() && !problems_seen {
-            Some(StartupQuestion::Problems {
+            Err(Box::new(question))
+        } else {
+            self.startup_copy(&store)
+        };
+        let question = match asked {
+            Err(question) => Some(*question),
+            Ok(_) if !serious.is_empty() && !problems_seen => Some(StartupQuestion::Problems {
                 can_restore: can_restore(&store),
                 problems: serious,
-            })
-        } else {
-            drop(store);
-            // Looking for a folder on a slow drive must not block the rest.
-            (!backup_dir.is_dir()).then(|| StartupQuestion::BackupFolderMissing {
-                elsewhere: find_elsewhere(&backup_dir, &self.drives())
-                    .into_iter()
-                    .map(|folder| folder.display().to_string())
-                    .collect(),
-                folder: backup_dir.display().to_string(),
-            })
+            }),
+            Ok(copy) => {
+                let kind = store.location().kind.clone();
+                drop(store);
+                // Looking for a folder on a slow drive must not block the rest.
+                (!backup_dir.is_dir())
+                    .then(|| StartupQuestion::BackupFolderMissing {
+                        elsewhere: find_elsewhere(&backup_dir, &self.drives())
+                            .into_iter()
+                            .map(|folder| folder.display().to_string())
+                            .collect(),
+                        folder: backup_dir.display().to_string(),
+                    })
+                    .or_else(|| self.question_from_3x(copy.as_ref(), &kind))
+            }
         };
         StartupView {
             restart_needed: moved && question.is_none(),
@@ -365,7 +386,7 @@ impl AppService {
         change: impl FnOnce(&mut ss_model::Settings),
     ) -> Result<(), ServiceError> {
         let mut store = self.store();
-        check(self.sandbox(), &store.location().dir)?;
+        self.before_change(&store)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
         store.update_settings(&ZonedDateTime::now(), change)?;
         Ok(())

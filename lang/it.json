@@ -1616,5 +1616,14 @@
   "<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}": "<b>Il disco di xemu non si può usare</b> (sola lettura, danneggiato o aperto in un altro programma): {0}",
   "<b>Keep xemu closed</b> while restoring. Disk: {0}": "<b>Tieni xemu chiuso</b> durante il ripristino. Disco: {0}",
   "Saves Added to a Profile": "Salvataggi aggiunti a un profilo",
-  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "Nuovi salvataggi dello stesso gioco sono stati aggiunti al profilo che hai già:<br><b>{0}</b><br><br>Non sono ancora in nessun backup: fai un backup adesso."
+  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "Nuovi salvataggi dello stesso gioco sono stati aggiunti al profilo che hai già:<br><b>{0}</b><br><br>Non sono ancora in nessun backup: fai un backup adesso.",
+  "Safety Copy Not Made": "Copia di sicurezza non riuscita",
+  "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.": "Prima di usare i profili e le impostazioni di SaveState 3, SaveState ne fa una copia. Questa volta non ci è riuscito:\n\n{0}\n\nNon è stato cambiato niente. Controlla che ci sia spazio libero sul disco, poi clicca Riprova.",
+  "Coming from SaveState 3": "Arrivi da SaveState 3",
+  "SaveState 3 Is Open": "SaveState 3 è aperto",
+  "SaveState 3 is open now.": "SaveState 3 è aperto adesso.",
+  "Close it before you go on, also from its icon near the clock.": "Chiudilo prima di continuare, anche dalla sua icona vicino all'orologio.",
+  "This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}": "Questa versione usa i tuoi profili e le tue impostazioni di SaveState 3. Una copia dei vecchi file è qui:\n\n{0}",
+  "Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.": "Non usare SaveState 3 insieme a questa versione: ognuno cancellerebbe le modifiche dell'altro.",
+  "Continue Anyway": "Continua comunque"
 }

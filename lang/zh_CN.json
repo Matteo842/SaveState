@@ -1616,5 +1616,14 @@
   "<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}": "<b>无法使用 xemu 磁盘</b>（只读、已损坏或已在其他程序中打开）：{0}",
   "<b>Keep xemu closed</b> while restoring. Disk: {0}": "恢复期间<b>请保持 xemu 关闭</b>。磁盘：{0}",
   "Saves Added to a Profile": "存档已添加到配置文件",
-  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "同一游戏的新存档已添加到您现有的配置文件：<br><b>{0}</b><br><br>它们还不在任何备份中：请立即备份。"
+  "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.": "同一游戏的新存档已添加到您现有的配置文件：<br><b>{0}</b><br><br>它们还不在任何备份中：请立即备份。",
+  "Safety Copy Not Made": "未能创建安全副本",
+  "Before using the profiles and settings of SaveState 3, SaveState makes a copy of them. This time it could not:\n\n{0}\n\nNothing was changed. Check that the disk has free space, then click Retry.": "在使用 SaveState 3 的配置和设置之前，SaveState 会先创建一份副本。这次未能完成：\n\n{0}\n\n没有任何更改。请检查磁盘是否有可用空间，然后点击“重试”。",
+  "Coming from SaveState 3": "从 SaveState 3 迁移",
+  "SaveState 3 Is Open": "SaveState 3 正在运行",
+  "SaveState 3 is open now.": "SaveState 3 现在正在运行。",
+  "Close it before you go on, also from its icon near the clock.": "继续之前请先关闭它，包括时钟旁边的图标。",
+  "This version uses your profiles and settings of SaveState 3. A copy of the old files is here:\n\n{0}": "此版本使用您在 SaveState 3 中的配置和设置。旧文件的副本在这里：\n\n{0}",
+  "Don't use SaveState 3 together with this version: each one would overwrite the changes of the other.": "请不要将 SaveState 3 与此版本同时使用：它们会互相覆盖对方的更改。",
+  "Continue Anyway": "仍然继续"
 }
