@@ -79,6 +79,11 @@ registro non si legge, così si vedono solo le cartelle finte. I valori
 passano nelle variabili del contesto (`registry:HKCU\...`), quindi test e
 fixture usano i loro.
 
+**Elenco in due pagine:** `list_page` dice a quale parte dell'elenco
+appartiene un gioco: il core per RetroArch, la console per ares (3.x
+`retroarch_dialog.py`, `ares_dialog.py`). Gli altri emulatori hanno un
+elenco solo. Il nome del profilo non cambia.
+
 ## Come è fatto: una cassetta degli attrezzi + un file per famiglia
 
 Regola di Matteo: quello che tutti gli emulatori ripetono si scrive **una

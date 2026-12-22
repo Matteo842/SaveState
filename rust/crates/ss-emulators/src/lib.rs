@@ -119,6 +119,15 @@ pub trait EmulatorAdapter: Sync {
         None
     }
 
+    /// The part of the emulator's game list `game` belongs to, for the
+    /// emulators whose list is chosen in two steps (3.x
+    /// `retroarch_dialog.py`, `ares_dialog.py`): the core, the console.
+    /// `None` (the default): one list.
+    fn list_page(&self, game: &EmulatorGame) -> Option<String> {
+        let _ = game;
+        None
+    }
+
     /// What the emulator writes next to its ROMs, for the emulators that
     /// can keep saves there: then, when nothing is found, the GUI asks the
     /// user for the ROM folder ([`find_in_rom_folder`]). `None` (the
@@ -161,6 +170,12 @@ pub fn profile_prefix(key: &str, label: &str, first_path: &Path) -> String {
         .and_then(|info| info.adapter)
         .and_then(|adapter| adapter.profile_prefix(label, first_path))
         .unwrap_or_else(|| key.to_owned())
+}
+
+/// The first step of the game list for `game` (see
+/// [`EmulatorAdapter::list_page`]): a `RetroArch` core, an ares console.
+pub fn list_page(key: &str, game: &EmulatorGame) -> Option<String> {
+    registry::info(key)?.adapter?.list_page(game)
 }
 
 /// What the profile of a game of emulator `key` stores (see

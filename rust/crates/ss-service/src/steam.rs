@@ -1,31 +1,38 @@
 //! Steam and Minecraft for the command line and the window: where Steam
 //! is, the installed Steam games with their Steam Cloud status (3.x
 //! `steam_dialog.py` with `steam_cloud_utils.py`), and the Minecraft
-//! worlds (3.x `minecraft_dialog.py`).
+//! worlds (3.x `minecraft_dialog.py`). Also the save search of the Steam
+//! window (3.x `SteamSearchWorkerThread`) with the Steam account it is for.
 //!
 //! The Steam store is asked only when the caller passes a [`SteamStore`]
 //! (the user asked for it); tests pass one that points at a local fake.
 
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
 use ss_sources::minecraft::{Launcher, list_worlds, saves_sources};
 use ss_sources::py::Environ;
-use ss_sources::steam::installed_games_for;
+use ss_sources::steam::{SteamGame, SteamUserdata, find_userdata, installed_games_for};
 use ss_sources::steam_cloud::{CACHE_FILE_NAME, CloudCache, STORE_API_URL, store_url};
 use ss_store::{Retry, write_atomic};
 use ureq::Agent;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
+use crate::batch::KnownProfiles;
+use crate::detect::{Detection, Search, SteamSearch};
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::service::AppService;
 
 /// The largest store answer read (one game's categories: a few KB).
 const MAX_ANSWER_BYTES: u64 = 1024 * 1024;
+/// The answers are saved after this many, so closing `SaveState` in the
+/// middle of a long list does not lose them.
+const SAVE_EVERY: usize = 10;
 
 /// The Steam folder: on Windows the registry (read only, 3.x
 /// `_find_steam_windows`), on Linux the usual folders.
@@ -103,6 +110,30 @@ pub struct SteamGameRow {
     pub install_dir: String,
     /// Steam Cloud: `true`, `false`, or `None` = not known yet.
     pub cloud: Option<bool>,
+    /// The profile this game already has ("[EXISTING PROFILE]").
+    pub existing: Option<ExistingProfile>,
+}
+
+/// The profile a game already has.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExistingProfile {
+    pub name: String,
+    /// Its (first) save folder.
+    pub path: String,
+}
+
+/// A Steam account used on this computer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SteamAccountView {
+    /// The folder name in `userdata` (`SteamID3`).
+    pub id: String,
+    pub name: String,
+    /// Last use, in seconds since 1970; `None` when unknown.
+    pub last_used: Option<i64>,
+    /// The most recently used one: preselected.
+    pub recent: bool,
 }
 
 /// The Steam Cloud status of one game.
@@ -114,6 +145,29 @@ pub struct SteamCloudRow {
     pub cloud: Option<bool>,
     /// The answer came from the store now, not from the cache.
     pub asked: bool,
+}
+
+/// What [`AppService::steam_cloud`] tells while it works. `done` games of
+/// `total` were asked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum SteamCloudStep {
+    /// The store is being asked about this game.
+    Asking {
+        app_id: String,
+        done: usize,
+        total: usize,
+    },
+    /// Its answer.
+    Answered {
+        row: SteamCloudRow,
+        done: usize,
+        total: usize,
+    },
 }
 
 /// One Minecraft `saves` folder and its worlds.
@@ -139,20 +193,75 @@ pub struct MinecraftWorldView {
 }
 
 impl AppService {
-    /// The installed Steam games of the Steam folder `steam_path`, with the
-    /// Steam Cloud status known from the cache. Reads only.
+    /// The installed Steam games of the Steam folder `steam_path`, by name,
+    /// with the Steam Cloud status known from the cache and the profile each
+    /// one already has. Reads only.
     pub fn steam_games(&self, steam_path: Option<&str>) -> Vec<SteamGameRow> {
         let cache = self.steam_cloud_cache();
-        installed_games_for(steam_path)
+        let ctx = self.context();
+        let known = KnownProfiles::of(&ctx.profiles);
+        let mut rows: Vec<SteamGameRow> = installed_games_for(steam_path)
             .games
             .into_iter()
             .map(|game| SteamGameRow {
                 cloud: cache.get(&game.app_id),
+                existing: known.steam_game(&game),
                 app_id: game.app_id,
                 name: game.name,
                 install_dir: game.install_dir,
             })
+            .collect();
+        rows.sort_by_cached_key(|row| (row.name.to_lowercase(), row.app_id.clone()));
+        rows
+    }
+
+    /// The Steam accounts used on this computer, the most recent first.
+    /// Reads only.
+    pub fn steam_accounts(&self, steam_path: Option<&str>) -> Vec<SteamAccountView> {
+        let Some(userdata) = steam_path.and_then(find_userdata) else {
+            return Vec::new();
+        };
+        let recent = userdata.likely_id;
+        let mut users = userdata.users;
+        users.sort_by(|a, b| b.mtime.total_cmp(&a.mtime));
+        users
+            .into_iter()
+            .map(|user| SteamAccountView {
+                recent: recent.as_deref() == Some(user.id3.as_str()),
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "seconds since 1970 fit an i64"
+                )]
+                last_used: (user.mtime > 0.0).then_some(user.mtime as i64),
+                id: user.id3,
+                name: user.display_name,
+            })
             .collect()
+    }
+
+    /// The save search of the Steam window for one installed game (3.x
+    /// `SteamSearchWorkerThread`): it also looks in the `userdata` folder of
+    /// `account`. Without an account the most recent one is used. As
+    /// [`AppService::detect_save_paths`]: one at a time with backups and
+    /// restores, stopped by [`AppService::cancel`].
+    ///
+    /// # Errors
+    /// [`ServiceError::Busy`], a game that is not installed, an account that
+    /// is not on this computer.
+    pub fn search_steam_game(
+        &self,
+        app_id: &str,
+        account: Option<&str>,
+        steam_path: Option<&str>,
+    ) -> Result<Detection, ServiceError> {
+        let _job = self.start_job()?;
+        let games = installed_games_for(steam_path);
+        let game = games
+            .get(app_id)
+            .ok_or_else(|| ServiceError::SteamGameNotInstalled(app_id.to_string()))?;
+        let account = SteamAccount::choose(steam_path, account)?;
+        let search = Search::new(self, steam_path, &games);
+        Ok(search.steam_game(&account.search(game), self.cancel_flag()))
     }
 
     /// The Steam Cloud status of games. Without `store` only the cache is
@@ -161,6 +270,11 @@ impl AppService {
     /// saved in `steam_cloud_cache.json`. A refused question (HTTP 429,
     /// too many questions) stops the asking: the rest stays unknown.
     ///
+    /// `on_step` is called before each question and after each answer;
+    /// `cancel` stops before the next question and keeps the answers so
+    /// far. The store can take minutes for a long list, so this is not a
+    /// job: backups and restores go on.
+    ///
     /// # Errors
     /// Outside the sandbox, or the cache cannot be written.
     pub fn steam_cloud(
@@ -168,8 +282,10 @@ impl AppService {
         app_ids: &[String],
         store: Option<&SteamStore>,
         refresh: bool,
+        cancel: &AtomicBool,
+        on_step: &mut dyn FnMut(SteamCloudStep),
     ) -> Result<Vec<SteamCloudRow>, ServiceError> {
-        let mut cache = self.steam_cloud_cache();
+        let cache = self.steam_cloud_cache();
         let mut rows: Vec<SteamCloudRow> = app_ids
             .iter()
             .map(|app_id| SteamCloudRow {
@@ -181,19 +297,30 @@ impl AppService {
         let Some(store) = store else {
             return Ok(rows);
         };
-        let path = self.config_dir().join(CACHE_FILE_NAME);
-        check(self.sandbox(), &path)?;
+        check(self.sandbox(), &self.config_dir().join(CACHE_FILE_NAME))?;
         let agent = store_agent();
-        let mut first = true;
-        for row in rows.iter_mut().filter(|row| refresh || row.cloud.is_none()) {
-            let Some(url) = store_url(&store.base_url, &row.app_id) else {
-                continue;
-            };
-            if !first {
+        let due: Vec<(usize, String)> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| refresh || row.cloud.is_none())
+            .filter_map(|(at, row)| Some((at, store_url(&store.base_url, &row.app_id)?)))
+            .collect();
+        let total = due.len();
+        let mut new_answers = Vec::new();
+        for (done, (at, url)) in due.into_iter().enumerate() {
+            if done > 0 {
                 std::thread::sleep(store.pause);
             }
-            first = false;
-            row.cloud = match ask(&agent, &url) {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let row = &mut rows[at];
+            on_step(SteamCloudStep::Asking {
+                app_id: row.app_id.clone(),
+                done,
+                total,
+            });
+            let known = match ask(&agent, &url) {
                 Answer::TooMany => break,
                 Answer::Failed => None,
                 Answer::Json(answer) => {
@@ -201,32 +328,106 @@ impl AppService {
                 }
             };
             row.asked = true;
-            cache.set(&row.app_id, row.cloud, &jiff::Timestamp::now().to_string());
-        }
-        if rows.iter().any(|row| row.asked) {
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent).map_err(|source| ServiceError::Io {
-                    path: parent.to_path_buf(),
-                    source,
-                })?;
+            // A question that failed does not erase what was known.
+            if known.is_some() || row.cloud.is_none() {
+                row.cloud = known;
+                new_answers.push(row.clone());
             }
-            write_atomic(&path, cache.to_json().as_bytes(), Retry::DEFAULT)
-                .map_err(|source| ServiceError::Io { path, source })?;
+            on_step(SteamCloudStep::Answered {
+                row: row.clone(),
+                done: done + 1,
+                total,
+            });
+            if new_answers.len() >= SAVE_EVERY {
+                self.save_steam_cloud(&new_answers)?;
+                new_answers.clear();
+            }
+        }
+        if !new_answers.is_empty() {
+            self.save_steam_cloud(&new_answers)?;
         }
         Ok(rows)
+    }
+
+    /// Adds answers to `steam_cloud_cache.json`. The file is read again
+    /// first: another window or command line may have added its own.
+    fn save_steam_cloud(&self, answers: &[SteamCloudRow]) -> Result<(), ServiceError> {
+        // One writer at a time.
+        let store = self.store();
+        let path = store.location().dir.join(CACHE_FILE_NAME);
+        let mut cache = read_cache(&path);
+        let now = jiff::Timestamp::now().to_string();
+        for row in answers {
+            cache.set(&row.app_id, row.cloud, &now);
+        }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|source| ServiceError::Io {
+                path: parent.to_path_buf(),
+                source,
+            })?;
+        }
+        write_atomic(&path, cache.to_json().as_bytes(), Retry::DEFAULT)
+            .map_err(|source| ServiceError::Io { path, source })
     }
 
     /// The Minecraft `saves` folders (official launcher, Prism instances)
     /// and their worlds. Reads only.
     pub fn minecraft_worlds(&self) -> Vec<MinecraftSourceView> {
-        minecraft_worlds_with(&Environ::from_process())
+        minecraft_worlds_with(&self.environ())
     }
 
     fn steam_cloud_cache(&self) -> CloudCache {
-        std::fs::read(self.config_dir().join(CACHE_FILE_NAME)).map_or_else(
-            |_| CloudCache::default(),
-            |bytes| CloudCache::parse(&String::from_utf8_lossy(&bytes)),
-        )
+        read_cache(&self.config_dir().join(CACHE_FILE_NAME))
+    }
+}
+
+fn read_cache(path: &Path) -> CloudCache {
+    std::fs::read(path).map_or_else(
+        |_| CloudCache::default(),
+        |bytes| CloudCache::parse(&String::from_utf8_lossy(&bytes)),
+    )
+}
+
+/// The Steam account whose saves are searched.
+pub(crate) struct SteamAccount {
+    userdata: Option<SteamUserdata>,
+    id: Option<String>,
+}
+
+impl SteamAccount {
+    /// `wanted`, or the most recent account, or the only one (3.x
+    /// `start_steam_configuration`).
+    pub(crate) fn choose(
+        steam_path: Option<&str>,
+        wanted: Option<&str>,
+    ) -> Result<Self, ServiceError> {
+        let userdata = steam_path.and_then(find_userdata);
+        let users = userdata.as_ref().map_or(&[][..], |found| &found.users);
+        let id = match wanted {
+            Some(wanted) if users.iter().any(|user| user.id3 == wanted) => Some(wanted.to_string()),
+            Some(_) => return Err(ServiceError::InvalidValue("steam account")),
+            None => userdata
+                .as_ref()
+                .and_then(|found| found.likely_id.clone())
+                .or_else(|| match users {
+                    [only] => Some(only.id3.clone()),
+                    _ => None,
+                }),
+        };
+        Ok(Self { userdata, id })
+    }
+
+    pub(crate) fn search<'a>(&'a self, game: &'a SteamGame) -> SteamSearch<'a> {
+        SteamSearch {
+            name: &game.name,
+            app_id: &game.app_id,
+            install_dir: &game.install_dir,
+            userdata: self
+                .userdata
+                .as_ref()
+                .map(|found| found.userdata_path.as_str()),
+            account: self.id.as_deref(),
+        }
     }
 }
 

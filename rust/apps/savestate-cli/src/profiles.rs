@@ -4,16 +4,21 @@
 //! `ss-service`, the same code as the window program.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use ss_service::{
-    AppService, Detection, DropView, EmulatorProfiles, GameRequest, GroupEdit, GroupSettingsEdit,
-    NewProfile, SteamStore, steam_folder,
+    AnalysisStep, AppService, BatchProfile, BatchProfiles, Detection, DropView, EmulatorProfiles,
+    GameItem, GameRequest, GameSource, GameToAnalyze, GroupEdit, GroupSettingsEdit, NewProfile,
+    SteamStore, steam_folder,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
 use ss_store::{BACKUP_CONFIG_DIR_NAME, Env, portable_pointer_path};
 
 use crate::args::ProfileCommand;
 use crate::platform::{message, open, profile_id};
+
+/// The command line stops with Ctrl+C, not with a cancel flag.
+static NEVER: AtomicBool = AtomicBool::new(false);
 
 /// # Errors
 /// A message for the user.
@@ -98,7 +103,13 @@ pub fn run(
         } => steam_games(&service, steam_dir.as_deref(), cloud, refresh),
         ProfileCommand::SteamCloud { app_ids, refresh } => {
             let rows = service
-                .steam_cloud(&app_ids, Some(&SteamStore::steam()), refresh)
+                .steam_cloud(
+                    &app_ids,
+                    Some(&SteamStore::steam()),
+                    refresh,
+                    &NEVER,
+                    &mut |_| {},
+                )
                 .map_err(|e| message(&e))?;
             for row in &rows {
                 println!("{}  {}", row.app_id, cloud_text(row.cloud));
@@ -135,6 +146,9 @@ fn detect(
         DropView::Message { code, values } => Err(drop_message(code, &values)),
         DropView::Game { request, existing } => {
             detect_game(service, &request, existing, steam.as_deref(), add)
+        }
+        DropView::Games { launcher, items } => {
+            detect_games(service, launcher.as_deref(), &items, steam.as_deref(), add)
         }
         DropView::Emulator {
             key,
@@ -185,6 +199,64 @@ fn detect(
             ))
         }
     }
+}
+
+/// The games of a launcher's library, each with its best save folder.
+fn detect_games(
+    service: &AppService,
+    launcher: Option<&str>,
+    items: &[GameItem],
+    steam: Option<&str>,
+    add: bool,
+) -> Result<bool, String> {
+    if let Some(launcher) = launcher {
+        println!("Launcher: {launcher}");
+    }
+    let games: Vec<GameToAnalyze> = (0..)
+        .zip(items)
+        .map(|(id, item)| GameToAnalyze {
+            id,
+            name: item.name.clone(),
+            path: item.path.clone(),
+            app_id: None,
+        })
+        .collect();
+    let mut profiles = Vec::new();
+    service
+        .analyze_games(&GameSource::Items, &games, steam, &NEVER, &mut |step| {
+            let AnalysisStep::Finished { game } = step else {
+                return;
+            };
+            let name = &games[game.id as usize].name;
+            let Some(found) = game.found else {
+                println!("  {name}  (no save folder found)");
+                return;
+            };
+            println!("  {name}  {}", found.path);
+            profiles.push(BatchProfile {
+                name: name.clone(),
+                path: found.path,
+                executable: game.executable,
+                install_dir: game.install_dir,
+                replaces: None,
+            });
+        })
+        .map_err(|e| message(&e))?;
+    if !add {
+        println!("Nothing was changed. Run again with --add to create these profiles.");
+        return Ok(true);
+    }
+    let saved = service
+        .create_profiles(&BatchProfiles {
+            profiles,
+            clean_names: true,
+        })
+        .map_err(|e| message(&e))?;
+    println!("Profiles created: {}", saved.added.len());
+    for game in &saved.failed {
+        println!("Not created: {}  {}", game.name, game.error.message);
+    }
+    Ok(saved.failed.is_empty())
 }
 
 fn detect_game(
@@ -303,7 +375,7 @@ fn drop_message(code: &str, values: &[String]) -> String {
         "notALauncherLink" => format!("{} is not a game launcher link", value(0)),
         "pathNotFound" => format!("{} does not exist", value(0)),
         "profileNameEmpty" => "no profile name could be made from it".to_owned(),
-        "notPorted" => format!("{} comes in a later version", value(0)),
+        "libraryEmpty" => format!("no games were found in the {} library", value(0)),
         other => format!("{other} {}", values.join(" ")),
     }
 }
@@ -474,7 +546,13 @@ fn steam_games(
     if cloud {
         let ids: Vec<String> = games.iter().map(|game| game.app_id.clone()).collect();
         let rows = service
-            .steam_cloud(&ids, Some(&SteamStore::steam()), refresh)
+            .steam_cloud(
+                &ids,
+                Some(&SteamStore::steam()),
+                refresh,
+                &NEVER,
+                &mut |_| {},
+            )
             .map_err(|e| message(&e))?;
         for (game, row) in games.iter_mut().zip(rows) {
             game.cloud = row.cloud;

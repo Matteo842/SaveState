@@ -327,7 +327,7 @@ pub async fn identify_drop(drop: DropArgs, state: State<'_, AppState>) -> Answer
     let service = service(&state)?;
     blocking(move || {
         let payload = drop_payload::payload(drop);
-        Ok(service.identify_drop(&payload, drop_payload::steam_path().as_deref()))
+        Ok(service.identify_drop(&payload, service.steam_path().as_deref()))
     })
     .await
 }
@@ -342,7 +342,7 @@ pub async fn detect_save_paths(
     let service = service(&state)?;
     blocking(move || {
         service
-            .detect_save_paths(&request, drop_payload::steam_path().as_deref())
+            .detect_save_paths(&request, service.steam_path().as_deref())
             .map_err(|error| error.view())
     })
     .await

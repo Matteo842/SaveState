@@ -29,6 +29,8 @@ import restore from "@icons/restore.svg";
 import settings from "@icons/settings.svg";
 import star from "@icons/star.svg";
 import steam from "@icons/steam.png";
+import steamCloudNo from "@icons/steam-cloud-no.svg";
+import steamCloudYes from "@icons/steam-cloud-yes.svg";
 import sun from "@icons/sun.svg";
 import terminal from "@icons/terminal.svg";
 import trash from "@icons/trash.svg";
@@ -59,6 +61,8 @@ export const ICONS = {
   settings,
   star,
   steam,
+  steamCloudNo,
+  steamCloudYes,
   sun,
   terminal,
   trash,

@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use ss_emulators::{EmulatorGame, EmulatorScan, Emulators};
 use ss_model::{FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource};
 
-use crate::drop::{DropView, save_path};
+use crate::drop::{DropView, free_backup_folder, save_path};
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::service::AppService;
@@ -60,6 +60,9 @@ pub struct EmulatorGameView {
 #[serde(rename_all = "camelCase")]
 pub struct EmulatorGameGroup {
     pub name: String,
+    /// `RetroArch`: the core; ares: the console. The list is then chosen in
+    /// two steps. `None` for the other emulators.
+    pub page: Option<String>,
     pub options: Vec<EmulatorGameView>,
 }
 
@@ -130,7 +133,7 @@ fn games_view(
             // 3.x `_resolve_emulator_executable`: the shortcut target when
             // it exists.
             executable,
-            games: group_games(games),
+            games: group_games(&key, games),
             target: target.to_string(),
             asks_rom_folder: asks,
             rom_folder,
@@ -226,7 +229,7 @@ impl AppService {
         &self,
         request: &RomFolderRequest,
     ) -> Result<DropView, ServiceError> {
-        self.emulator_rom_folder_with(request, &Emulators::from_process())
+        self.emulator_rom_folder_with(request, &self.emulators())
     }
 
     /// [`Self::emulator_rom_folder`] with the emulator rules given (tests).
@@ -291,12 +294,17 @@ impl AppService {
 /// 3.x `_group_profiles`: saves with the same title id are one game with
 /// several folders; games sorted by name. Then 3.x `_folder_choices`: the
 /// folders of a game from the most recently saved (same time: list order).
-fn group_games(games: &[EmulatorGame]) -> Vec<EmulatorGameGroup> {
+/// Saves of two cores of `RetroArch` are two games, each in its own list.
+fn group_games(key: &str, games: &[EmulatorGame]) -> Vec<EmulatorGameGroup> {
     let mut groups: Vec<(String, EmulatorGameGroup)> = Vec::new();
     for game in games {
         let view = game_view(game);
+        let page = ss_emulators::list_page(key, game);
         let grouped = !game.title_id.is_empty() && !game.folder_label.is_empty();
-        if grouped && let Some((_, group)) = groups.iter_mut().find(|(id, _)| *id == game.title_id)
+        if grouped
+            && let Some((_, group)) = groups
+                .iter_mut()
+                .find(|(id, group)| *id == game.title_id && group.page == page)
         {
             group.options.push(view);
             continue;
@@ -315,6 +323,7 @@ fn group_games(games: &[EmulatorGame]) -> Vec<EmulatorGameGroup> {
             id,
             EmulatorGameGroup {
                 name,
+                page,
                 options: vec![view],
             },
         ));
@@ -442,6 +451,7 @@ impl AppService {
                 id: ProfileId::random(),
                 name: name.clone(),
                 kind: ProfileKind::Saves(SaveProfile {
+                    // Chosen for good when the profile is saved, below.
                     backup_folder: FolderName::from_profile_name(&name),
                     // Plain files, or one save inside a PCSX2 memory card
                     // or the xemu disk (the emulator decides).
@@ -461,7 +471,13 @@ impl AppService {
             .collect();
         if !new_profiles.is_empty() {
             store.update_profiles(&ZonedDateTime::now(), |profiles| {
-                profiles.profiles.extend(new_profiles);
+                for mut profile in new_profiles {
+                    let folder = free_backup_folder(profiles, &profile.name);
+                    if let ProfileKind::Saves(saves) = &mut profile.kind {
+                        saves.backup_folder = folder;
+                    }
+                    profiles.profiles.push(profile);
+                }
             })?;
         }
         Ok(EmulatorProfilesAdded { added, skipped })

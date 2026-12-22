@@ -1540,5 +1540,12 @@
   "Deleting from {0}...": "Удаление из {0}...",
   "{0} does not answer": "{0} не отвечает",
   "The backups were not sent to {0}:\n{1}": "Резервные копии не отправлены в {0}:\n{1}",
-  "Backups sent to {0}: {1}": "Отправлено копий в {0}: {1}"
+  "Backups sent to {0}: {1}": "Отправлено копий в {0}: {1}",
+  "Unsorted saves": "Несортированные сохранения",
+  "These profiles were not saved, because their folder cannot be used:": "Эти профили не сохранены, потому что их папку нельзя использовать:",
+  "These games already have a profile, with another save folder:": "У этих игр уже есть профиль с другой папкой сохранений:",
+  "Do you want to use the new folder? Their backups and settings stay.": "Использовать новую папку? Их копии и настройки останутся.",
+  "No, only add the new ones": "Нет, только добавить новые",
+  "Existing profiles updated: {0}.": "Обновлено существующих профилей: {0}.",
+  "The profile now uses this folder:": "Сейчас профиль использует эту папку:"
 }

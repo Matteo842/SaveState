@@ -36,6 +36,10 @@ di uno zip senza profilo, importazione della configurazione dallo specchio
 `.savestate`, modalità portable, giochi Steam con lo stato Steam Cloud,
 mondi di Minecraft, cartella di Steam (`steam_folder`, usata anche dalla
 GUI).
+Fase 5, quarto pezzo: account Steam (`steam_accounts`) e ricerca dei
+salvataggi con l'account scelto, stato Steam Cloud un gioco alla volta con
+annullamento, più giochi insieme (`analyze_games`, `create_profiles`:
+file, librerie di Playnite e Heroic, Steam), computer finto della sandbox.
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
 `ss-sources`, `ss-detect`, `ss-emulators`, `ss-platform`, più
@@ -62,6 +66,12 @@ percorso che punta ancora al gioco vero) non può fare danni.
 
 La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 
+Anche le **ricerche** possono restare nella sandbox: se contiene una
+cartella `pc/`, Steam, Minecraft, launcher, emulatori e salvataggi si
+cercano solo lì, il registro non si legge e lo store Steam vero non viene
+mai chiesto (`src/computer.rs`). Senza `pc/` si legge il computer vero, solo
+in lettura.
+
 ## File
 
 | File | Contenuto |
@@ -74,15 +84,18 @@ La sandbox si crea con `make-sandbox` (vedi il README della GUI).
 | `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`) |
 | `src/edit.rs` | modifica profilo (anche il backup automatico) e impostazioni: i valori da mostrare e il salvataggio |
 | `src/game_process.rs` | il programma del gioco e i programmi in esecuzione da proporre per "alla chiusura del gioco" (3.x `process_watch_utils.py`) |
-| `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), percorsi accorciati (3.x `shorten_save_path`) |
+| `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), anche di un gioco Steam con il suo account; percorsi accorciati (3.x `shorten_save_path`) |
+| `src/batch.rs` | più giochi insieme: analisi uno per uno e salvataggio di tutti i profili in una scrittura (3.x `multi_profile_dialog.py`, `drop_event_logic.py`) |
+| `src/computer.rs` | dove si cercano Steam, Minecraft, launcher ed emulatori: il computer vero o `pc/` della sandbox |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |
 | `src/library.rs` | preferiti, note e blocchi nei file della 3.x (temporaneo, vedi sotto) |
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
 | `src/profiles.rs` | cancellazione di profili e gruppi; gruppi: crea, rinomina, membri, impostazioni (3.x `handle_delete_profile`, `create_group_profile`, `update_group_profile`) |
 | `src/icons.rs` | da dove viene l'icona di un profilo, icona scelta dall'utente (`custom_icons`), cache (`icon_cache`), icone dei collegamenti (`shortcut_icons`) |
 | `src/config_files.rs` | importazione della configurazione dallo specchio `.savestate` e modalità portable sì/no (3.x `handle_import_config_from_backup`, `save_settings`) |
-| `src/steam.rs` | cartella di Steam, giochi installati, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
+| `src/steam.rs` | cartella di Steam, giochi installati, account, profilo che un gioco ha già, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
+| `tests/games.rs` | Steam (account, stato cloud), Minecraft, più giochi insieme, computer finto della sandbox, pagine di RetroArch e ares |
 | `tests/icons.rs` | icone, note, finestra dei gruppi e collegamento su una sandbox |
 | `tests/profiles.rs` | cancellazione, gruppi, zip senza profilo, importazione, portable, Steam Cloud (con uno store finto locale), Minecraft |
 
@@ -106,9 +119,16 @@ motore per ora sono in inglese.
   avanzamento della ricerca non arrivano ancora alla barra di stato.
 - **Sovrascrivere un profilo** (drop di un gioco con un nome già usato,
   risposta "Sì"): il profilo tiene id, cartella dei backup e impostazioni
-  proprie, e cambia solo cartella dei salvataggi e gioco. La 3.x
+  proprie, e cambia solo cartella dei salvataggi e gioco. Se il profilo
+  salva già quella cartella, restano tutte le sue cartelle. La 3.x
   sostituiva tutto e perdeva le impostazioni proprie e l'auto-backup
   (test `differs_from_3x_overwrite_keeps_profile_settings`).
+- **Cartella dei backup di un profilo nuovo**: mai quella di un altro
+  profilo (anche con maiuscole diverse); se è occupata diventa "Nome (2)".
+  Un profilo rinominato tiene la sua cartella: nella 3.x un profilo nuovo
+  col vecchio nome finiva nella stessa, e la pulizia di uno cancellava i
+  backup dell'altro (test
+  `differs_from_3x_two_profiles_never_share_a_backup_folder`).
 - **Rinominare un profilo** tiene stella, nota e backup bloccato (i tre
   file usano il nome del profilo). La 3.x spostava solo la stella
   (test `differs_from_3x_rename_keeps_note_and_lock`).
@@ -167,6 +187,14 @@ motore per ora sono in inglese.
 - **Steam Cloud**: una domanda fallita resta "sconosciuta" e si richiede la
   volta dopo (la 3.x la scriveva come `null` per sempre); una risposta
   HTTP 429 ferma le domande.
+- **Più giochi insieme** (test `differs_from_3x_*` in `src/batch.rs` e
+  `tests/games.rs`): un gioco senza cartella trovata non diventa mai un
+  profilo (la 3.x poteva salvare il testo "(No path found)"); un profilo di
+  un gioco Steam cambia solo se chi chiama lo dice (`replaces`) e tiene id,
+  backup e impostazioni; un nome fatto solo di parole che la pulizia toglie
+  ("Launcher") resta com'è. File e librerie: un nome già usato prende " (2)",
+  come la 3.x. La cartella di un gioco di una libreria non viene salvata
+  come `game_executable`.
 - **Minecraft (Prism)**: si legge il nome dell'istanza e la cartella delle
   istanze dalle impostazioni di Prism (la 3.x usava il nome della
   cartella e la cartella fissa `instances`).

@@ -1540,5 +1540,12 @@
   "Deleting from {0}...": "{0} から削除中...",
   "{0} does not answer": "{0} が応答しません",
   "The backups were not sent to {0}:\n{1}": "バックアップを {0} に送信できませんでした:\n{1}",
-  "Backups sent to {0}: {1}": "{0} に送信したバックアップ: {1}"
+  "Backups sent to {0}: {1}": "{0} に送信したバックアップ: {1}",
+  "Unsorted saves": "未分類のセーブ",
+  "These profiles were not saved, because their folder cannot be used:": "次のプロファイルは、フォルダーを使用できないため保存されませんでした:",
+  "These games already have a profile, with another save folder:": "次のゲームには、別のセーブフォルダーのプロファイルがすでにあります:",
+  "Do you want to use the new folder? Their backups and settings stay.": "新しいフォルダーを使用しますか?バックアップと設定はそのまま残ります。",
+  "No, only add the new ones": "いいえ、新しいものだけ追加",
+  "Existing profiles updated: {0}.": "更新した既存のプロファイル: {0}",
+  "The profile now uses this folder:": "プロファイルが現在使用しているフォルダー:"
 }

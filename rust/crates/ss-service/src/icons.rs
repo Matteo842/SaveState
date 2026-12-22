@@ -286,7 +286,7 @@ impl AppService {
         {
             return Ok(Some(png));
         }
-        let Some(icon) = places.find(&crate::steam::steam_folder) else {
+        let Some(icon) = places.find(&|| self.steam_path()) else {
             return Ok(None);
         };
         let png = icon.png(size);
@@ -314,7 +314,7 @@ impl AppService {
             ..IconPlaces::of(found)
         });
         Ok(places
-            .and_then(|places| places.find(&crate::steam::steam_folder))
+            .and_then(|places| places.find(&|| self.steam_path()))
             .map(|icon| icon.png(size.clamp(16, 256))))
     }
 
@@ -332,7 +332,7 @@ impl AppService {
     pub(crate) fn shortcut_icon_file(&self, profile: &str) -> Option<PathBuf> {
         let ctx = self.context();
         let id = profile_id(&ctx, profile).ok()?;
-        let icon = IconPlaces::of(ctx.profiles.get(id)?).find(&crate::steam::steam_folder)?;
+        let icon = IconPlaces::of(ctx.profiles.get(id)?).find(&|| self.steam_path())?;
         let (bytes, ending) = if cfg!(windows) {
             (icon.ico(), "ico")
         } else {

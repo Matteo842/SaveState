@@ -38,7 +38,7 @@
 /* ---- Inputs as the 3.x QSS: #3C3C3C, border #555, radius 3 ---- */
 :is(.panel-group, .cloud-dialog) .text-input,
 :is(.panel-group, .cloud-dialog) .combo,
-.group-dialog .combo {
+:is(.group-dialog, .combo-dialog) .combo {
   height: 26px;
   min-width: 0;
   padding: 0 6px;
@@ -56,13 +56,13 @@
 
 :is(.panel-group, .cloud-dialog) .text-input:focus,
 :is(.panel-group, .cloud-dialog) .combo:focus,
-.group-dialog .combo:focus {
+:is(.group-dialog, .combo-dialog) .combo:focus {
   outline: none;
   border-color: var(--accent);
 }
 
 :is(.panel-group, .cloud-dialog) .combo,
-.group-dialog .combo {
+:is(.group-dialog, .combo-dialog) .combo {
   width: 100%;
   appearance: none;
   padding-right: 22px;
@@ -76,7 +76,7 @@
 }
 
 :is(.panel-group, .cloud-dialog) .combo option,
-.group-dialog .combo option {
+:is(.group-dialog, .combo-dialog) .combo option {
   background: var(--input-bg);
   color: var(--text);
 }

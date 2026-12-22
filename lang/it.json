@@ -1540,5 +1540,12 @@
   "Deleting from {0}...": "Eliminazione da {0}...",
   "{0} does not answer": "{0} non risponde",
   "The backups were not sent to {0}:\n{1}": "I backup non sono stati inviati a {0}:\n{1}",
-  "Backups sent to {0}: {1}": "Backup inviati a {0}: {1}"
+  "Backups sent to {0}: {1}": "Backup inviati a {0}: {1}",
+  "Unsorted saves": "Salvataggi non suddivisi",
+  "These profiles were not saved, because their folder cannot be used:": "Questi profili non sono stati salvati, perché la loro cartella non può essere usata:",
+  "These games already have a profile, with another save folder:": "Questi giochi hanno già un profilo, con un'altra cartella dei salvataggi:",
+  "Do you want to use the new folder? Their backups and settings stay.": "Vuoi usare la nuova cartella? I loro backup e le impostazioni restano.",
+  "No, only add the new ones": "No, aggiungi solo i nuovi",
+  "Existing profiles updated: {0}.": "Profili esistenti aggiornati: {0}.",
+  "The profile now uses this folder:": "Ora il profilo usa questa cartella:"
 }

@@ -30,7 +30,7 @@ import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
-import { type DropDeps, handleDrop, handleNewProfile } from "./gui_components/ProfileCreationManager";
+import { type DropDeps, handleDrop, handleNewProfile, handleSteam } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
 import { type MenuActions, ProfileContextMenu } from "./gui_components/ProfileContextMenu";
 import { NOTE_HIDE_DELAY, type NoteAnchor, NotePopupWidget } from "./gui_components/NotePopupWidget";
@@ -167,6 +167,9 @@ export function MainWindow({ service, info, firstTheme }: Props) {
       stop?.();
     };
   }, [service, addLog]);
+
+  /** "Searching..." over the window, for a search not started by a drop. */
+  const [searching, setSearching] = useState<string | null>(null);
 
   /** A dialog over the window; resolves with its answer. */
   const showDialog = useCallback(
@@ -1024,8 +1027,8 @@ export function MainWindow({ service, info, firstTheme }: Props) {
                 className="general-button"
                 icon={<Icon name="steam" size={20} />}
                 text={tr("Manage Steam")}
-                disabled
-                tooltip={notPorted}
+                disabled={busy}
+                onClick={() => void handleSteam(setSearching, creationDeps())}
               />
               <CenteredIconButton
                 className="general-button"
@@ -1136,7 +1139,12 @@ export function MainWindow({ service, info, firstTheme }: Props) {
       )}
       {modal?.kind === "element" && modal.element}
       {messageBox}
-      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox && !panel} onDrop={onDropped} />
+      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox && !panel && !searching} onDrop={onDropped} />
+      {searching && (
+        <div className="drop-overlay visible blocking" role="status">
+          <span className="drop-overlay-text">{searching}</span>
+        </div>
+      )}
     </div>
   );
 }

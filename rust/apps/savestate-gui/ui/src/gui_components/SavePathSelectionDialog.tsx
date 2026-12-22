@@ -10,6 +10,12 @@ import type { FoundPath } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog } from "../dialogs/Dialog";
 
+/** The same Windows folder: capital letters and the kind of slash do not count. */
+export function samePath(a: string, b: string): boolean {
+  const plain = (path: string) => path.replace(/[\\/]+/g, "/").replace(/\/$/, "").toLowerCase();
+  return plain(a) === plain(b);
+}
+
 /** The answer: a folder, "manual", or null for Cancel. */
 export type PathChoice = string | "manual" | null;
 
@@ -48,14 +54,17 @@ function Badge({ entry }: { entry: FoundPath | null }) {
 export function SavePathSelectionDialog({
   paths,
   profileName,
+  current: used,
   onDone,
 }: {
   paths: FoundPath[];
   profileName: string;
+  /** The folder the profile has now: selected when the search found it too. */
+  current?: string;
   onDone: (choice: PathChoice) => void;
 }) {
   // Index `paths.length` is "[Enter Manually...]".
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => Math.max(0, paths.findIndex((entry) => used !== undefined && samePath(entry.path, used))));
   const [open, setOpen] = useState(false);
   const combo = useRef<HTMLButtonElement>(null);
   useEffect(() => combo.current?.focus(), []);
@@ -71,6 +80,13 @@ export function SavePathSelectionDialog({
           profileName,
         )}
       </div>
+      {/* Never change an existing profile without saying what it has now. */}
+      {used !== undefined && (current === null || !samePath(current.path, used)) && (
+        <div className="save-path-now">
+          {tr("The profile now uses this folder:")}
+          <div>{used}</div>
+        </div>
+      )}
       <div className="dialog-row">
         <div className="path-combo-box">
           <button

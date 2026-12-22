@@ -7,6 +7,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -17,6 +18,8 @@ use ss_service::{
     minecraft_worlds_with,
 };
 use ss_sources::py::Environ;
+
+static STAY: AtomicBool = AtomicBool::new(false);
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -580,12 +583,14 @@ fn steam_cloud_asks_only_what_the_cache_does_not_know() {
     let ids = ["70".to_owned(), "220".to_owned()];
 
     // Without a store only the cache is read.
-    let rows = service.steam_cloud(&ids, None, false).expect("cache");
+    let rows = service
+        .steam_cloud(&ids, None, false, &STAY, &mut |_| {})
+        .expect("cache");
     assert_eq!(rows[0].cloud, Some(false));
     assert_eq!(rows[1].cloud, None);
 
     let rows = service
-        .steam_cloud(&ids, Some(&SteamStore::at(&url)), false)
+        .steam_cloud(&ids, Some(&SteamStore::at(&url)), false, &STAY, &mut |_| {})
         .expect("ask");
     assert_eq!((rows[0].cloud, rows[0].asked), (Some(false), false));
     assert_eq!((rows[1].cloud, rows[1].asked), (Some(true), true));
@@ -614,7 +619,7 @@ fn too_many_questions_stop_the_asking() {
     let service = fixture.open();
     let ids = ["1".to_owned(), "2".to_owned(), "3".to_owned()];
     let rows = service
-        .steam_cloud(&ids, Some(&SteamStore::at(&url)), true)
+        .steam_cloud(&ids, Some(&SteamStore::at(&url)), true, &STAY, &mut |_| {})
         .expect("ask");
     assert_eq!(rows[0].cloud, Some(false));
     assert_eq!((rows[1].cloud, rows[1].asked), (None, false));

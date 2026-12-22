@@ -1540,5 +1540,12 @@
   "Deleting from {0}...": "正在从 {0} 删除...",
   "{0} does not answer": "{0} 没有响应",
   "The backups were not sent to {0}:\n{1}": "备份未发送到 {0}：\n{1}",
-  "Backups sent to {0}: {1}": "已发送到 {0} 的备份：{1}"
+  "Backups sent to {0}: {1}": "已发送到 {0} 的备份：{1}",
+  "Unsorted saves": "未分类的存档",
+  "These profiles were not saved, because their folder cannot be used:": "以下配置文件未保存，因为其文件夹无法使用：",
+  "These games already have a profile, with another save folder:": "以下游戏已有配置文件，但存档文件夹不同：",
+  "Do you want to use the new folder? Their backups and settings stay.": "要使用新的文件夹吗？它们的备份和设置会保留。",
+  "No, only add the new ones": "否，只添加新的",
+  "Existing profiles updated: {0}.": "已更新的现有配置文件：{0}。",
+  "The profile now uses this folder:": "该配置文件当前使用的文件夹："
 }

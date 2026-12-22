@@ -4,12 +4,15 @@
 // so the look can be checked without touching any real file.
 
 import type {
+  AnalysisStep,
   AppInfo,
   AutostartState,
   AutostartView,
   BackgroundView,
   BackupRequest,
   BackupRow,
+  BatchProfiles,
+  BatchSaved,
   CloudAutoLinkView,
   CloudDeleteView,
   CloudDirection,
@@ -28,12 +31,15 @@ import type {
   EmulatorProfiles,
   EmulatorProfilesAdded,
   GameRequest,
+  GameSource,
+  GameToAnalyze,
   GoogleAddress,
   GroupEdit,
   GroupEditView,
   IconFilterNames,
   JobReport,
   LoginPages,
+  MinecraftSourceView,
   NewGroup,
   NewProfile,
   OnlineSyncView,
@@ -52,6 +58,9 @@ import type {
   SettingsEdit,
   SettingsView,
   ShortcutBackupView,
+  SteamAccountView,
+  SteamCloudStep,
+  SteamGameRow,
   ToastArgs,
 } from "./types";
 import { asErrorView } from "./types";
@@ -87,6 +96,20 @@ export interface Service {
   createEmulatorProfiles(request: EmulatorProfiles): Promise<EmulatorProfilesAdded>;
   /** The saves in the chosen ROM folder (remembered when some are found). */
   emulatorRomFolder(request: RomFolderRequest): Promise<DropView>;
+  /** The installed Steam games, at once. */
+  steamGames(): Promise<SteamGameRow[]>;
+  /** Asks the store for the unknown ones (`refresh`: all); ends when finished or stopped. */
+  steamCloud(appIds: string[], refresh: boolean, onStep: (step: SteamCloudStep) => void): Promise<void>;
+  stopSteamCloud(): Promise<void>;
+  steamAccounts(): Promise<SteamAccountView[]>;
+  /** The saves of one Steam game (`cancelJob` stops it). */
+  searchSteamGame(appId: string, account: string | null): Promise<Detection>;
+  minecraftWorlds(): Promise<MinecraftSourceView[]>;
+  /** "Start Analysis": the results come through `onStep`. false = stopped. */
+  analyzeGames(source: GameSource, games: GameToAnalyze[], onStep: (step: AnalysisStep) => void): Promise<boolean>;
+  stopAnalysis(): Promise<void>;
+  /** Several new profiles in one write. */
+  createProfiles(batch: BatchProfiles): Promise<BatchSaved>;
   profileForEdit(profile: string): Promise<ProfileEditView>;
   /** Returns the saved name (ids of a 3.x file change at the first save). */
   updateProfile(edit: ProfileEdit): Promise<string>;
@@ -213,7 +236,7 @@ export function insideTauri(): boolean {
 }
 
 async function tauriService(): Promise<Service> {
-  const { convertFileSrc, invoke } = await import("@tauri-apps/api/core");
+  const { Channel, convertFileSrc, invoke } = await import("@tauri-apps/api/core");
   const { listen } = await import("@tauri-apps/api/event");
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
 
@@ -224,6 +247,12 @@ async function tauriService(): Promise<Service> {
     } catch (error) {
       throw asErrorView(error);
     }
+  };
+  // A Tauri channel: the steps of a long search, in order.
+  const steps = <T>(listener: (step: T) => void) => {
+    const channel = new Channel<T>();
+    channel.onmessage = listener;
+    return channel;
   };
   const window = getCurrentWindow();
 
@@ -252,6 +281,15 @@ async function tauriService(): Promise<Service> {
     createProfile: (profile) => call("create_profile", { profile }),
     createEmulatorProfiles: (request) => call("create_emulator_profiles", { request }),
     emulatorRomFolder: (request) => call("emulator_rom_folder", { request }),
+    steamGames: () => call("steam_games"),
+    steamCloud: (appIds, refresh, onStep) => call("steam_cloud", { appIds, refresh, onStep: steps(onStep) }),
+    stopSteamCloud: () => call("stop_steam_cloud"),
+    steamAccounts: () => call("steam_accounts"),
+    searchSteamGame: (appId, account) => call("search_steam_game", { appId, account }),
+    minecraftWorlds: () => call("minecraft_worlds"),
+    analyzeGames: (source, games, onStep) => call("analyze_games", { source, games, onStep: steps(onStep) }),
+    stopAnalysis: () => call("stop_analysis"),
+    createProfiles: (batch) => call("create_profiles", { batch }),
     profileForEdit: (profile) => call("profile_for_edit", { profile }),
     updateProfile: (edit) => call("update_profile", { edit }),
     deleteProfiles: (profiles) => call("delete_profiles", { profiles }),

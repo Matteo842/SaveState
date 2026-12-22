@@ -1,0 +1,278 @@
+/* GameDialogs.css — the windows that add games: "Manage Steam", "Select
+   Minecraft World" and "Manage Profiles". */
+
+.dialog-body .game-search {
+  flex: none;
+}
+
+.existing-mark {
+  flex: none;
+  color: var(--status-text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ---- Manage Steam (steam.png) ---- */
+.steam-dialog .dialog-body {
+  padding: 14px 16px;
+}
+
+.steam-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+}
+
+/* Header and rows share the columns. The AppID ("AppID: 1234567") and the
+   Cloud title fit in every language (3.4 cut them, 08-ui-ux.md §18). */
+.steam-header,
+.steam-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 78px 130px;
+  align-items: center;
+}
+
+.steam-header {
+  flex: none;
+  height: 34px;
+  /* The scroll bar of the list. */
+  padding-right: 14px;
+  background: var(--header-bg);
+  border-bottom: 2px solid var(--header-line);
+  color: var(--header-text);
+  font-weight: 700;
+}
+
+.steam-header .center {
+  text-align: center;
+}
+
+.steam-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  outline: none;
+}
+
+.steam-row {
+  height: 38px;
+  border-bottom: 1px solid var(--game-row-line);
+  cursor: default;
+  user-select: none;
+  /* Rows out of sight are not drawn. */
+  content-visibility: auto;
+  contain-intrinsic-height: 38px;
+}
+
+.steam-row:hover {
+  background: var(--cell-hover-bg);
+}
+
+.steam-row.selected {
+  background: var(--game-selected-bg);
+  color: var(--game-selected-text);
+}
+
+.steam-row.selected .existing-mark {
+  color: inherit;
+}
+
+.steam-check {
+  display: flex;
+  justify-content: center;
+}
+
+.steam-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.steam-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 8px;
+}
+
+.steam-name .item-text {
+  flex: 0 1 auto;
+}
+
+.steam-cloud {
+  display: flex;
+  justify-content: center;
+}
+
+.steam-id {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.steam-status {
+  overflow: hidden;
+  color: var(--status-text);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.steam-buttons {
+  justify-content: center;
+}
+
+/* ---- Small windows with a combo box ---- */
+.combo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.combo-row .combo {
+  flex: 1;
+}
+
+.list-empty {
+  padding: 6px 12px;
+  color: var(--status-text);
+}
+
+/* ---- Manage Profiles (drop-multi-profile-*.png) ---- */
+.games-headline,
+.games-explanation,
+.games-line {
+  text-align: center;
+}
+
+.games-line {
+  overflow: hidden;
+  color: var(--status-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.games-progress {
+  position: relative;
+  flex: none;
+  height: 19px;
+  overflow: hidden;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+}
+
+.games-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--usage-fill);
+  transition: width 150ms linear;
+}
+
+.games-progress-text {
+  position: absolute;
+  inset: 0;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.games-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--games-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  outline: none;
+}
+
+.game-card {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 68px;
+  padding: 0 14px 0 16px;
+  background: var(--game-card-bg);
+  border: 1px solid var(--game-card-border);
+  border-radius: 8px;
+  /* A library can have hundreds: cards out of sight are not drawn. */
+  content-visibility: auto;
+  contain-intrinsic-height: 68px;
+}
+
+.game-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.game-card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.game-card-name .item-text {
+  flex: 0 1 auto;
+}
+
+.game-card-path {
+  overflow: hidden;
+  color: var(--game-path-found);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-card-path.missing {
+  color: var(--game-path-missing);
+}
+
+.game-card-path.waiting {
+  color: var(--status-text);
+}
+
+.dialog-body button.game-card-bin {
+  flex: none;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.dialog-body button.game-card-bin:hover:enabled {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
+}
+
+.games-buttons .bottom-spacer {
+  flex: 1;
+}
+
+.dialog-body .games-buttons button {
+  min-width: 120px;
+  height: 34px;
+}
+
+/* ---- RetroArch and ares: first the core or the console ---- */
+.emu-page-name {
+  align-self: center;
+  margin-left: 6px;
+  font-weight: 700;
+}

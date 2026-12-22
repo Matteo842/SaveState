@@ -2370,12 +2370,19 @@ fn dropped_retroarch_makes_a_profile_per_core_game() {
         panic!("expected the RetroArch game list");
     };
     assert_eq!(key, "retroarch");
-    let row = games
-        .iter()
-        .find(|row| row.name == "Pokemon - Gold Version (USA, Europe)")
-        .expect("listed");
-    let labels: Vec<&str> = row.options.iter().map(|o| o.label.as_str()).collect();
-    assert_eq!(labels, ["Gambatte", "SameBoy"]);
+    // One line for each core: the window shows the cores first.
+    let of_core = |core: &str| {
+        let row = games
+            .iter()
+            .find(|row| row.page.as_deref() == Some(core))
+            .expect("listed");
+        assert_eq!(row.name, "Pokemon - Gold Version (USA, Europe)");
+        assert_eq!(row.options.len(), 1);
+        row
+    };
+    assert_eq!(of_core("SameBoy").options[0].label, "SameBoy");
+    let row = of_core("Gambatte");
+    assert_eq!(row.options[0].label, "Gambatte");
     let request = EmulatorProfiles {
         key,
         executable,

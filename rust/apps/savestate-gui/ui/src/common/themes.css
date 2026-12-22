@@ -162,6 +162,16 @@
   --cloud-warning: #ffa500;
   --upload-track: #444444;
   --usage-fill: #a10808;
+
+  /* "Manage Steam" and "Manage Profiles" (3.x colors in the code). */
+  --game-row-line: rgba(255, 255, 255, 0.08);
+  --game-selected-bg: rgba(180, 40, 40, 0.8);
+  --game-selected-text: #ffffff;
+  --games-bg: #262626;
+  --game-card-bg: #363636;
+  --game-card-border: #4a4a4a;
+  --game-path-found: #4caf50;
+  --game-path-missing: #ff5555;
 }
 
 /* Language selector: dark in both themes, as 3.x. */
@@ -315,6 +325,15 @@
   --cloud-warning: #b45309;
   --upload-track: #dde0e5;
   --usage-fill: #a5b4fc;
+
+  --game-row-line: #e1e3e8;
+  --game-selected-bg: #e0e4ff;
+  --game-selected-text: #1f2024;
+  --games-bg: #ecedf0;
+  --game-card-bg: #ffffff;
+  --game-card-border: #d6d9df;
+  --game-path-found: #2e7d32;
+  --game-path-missing: #c62828;
 
   --path-error-bg: #fdecec;
   --path-warning-bg: #fff4e0;

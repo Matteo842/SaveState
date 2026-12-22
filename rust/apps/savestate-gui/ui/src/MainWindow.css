@@ -604,6 +604,8 @@ button:disabled .inline-svg {
 /* Scrollbar: 14 px, handle with 2 px accent border, margin 2, radius 4. */
 .profile-table::-webkit-scrollbar,
 .list-box::-webkit-scrollbar,
+.steam-list::-webkit-scrollbar,
+.games-list::-webkit-scrollbar,
 .backup-table::-webkit-scrollbar,
 .log-panel::-webkit-scrollbar {
   width: 14px;
@@ -611,6 +613,8 @@ button:disabled .inline-svg {
 
 .profile-table::-webkit-scrollbar-track,
 .list-box::-webkit-scrollbar-track,
+.steam-list::-webkit-scrollbar-track,
+.games-list::-webkit-scrollbar-track,
 .backup-table::-webkit-scrollbar-track,
 .log-panel::-webkit-scrollbar-track {
   background: var(--scroll-track);
@@ -618,6 +622,8 @@ button:disabled .inline-svg {
 
 .profile-table::-webkit-scrollbar-thumb,
 .list-box::-webkit-scrollbar-thumb,
+.steam-list::-webkit-scrollbar-thumb,
+.games-list::-webkit-scrollbar-thumb,
 .backup-table::-webkit-scrollbar-thumb,
 .log-panel::-webkit-scrollbar-thumb {
   min-height: 20px;
@@ -629,6 +635,8 @@ button:disabled .inline-svg {
 
 .profile-table::-webkit-scrollbar-thumb:hover,
 .list-box::-webkit-scrollbar-thumb:hover,
+.steam-list::-webkit-scrollbar-thumb:hover,
+.games-list::-webkit-scrollbar-thumb:hover,
 .backup-table::-webkit-scrollbar-thumb:hover {
   background-color: var(--scroll-handle-hover);
   box-shadow: inset 0 0 0 2px var(--scroll-handle-hover-border);
@@ -681,6 +689,11 @@ button:disabled .inline-svg {
 
 .drop-overlay.visible {
   opacity: 1;
+}
+
+/* A search is running: no clicks on the window below. */
+.drop-overlay.blocking {
+  pointer-events: auto;
 }
 
 .drop-overlay-text {

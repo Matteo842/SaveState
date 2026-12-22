@@ -20,6 +20,7 @@ mod background;
 mod cloud;
 mod commands;
 mod drop_payload;
+mod games;
 mod icon_protocol;
 mod toast;
 mod tray;
@@ -69,6 +70,7 @@ pub struct AppState {
     pub toasts: Toasts,
     pub tray: Tray,
     pub google_sign_in: cloud::GoogleSignIn,
+    pub searches: games::Searches,
     /// A `--backup` process: end with this code after the notification.
     pub exit_after_toasts: Option<i32>,
     quitting: AtomicBool,
@@ -95,6 +97,7 @@ impl AppState {
             toasts: Toasts::default(),
             tray: Tray::default(),
             google_sign_in: cloud::GoogleSignIn::default(),
+            searches: games::Searches::default(),
             exit_after_toasts: None,
             quitting: AtomicBool::new(false),
         }
@@ -420,6 +423,15 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             cloud::cloud_google_paste,
             cloud::cloud_google_logout,
             cloud::pick_file,
+            games::steam_games,
+            games::steam_cloud,
+            games::stop_steam_cloud,
+            games::steam_accounts,
+            games::search_steam_game,
+            games::minecraft_worlds,
+            games::analyze_games,
+            games::stop_analysis,
+            games::create_profiles,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } if window.label() == MAIN_LABEL => {

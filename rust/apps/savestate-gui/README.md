@@ -12,8 +12,8 @@ I nomi dei file della pagina seguono quelli della 3.x
 `profile_list_manager.py`, ...), così si trova subito il pezzo
 corrispondente.
 
-**Stato:** passi 1–7 e primi tre pezzi della fase 5 (menu del profilo,
-backup automatico, cloud).
+**Stato:** passi 1–7 e primi quattro pezzi della fase 5 (menu del profilo,
+backup automatico, cloud, Steam e più giochi insieme).
 
 - La Home è uguale alla 3.4: misure, barra del titolo, tabella dei
   profili, Azioni, Generale, Cloud Sync, pulsante del log, tema scuro e
@@ -28,17 +28,39 @@ backup automatico, cloud).
   una cartella sulla finestra. Overlay "Drop Here", messaggi della 3.x,
   per un gioco la ricerca dei salvataggi (`ss-detect`): un percorso da
   confermare, più percorsi da scegliere, o il percorso a mano; poi il
-  nuovo profilo. I punteggi non si vedono (nella 3.x solo in modalità
-  sviluppatore, che la 4.0 non ha ancora). Più file insieme e librerie di
-  Playnite/Heroic: "Non implementato" (serve la ricerca dei salvataggi per
-  ogni gioco).
+  nuovo profilo. I punteggi e la casella "Mostra punteggi" non ci sono
+  (nella 3.x si vedono solo in modalità sviluppatore, che la 4.0 non ha
+  ancora).
+- Più giochi insieme, "Gestisci profili": una finestra sola per più file
+  trascinati, per la libreria di Playnite o Heroic (trascinando il
+  programma) e per più giochi Steam. Schede con il cestino, ricerca, barra
+  di avanzamento; "Avvia analisi" cerca i salvataggi un gioco alla volta e
+  i risultati arrivano uno per uno; "Aggiungi N profili" li salva tutti in
+  una scrittura. "Annulla" ferma la ricerca e non crea niente. Un gioco
+  senza cartella resta nell'elenco come "(Nessun percorso trovato)" e non
+  diventa mai un profilo. Un nome già usato diventa "Nome (2)". Durante
+  l'analisi il resto del programma può lavorare (per esempio un backup
+  automatico).
+- Gestisci Steam: i giochi installati con casella, nome, icona Steam Cloud
+  e AppID, ricerca, aggiorna, "[PROFILO ESISTENTE]". L'elenco si vede
+  subito; lo stato Steam Cloud arriva dopo, un gioco alla volta, e si ferma
+  chiudendo. Doppio clic o un gioco solo: ricerca, scelta della cartella,
+  profilo. Più giochi: "Gestisci profili". Con più account Steam la
+  finestra chiede quale usare (il più recente è già scelto) e cerca nella
+  sua cartella `userdata`.
+- Un gioco Steam che ha già un profilo si può riconfigurare: cambia solo la
+  cartella dei salvataggi; id, backup, impostazioni, nota e stella restano.
+  La finestra mostra la cartella usata adesso, e per più giochi chiede una
+  volta sola prima di cambiarla.
 - Emulatori (passo 7): trascinare uno dei 32 emulatori della 3.x (il
   programma o il suo collegamento) apre "Seleziona gioco ..." come la
   3.4: elenco dei giochi, "Seleziona tutti", e per un gioco salvato in più
   cartelle la seconda pagina con la cartella da usare (la più recente è
   scelta, "Più recente"). Ogni gioco scelto diventa il profilo
   `<emulatore> - <gioco>`; un nome già usato viene saltato. Nessun gioco:
-  il messaggio della 3.x "Nessun profilo di gioco trovato".
+  il messaggio della 3.x "Nessun profilo di gioco trovato". RetroArch e
+  ares hanno due pagine, come la 3.4: prima il core o la console, poi i
+  suoi giochi, con Avanti e Indietro. I nomi dei profili non cambiano.
 - Cartella delle ROM: mGBA, SameBoy, Snes9x, melonDS, ares e RetroArch
   possono salvare accanto alle ROM. Se non si trova niente, la finestra
   chiede "<emulatore> - Cartella ROM" (con il consiglio per ares e
@@ -49,8 +71,9 @@ backup automatico, cloud).
   trovato: la domanda torna col percorso. Nell'elenco dei giochi
   "Cambia cartella ROM..." ne sceglie un'altra.
 - Nuovo profilo (passo 4): nome, poi percorso dei salvataggi, come la
-  3.x (`NewProfileDialog`). Il pulsante "Seleziona da mondo Minecraft" si
-  vede ma è disattivato: Minecraft non è ancora portato.
+  3.x (`NewProfileDialog`). "Seleziona da mondo Minecraft..." elenca i
+  mondi del launcher ufficiale e delle istanze di Prism: il mondo dà nome e
+  percorso al profilo.
 - Modifica profilo (passo 5): clic destro su un profilo, "Modifica
   profilo". Al posto della lista, come la 3.x: nome, percorso dei
   salvataggi (bordo rosso se è dentro la cartella dei backup, arancione se
@@ -128,8 +151,8 @@ backup automatico, cloud).
 - Dopo uno scaricamento, una cartella senza profilo si collega o diventa un
   profilo nuovo ("Configura il backup scaricato"). Doppio clic su una riga
   "da configurare" per riaprire la scelta.
-- Ancora da portare, visibili ma disattivati con il suggerimento "Non
-  implementato": Gestisci Steam, controller.
+- Ancora da portare, visibile ma disattivato con il suggerimento "Non
+  implementato": controller.
 
 **Riferimenti:** `docs/rust-rewrite/08-ui-ux.md` (Home e decisioni §20),
 `docs/rust-rewrite/07-tauri-e-velocita.md`,
@@ -149,14 +172,39 @@ La sandbox si crea con `make-sandbox` (`src/bin/make-sandbox.rs`):
 
 - `--demo`: i profili della foto della 3.4, con salvataggi finti piccoli e
   backup veri. Non legge niente di vero. In `games/` ci sono programmi
-  finti con un'icona, in `pictures/` file per provare "Cambia icona...".
+  finti con un'icona, in `pictures/` file per provare "Cambia icona...",
+  in `pc/` il computer finto (sotto).
 - `--from-real`: copia la configurazione vera della 3.x **leggendola
   soltanto**. I percorsi dei salvataggi vengono riscritti verso
   `saves/` nella sandbox; la cartella dei backup diventa `backups/` nella
   sandbox; si copiano gli ultimi 3 backup di ogni profilo (più quelli
   bloccati), al massimo 2 GB, saltando i file oltre 200 MB.
   `cloud_settings.json` non viene copiato. Senza `--write` stampa solo cosa
-  copierebbe.
+  copierebbe. Non crea `pc/`.
+- `--computer`: aggiunge soltanto `pc/` a una sandbox che c'è già.
+
+### Il computer finto (`pc/`)
+
+Steam, Minecraft, launcher ed emulatori si cercano nel computer, non nella
+configurazione. Se la sandbox ha una cartella `pc/`, la finestra cerca
+**solo** lì: niente cartelle vere, niente registro di Windows, niente store
+Steam vero. Dentro ci sono `Steam` (10 giochi, 2 account), `Users/Player`
+(con `AppData`: Minecraft, Prism, Playnite con 256 giochi, Heroic vuoto),
+`RetroArch`, `ares`, `Playnite`, `Heroic` e `Games` (4 giochi, uno senza
+salvataggi). Tutti file finti e piccoli.
+
+**Attenzione:** una sandbox senza `pc/` (per esempio una `--from-real`)
+legge Steam, Minecraft e librerie veri, senza mai scriverci, e chiede lo
+stato Steam Cloud allo store vero. Per non farlo si aggiunge `pc/`; per
+tornare indietro si cancella quella cartella.
+
+```powershell
+pnpm sandbox:create --computer
+```
+
+Lo stato Steam Cloud, con `pc/`, arriva solo dallo store finto di
+`cloud-servers` (sotto), che scrive l'indirizzo in `steam-test.json`. Senza,
+le icone restano sconosciute.
 
 ## Come si avvia
 
@@ -195,7 +243,9 @@ risponde, FTP, FTPS, una cartella di rete e un Google finto) e scrive gli
 indirizzi. Nome utente e password sono sempre `test`. Con il file
 `google-test.json`, che scrive nella sandbox e toglie con Invio, la finestra
 usa il Google finto. Fuori da una sandbox quel file non viene mai letto, e
-sono accettati solo indirizzi `127.0.0.1`.
+sono accettati solo indirizzi `127.0.0.1`. Con le stesse regole avvia anche
+uno store Steam finto (`steam-test.json`): risponde in poco più di mezzo
+secondo per gioco, e metà dei giochi ha il cloud.
 
 ## Controlli
 
@@ -226,7 +276,10 @@ per tipo), `?tray=off`, `?auto=other` o `failed`,
 dopo 4 secondi. Per il cloud: `?cloud=ready` (collegato), `saved` (servizi
 già configurati), `error`, `password` (rifiutata), `slow`, `nogoogle`,
 `nobrowser`, `full` (limite di spazio) e `damaged` (file delle impostazioni
-rovinato); senza, il primo collegamento a Google apre l'accesso.
+rovinato); senza, il primo collegamento a Google apre l'accesso. Per i
+giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
+`?minecraft=none`; i file trascinati contano per il nome: più file insieme,
+`playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`.
 
 ## File
 
@@ -241,16 +294,22 @@ rovinato); senza, il primo collegamento a Google apre l'accesso.
 | `src/toast.rs` | le notifiche in basso a destra: contenuto, posto, coda (3.x `NotificationPopup`) |
 | `src/background.rs` | i backup automatici mentre la finestra è aperta o nel tray |
 | `src/cloud.rs` | i comandi del cloud: collegamento, trasferimenti, accesso a Google nel browser |
+| `src/games.rs` | i comandi di Steam, Minecraft e più giochi insieme; le ricerche lunghe con il loro annullamento |
 | `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
-| `src/bin/make-sandbox.rs` | crea la sandbox (`--demo` o `--from-real`) |
+| `src/bin/make-sandbox.rs` | crea la sandbox (`--demo`, `--from-real`, `--computer`) |
+| `src/bin/make-sandbox/computer.rs` | il computer finto `pc/` |
 | `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
 | `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
 | `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
-| `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop: messaggi, percorso dei salvataggi, nuovo profilo |
-| `ui/src/dialogs/EmulatorSelectionDialog.tsx` | "Seleziona gioco ...": i giochi di un emulatore trascinato e la cartella di ognuno (3.x `emulator_selection_dialog.py`) |
+| `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop, Gestisci Steam o Nuovo profilo: messaggi, percorso dei salvataggi, nuovo profilo |
+| `ui/src/gui_components/MultiProfileDialog.tsx` | "Gestisci profili": più giochi insieme (3.x `multi_profile_dialog.py`) |
+| `ui/src/dialogs/SteamDialog.tsx` | "Gestione giochi Steam" e la scelta dell'account (3.x `steam_dialog.py`) |
+| `ui/src/dialogs/MinecraftDialog.tsx` | "Seleziona mondo Minecraft" (3.x `minecraft_dialog.py`) |
+| `ui/src/dialogs/GameDialogs.css` | misure e colori di queste tre finestre |
+| `ui/src/dialogs/EmulatorSelectionDialog.tsx` | "Seleziona gioco ...": i giochi di un emulatore trascinato e la cartella di ognuno (3.x `emulator_selection_dialog.py`); le due pagine di RetroArch e ares (3.x `retroarch_dialog.py`, `ares_dialog.py`) |
 | `ui/src/gui_components/SavePathSelectionDialog.tsx` | "Conferma percorso salvataggi": scelta tra i percorsi trovati |
 | `ui/src/gui_components/ProfileContextMenu.tsx` | il menu del clic destro sulla tabella |
 | `ui/src/gui_components/ProfileIcon.tsx` | l'icona nella tabella e la riga "Icona: Cambia icona... Reimposta" (3.x `icon_extractor.py`) |
@@ -285,6 +344,7 @@ rovinato); senza, il primo collegamento a Google apre l'accesso.
 | `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
 | `ui/src/api/mockCloud.ts` | il cloud finto dell'anteprima |
+| `ui/src/api/mockGames.ts` | Steam, Minecraft, librerie, RetroArch e ares finti dell'anteprima |
 | `ui/src/api/mockToasts.tsx` | le notifiche dell'anteprima, dentro la pagina |
 | `ui/src/gui_components/NotificationPopup.tsx` | la scheda di una notifica |
 | `ui/src/toast.tsx` | la pagina di una finestra di notifica |
@@ -350,6 +410,27 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
   colori degli stati sono più scuri, per leggerli.
 - Lo stato dello spazio porta il nome del servizio attivo.
 
+## Differenze volute dalla 3.x (Steam e più giochi insieme)
+
+Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
+
+- Un gioco senza cartella trovata non diventa mai un profilo. Con Steam e
+  più giochi, la 3.x in una lingua diversa dall'inglese salvava il testo
+  "(Nessun percorso trovato)" come percorso.
+- Un profilo esistente non cambia mai senza dirlo: la finestra mostra la
+  cartella usata adesso, o chiede "Vuoi usare la nuova cartella?". La 3.x lo
+  sostituiva e perdeva le impostazioni proprie.
+- Nell'elenco Steam un profilo si riconosce anche dalla cartella del gioco,
+  non solo dal nome: un profilo rinominato resta "[PROFILO ESISTENTE]".
+- Lo stato Steam Cloud non blocca niente: si può configurare un gioco o fare
+  un backup mentre arriva.
+- "Annulla" durante l'analisi risponde subito, anche a metà di un gioco.
+- Un gioco di una libreria non salva la sua cartella come programma da
+  avviare: la 3.x la scriveva in `game_executable`.
+- Un mondo Minecraft con un nome già usato diventa "Nome (2)": la 3.x si
+  fermava con un errore.
+- Il Nuovo profilo resta aperto sotto l'elenco dei mondi: Annulla torna lì.
+
 ## Traduzioni
 
 La pagina usa gli stessi `lang/*.json` della 3.x (una copia sola per
@@ -373,6 +454,24 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
 - "Copia negli appunti": se la copia non riesce la finestra non lo dice
   (il testo resta selezionato, si copia con Ctrl+C).
 
+- **xemu, finestra di ripristino speciale** (3.x
+  `dialogs/xemu_restore_dialog.py`), da decidere con Matteo. Oggi un
+  profilo xemu usa la finestra Ripristina normale, che funziona: rimette
+  solo i salvataggi di quel gioco dentro il disco Xbox. Senza la finestra
+  speciale non si vede: quali giochi ci sono adesso sul disco, se il gioco
+  verrà sostituito o aggiunto, quale immagine del disco si usa e se è
+  pronta, l'avviso di tenere xemu chiuso. Mancano anche i disegni e
+  l'animazione. Proposta: tenere la finestra normale e aggiungere solo una
+  riga con il disco usato e l'avviso.
+- Più giochi con la stessa cartella dei salvataggi nell'elenco "Gestisci
+  profili": di solito è una ricerca sbagliata. Possibile miglioria: un
+  segno accanto a quelle schede.
+- Libreria grande: la ricerca vuole circa un quarto di secondo a gioco (58
+  secondi per 256 giochi finti nella versione ottimizzata), quasi tutto
+  nella ricerca dei salvataggi portata uguale dalla 3.x. La finestra resta
+  fluida. Possibile miglioria: cercare più giochi insieme.
+- "1 saves" in inglese (singolare) negli elenchi degli emulatori, come "1
+  files" del cloud.
 - Il pulsante cartella di "Percorso salvataggi manuale" deve essere come
   gli altri pulsanti, con l'icona SVG giusta.
 - Grassetto nei messaggi: solo le poche parole che dicono qual è il

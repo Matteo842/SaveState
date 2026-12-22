@@ -1,0 +1,129 @@
+//! Where the searches look: the Steam folder, the environment variables
+//! (`APPDATA`, `HOME`, ...: Minecraft, launchers, emulators, save folders)
+//! and the Steam store.
+//!
+//! Normally that is the real computer. A sandbox can bring a pretended one,
+//! so Steam games, Minecraft worlds and launcher libraries can be tried
+//! without reading anything real: when the sandbox holds a folder `pc/`,
+//! every search looks only there, and the registry is not read.
+//!
+//! ```text
+//! <sandbox>/pc/Steam                   the Steam folder
+//! <sandbox>/pc/Users/Player            USERPROFILE and HOME
+//! <sandbox>/pc/Users/Player/AppData    APPDATA (Roaming) and LOCALAPPDATA (Local)
+//! <sandbox>/pc/Users/Public            PUBLIC
+//! <sandbox>/pc/ProgramData             ProgramData
+//! <sandbox>/steam-test.json            {"url": "http://127.0.0.1:<port>/..."}
+//! ```
+//!
+//! With `pc/` the real Steam store is never asked: only the local one of
+//! `steam-test.json`, or none. A sandbox without `pc/` (a copy of the real
+//! configuration) reads the real computer, as before.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+use ss_emulators::{EmuContext, Emulators};
+use ss_sources::py::{Environ, Os};
+
+use crate::service::AppService;
+use crate::steam::{SteamStore, steam_folder};
+
+/// The pretended computer inside a sandbox.
+pub const SANDBOX_COMPUTER_DIR: &str = "pc";
+/// The address of a pretended Steam store, in the root of a sandbox.
+pub const SANDBOX_STEAM_FILE_NAME: &str = "steam-test.json";
+
+impl AppService {
+    /// `<sandbox>/pc`, when there is one.
+    fn sandbox_computer(&self) -> Option<PathBuf> {
+        let dir = plain(self.sandbox()?.root()).join(SANDBOX_COMPUTER_DIR);
+        dir.is_dir().then_some(dir)
+    }
+
+    /// The Steam folder: the registry on Windows and the usual folders on
+    /// Linux (read only), or `pc/Steam` of the sandbox. `None`: no Steam.
+    pub fn steam_path(&self) -> Option<String> {
+        match self.sandbox_computer() {
+            Some(computer) => {
+                let steam = computer.join("Steam");
+                steam.is_dir().then(|| steam.display().to_string())
+            }
+            None => steam_folder(),
+        }
+    }
+
+    /// The environment variables the searches use.
+    pub(crate) fn environ(&self) -> Environ {
+        self.sandbox_computer()
+            .map_or_else(Environ::from_process, |computer| pretended(&computer))
+    }
+
+    /// The emulator rules, on the same computer.
+    pub(crate) fn emulators(&self) -> Emulators {
+        match self.sandbox_computer() {
+            Some(computer) => Emulators::new(EmuContext {
+                os: Os::HOST,
+                environ: pretended(&computer),
+            }),
+            None => Emulators::from_process(),
+        }
+    }
+
+    /// The Steam store to ask, `None` when it must not be asked.
+    pub fn steam_store(&self) -> Option<SteamStore> {
+        if self.sandbox_computer().is_none() {
+            return Some(SteamStore::steam());
+        }
+        let file = self.sandbox()?.root().join(SANDBOX_STEAM_FILE_NAME);
+        let value: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+        let url = value.get("url")?.as_str()?;
+        // Only a store on this computer.
+        url.starts_with("http://127.0.0.1:")
+            .then(|| SteamStore::at(url))
+    }
+}
+
+/// The variables of the pretended computer, and no others.
+fn pretended(computer: &Path) -> Environ {
+    let user = computer.join("Users").join("Player");
+    let data = user.join("AppData");
+    let folders = [
+        ("USERPROFILE", user.clone()),
+        ("HOME", user),
+        ("APPDATA", data.join("Roaming")),
+        ("LOCALAPPDATA", data.join("Local")),
+        ("PUBLIC", computer.join("Users").join("Public")),
+        ("ProgramData", computer.join("ProgramData")),
+    ];
+    let mut environ = Environ::from_pairs([]);
+    for (name, folder) in folders {
+        environ.set(name, &folder.display().to_string());
+    }
+    environ
+}
+
+/// `\\?\D:\x` as `D:\x`: a resolved Windows path has the prefix, and the
+/// searches compare and show paths without it.
+fn plain(path: &Path) -> PathBuf {
+    let text = path.display().to_string();
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => path.to_path_buf(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolved_windows_paths_lose_their_prefix() {
+        assert_eq!(plain(Path::new(r"\\?\D:\box")), Path::new(r"D:\box"));
+        assert_eq!(
+            plain(Path::new(r"\\?\UNC\server\x")),
+            Path::new(r"\\?\UNC\server\x")
+        );
+        assert_eq!(plain(Path::new("/home/box")), Path::new("/home/box"));
+    }
+}

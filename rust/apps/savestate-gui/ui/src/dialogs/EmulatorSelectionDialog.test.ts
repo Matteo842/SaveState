@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EmulatorGameView } from "../api/types";
-import { folderChoiceTexts, translatedName } from "./EmulatorSelectionDialog";
+import { folderChoiceTexts, gamePages, translatedName } from "./EmulatorSelectionDialog";
 
 const save = (label: string, user: string, lastSaved: number | null): EmulatorGameView => ({
   id: `0100000000010000_${label.replace(/ /g, "_")}`,
@@ -39,5 +39,26 @@ describe("emulator game list texts (3.x _folder_choices)", () => {
   it("keeps the name when the label is not in it", () => {
     expect(translatedName(save("Yuzu Folder", "A", null))).toBe("Super Mario Odyssey (Yuzu Folder)");
     expect(translatedName({ ...save("Eden Folder", "A", null), name: "Super Mario Odyssey" })).toBe("Super Mario Odyssey");
+  });
+});
+
+describe("RetroArch cores and ares consoles", () => {
+  const game = (name: string, page: string | null, folders = 1) => ({
+    name,
+    page,
+    options: Array.from({ length: folders }, (_, index) => save("", String(index), null)),
+  });
+
+  it("groups the games by page, unsorted saves last", () => {
+    const pages = gamePages([game("a", "RetroArch"), game("b", "Snes9x", 2), game("c", "mGBA"), game("d", "Snes9x")]);
+    expect(pages.map((page) => [page.name, page.saves, page.games.map((one) => one.name).join("")])).toEqual([
+      ["mGBA", 1, "c"],
+      ["Snes9x", 3, "bd"],
+      ["RetroArch", 1, "a"],
+    ]);
+  });
+
+  it("keeps the single list for the other emulators", () => {
+    expect(gamePages([game("a", null), game("b", null)])).toEqual([]);
   });
 });

@@ -121,6 +121,12 @@ pub enum ServiceError {
     /// "At least one profile must be selected for the group".
     #[error("a group needs at least one profile")]
     GroupWithoutMembers,
+    /// The Steam window: no Steam on this computer.
+    #[error("Steam was not found")]
+    SteamNotFound,
+    /// The Steam window: the game was uninstalled in the meantime.
+    #[error("the Steam game {0} is not installed")]
+    SteamGameNotInstalled(String),
     /// Importing the configuration from the `.savestate` mirror, or
     /// switching portable mode, cannot be done (the reason in English).
     #[error("{0}")]
@@ -186,6 +192,8 @@ impl ServiceError {
             Self::NestedGroup(_) => "nestedGroup",
             Self::AlreadyInGroup { .. } => "alreadyInGroup",
             Self::GroupWithoutMembers => "groupWithoutMembers",
+            Self::SteamNotFound => "steamNotFound",
+            Self::SteamGameNotInstalled(_) => "steamGameNotInstalled",
             Self::Config(_) => "config",
         }
     }
@@ -195,7 +203,9 @@ impl ServiceError {
             Self::Profile(problem) => profile_details(problem),
             Self::CloudLink(error) => error.details(),
             // The page puts these into the 3.x sentence.
-            Self::ProfileExists(name) | Self::InvalidProfileName(name) => vec![name.clone()],
+            Self::ProfileExists(name)
+            | Self::InvalidProfileName(name)
+            | Self::SteamGameNotInstalled(name) => vec![name.clone()],
             Self::PathIsRoot(path)
             | Self::PathNotFound(path)
             | Self::PathInsideBackupFolder(path)

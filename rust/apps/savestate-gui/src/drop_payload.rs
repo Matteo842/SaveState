@@ -1,5 +1,5 @@
 //! From what the page received in a drop to the `DropPayload` of
-//! `ss-sources`, and where Steam is (the drop needs its game list).
+//! `ss-sources`.
 
 use serde::Deserialize;
 use ss_sources::drop::{DropPayload, DroppedItem};
@@ -75,13 +75,6 @@ fn file_uri_path(uri: &str) -> Option<String> {
         return Some(path[1..].replace('/', "\\"));
     }
     Some(path)
-}
-
-/// The Steam folder: the registry on Windows (3.x `_find_steam_windows`),
-/// the usual folders on Linux. Read only. The same lookup as the command
-/// line (`ss_service::steam_folder`).
-pub fn steam_path() -> Option<String> {
-    ss_service::steam_folder()
 }
 
 #[cfg(test)]

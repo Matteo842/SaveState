@@ -4,12 +4,14 @@
 //! The flow has three steps, each one a call from the GUI:
 //!
 //! 1. [`AppService::identify_drop`]: what was dropped (`ss-sources`). The
-//!    answer is a game to add, or a message to show.
+//!    answer is a game to add, a list of games (`batch.rs`), or a message to
+//!    show.
 //! 2. [`AppService::detect_save_paths`]: the save-folder search
 //!    (`ss-detect`, in `detect.rs`).
 //! 3. [`AppService::create_profile`]: checks the folder and saves the
 //!    profile.
 
+use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 
 use jiff::ZonedDateTime;
@@ -17,13 +19,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ss_emulators::Emulators;
 use ss_model::{
-    FolderName, INVALID_NAME_FALLBACK, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
+    FolderName, INVALID_NAME_FALLBACK, Profile, ProfileId, ProfileKind, ProfileSet, SaveProfile,
+    SaveSource,
 };
-use ss_sources::drop::{DetectionRequest, DropContext, DropOutcome, DropPayload, handle_drop};
+use ss_sources::drop::{
+    DetectionRequest, DropContext, DropOutcome, DropPayload, handle_drop, launcher_items,
+};
 use ss_sources::names::sanitize_profile_name;
-use ss_sources::py::{Environ, Os};
+use ss_sources::py::Os;
 use ss_sources::steam::installed_games_for;
 
+use crate::batch::{GameItem, comparable};
 use crate::emulators::EmulatorGameGroup;
 use crate::error::ServiceError;
 use crate::guard::check;
@@ -77,6 +83,13 @@ pub enum DropView {
     Game {
         request: GameRequest,
         existing: Option<&'static str>,
+    },
+    /// Several games: the "Manage Profiles" list, then `analyze_games` and
+    /// `create_profiles`. `launcher` names the library they come from;
+    /// `None` = several dropped files.
+    Games {
+        launcher: Option<String>,
+        items: Vec<GameItem>,
     },
     /// A supported emulator with games: the game selection dialog, then
     /// `create_emulator_profiles`. `key` is the emulator (`yuzu`, ...),
@@ -132,7 +145,7 @@ impl AppService {
     /// each drop, so a game installed after start-up is found (3.x read it
     /// once at start-up).
     pub fn identify_drop(&self, payload: &DropPayload, steam_path: Option<&str>) -> DropView {
-        self.identify_drop_with(payload, steam_path, &Emulators::from_process())
+        self.identify_drop_with(payload, steam_path, &self.emulators())
     }
 
     /// [`Self::identify_drop`] with the emulator rules given (tests use
@@ -145,7 +158,7 @@ impl AppService {
         emulators: &Emulators,
     ) -> DropView {
         let steam_games = installed_games_for(steam_path);
-        let environ = Environ::from_process();
+        let environ = self.environ();
         let ctx = DropContext {
             steam_games: &steam_games,
             emulators,
@@ -170,6 +183,17 @@ impl AppService {
                     existing,
                 }
             }
+            DropOutcome::MultiProfile { items } => DropView::Games {
+                launcher: None,
+                items: self.game_items(items),
+            },
+            DropOutcome::LauncherLibrary(library) if library.games.is_empty() => {
+                message("libraryEmpty", vec![library.launcher.to_string()])
+            }
+            DropOutcome::LauncherLibrary(library) => DropView::Games {
+                launcher: Some(library.launcher.to_string()),
+                items: self.game_items(launcher_items(&library)),
+            },
             other => outcome_view(other),
         }
     }
@@ -212,7 +236,7 @@ impl AppService {
             return Err(ServiceError::ProfileNameEmpty);
         }
         let path = save_path(&new.path)?;
-        let extra = game_fields(new);
+        let extra = game_fields(new.executable.as_deref(), new.install_dir.as_deref());
         let mut store = self.store();
         check(self.sandbox(), &store.location().dir)?;
         check(self.sandbox(), &store.settings().backup_base_dir)?;
@@ -222,36 +246,91 @@ impl AppService {
             }
             _ => {}
         }
-        let mut id = ProfileId::random();
+        let mut id = String::new();
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             let existing = profiles
                 .profiles
                 .iter_mut()
                 .find(|profile| profile.name == name);
-            if let Some(profile) = existing
-                && let ProfileKind::Saves(saves) = &mut profile.kind
-            {
-                id = profile.id;
-                saves.source = SaveSource::Files { paths: vec![path] };
-                profile.extra.remove(GAME_EXECUTABLE);
-                profile.extra.remove(GAME_INSTALL_DIR);
-                profile.extra.extend(extra);
+            if let Some(profile) = existing {
+                set_save_folder(profile, path, extra);
+                id = profile.id.to_string();
                 return;
             }
-            profiles.profiles.push(Profile {
-                id,
-                name: name.to_string(),
-                kind: ProfileKind::Saves(SaveProfile {
-                    backup_folder: FolderName::from_profile_name(name),
-                    source: SaveSource::Files { paths: vec![path] },
-                    overrides: ss_model::Overrides::default(),
-                    auto_backup: None,
-                }),
-                extra,
-            });
+            let profile = new_profile(profiles, name, path, extra);
+            id = profile.id.to_string();
+            profiles.profiles.push(profile);
         })?;
-        Ok(id.to_string())
+        Ok(id)
     }
+}
+
+/// The backup folder of a new profile called `name`: a folder no other
+/// profile of `profiles` uses, whatever its capital letters.
+///
+/// A renamed profile keeps its folder ("Foo" renamed to "Bar" still backs up
+/// in `Foo`), and two names can give the same folder. 3.x then put two
+/// games in one folder, where the rotation of one deletes the backups of
+/// the other (test `differs_from_3x_two_profiles_never_share_a_backup_folder`).
+pub(crate) fn free_backup_folder(profiles: &ProfileSet, name: &str) -> FolderName {
+    let used: HashSet<String> = profiles
+        .profiles
+        .iter()
+        .filter_map(|profile| match &profile.kind {
+            ProfileKind::Saves(saves) => Some(saves.backup_folder.as_str().to_lowercase()),
+            ProfileKind::Group(_) => None,
+        })
+        .collect();
+    let first = FolderName::from_profile_name(name);
+    let mut folder = first.clone();
+    let mut number = 2;
+    while used.contains(&folder.as_str().to_lowercase()) {
+        folder = FolderName::from_profile_name(&format!("{first} ({number})"));
+        number += 1;
+    }
+    folder
+}
+
+/// A new profile for `profiles`, with one save folder and the global
+/// settings.
+pub(crate) fn new_profile(
+    profiles: &ProfileSet,
+    name: &str,
+    path: PathBuf,
+    extra: Map<String, Value>,
+) -> Profile {
+    Profile {
+        id: ProfileId::random(),
+        name: name.to_string(),
+        kind: ProfileKind::Saves(SaveProfile {
+            backup_folder: free_backup_folder(profiles, name),
+            source: SaveSource::Files { paths: vec![path] },
+            overrides: ss_model::Overrides::default(),
+            auto_backup: None,
+        }),
+        extra,
+    }
+}
+
+/// Gives an existing profile a new save folder and game; its id, backup
+/// folder and settings stay. A profile that already saves this folder keeps
+/// all its folders: it may have more than this one. Does nothing to a group.
+pub(crate) fn set_save_folder(profile: &mut Profile, path: PathBuf, extra: Map<String, Value>) {
+    let ProfileKind::Saves(saves) = &mut profile.kind else {
+        return;
+    };
+    let wanted = comparable(&path.display().to_string());
+    let has_it = saves
+        .source
+        .paths()
+        .iter()
+        .any(|known| comparable(&known.display().to_string()) == wanted);
+    if !has_it {
+        saves.source = SaveSource::Files { paths: vec![path] };
+    }
+    profile.extra.remove(GAME_EXECUTABLE);
+    profile.extra.remove(GAME_INSTALL_DIR);
+    profile.extra.extend(extra);
 }
 
 /// The checks of 3.x `validate_save_path`: not empty, not a drive root,
@@ -279,12 +358,15 @@ pub(crate) fn save_path(text: &str) -> Result<PathBuf, ServiceError> {
 
 /// `game_executable` and `game_install_dir` when they exist on disk (3.x
 /// `on_detection_finished`).
-fn game_fields(new: &NewProfile) -> Map<String, Value> {
+pub(crate) fn game_fields(
+    executable: Option<&str>,
+    install_dir: Option<&str>,
+) -> Map<String, Value> {
     let mut extra = Map::new();
-    if let Some(exe) = new.executable.as_deref().filter(|p| Path::new(p).exists()) {
+    if let Some(exe) = executable.filter(|p| Path::new(p).exists()) {
         extra.insert(GAME_EXECUTABLE.into(), Value::String(exe.to_string()));
     }
-    if let Some(dir) = new.install_dir.as_deref().filter(|p| Path::new(p).is_dir()) {
+    if let Some(dir) = install_dir.filter(|p| Path::new(p).is_dir()) {
         extra.insert(GAME_INSTALL_DIR.into(), Value::String(dir.to_string()));
     }
     extra
@@ -294,7 +376,6 @@ fn game_fields(new: &NewProfile) -> Map<String, Value> {
 /// the 3.x text for each one.
 fn outcome_view(outcome: DropOutcome) -> DropView {
     match outcome {
-        DropOutcome::Ignored => DropView::Ignored,
         DropOutcome::SteamInvalidUrl => message("steamInvalidUrl", vec![]),
         DropOutcome::SteamGameNotInstalled { app_id } => {
             message("steamGameNotInstalled", vec![app_id])
@@ -320,13 +401,12 @@ fn outcome_view(outcome: DropOutcome) -> DropView {
         DropOutcome::NotALauncherLink { file_name } => message("notALauncherLink", vec![file_name]),
         DropOutcome::PathNotFound { path } => message("pathNotFound", vec![path]),
         DropOutcome::ProfileNameEmpty => message("profileNameEmpty", vec![]),
-        // These need the save-folder search for each game (the "Manage
-        // Profiles" list): a later step. Emulators are handled before.
-        DropOutcome::LauncherLibrary(library) => {
-            message("notPorted", vec![library.launcher.to_string()])
-        }
-        DropOutcome::Emulator { key, .. } => message("notPorted", vec![key]),
-        DropOutcome::MultiProfile { items } => message("notPorted", vec![items.len().to_string()]),
+        // The last three are answered by `identify_drop_with`, which knows
+        // the profiles.
+        DropOutcome::Ignored
+        | DropOutcome::LauncherLibrary(_)
+        | DropOutcome::Emulator { .. }
+        | DropOutcome::MultiProfile { .. } => DropView::Ignored,
         DropOutcome::Detect(request) => DropView::Game {
             request: request.into(),
             existing: None,

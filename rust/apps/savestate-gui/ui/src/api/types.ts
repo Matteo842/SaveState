@@ -252,8 +252,17 @@ export type DropView =
   | { kind: "ignored" }
   | { kind: "message"; code: string; values: string[] }
   | { kind: "game"; request: GameRequest; existing: "profile" | "group" | null }
+  | GamesDropView
   | EmulatorDropView
   | RomFolderView;
+
+/** Several games: the "Manage Profiles" list (ss-service `DropView::Games`). */
+export interface GamesDropView {
+  kind: "games";
+  /** The launcher whose library it is; null = several dropped files. */
+  launcher: string | null;
+  items: GameItem[];
+}
 
 /** A dropped emulator with games (ss-service `DropView::Emulator`). */
 export interface EmulatorDropView {
@@ -310,6 +319,8 @@ export interface EmulatorGameView {
 /** One row of the emulator game list: its folders, most recently saved first. */
 export interface EmulatorGameGroup {
   name: string;
+  /** RetroArch: the core. ares: the console. The list then starts with a page of these. */
+  page: string | null;
   options: EmulatorGameView[];
 }
 
@@ -352,6 +363,110 @@ export interface NewProfile {
   executable: string | null;
   installDir: string | null;
   overwrite: boolean;
+}
+
+/** The profile a game already has (ss-service `ExistingProfile`). */
+export interface ExistingProfile {
+  name: string;
+  path: string;
+}
+
+/** One game of the Steam window (ss-service `SteamGameRow`). */
+export interface SteamGameRow {
+  appId: string;
+  name: string;
+  installDir: string;
+  /** null = not known (yet). */
+  cloud: boolean | null;
+  existing: ExistingProfile | null;
+}
+
+/** A Steam account of this computer (ss-service `SteamAccountView`). */
+export interface SteamAccountView {
+  id: string;
+  name: string;
+  /** Seconds since 1970. */
+  lastUsed: number | null;
+  /** The one used last. */
+  recent: boolean;
+}
+
+/** The Steam store answering about the games (ss-service `SteamCloudStep`). */
+export type SteamCloudStep =
+  | { type: "asking"; appId: string; done: number; total: number }
+  | {
+      type: "answered";
+      row: { appId: string; cloud: boolean | null; asked: boolean };
+      done: number;
+      total: number;
+    };
+
+export interface MinecraftWorldView {
+  folderName: string;
+  worldName: string;
+  path: string;
+}
+
+/** The official launcher or a Prism instance (ss-service `MinecraftSourceView`). */
+export interface MinecraftSourceView {
+  label: string;
+  launcher: string;
+  saves: string;
+  worlds: MinecraftWorldView[];
+}
+
+/** One line of "Manage Profiles" (ss-service `GameItem`). */
+export interface GameItem {
+  name: string;
+  /** The dropped file, or the install folder. */
+  path: string;
+  existing: ExistingProfile | null;
+}
+
+/** ss-service `GameSource`. */
+export type GameSource = { kind: "items" } | { kind: "steam"; account: string | null };
+
+export interface GameToAnalyze {
+  /** The page's own number for the line. */
+  id: number;
+  name: string;
+  path: string;
+  appId: string | null;
+}
+
+/** What the search of one game gave (ss-service `GameAnalyzed`). */
+export interface GameAnalyzed {
+  id: number;
+  /** The best folder; null = none found. */
+  found: FoundPath | null;
+  executable: string | null;
+  installDir: string | null;
+}
+
+export type AnalysisStep = { type: "started"; id: number } | { type: "finished"; game: GameAnalyzed };
+
+export interface BatchProfile {
+  name: string;
+  path: string;
+  executable: string | null;
+  installDir: string | null;
+  /** The existing profile that gets this folder: the user agreed. */
+  replaces: string | null;
+}
+
+/** "Add N profiles": one write (ss-service `BatchProfiles`). */
+export interface BatchProfiles {
+  profiles: BatchProfile[];
+  /** Drop "Play", "Launcher", ".exe"... from the names (files and libraries). */
+  cleanNames: boolean;
+}
+
+export interface BatchSaved {
+  added: { id: string; name: string }[];
+  /** Existing profiles with a new folder. */
+  updated: { id: string; name: string }[];
+  /** Left out, and why; the others are saved. */
+  failed: { name: string; error: ErrorView }[];
 }
 
 /** Backup settings of a profile in the editor (ss-service `OverridesView`). */

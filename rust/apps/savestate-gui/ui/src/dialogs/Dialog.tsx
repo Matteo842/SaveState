@@ -15,28 +15,43 @@ interface DialogProps {
   height?: number;
   children: ReactNode;
   className?: string;
+  /** Esc with something smaller to close first (a search box): true = done, the dialog stays. */
+  onEscape?: () => boolean;
+  /** A character typed outside the fields: starts the search of a list. */
+  onType?: (character: string) => void;
 }
 
 /** The open dialogs, the top one last: only it answers to Esc. */
 const open: symbol[] = [];
 
-export function Dialog({ title, onClose, minWidth, width, height, children, className }: DialogProps) {
+/** A plain character typed on the dialog itself, not in one of its fields. */
+function typedCharacter(event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || event.key === " ") return false;
+  const target = event.target;
+  return !(target instanceof HTMLElement && target.closest("input:not([type=checkbox]), select, textarea"));
+}
+
+export function Dialog({ title, onClose, minWidth, width, height, children, className, onEscape, onType }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
-  // The latest onClose, so the effect below runs only once: running it at
+  // The latest handlers, so the effect below runs only once: running it at
   // each render (onClose is often a new arrow) moved the focus off the text
   // field while typing.
-  const close = useRef(onClose);
+  const latest = useRef({ onClose, onEscape, onType });
   useEffect(() => {
-    close.current = onClose;
+    latest.current = { onClose, onEscape, onType };
   });
   useEffect(() => {
     const me = Symbol("dialog");
     open.push(me);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && open.at(-1) === me) {
+      if (open.at(-1) !== me) return;
+      if (event.key === "Escape") {
         // Not the dialog below, which becomes the top one now.
         event.stopImmediatePropagation();
-        close.current();
+        if (!latest.current.onEscape?.()) latest.current.onClose();
+      } else if (latest.current.onType && typedCharacter(event)) {
+        event.preventDefault();
+        latest.current.onType(event.key);
       }
     };
     window.addEventListener("keydown", onKey, true);

@@ -7,8 +7,9 @@
 //!
 //! It serves folders inside `<sandbox folder>/cloud-servers` and writes
 //! `google-test.json` in the sandbox, where the window finds the fake
-//! Google. It prints the addresses and runs until Enter (or the end of its
-//! input); then the file is removed. The sandbox marker is required, so it
+//! Google, and `steam-test.json`, the fake Steam store ("Manage Steam" asks
+//! it only when the sandbox has a pretended computer, `pc/`). It prints the addresses and runs until Enter (or the end of its
+//! input); then the files are removed. The sandbox marker is required, so it
 //! never writes next to real data.
 
 use std::io::{Read, Write};
@@ -74,6 +75,41 @@ fn slow_line(port: u16) -> std::io::Result<u16> {
     Ok(slow)
 }
 
+/// The Steam store: half of the games have Steam Cloud. Each answer takes a
+/// moment, so the progress can be seen and stopped.
+fn steam_store() -> std::io::Result<u16> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let port = listener.local_addr()?.port();
+    thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut request = [0u8; 4096];
+            let read = stream.read(&mut request).unwrap_or(0);
+            let text = String::from_utf8_lossy(&request[..read]).into_owned();
+            let id: String = text
+                .split_once("appids=")
+                .map_or_else(String::new, |(_, rest)| {
+                    rest.chars().take_while(char::is_ascii_digit).collect()
+                });
+            thread::sleep(Duration::from_millis(600));
+            // 23 = "Steam Cloud".
+            let cloud = id.parse::<u64>().unwrap_or(0) / 10 % 2 == 0;
+            let categories = if cloud {
+                json!([{"id": 2}, {"id": 23}])
+            } else {
+                json!([{"id": 2}])
+            };
+            let body =
+                json!({id: {"success": true, "data": {"categories": categories}}}).to_string();
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    Ok(port)
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let Some(sandbox) = std::env::args_os().nth(1) else {
         return Err("usage: cloud-servers <sandbox folder>".into());
@@ -114,6 +150,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .to_string(),
     )?;
+    let steam_file = sandbox.join("steam-test.json");
+    let store = format!("http://127.0.0.1:{}/appdetails", steam_store()?);
+    std::fs::write(&steam_file, json!({ "url": store }).to_string())?;
     println!("User name and password everywhere: {USER} / {PASSWORD}");
     println!("WebDAV:             {}", webdav.url());
     println!("WebDAV, slow line:  http://127.0.0.1:{slow}");
@@ -125,8 +164,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     println!("Network folder:     {}", network.display());
     println!("Google Drive:       \"Connect\" in the window opens the fake Google");
+    println!(
+        "Steam store:        \"Manage Steam\" asks this computer, half of the games have the cloud"
+    );
     println!("Press Enter to stop.");
     let _ = std::io::stdin().read_line(&mut String::new());
     std::fs::remove_file(&google_file)?;
+    std::fs::remove_file(&steam_file)?;
     Ok(())
 }

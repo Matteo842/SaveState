@@ -8,11 +8,13 @@
 // computer are chosen in the address:
 //   ?notify            one notification of each kind
 //   ?cloud=...         the cloud: mockCloud.ts lists its states
+//   ?steam=... ?minecraft=...   the games to add: mockGames.ts
 //   ?tray=off          "Minimize to tray" starts off
 //   ?auto=other|failed another SaveState holds the scheduler, or it broke
 //   ?start=sandbox|unsupported|taskmanager|copy   the startup entry
 
 import { mockCloud } from "./mockCloud";
+import { mockGames, mockGamesDrop } from "./mockGames";
 import { mockToasts } from "./mockToasts";
 import type { Service } from "./service";
 import type {
@@ -418,6 +420,13 @@ export function mockService(): Service {
       },
       emit,
     }),
+    ...mockGames(choice, {
+      rows: () => PROFILES.map(rowOf),
+      add: (name) => {
+        PROFILES.push({ name, favorite: false, backups: [] });
+        backups.set(name, []);
+      },
+    }),
     openBackupFolder: async () => {},
     openSaveFolder: async () => {},
     pickZip: async () => null,
@@ -427,6 +436,8 @@ export function mockService(): Service {
     identifyDrop: async (drop) => {
       const file = drop.paths[0] ?? drop.uris[0];
       if (!file) return { kind: "ignored" };
+      const games = mockGamesDrop(drop.paths, (name) => PROFILES.some((profile) => profile.name === name));
+      if (games) return games;
       const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
       // A dropped yuzu-family program: its games (as the ss-service test).
       const emulator = /(yuzu|citron|eden|eglantine|lichii)/i.exec(name)?.[1].toLowerCase();
@@ -724,14 +735,15 @@ function mockEmulatorGames(): EmulatorGameGroup[] {
     lastSaved,
   });
   return [
-    { name: "Crystal Shores", options: [game("Crystal Shores", "0100000000A10000", "Yuzu Folder", "yuzu", 1765700000)] },
+    { name: "Crystal Shores", page: null, options: [game("Crystal Shores", "0100000000A10000", "Yuzu Folder", "yuzu", 1765700000)] },
     {
       name: "Thunder Kart 2",
+      page: null,
       options: [
         game("Thunder Kart 2", "0100000000B20000", "Citron Folder", "citron", 1765790000),
         game("Thunder Kart 2", "0100000000B20000", "Yuzu Folder", "yuzu", 1765000000),
       ],
     },
-    { name: "Velvet Knights", options: [game("Velvet Knights", "0100000000C30000", "Yuzu Folder", "yuzu", null)] },
+    { name: "Velvet Knights", page: null, options: [game("Velvet Knights", "0100000000C30000", "Yuzu Folder", "yuzu", null)] },
   ];
 }

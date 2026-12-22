@@ -4,7 +4,7 @@
 //! `common/utils.py` `shorten_save_path` does, and the "saves inside" badge
 //! of `save_path_selection_dialog.py`.
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -12,7 +12,7 @@ use ss_detect::config::{COMMON_SAVE_EXTENSIONS, COMMON_SAVE_FILENAMES};
 use ss_detect::ini_scan::{self, Control, Engine, Message, Outcome, PathEntry, Request, Status};
 use ss_detect::{DetectEnv, SteamGame};
 use ss_sources::py::{Environ, Os, text};
-use ss_sources::steam::installed_games_for;
+use ss_sources::steam::{InstalledSteamGames, installed_games_for};
 
 use crate::drop::GameRequest;
 use crate::error::ServiceError;
@@ -116,7 +116,45 @@ impl AppService {
         steam_path: Option<&str>,
     ) -> Result<Detection, ServiceError> {
         let _job = self.start_job()?;
-        let settings = self.context().settings;
+        // 3.x passed the Steam game list only for Steam links.
+        let steam_games = if game.with_steam_games {
+            installed_games_for(steam_path)
+        } else {
+            InstalledSteamGames::default()
+        };
+        Ok(Search::new(self, steam_path, &steam_games).game(game, self.cancel_flag()))
+    }
+}
+
+/// The save-folder search with everything it needs to know, so several
+/// games can be searched one after the other without reading the settings
+/// and the Steam game list again.
+pub(crate) struct Search {
+    env: DetectEnv,
+    steam_games: Vec<SteamGame>,
+    ini_whitelist: Vec<String>,
+    ini_blacklist: Vec<String>,
+    /// Show the paths shortened (setting `shorten_paths_enabled`).
+    shorten: bool,
+}
+
+/// An installed Steam game and the Steam account whose saves are searched.
+pub(crate) struct SteamSearch<'a> {
+    pub name: &'a str,
+    pub app_id: &'a str,
+    pub install_dir: &'a str,
+    /// The `userdata` folder of Steam, and the account's folder in it.
+    pub userdata: Option<&'a str>,
+    pub account: Option<&'a str>,
+}
+
+impl Search {
+    pub(crate) fn new(
+        service: &AppService,
+        steam_path: Option<&str>,
+        steam_games: &InstalledSteamGames,
+    ) -> Self {
+        let settings = service.context().settings;
         let list = |key: &str, default: &[&str]| -> Vec<String> {
             // 3.x: a value that is not a list gives the default list.
             match settings.extra.get(key) {
@@ -127,55 +165,66 @@ impl AppService {
                 _ => default.iter().map(|name| (*name).to_string()).collect(),
             }
         };
-        let shorten = settings
-            .extra
-            .get("shorten_paths_enabled")
-            .and_then(Value::as_bool)
-            .unwrap_or(true);
-        // 3.x passed the Steam game list only for Steam links.
-        let installed_steam_games = if game.with_steam_games {
-            installed_games_for(steam_path)
+        Self {
+            env: DetectEnv {
+                environ: service.environ(),
+                steam_install_path: steam_path.map(str::to_string),
+            },
+            steam_games: steam_games
                 .games
-                .into_iter()
+                .iter()
                 .map(|game| SteamGame {
-                    appid: game.app_id,
-                    name: game.name,
+                    appid: game.app_id.clone(),
+                    name: game.name.clone(),
                 })
-                .collect()
-        } else {
-            Vec::new()
-        };
+                .collect(),
+            ini_whitelist: list("ini_whitelist", INI_WHITELIST),
+            ini_blacklist: list("ini_blacklist", INI_BLACKLIST),
+            shorten: settings
+                .extra
+                .get("shorten_paths_enabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
+        }
+    }
+
+    /// 3.x `DetectionWorkerThread`: the INI files of the game, then the
+    /// search by name.
+    pub(crate) fn game(&self, game: &GameRequest, cancel: &AtomicBool) -> Detection {
         let request = Request {
             game_install_dir: game.install_dir.clone(),
             profile_name_suggestion: game.profile_name.clone(),
-            ini_whitelist: list("ini_whitelist", INI_WHITELIST),
-            ini_blacklist: list("ini_blacklist", INI_BLACKLIST),
-            installed_steam_games,
+            ini_whitelist: self.ini_whitelist.clone(),
+            ini_blacklist: self.ini_blacklist.clone(),
+            installed_steam_games: if game.with_steam_games {
+                self.steam_games.clone()
+            } else {
+                Vec::new()
+            },
             steam_app_id: game.steam_app_id.clone(),
-        };
-        let env = DetectEnv {
-            environ: Environ::from_process(),
-            steam_install_path: steam_path.map(str::to_string),
         };
         let engine = if cfg!(windows) {
             Engine::Windows
         } else {
             Engine::Linux
         };
-        let cancel = self.cancel_flag();
         let is_running = || !cancel.load(Ordering::Relaxed);
         let outcome = ini_scan::detect(
             &request,
-            &env,
+            &self.env,
             engine,
             Control {
                 cancellation_requested: false,
                 is_running: &is_running,
-                manager: None,
+                // The search by name stops too, not only the INI files.
+                manager: Some(cancel),
             },
             &mut |_progress| {},
         );
-        Ok(match outcome {
+        if cancel.load(Ordering::Relaxed) {
+            return Detection::Interrupted;
+        }
+        match outcome {
             Outcome::NotStarted
             | Outcome::Finished {
                 message: Some(Message::Interrupted),
@@ -191,20 +240,65 @@ impl AppService {
                 status: Status::Found,
                 path_data,
                 ..
-            } => Detection::Found {
-                paths: path_data
-                    .into_iter()
-                    .map(|entry| {
-                        found_path(&entry, shorten, game.install_dir.as_deref(), &env.environ)
-                    })
-                    .collect(),
-            },
+            } => self.found(&path_data, game.install_dir.as_deref()),
             Outcome::Finished {
                 status: Status::NotFound,
                 ..
             } => Detection::NotFound,
             Outcome::Finished { .. } => Detection::Error { message: None },
-        })
+        }
+    }
+
+    /// 3.x `SteamSearchWorkerThread`: a game of the Steam window. Only the
+    /// search by name, which also gets the `userdata` folder and the
+    /// account. A failed search is an error the window shows; 3.x said "no
+    /// path found".
+    pub(crate) fn steam_game(&self, game: &SteamSearch<'_>, cancel: &AtomicBool) -> Detection {
+        // Both searches take the same request.
+        #[cfg(not(windows))]
+        use ss_detect::linux::{Request as NameRequest, guess_save_path};
+        #[cfg(windows)]
+        use ss_detect::windows::{Request as NameRequest, guess_save_path};
+
+        let request = NameRequest {
+            game_name: game.name.to_string(),
+            game_install_dir: Some(game.install_dir.to_string()),
+            appid: Some(game.app_id.to_string()),
+            steam_userdata_path: game.userdata.map(str::to_string),
+            steam_id3_to_use: game.account.map(str::to_string),
+            is_steam_game: true,
+            installed_steam_games: Some(self.steam_games.clone()),
+        };
+        let found = guess_save_path(&request, &self.env, Some(cancel));
+        if cancel.load(Ordering::Relaxed) {
+            return Detection::Interrupted;
+        }
+        match found {
+            Err(error) => Detection::Error {
+                message: Some(error.to_string()),
+            },
+            Ok(found) if found.is_empty() => Detection::NotFound,
+            Ok(found) => self.found(
+                &found
+                    .into_iter()
+                    .map(|candidate| PathEntry {
+                        path: candidate.path,
+                        score: candidate.score,
+                        has_saves: Some(candidate.has_saves),
+                    })
+                    .collect::<Vec<_>>(),
+                Some(game.install_dir),
+            ),
+        }
+    }
+
+    fn found(&self, entries: &[PathEntry], install_dir: Option<&str>) -> Detection {
+        Detection::Found {
+            paths: entries
+                .iter()
+                .map(|entry| found_path(entry, self.shorten, install_dir, &self.env.environ))
+                .collect(),
+        }
     }
 }
 

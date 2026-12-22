@@ -5,9 +5,11 @@
 // each picked game with saves in more than one folder, which folder to use.
 // The groups and their order come from ss-service (3.x `_group_profiles`
 // and `_folder_choices`); here only the texts and the selection.
-// Resolves with one save per picked game, or null.
+// RetroArch and ares have one more page before these (3.x
+// retroarch_dialog.py, ares_dialog.py): the core or the console, then only
+// its games. Resolves with one save per picked game, or null.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmulatorGameGroup, EmulatorGameView } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog } from "./Dialog";
@@ -80,7 +82,154 @@ interface Props {
   romFolder?: { current: string | null; change: () => void };
 }
 
-export function EmulatorGameSelectionDialog({ emulator, games, onDone, romFolder }: Props) {
+/** A core of RetroArch or a console of ares, with its games. */
+export interface GamePage {
+  name: string;
+  games: EmulatorGameGroup[];
+  /** How many saves it has (a game can have more than one). */
+  saves: number;
+}
+
+/** RetroArch's own name for saves that are not sorted by core. */
+const UNSORTED = "RetroArch";
+
+/** The pages by name, the unsorted saves last; empty for the other emulators. */
+export function gamePages(games: EmulatorGameGroup[]): GamePage[] {
+  const pages = new Map<string, GamePage>();
+  for (const game of games) {
+    if (game.page === null) continue;
+    const page = pages.get(game.page) ?? { name: game.page, games: [], saves: 0 };
+    page.games.push(game);
+    page.saves += game.options.length;
+    pages.set(game.page, page);
+  }
+  const last = (page: GamePage) => Number(page.name === UNSORTED);
+  return [...pages.values()].sort((a, b) => last(a) - last(b) || a.name.localeCompare(b.name));
+}
+
+function pageName(page: GamePage): string {
+  return page.name === UNSORTED ? tr("Unsorted saves") : page.name;
+}
+
+/** The words that differ between RetroArch (cores) and ares (consoles). */
+function pageTexts(emulator: string) {
+  return emulator === "ares"
+    ? {
+        title: tr("ares - Select System & Game"),
+        pages: tr("Select a console with detected saves:"),
+        games: tr("Select one or more games/profiles for the chosen system:"),
+      }
+    : {
+        title: tr("RetroArch Setup"),
+        pages: tr("Select a RetroArch core with detected saves:"),
+        games: tr("Select one or more games/profiles for the chosen core:"),
+      };
+}
+
+/** The games of a dropped emulator, with the page of cores or consoles when it has one. */
+export function EmulatorGameSelectionDialog(props: Props) {
+  const { emulator, games, onDone, romFolder } = props;
+  const pages = useMemo(() => gamePages(games), [games]);
+  const [row, setRow] = useState(0);
+  const [open, setOpen] = useState(false);
+  if (pages.length === 0) return <GameListDialog {...props} />;
+  const texts = pageTexts(emulator);
+  if (open) {
+    return (
+      <GameListDialog
+        {...props}
+        games={pages[row].games}
+        chosen={{ title: texts.title, prompt: texts.games, name: pageName(pages[row]), back: () => setOpen(false) }}
+      />
+    );
+  }
+  return (
+    <PageListDialog
+      title={texts.title}
+      prompt={texts.pages}
+      pages={pages}
+      row={row}
+      onRow={setRow}
+      onNext={() => setOpen(true)}
+      onCancel={() => onDone(null)}
+      romFolder={romFolder}
+    />
+  );
+}
+
+function RomFolderButton({ romFolder }: Pick<Props, "romFolder">) {
+  if (!romFolder) return null;
+  return (
+    <button type="button" title={romFolder.current ? tr("ROM folder: {0}", romFolder.current) : undefined} onClick={romFolder.change}>
+      {tr("Change ROM Folder...")}
+    </button>
+  );
+}
+
+/** First page of RetroArch and ares: one core or console. */
+function PageListDialog({
+  title,
+  prompt,
+  pages,
+  row,
+  onRow,
+  onNext,
+  onCancel,
+  romFolder,
+}: {
+  title: string;
+  prompt: string;
+  pages: GamePage[];
+  row: number;
+  onRow: (row: number) => void;
+  onNext: () => void;
+  onCancel: () => void;
+} & Pick<Props, "romFolder">) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => list.current?.focus(), []);
+  const onKey = (event: React.KeyboardEvent) => {
+    if (event.key === "Enter") onNext();
+    else if (event.key === "ArrowDown") onRow(Math.min(pages.length - 1, row + 1));
+    else if (event.key === "ArrowUp") onRow(Math.max(0, row - 1));
+    else return;
+    event.preventDefault();
+  };
+  return (
+    <Dialog title={title} onClose={onCancel} minWidth={520} height={440} className="emulator-dialog">
+      <div className="dialog-label">{prompt}</div>
+      <div ref={list} className="list-box emu-list" tabIndex={0} role="listbox" onKeyDown={onKey}>
+        {pages.map((page, index) => (
+          <div
+            key={page.name}
+            role="option"
+            aria-selected={index === row}
+            className={`list-item emu-item ${index === row ? "selected" : ""}`}
+            onClick={() => onRow(index)}
+            onDoubleClick={onNext}
+          >
+            <span className="item-text">{tr("{0} ({1} saves)", pageName(page), page.saves)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="dialog-buttons">
+        <RomFolderButton romFolder={romFolder} />
+        <button type="button" className="save-button" onClick={onNext}>
+          {tr("Next")}
+        </button>
+        <button type="button" onClick={onCancel}>
+          {tr("Cancel")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+interface GameListProps extends Props {
+  /** The core or console these games belong to. */
+  chosen?: { title: string; prompt: string; name: string; back: () => void };
+}
+
+function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }: GameListProps) {
   // Game page: selected rows (indexes into games), and the row shift-clicks start from.
   const [selected, setSelected] = useState<number[]>(games.length > 0 ? [0] : []);
   const [anchor, setAnchor] = useState(0);
@@ -204,11 +353,26 @@ export function EmulatorGameSelectionDialog({ emulator, games, onDone, romFolder
   const counter = multi.length > 1 ? tr(" ({0} of {1})", step + 1, multi.length) : "";
 
   return (
-    <Dialog title={tr("Select {0} Game", emulator)} onClose={() => onDone(null)} minWidth={460} className="emulator-dialog">
+    <Dialog
+      title={listPage?.title ?? tr("Select {0} Game", emulator)}
+      onClose={() => onDone(null)}
+      minWidth={listPage ? 520 : 460}
+      height={listPage ? 440 : undefined}
+      className="emulator-dialog"
+    >
       {page === 0 ? (
         <>
+          {listPage && (
+            <div className="emu-back-row">
+              <button type="button" className="link-button" onClick={listPage.back}>
+                {tr("←  Back")}
+              </button>
+              <span className="emu-page-name">{listPage.name}</span>
+            </div>
+          )}
           <div className="dialog-label pre">
-            {tr("The following profiles/games have been found for {0}.\nSelect one or more games to add:", emulator)}
+            {listPage?.prompt ??
+              tr("The following profiles/games have been found for {0}.\nSelect one or more games to add:", emulator)}
           </div>
           <div className="emu-select-row">
             <label className="check-item">
@@ -276,15 +440,7 @@ export function EmulatorGameSelectionDialog({ emulator, games, onDone, romFolder
         </>
       )}
       <div className="dialog-buttons">
-        {romFolder && (
-          <button
-            type="button"
-            title={romFolder.current ? tr("ROM folder: {0}", romFolder.current) : undefined}
-            onClick={romFolder.change}
-          >
-            {tr("Change ROM Folder...")}
-          </button>
-        )}
+        <RomFolderButton romFolder={romFolder} />
         <button type="button" className="save-button" disabled={!okEnabled} onClick={accept}>
           {okText}
         </button>

@@ -7,11 +7,12 @@
 //! - `config/`: `settings.json`, `game_save_profiles.json` and the 3.x
 //!   library files (favorites, notes, locks);
 //! - with `--demo`, `games/` (fake programs that hold only an icon) and
-//!   `pictures/` (files for "Change Icon...");
+//!   `pictures/` (files for "Change Icon..."), and the pretended computer
+//!   `pc/` (Steam, Minecraft, launchers, emulators, games to drop);
 //! - `saves/`: the save folders the profiles point to;
 //! - `backups/`: the backup folder of the settings.
 //!
-//! Two ways to fill it:
+//! Three ways to fill it:
 //!
 //! - `--demo`: the profiles of the 3.4 screenshot, with small fake saves and
 //!   real backups made by `ss-service`. Reads nothing outside the sandbox.
@@ -21,6 +22,11 @@
 //!   to `backups/` (with the newest backups of each profile). Without
 //!   `--write` it only prints what it would copy. `cloud_settings.json` is
 //!   never copied.
+//! - `--computer`: only adds `pc/` to an existing sandbox. Without `pc/` the
+//!   window searches games on the real computer (it only reads there).
+
+#[path = "make-sandbox/computer.rs"]
+mod computer;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -44,9 +50,12 @@ const USAGE: &str = "\
 make-sandbox --demo [--out <dir>] [--replace]
 make-sandbox --from-real [--source <config dir>] [--out <dir>] [--backups <n>]
              [--max-mb <n>] [--item-mb <n>] [--replace] [--write]
+make-sandbox --computer [--out <dir>]
 
   --demo        fake profiles (the 3.4 screenshot), nothing real is read
   --from-real   copy of the real 3.x configuration (read only)
+  --computer    adds a pretended computer (pc/: Steam, Minecraft, launchers)
+                to a sandbox that is already there; delete pc/ to undo it
   --write       really create it (without: only print what would be copied)
   --out         sandbox folder (default rust/target/gui-sandbox)
   --replace     delete an existing sandbox folder first (only one with the marker)
@@ -58,6 +67,7 @@ make-sandbox --from-real [--source <config dir>] [--out <dir>] [--backups <n>]
 enum Mode {
     Demo,
     FromReal,
+    Computer,
 }
 
 #[derive(Debug, Default)]
@@ -85,6 +95,7 @@ fn parse_args() -> Result<Args, String> {
         match item.as_str() {
             "--demo" if args.mode.is_none() => args.mode = Some(Mode::Demo),
             "--from-real" if args.mode.is_none() => args.mode = Some(Mode::FromReal),
+            "--computer" if args.mode.is_none() => args.mode = Some(Mode::Computer),
             "--write" => args.write = true,
             "--replace" => args.replace = true,
             "--out" => args.out = Some(PathBuf::from(value("--out")?)),
@@ -111,7 +122,7 @@ fn parse_args() -> Result<Args, String> {
         }
     }
     if args.mode.is_none() {
-        return Err(format!("give --demo or --from-real\n\n{USAGE}"));
+        return Err(format!("give --demo, --from-real or --computer\n\n{USAGE}"));
     }
     Ok(args)
 }
@@ -126,10 +137,10 @@ fn main() -> ExitCode {
     };
     let out = args.out.clone().unwrap_or_else(default_out);
     let out = std::path::absolute(&out).unwrap_or(out);
-    let result = if args.mode == Some(Mode::Demo) {
-        make_demo(&out, args.replace)
-    } else {
-        make_from_real(&args, &out)
+    let result = match args.mode {
+        Some(Mode::Demo) => make_demo(&out, args.replace),
+        Some(Mode::Computer) => add_computer(&out),
+        _ => make_from_real(&args, &out),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -176,6 +187,14 @@ fn prepare(out: &Path, replace: bool, how: &str) -> Result<(), String> {
          It can be deleted at any time.\n"
     );
     io(fs::write(out.join(SANDBOX_MARKER_FILE_NAME), marker), out)
+}
+
+/// `--computer`: only in a folder with the marker.
+fn add_computer(out: &Path) -> Result<(), String> {
+    if !out.join(SANDBOX_MARKER_FILE_NAME).is_file() {
+        return Err(format!("{} is not a sandbox", out.display()));
+    }
+    computer::make(out)
 }
 
 /// Locked backups are read-only (3.x behaviour): clear the flag before a delete.
@@ -371,6 +390,7 @@ fn make_demo(out: &Path, replace: bool) -> Result<(), String> {
                 .map_err(|error| error.to_string())?;
         }
     }
+    computer::make(out)?;
     println!("demo sandbox ready: {}", out.display());
     Ok(())
 }

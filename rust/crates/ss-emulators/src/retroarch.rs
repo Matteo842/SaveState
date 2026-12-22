@@ -789,6 +789,11 @@ impl EmulatorAdapter for RetroArch {
         })
     }
 
+    /// The core, as in the profile name.
+    fn list_page(&self, game: &EmulatorGame) -> Option<String> {
+        self.profile_prefix(&game.folder_label, &game.save_folder)
+    }
+
     /// `<ROM name>.srm` (and `.rtc`) next to the ROM, or in a core folder
     /// beside it when saves are sorted by core. `RetroArch` runs ROMs of
     /// every kind, so every such file is kept.

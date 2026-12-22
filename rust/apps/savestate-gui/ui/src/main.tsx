@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import "./common/themes.css";
 import "./MainWindow.css";
 import "./dialogs/Dialog.css";
+import "./dialogs/GameDialogs.css";
 import "./Panels.css";
 import "./cloud_utils/Cloud.css";
 import { getService } from "./api/service";

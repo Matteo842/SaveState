@@ -390,6 +390,21 @@ impl EmulatorAdapter for Ares {
         Self::find_games(exe_dir, ctx)
     }
 
+    /// The console: the folder of the save. Without a final `/` in the
+    /// setting ares names it `<Saves>Super Famicom`, so the system's own
+    /// name is shown. Saves next to the ROMs: the ROM folder, usually one
+    /// per console.
+    fn list_page(&self, game: &EmulatorGame) -> Option<String> {
+        let folder = game.save_folder.parent()?.file_name()?.to_string_lossy();
+        let system = SYSTEMS
+            .iter()
+            .filter(|system| {
+                folder.ends_with(**system) && game.title_id.starts_with(&game_id(system, ""))
+            })
+            .max_by_key(|system| system.len());
+        Some(system.map_or_else(|| folder.clone().into_owned(), |s| (*s).to_string()))
+    }
+
     /// `<ROM name><ending>` next to the ROM; ares runs ROMs of many
     /// systems, so every such file is kept.
     fn rom_folder_saves(&self) -> Option<RomSaves> {
@@ -442,6 +457,34 @@ mod tests {
                 (g.game_name, g.title_id, files)
             })
             .collect()
+    }
+
+    #[test]
+    fn the_console_of_a_game_is_its_save_folder() {
+        let page = |folder: &str, title_id: &str| {
+            Ares.list_page(&EmulatorGame {
+                emulator: "ares",
+                title_id: title_id.into(),
+                game_name: "x".into(),
+                folder_label: String::new(),
+                label_in_name: false,
+                save_folder: Path::new("saves").join(folder).join("x.ram"),
+                extra_folders: Vec::new(),
+            })
+            .expect("page")
+        };
+        // A Neo Geo game whose name starts with "Pocket".
+        assert_eq!(page("Neo Geo", "ares_neo_geo_pocket_x"), "Neo Geo");
+        assert_eq!(
+            page("Neo Geo Pocket", "ares_neo_geo_pocket_x"),
+            "Neo Geo Pocket"
+        );
+        assert_eq!(
+            page("savesSuper Famicom", "ares_super_famicom_zelda"),
+            "Super Famicom"
+        );
+        // Saves next to the ROMs.
+        assert_eq!(page("My SNES ROMs", "Zelda (USA)"), "My SNES ROMs");
     }
 
     #[test]

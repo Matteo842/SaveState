@@ -407,6 +407,11 @@
   white-space: pre-line;
 }
 
+.save-path-now {
+  color: var(--status-text);
+  overflow-wrap: anywhere;
+}
+
 .save-path-dialog .dialog-body button {
   min-width: 104px;
 }

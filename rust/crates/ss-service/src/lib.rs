@@ -15,9 +15,11 @@
 //! the translated words from the codes (`ErrorView::code`).
 
 mod auto_backup;
+mod batch;
 mod cloud;
 mod cloud_panel;
 mod cloud_setup;
+mod computer;
 mod config_files;
 mod detect;
 mod drop;
@@ -40,6 +42,10 @@ mod views;
 pub use auto_backup::{
     AUTO_BACKUP_LOCK_FILE_NAME, AutoBackupLock, BackgroundView, NoticeProfile, ServiceHost,
 };
+pub use batch::{
+    AnalysisStep, BatchProfile, BatchProfiles, BatchSaved, GameAnalyzed, GameItem, GameSource,
+    GameToAnalyze, NotSaved, SavedProfile,
+};
 pub use cloud::{
     CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
     OnlineSyncView,
@@ -52,6 +58,7 @@ pub use cloud_setup::{
     CloudSetupView, CloudStorageView, CloudSyncSettings, FtpSetup, GitSetup, ProviderSetup,
     SmbSetup, WebDavSetup,
 };
+pub use computer::{SANDBOX_COMPUTER_DIR, SANDBOX_STEAM_FILE_NAME};
 pub use config_files::ConfigMoveReport;
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
@@ -98,8 +105,8 @@ pub use ss_updater::{
     CancelToken, Progress, Restart, UpdateError, Updater, UpdaterConfig, confirm_started,
 };
 pub use steam::{
-    MinecraftSourceView, MinecraftWorldView, SteamCloudRow, SteamGameRow, SteamStore,
-    minecraft_worlds_with, steam_folder,
+    ExistingProfile, MinecraftSourceView, MinecraftWorldView, SteamAccountView, SteamCloudRow,
+    SteamCloudStep, SteamGameRow, SteamStore, minecraft_worlds_with, steam_folder,
 };
 pub use update::{
     CHECK_UPDATES_DEFAULT, CHECK_UPDATES_KEY, InstallView, SKIP_UPDATE_TAG_KEY,
