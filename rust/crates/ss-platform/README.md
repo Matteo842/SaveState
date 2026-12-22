@@ -170,6 +170,7 @@ plugin è stato tolto dal programma con la finestra.
 | `src/notify.rs` | notifiche native (solo Wayland) |
 | `src/tray.rs` | il desktop ha un tray? |
 | `src/exe.rs` | `--backup`, `--minimized`, quale programma lanciare |
+| `src/system.rs` | nome e versione del sistema, per la prima riga del log |
 | `src/quote.rs` | come si proteggono i testi per Windows, `cmd.exe`, PowerShell, `sh`, `.desktop` |
 | `src/fsx.rs` | scrittura sicura di un file (temporaneo e poi rinomina) |
 | `src/steam.rs` | lettura (solo lettura) di `SteamPath` e `InstallPath` dal registro di Windows, per trovare Steam (prima la faceva la GUI) |

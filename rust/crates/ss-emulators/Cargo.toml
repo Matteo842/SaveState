@@ -15,6 +15,8 @@ encoding_rs.workspace = true
 # features as `ss-xemu`.
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 serde_json.workspace = true
+# Counts and "where is it now" for the log.
+ss-log = { path = "../ss-log" }
 ss-model = { path = "../ss-model" }
 # The save folders on a PCSX2 memory card and their titles.
 ss-ps2mc = { path = "../ss-ps2mc" }
@@ -24,6 +26,8 @@ ss-saturn-bup = { path = "../ss-saturn-bup" }
 ss-xemu = { path = "../ss-xemu" }
 # The `EmulatorProbe` trait, `Environ`/`Os` and the `.lnk` reader.
 ss-sources = { path = "../ss-sources" }
+# Log lines, with the features of the other crates.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 # Unpacks the PS2 fixture cards (`.ps2.zip`) in `fixture.rs`.
 zip.workspace = true
 

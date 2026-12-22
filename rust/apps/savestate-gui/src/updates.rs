@@ -307,7 +307,7 @@ pub async fn update_install(app: AppHandle, state: State<'_, AppState>) -> Answe
             Ok(_) => {
                 // The new window is on screen: this one goes.
                 set(&app, |inner| inner.state.phase = Phase::Idle);
-                crate::quit(&app);
+                crate::quit(&app, "the new version is open");
             }
             Err(error) => {
                 handover::take_back(&app);

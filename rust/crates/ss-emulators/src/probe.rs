@@ -4,11 +4,13 @@
 
 use std::path::{Path, PathBuf};
 
+use ss_log::Work;
 use ss_sources::drop::{EmulatorProbe, EmulatorStatus};
 use ss_sources::lnk::ShellLink;
 use ss_sources::py::Os;
 
 use crate::registry::{self, Known};
+use crate::toolbox::notes;
 use crate::{EmuContext, EmulatorScan};
 
 /// The emulator rules, for one system.
@@ -46,7 +48,12 @@ impl Emulators {
         } else {
             Some(PathBuf::from(target))
         };
-        adapter.find(exe_dir.as_deref(), &self.ctx)
+        let _work = Work::start(format!("search of the {} saves", adapter.display_name()));
+        let (found, notes) = notes::collect(|| adapter.find(exe_dir.as_deref(), &self.ctx));
+        for line in notes.lines(&found) {
+            tracing::info!("{line}");
+        }
+        found
     }
 }
 

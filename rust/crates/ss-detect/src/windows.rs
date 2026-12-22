@@ -17,7 +17,7 @@ use crate::paths::nt::{
     self, SEP, basename, dirname, expanduser, join, join2, normpath, relpath, splitdrive, splitext,
 };
 use crate::py::{self, Environ};
-use crate::{Cancel, Candidate, DetectEnv, Raised, SteamGame, fuzz, is_cancelled};
+use crate::{Cancel, Candidate, DetectEnv, Phase, Raised, SteamGame, fuzz, is_cancelled};
 
 // ---------------------------------------------------------------------------
 // ScoreWeight and module lists
@@ -1661,11 +1661,15 @@ impl<'a> SavePathFinder<'a> {
         }
         let common_locations = self.get_common_locations();
 
+        let phase = Phase::start("Steam userdata");
         self.check_steam_userdata();
+        phase.end(self.guesses_data.len());
         if self.is_cancelled() {
             return Ok(Vec::new());
         }
+        let phase = Phase::start("folders with the exact name");
         self.perform_direct_path_checks(&common_locations);
+        phase.end(self.guesses_data.len());
         if self.is_cancelled() {
             return Ok(Vec::new());
         }
@@ -1673,57 +1677,27 @@ impl<'a> SavePathFinder<'a> {
         if self.is_cancelled() {
             return Ok(Vec::new());
         }
+        let phase = Phase::start("the game folder");
         self.search_install_directory()?;
+        phase.end(self.guesses_data.len());
         if self.is_cancelled() {
             return Ok(Vec::new());
         }
+        let phase = Phase::start("the folders around the game folder");
         self.search_parent_directories();
+        phase.end(self.guesses_data.len());
         if self.is_cancelled() {
             return Ok(Vec::new());
         }
-        Ok(self.finalize_results())
+        let phase = Phase::start("inside the possible save folders");
+        let results = self.finalize_results();
+        phase.end(results.len());
+        Ok(results)
     }
 
     /// `_get_common_locations` (an ordered dict in 3.x).
     fn get_common_locations(&self) -> Vec<(String, String)> {
-        let user_profile = expanduser("~", self.environ);
-        let appdata = self.environ.get("APPDATA").map(str::to_owned);
-        let localappdata = self.environ.get("LOCALAPPDATA").map(str::to_owned);
-        let public = self.environ.get("PUBLIC").unwrap_or("C:\\Users\\Public");
-        let public_docs = join2(public, "Documents");
-        let saved_games = join2(&user_profile, "Saved Games");
-        let documents = join2(&user_profile, "Documents");
-        let mut locations: Vec<(&str, Option<String>)> = vec![
-            ("Saved Games", Some(saved_games)),
-            ("Documents", Some(documents.clone())),
-            ("My Games", Some(join2(&documents, "My Games"))),
-            ("AppData/Roaming", appdata),
-            ("AppData/Local", localappdata.clone()),
-            (
-                "AppData/LocalLow",
-                localappdata
-                    .filter(|l| !l.is_empty())
-                    .map(|l| join(&l, &["..", "LocalLow"])),
-            ),
-            ("Public Documents", Some(public_docs)),
-            (
-                "User Profile/My Games",
-                Some(join2(&user_profile, "My Games")),
-            ),
-        ];
-        if let Some(programdata) = self.environ.get_non_empty("ProgramData") {
-            locations.push(("ProgramData", Some(programdata.to_owned())));
-        }
-        let mut valid = Vec::new();
-        for (name, path) in locations {
-            if let Some(path) = path.filter(|p| !p.is_empty()) {
-                let norm_path = normpath(&path);
-                if fsx::isdir(&norm_path) {
-                    valid.push((name.to_owned(), norm_path));
-                }
-            }
-        }
-        valid
+        common_locations(self.environ)
     }
 
     /// `_add_guess`.
@@ -1744,12 +1718,26 @@ impl<'a> SavePathFinder<'a> {
             return false;
         }
         if Self::should_filter_path(&norm_path) {
+            tracing::debug!(
+                "Rejected {norm_path}: only Steam's own file in it, or a whole drive ({source_description})"
+            );
             return false;
         }
         if !self.check_other_games_match(&norm_path) {
+            tracing::debug!(
+                "Rejected {norm_path}: it is of another Steam game ({source_description})"
+            );
             return false;
         }
         let contains_saves = self.check_save_content(&norm_path);
+        tracing::debug!(
+            "Possible save folder {norm_path}: {} ({source_description})",
+            if contains_saves {
+                "saves inside"
+            } else {
+                "no saves seen inside"
+            }
+        );
         self.guesses_data.push(PathCandidate {
             path: norm_path,
             source: source_description.to_owned(),
@@ -2128,7 +2116,9 @@ impl<'a> SavePathFinder<'a> {
             if self.is_cancelled() {
                 return;
             }
+            let phase = Phase::start(loc_name);
             self.explore_location(loc_name, base_folder);
+            phase.end(self.guesses_data.len());
         }
     }
 
@@ -2715,8 +2705,59 @@ impl<'a> SavePathFinder<'a> {
                 }
             }
         }
-        filter_negative_results_when_enough_positive(results)
+        let all = results.len();
+        let kept = filter_negative_results_when_enough_positive(results);
+        if kept.len() < all {
+            tracing::debug!(
+                "Left out {} with a score below zero: there are enough good ones",
+                ss_log::count(all - kept.len(), "folder")
+            );
+        }
+        kept
     }
+}
+
+/// The folders of Windows where games save, those that exist, as
+/// `(name, path)`: `_get_common_locations` of 3.x.
+pub fn common_locations(environ: &Environ) -> Vec<(String, String)> {
+    let user_profile = expanduser("~", environ);
+    let appdata = environ.get("APPDATA").map(str::to_owned);
+    let localappdata = environ.get("LOCALAPPDATA").map(str::to_owned);
+    let public = environ.get("PUBLIC").unwrap_or("C:\\Users\\Public");
+    let public_docs = join2(public, "Documents");
+    let saved_games = join2(&user_profile, "Saved Games");
+    let documents = join2(&user_profile, "Documents");
+    let mut locations: Vec<(&str, Option<String>)> = vec![
+        ("Saved Games", Some(saved_games)),
+        ("Documents", Some(documents.clone())),
+        ("My Games", Some(join2(&documents, "My Games"))),
+        ("AppData/Roaming", appdata),
+        ("AppData/Local", localappdata.clone()),
+        (
+            "AppData/LocalLow",
+            localappdata
+                .filter(|l| !l.is_empty())
+                .map(|l| join(&l, &["..", "LocalLow"])),
+        ),
+        ("Public Documents", Some(public_docs)),
+        (
+            "User Profile/My Games",
+            Some(join2(&user_profile, "My Games")),
+        ),
+    ];
+    if let Some(programdata) = environ.get_non_empty("ProgramData") {
+        locations.push(("ProgramData", Some(programdata.to_owned())));
+    }
+    let mut valid = Vec::new();
+    for (name, path) in locations {
+        if let Some(path) = path.filter(|p| !p.is_empty()) {
+            let norm_path = normpath(&path);
+            if fsx::isdir(&norm_path) {
+                valid.push((name.to_owned(), norm_path));
+            }
+        }
+    }
+    valid
 }
 
 /// `os.scandir(path)` entry `.path`: the folder as given, a separator and

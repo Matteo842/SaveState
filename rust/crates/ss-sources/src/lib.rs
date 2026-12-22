@@ -23,6 +23,7 @@ pub mod fsx;
 pub mod heroic;
 pub mod launcher_url;
 pub mod launchers;
+mod left_out;
 pub mod litedb;
 pub mod lnk;
 pub mod minecraft;

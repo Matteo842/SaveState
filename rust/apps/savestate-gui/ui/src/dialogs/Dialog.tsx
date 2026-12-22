@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { tr } from "../common/i18n";
+import { logLine, oneLine } from "../common/log";
 import { useLayer } from "../controller/layers";
 import { CloseGlyph } from "../gui_components/svg_icons";
 
@@ -20,6 +21,8 @@ interface DialogProps {
   onEscape?: () => boolean;
   /** A character typed outside the fields: starts the search of a list. */
   onType?: (character: string) => void;
+  /** Writes its own lines in the log (a message box). */
+  ownLog?: boolean;
 }
 
 /** The open dialogs, the top one last: only it answers to Esc. */
@@ -32,9 +35,41 @@ function typedCharacter(event: KeyboardEvent): boolean {
   return !(target instanceof HTMLElement && target.closest("input:not([type=checkbox]), select, textarea"));
 }
 
-export function Dialog({ title, onClose, minWidth, width, height, children, className, onEscape, onType }: DialogProps) {
+/** The text of a button, or its tooltip when it holds only an icon. */
+function buttonText(target: EventTarget): string | null {
+  const button = target instanceof Element ? target.closest("button") : null;
+  if (!button) return null;
+  return oneLine(button.textContent || button.getAttribute("aria-label") || button.title).slice(0, 80) || null;
+}
+
+/** "Window opened" and "Window closed" in the log, with the last thing the
+ * user pressed there (returned: whoever sees a press writes it in it). The
+ * title of the opening stays: some change while the window works. */
+function useOpenedClosed(title: string | null) {
+  const first = useRef(title);
+  const pressedRef = useRef({ last: "" });
+  useEffect(() => {
+    const name = first.current;
+    const pressed = pressedRef.current;
+    if (name === null) return;
+    let told = false;
+    // StrictMode mounts twice: the first time ends before the timer.
+    const timer = setTimeout(() => {
+      told = true;
+      logLine("info", `Window opened: ${name}`);
+    });
+    return () => {
+      clearTimeout(timer);
+      if (told) logLine("info", `Window closed: ${name}${pressed.last && `; last pressed: ${pressed.last}`}`);
+    };
+  }, []);
+  return pressedRef;
+}
+
+export function Dialog({ title, onClose, minWidth, width, height, children, className, onEscape, onType, ownLog }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
   useLayer(box);
+  const pressedRef = useOpenedClosed(ownLog ? null : title);
   // The latest handlers, so the effect below runs only once: running it at
   // each render (onClose is often a new arrow) moved the focus off the text
   // field while typing.
@@ -50,6 +85,7 @@ export function Dialog({ title, onClose, minWidth, width, height, children, clas
       if (event.key === "Escape") {
         // Not the dialog below, which becomes the top one now.
         event.stopImmediatePropagation();
+        pressedRef.current.last = "Esc";
         if (!latest.current.onEscape?.()) latest.current.onClose();
       } else if (latest.current.onType && typedCharacter(event)) {
         event.preventDefault();
@@ -63,7 +99,7 @@ export function Dialog({ title, onClose, minWidth, width, height, children, clas
       open.splice(open.indexOf(me), 1);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, []);
+  }, [pressedRef]);
   return (
     <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()}>
       <div
@@ -74,6 +110,9 @@ export function Dialog({ title, onClose, minWidth, width, height, children, clas
         aria-label={title}
         tabIndex={-1}
         style={{ minWidth, width, height }}
+        onClickCapture={(event) => {
+          pressedRef.current.last = buttonText(event.target) ?? pressedRef.current.last;
+        }}
       >
         <div className="dialog-title">
           <span>{title}</span>
@@ -142,7 +181,7 @@ function MessageBox({ options, answer }: { options: MessageOptions; answer: (id:
     first.current?.focus();
   }, []);
   return (
-    <Dialog title={options.title} onClose={() => answer(reject)} minWidth={320} className="message-box">
+    <Dialog title={options.title} onClose={() => answer(reject)} minWidth={320} className="message-box" ownLog>
       <div className="message-content">
         {options.icon && <div className={`message-icon message-icon-${options.icon}`}>{ICON_TEXT[options.icon]}</div>}
         {options.rich ? (
@@ -175,13 +214,19 @@ export function useMessageBox(): [ReactNode, (options: MessageOptions) => Promis
     null,
   );
   const show = useCallback(
-    (options: MessageOptions) => new Promise<string | null>((resolve) => setCurrent({ options, resolve })),
+    (options: MessageOptions) => {
+      const level = options.icon === "critical" ? "error" : options.icon === "warning" ? "warning" : "info";
+      logLine(level, `Message to the user: "${options.title}": ${oneLine(options.text)}`);
+      return new Promise<string | null>((resolve) => setCurrent({ options, resolve }));
+    },
     [],
   );
   const element = current ? (
     <MessageBox
       options={current.options}
       answer={(id) => {
+        const pressed = (current.options.buttons ?? okButtons()).find((button) => button.id === id);
+        logLine("info", `Answer to "${current.options.title}": ${pressed?.label ?? "closed"}`);
         setCurrent(null);
         current.resolve(id);
       }}

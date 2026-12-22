@@ -105,6 +105,8 @@ type Setup = Pick<
   | "openWebPage"
   | "logLines"
   | "logMessage"
+  | "openLogFolder"
+  | "startPhase"
   | "setDeveloperMode"
 >;
 
@@ -264,6 +266,8 @@ export function mockSetup(
     openWebPage: async (url) => log("info", `opens ${url}`),
     logLines: async (after) => ({ lines: lines.filter((line) => line.number > after), detailed }),
     logMessage: async (level, text) => log(level, text),
+    openLogFolder: async () => log("info", "opens the folder of the log"),
+    startPhase: async (what) => log("info", `Start: ${what}`),
     setDeveloperMode: async (on) => {
       detailed = on;
       log("info", `Developer Mode ${on ? "ENABLED" : "DISABLED"}`);

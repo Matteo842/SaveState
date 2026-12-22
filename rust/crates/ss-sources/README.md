@@ -41,6 +41,7 @@ su Linux `rustix` (per sapere se un file è eseguibile). Nei test:
 | File | Contenuto |
 |---|---|
 | `src/drop.rs` | il trascinamento: decide cosa è stato trascinato e cosa fare |
+| `src/left_out.rs` | che cosa è stato lasciato fuori e perché: un riassunto nel log, i dettagli a `DEBUG` |
 | `src/lnk.rs` | lettore dei collegamenti `.lnk` (formato Microsoft MS-SHLLINK) |
 | `src/anker.rs` | collegamenti di Anker: dal launcher al gioco vero |
 | `src/url_file.rs` | lettore dei file `.url` (regole INI di Windows) |

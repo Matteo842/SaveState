@@ -50,7 +50,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves, titles, toml, win_registry};
+use crate::toolbox::{names, notes, places, saves, titles, toml, win_registry};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The Xenia adapter of the registry (Xenia and Xenia Canary share the key
@@ -150,10 +150,10 @@ fn setting_path(ctx: &EmuContext, base: &Path, value: &str) -> Option<PathBuf> {
     if value.is_empty() {
         return None;
     }
-    Some(
-        places::path_from_config(ctx, value)
-            .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/"))),
-    )
+    let path = places::path_from_config(ctx, value)
+        .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/")));
+    notes::named_in_settings(&path);
+    Some(path)
 }
 
 /// The content folders of one storage root: the ones its settings files
@@ -161,9 +161,11 @@ fn setting_path(ctx: &EmuContext, base: &Path, value: &str) -> Option<PathBuf> {
 fn content_dirs(root: &Path, ctx: &EmuContext) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for variant in &VARIANTS {
-        let Ok(text) = std::fs::read_to_string(root.join(variant.config_file)) else {
+        let file = root.join(variant.config_file);
+        let Ok(text) = std::fs::read_to_string(&file) else {
             continue;
         };
+        notes::settings(&file);
         let setting = |key: &str| toml::string(&text, STORAGE_TABLE, key);
         let base = if variant.config_moves_storage_root {
             setting("storage_root")
@@ -254,6 +256,7 @@ struct Found {
 fn title_save(title_dir: &Path, title_id: &str, xuid: Option<&str>) -> Option<Found> {
     let saves = title_dir.join(SAVED_GAME);
     if !has_entries(&saves) {
+        notes::left_out(title_dir, notes::NOTHING_INSIDE);
         return None;
     }
     let headers = title_dir.join(HEADERS);

@@ -332,7 +332,7 @@
 .log-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 2px;
   flex: none;
   height: 22px;
   padding: 0 3px 0 8px;
@@ -354,7 +354,20 @@
   color: inherit;
 }
 
-.log-close:hover {
+.log-title {
+  flex: 1;
+}
+
+.log-folder {
+  width: 22px;
+}
+
+.log-folder:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: inherit;
+}
+
+.log-close:not(.log-folder):hover {
   background: var(--titlebar-close-hover);
   color: var(--titlebar-close-hover-glyph);
 }

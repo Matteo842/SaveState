@@ -4661,9 +4661,11 @@ name = "ss-detect"
 version = "4.0.0-alpha.0"
 dependencies = [
  "serde_json",
+ "ss-log",
  "ss-sources",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
  "unicode-normalization",
 ]
 
@@ -4674,12 +4676,14 @@ dependencies = [
  "encoding_rs",
  "flate2",
  "serde_json",
+ "ss-log",
  "ss-model",
  "ss-ps2mc",
  "ss-saturn-bup",
  "ss-sources",
  "ss-xemu",
  "tempfile",
+ "tracing",
  "winreg",
  "zip",
 ]
@@ -4820,9 +4824,11 @@ dependencies = [
  "flate2",
  "rustix",
  "serde_json",
+ "ss-log",
  "ss-model",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]
@@ -4834,6 +4840,7 @@ dependencies = [
  "ss-model",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
  "uuid",
 ]
 

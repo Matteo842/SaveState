@@ -18,6 +18,7 @@ use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ss_emulators::Emulators;
+use ss_log::Work;
 use ss_model::{
     FolderName, INVALID_NAME_FALLBACK, Profile, ProfileId, ProfileKind, ProfileSet, SaveProfile,
     SaveSource,
@@ -33,6 +34,7 @@ use crate::batch::{GameItem, comparable};
 use crate::emulators::EmulatorGameGroup;
 use crate::error::ServiceError;
 use crate::guard::check;
+use crate::log_games;
 use crate::service::AppService;
 
 /// 3.x profile fields for the game icon (kept for 3.x and for the icons of
@@ -157,15 +159,24 @@ impl AppService {
         steam_path: Option<&str>,
         emulators: &Emulators,
     ) -> DropView {
-        let steam_games = installed_games_for(steam_path);
+        let work = Work::start("recognising what was dropped");
         let environ = self.environ();
+        log_games::dropped(payload, &environ);
+        let steam_games = installed_games_for(steam_path);
+        log_games::steam_list(&steam_games, steam_path, work.elapsed());
         let ctx = DropContext {
             steam_games: &steam_games,
             emulators,
             environ: &environ,
             os: Os::HOST,
         };
-        match handle_drop(payload, &ctx) {
+        let view = self.dropped_view(handle_drop(payload, &ctx), emulators);
+        log_games::recognised(&view, work.elapsed());
+        view
+    }
+
+    fn dropped_view(&self, outcome: DropOutcome, emulators: &Emulators) -> DropView {
+        match outcome {
             DropOutcome::Emulator { key, target, .. } => {
                 self.emulator_view(emulators, key, &target)
             }
@@ -261,7 +272,6 @@ impl AppService {
             id = profile.id.to_string();
             profiles.profiles.push(profile);
         })?;
-        tracing::info!("Profile '{name}' saved");
         Ok(id)
     }
 }

@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
+use super::{notes, win_registry};
 use crate::EmuContext;
 
 /// The user's home folder (Python `os.path.expanduser("~")`): `USERPROFILE`
@@ -113,7 +114,7 @@ pub fn existing(candidates: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
     let mut seen = HashSet::new();
     candidates
         .into_iter()
-        .filter(|path| path.is_dir() && seen.insert(same_folder_key(path)))
+        .filter(|path| notes::is_dir(path) && seen.insert(same_folder_key(path)))
         .collect()
 }
 
@@ -153,7 +154,18 @@ pub fn path_from_config(ctx: &EmuContext, value: &str) -> Option<PathBuf> {
         // parity tests).
         Os::Linux | Os::MacOs => text.starts_with('/') || Path::new(&text).is_absolute(),
     };
-    absolute.then(|| PathBuf::from(text))
+    let path = absolute.then(|| PathBuf::from(text))?;
+    // Two values come from the Windows registry, not from a settings file.
+    if ![
+        win_registry::DOCUMENTS,
+        win_registry::DOLPHIN_USER_CONFIG_PATH,
+    ]
+    .iter()
+    .any(|key| ctx.environ.get(key).is_some_and(|known| known == value))
+    {
+        notes::named_in_settings(&path);
+    }
+    Some(path)
 }
 
 /// The variable of the context that lists the drives of a Windows system,

@@ -103,7 +103,8 @@ in lettura.
 | `src/config_files.rs` | importazione della configurazione dallo specchio `.savestate` e modalità portable sì/no (3.x `handle_import_config_from_backup`, `save_settings`) |
 | `src/startup.rs` | le domande prima della Home: primo avvio, modalità portatile senza file, file rotti, cartella dei backup che manca (3.x `main.py`, `backup_dir_validator.py`) |
 | `src/update.rs` | aggiornamenti: controllo, scaricamento, installazione, versione saltata |
-| `src/log.rs` | cosa si scrive nel log: esito dei lavori, backup automatici, errori mostrati all'utente |
+| `src/log.rs` | cosa si scrive nel log: configurazione all'avvio, inizio ed esito dei lavori, cloud, backup automatici, errori mostrati all'utente |
+| `src/log_games.rs` | lo stesso per drop e ricerche: che cosa è stato trascinato, come è stato riconosciuto, dove si cerca, risultati e tempi |
 | `src/steam.rs` | cartella di Steam, giochi installati, account, profilo che un gioco ha già, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/real_configuration.rs` | senza sandbox, su un computer finto con i file della 3.x: copia al primo avvio, copia che non riesce, ritorno alla 3.x byte per byte, 3.x aperta, modalità portatile |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
@@ -226,7 +227,12 @@ motore per ora sono in inglese.
   compilato con `local-test-server`; altrimenti `notWithSandbox`.
 - **Errori nel log**: ogni errore che arriva all'utente passa da
   `ServiceError::view`, che lo scrive anche nel log. Gli sbagli di chi usa il
-  programma (nome vuoto, percorso che non esiste) sono righe `DEBUG`.
+  programma (nome vuoto, percorso che non esiste) sono righe `INFO`, gli
+  altri `ERROR`.
+- **Azioni nel log**: ogni comando che fa partire qualcosa lascia le sue
+  righe (regole nel README di `ss-log`). `tests/log.rs` ripete una sessione
+  intera e controlla le righe e che nessun segreto passi: un comando nuovo si
+  aggiunge lì.
 - **Controller** (`src/controller.rs`, test `differs_from_3x_*` in
   `tests/controller.rs`): un pulsante senza azione resta senza azione (la
   3.x gli ridava quella di partenza); rinominare un profilo aggiorna le

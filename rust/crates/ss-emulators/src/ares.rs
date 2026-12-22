@@ -51,7 +51,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{bml, names, places, rom_folder};
+use crate::toolbox::{bml, names, notes, places, rom_folder};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, RomSaves, Roms};
 
 /// The ares adapter of the registry.
@@ -278,6 +278,7 @@ pub fn save_stem(file_name: &str) -> Option<(&str, bool)> {
 /// order.
 fn games_in(dir: &Path) -> BTreeMap<String, Vec<PathBuf>> {
     let mut out: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
+    ss_log::looking_in(dir);
     let Ok(entries) = std::fs::read_dir(dir) else {
         return out;
     };
@@ -343,6 +344,7 @@ impl Ares {
     /// The games found for ares.
     pub fn find_games(exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         let value = settings_file(exe_dir, ctx)
+            .inspect(|file| notes::settings(file))
             .and_then(|file| std::fs::read(file).ok())
             .and_then(|bytes| saves_setting(&String::from_utf8_lossy(&bytes)));
         let Some(value) = value else {
@@ -353,6 +355,10 @@ impl Ares {
             let Some(dir) = system_dir(ctx, &value, exe_dir, system) else {
                 return EmulatorScan::SavesNextToRoms;
             };
+            // One folder per console: only those that exist are told.
+            if dir.is_dir() {
+                notes::looked(&dir, true);
+            }
             for (stem, files) in games_in(&dir) {
                 let mut files = files.into_iter();
                 let game = EmulatorGame {

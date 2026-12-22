@@ -169,6 +169,27 @@ export function CloseGlyph({ size = 14 }: { size?: number }) {
   );
 }
 
+/** A folder with lines of text on it, for "Open Log Folder": in the color of
+ * the text around it, as the cross next to it. */
+export function LogFolderGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1.7 12.6 V3.4 h4.2 l1.6 1.8 h6.8 v7.4 z" />
+      <path d="M4.6 8 h6.8 M4.6 10.3 h4.4" />
+    </svg>
+  );
+}
+
 /** An open folder (Qt SP_FileDialogStart), for "Load from ZIP...". */
 export function FolderGlyph({ size = 16 }: { size?: number }) {
   return (

@@ -39,6 +39,7 @@ impl TitleDb {
         let index = self
             .entries
             .binary_search_by(|(key, _)| (*key).cmp(id.as_str()))
+            .inspect_err(|_| super::notes::no_title(&id))
             .ok()?;
         Some(&self.entries[index].1)
     }

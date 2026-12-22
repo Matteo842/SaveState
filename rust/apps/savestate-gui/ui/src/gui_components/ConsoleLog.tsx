@@ -11,7 +11,7 @@ import type { Service } from "../api/service";
 import type { LogLine } from "../api/types";
 import { setDeveloperMode } from "../common/developer";
 import { tr } from "../common/i18n";
-import { CloseGlyph, Icon } from "./svg_icons";
+import { CloseGlyph, Icon, LogFolderGlyph } from "./svg_icons";
 
 const LONG_PRESS_MS = 1500;
 const ASK_EVERY_MS = 400;
@@ -114,7 +114,16 @@ export function ConsoleLog({ service, onClose }: { service: Service; onClose: ()
   return (
     <section className="log-panel" aria-label={tr("Console Log")}>
       <div className="log-header">
-        <span>{tr("Console Log")}</span>
+        <span className="log-title">{tr("Console Log")}</span>
+        <button
+          type="button"
+          className="log-close log-folder"
+          title={tr("Open Log Folder")}
+          aria-label={tr("Open Log Folder")}
+          onClick={() => void service.openLogFolder().catch(() => {})}
+        >
+          <LogFolderGlyph size={14} />
+        </button>
         <button type="button" className="log-close" title={tr("Hide Log")} aria-label={tr("Hide Log")} onClick={onClose}>
           <CloseGlyph size={10} />
         </button>

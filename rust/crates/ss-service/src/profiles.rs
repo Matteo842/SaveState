@@ -176,7 +176,6 @@ impl AppService {
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             gone_group = remove_entry(profiles, id);
         })?;
-        tracing::info!("Profile '{}' deleted", target.name);
         if let Some(group) = &gone_group {
             icons.extend(
                 ctx.profiles
@@ -198,6 +197,15 @@ impl AppService {
             let (removed, kept) = remove_if_empty(folder);
             deleted.backup_folder_removed = removed;
             deleted.backups_kept = kept;
+            if removed {
+                tracing::info!("Its empty backup folder was removed: {}", folder.display());
+            } else if folder.is_dir() {
+                tracing::info!(
+                    "Its backups stay: {} in {}",
+                    ss_log::count(kept, "file"),
+                    folder.display()
+                );
+            }
         }
         Ok(deleted)
     }
@@ -332,7 +340,6 @@ impl AppService {
                 extra,
             });
         })?;
-        tracing::info!("Group '{name}' created");
         Ok(id.to_string())
     }
 
@@ -403,7 +410,6 @@ impl AppService {
         if let Some(old_icon) = old_icon {
             remove_custom_icon(&config_dir, store.profiles(), &old_icon);
         }
-        tracing::info!("Group '{old_name}' changed, now '{name}'");
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
             rename_shortcut_target(&mut store, &old_name, &name);

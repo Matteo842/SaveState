@@ -25,7 +25,7 @@ use crate::configparser::{ConfigParser, DEFAULTSECT};
 use crate::fsx::{self, Walk};
 use crate::paths::{nt, posix};
 use crate::py::{self, Environ};
-use crate::{Cancel, DetectEnv, Raised, SteamGame, is_cancelled, windows};
+use crate::{Cancel, DetectEnv, Phase, Raised, SteamGame, is_cancelled, windows};
 
 /// Score of a folder found in an INI file (`INI_SCORE_BONUS`).
 pub const INI_SCORE_BONUS: i64 = 1000;
@@ -295,7 +295,12 @@ impl Scan<'_> {
             self.os
                 .normpath(&self.os.join(&self.install_dir, &expanded))
         };
-        if self.os.valid_folder(&resolved) {
+        let exists = self.os.valid_folder(&resolved);
+        tracing::debug!(
+            "A settings file of the game names the folder {resolved}{}",
+            if exists { "" } else { ": it does not exist" }
+        );
+        if exists {
             let norm_path = self.os.normpath(&resolved);
             if !self.paths_already_added.contains(&norm_path) {
                 self.final_path_data.push(PathEntry {
@@ -355,6 +360,7 @@ impl Scan<'_> {
                     return Walk::Stop;
                 }
                 let ini_path = join(root, filename);
+                tracing::debug!("Reads the settings file {ini_path}");
                 match this.read_ini(&ini_path) {
                     FileRead::Returned => {
                         end = ScanEnd::Returned;
@@ -513,6 +519,7 @@ pub fn detect(
     let mut returned = false;
     if !scan.install_dir.is_empty() {
         progress(Progress::ScanningIni);
+        let phase = Phase::start("the settings files in the game folder");
         let mut decoded = Vec::new();
         if let ScanEnd::Returned = scan.whitelist_pass(&mut decoded) {
             returned = true;
@@ -522,6 +529,7 @@ pub fn detect(
                 returned = true;
             }
         }
+        phase.end(scan.final_path_data.len());
     }
 
     if returned {

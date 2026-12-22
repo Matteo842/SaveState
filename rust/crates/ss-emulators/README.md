@@ -91,6 +91,10 @@ volta sola** in `src/toolbox/`; ogni emulatore dice solo cosa ha di
 speciale. Una famiglia di fork sta in **un solo file** e le differenze tra
 i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 
+**Nel log:** ogni emulatore dice quali cartelle guarda, se esistono, quanti
+salvataggi hanno dato, quale file di impostazioni ne ha spostata una e che
+cosa è rimasto fuori e perché. Un emulatore nuovo usa `toolbox::notes`.
+
 | File | Contenuto |
 |---|---|
 | `src/lib.rs` | tipi comuni: `EmuContext` (sistema e variabili), `EmulatorAdapter` (il contratto di ogni emulatore), `EmulatorScan`, `EmulatorGame` |
@@ -122,6 +126,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/ymir.rs` | Ymir (Sega Saturn): cartella del profilo (`Ymir.toml` accanto all'eseguibile, `%APPDATA%\StrikerX3\Ymir`, `~/.local/share/StrikerX3/Ymir`, Flatpak, macOS), `Ymir.toml` (`PathOverrides`, `InternalBackupRAMImagePath`, `[Cartridge.BackupRAM] ImagePath`), ogni RAM di backup (`bup-int.bin`, `bup-ext-*.bin`, quelle per gioco): un salvataggio = un gioco; salvataggi esportati e di altri emulatori come file normali |
 | `src/melonds.rs` | melonDS (Nintendo DS): `melonDS.toml` (o il vecchio `melonDS.ini`) in `portable` accanto all'eseguibile, accanto all'eseguibile, `%LOCALAPPDATA%\melonDS\melonDS`, `~/.config/melonDS`, Flatpak, macOS; `SaveFilePath` (solo quella cartella), altrimenti il `.sav` di ogni ROM recente e i `.sav` dell'ultima cartella delle ROM; niente trovato = `SavesNextToRoms` |
 | `src/mednafen.rs` | Mednafen e Mednaffe (molte console; una famiglia, differenze in `MEDNAFEN`/`MEDNAFFE`): cartella base (`MEDNAFEN_HOME`, `~/.mednafen`, cartella dell'exe), `mednafen.cfg` / `mednafen-09x.cfg` e file di override (`filesys.path_sav`), tutti i file `<ROM>.<codice>.<tipo>` di un gioco = un gioco |
+| `src/toolbox/notes.rs` | le righe del log: cartelle guardate (c'è o non c'è, quanti salvataggi), impostazioni che le spostano, che cosa è rimasto fuori |
 | `src/toolbox/places.rs` | dove stanno i dati: cartella portatile, `%APPDATA%`, cartelle XDG, Flatpak, macOS |
 | `src/toolbox/qt_ini.rs` | file di configurazione Qt (`qt-config.ini`) letti come li scrive Qt |
 | `src/toolbox/bml.rs` | file BML come li scrive nall (`settings.bml` di ares) |

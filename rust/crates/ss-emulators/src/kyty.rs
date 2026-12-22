@@ -19,7 +19,7 @@ use serde_json::Value;
 use ss_sources::py::Os;
 
 use crate::toolbox::qt_ini::QtIni;
-use crate::toolbox::{names, places, saves};
+use crate::toolbox::{names, notes, places, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The `KytyPS5` adapter of the registry.
@@ -47,13 +47,19 @@ impl Kyty {
             .into_iter()
             .flatten()
             .map(|dir| dir.join(SAVE_DATA_DIR))
-            .find(|dir| dir.is_dir())
+            .find(|dir| notes::is_dir(dir))
         else {
             return Vec::new();
         };
         let titles: Vec<(String, PathBuf)> = saves::subdirs(&save_data)
             .into_iter()
-            .filter(|(name, _)| saves::is_sony_title_id(name))
+            .filter(|(name, path)| {
+                let is_game = saves::is_sony_title_id(name);
+                if !is_game {
+                    notes::left_out(path, notes::NOT_A_GAME_ID);
+                }
+                is_game
+            })
             .collect();
         if titles.is_empty() {
             return Vec::new();
@@ -129,6 +135,7 @@ fn scan_games(dir: &Path, depth: usize, wanted: &[&str], found: &mut Vec<(String
     if found.len() == wanted.len() {
         return;
     }
+    ss_log::looking_in(dir);
     let has_eboot = std::fs::read_dir(dir).is_ok_and(|entries| {
         entries.filter_map(Result::ok).any(|entry| {
             entry.file_name().eq_ignore_ascii_case("eboot.bin")

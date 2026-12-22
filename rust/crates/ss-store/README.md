@@ -35,6 +35,7 @@ file), `serde_json`, `uuid`, `thiserror`. Nei test: `tempfile`.
 | `src/mirror.rs` | specchio `.savestate` con le copie datate (`mirror_rotation_keep`) |
 | `src/backup_v3.rs` | copia dei file 3.x in `backup-v3/<data_ora>/` |
 | `src/stamp.rs` | data e ora nei formati dei nomi (`20261212_170550`) |
+| `src/changes.rs` | che cosa cambia in un salvataggio, prima e dopo: le righe del log |
 | `src/locked.rs` | lettura di `locked_backups.json` (solo lettura: scriverlo arriva con la GUI) |
 | `tests/location.rs` | tabella dei casi di `ConfigLocation::resolve` |
 | `tests/store.rs` | lettura, salvataggio, specchio, due scrittori insieme |
@@ -101,6 +102,10 @@ Lo specchio contiene solo `settings.json` e `game_save_profiles.json`: mai
 password. Se all'avvio il file principale mancava o era rotto e uno specchio
 esiste già, lo specchio non viene toccato per tutta la sessione, perché
 potrebbe essere l'unica copia buona.
+
+**Nel log:** ogni salvataggio confronta il prima e il dopo e scrive una riga
+per ogni valore cambiato (`Setting max_backups: 3 -> 5`). Sta qui, e non in
+chi chiama, così nessuna modifica può passare senza lasciare traccia.
 
 ## File che non si leggono
 

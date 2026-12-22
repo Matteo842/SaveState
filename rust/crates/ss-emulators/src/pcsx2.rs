@@ -33,7 +33,7 @@ use ss_ps2mc::MemoryCard;
 use ss_sources::py::Os;
 
 use crate::toolbox::ini::Ini;
-use crate::toolbox::{places, saves, win_registry};
+use crate::toolbox::{notes, places, saves, win_registry};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The PCSX2 adapter of the registry.
@@ -104,10 +104,10 @@ fn setting_path(ctx: &EmuContext, base: &Path, value: &str) -> Option<PathBuf> {
     if value.is_empty() {
         return None;
     }
-    Some(
-        places::path_from_config(ctx, value)
-            .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/"))),
-    )
+    let path = places::path_from_config(ctx, value)
+        .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/")));
+    notes::named_in_settings(&path);
+    Some(path)
 }
 
 /// The card folder of a data folder (the one of the settings, then the
@@ -172,6 +172,7 @@ fn card_files(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<(PathBuf, String)
     let mut out = Vec::new();
     for path in files {
         if !seen_paths.insert(places::same_folder_key(&path)) {
+            notes::left_out(&path, notes::SAME_FOLDER);
             continue;
         }
         let name = file_name(&path);
@@ -196,9 +197,11 @@ fn file_name(path: &Path) -> String {
 /// none (3.x skipped it too).
 fn card_games(card: &Path, label: &str) -> Vec<EmulatorGame> {
     let Ok(image) = std::fs::read(card) else {
+        notes::left_out(card, notes::NOT_READABLE);
         return Vec::new();
     };
     let Ok(folders) = MemoryCard::open(image).and_then(|mc| mc.save_folders()) else {
+        notes::left_out(card, "it is not a readable memory card");
         return Vec::new();
     };
     folders

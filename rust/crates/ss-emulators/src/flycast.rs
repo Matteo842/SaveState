@@ -64,7 +64,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, vmu};
+use crate::toolbox::{names, notes, places, vmu};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The Flycast adapter of the registry.
@@ -323,7 +323,9 @@ impl Flycast {
     fn save_dirs(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
         let mut out = Vec::new();
         for install in installs(exe_dir, ctx) {
-            let config = std::fs::read(install.config.join(CONFIG_FILE))
+            let file = install.config.join(CONFIG_FILE);
+            let config = std::fs::read(&file)
+                .inspect(|_| notes::settings(&file))
                 .map_or_default(|bytes| parse_config(&String::from_utf8_lossy(&bytes)));
             for key in ["Dreamcast.VMUPath", "Dreamcast.SavePath"] {
                 if let Some(value) = config.get(&(SECTION.to_owned(), key.to_owned())) {
@@ -358,12 +360,14 @@ impl Flycast {
                     continue;
                 };
                 if !seen.insert(name.to_lowercase()) {
+                    notes::left_out(&file, notes::ALREADY_FOUND);
                     continue;
                 }
                 let Some(owner) = owner(name) else {
                     continue;
                 };
                 if is_empty_vmu(&owner, name, &file) {
+                    notes::left_out(&file, "it is a memory card with nothing on it");
                     continue;
                 }
                 let key = match &owner {

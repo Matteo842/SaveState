@@ -28,6 +28,7 @@ impl QtIni {
     /// UTF-8 are replaced (Qt writes UTF-8 or plain ASCII with escapes).
     pub fn read(path: &Path) -> Option<Self> {
         let bytes = std::fs::read(path).ok()?;
+        super::notes::settings(path);
         Some(Self::parse(&String::from_utf8_lossy(&bytes)))
     }
 

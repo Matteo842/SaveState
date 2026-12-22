@@ -20,7 +20,9 @@ elencati in [detect-notes.md](detect-notes.md) §1, insieme ai pochi casi in
 cui 4.0 può ancora differire e alla chiamata che la GUI deve usare. Ogni
 correzione ha un test `differs_from_3x_*`.
 
-Il crate legge il disco ma non scrive mai.
+Il crate legge il disco ma non scrive mai. Nel log lascia ogni fase della
+ricerca e, a `DEBUG`, ogni cartella candidata con il motivo per cui è stata
+presa o scartata. Le righe di log non cambiano nessun risultato.
 
 ## Come si controlla che sia uguale a 3.x
 

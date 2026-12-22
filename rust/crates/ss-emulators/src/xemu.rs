@@ -26,7 +26,7 @@ use ss_model::{EmulatorSave, TitleId};
 use ss_sources::py::Os;
 use ss_xemu::Qcow2;
 
-use crate::toolbox::{places, toml};
+use crate::toolbox::{notes, places, toml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The xemu adapter of the registry.
@@ -73,6 +73,7 @@ fn hdd_path(exe_dir: Option<&Path>, ctx: &EmuContext) -> Option<PathBuf> {
         .into_iter()
         .find(|path| path.is_file())?;
     let text = String::from_utf8_lossy(&std::fs::read(&settings).ok()?).into_owned();
+    notes::settings(&settings);
     let value = toml::string(&text, "sys.files", "hdd_path")?;
     let value = value.trim();
     if value.is_empty() {
@@ -84,6 +85,8 @@ fn hdd_path(exe_dir: Option<&Path>, ctx: &EmuContext) -> Option<PathBuf> {
             &value.replace('\\', "/"),
         )
     });
+    notes::named_in_settings(&hdd);
+    notes::looked(&hdd, hdd.is_file());
     hdd.is_file().then_some(hdd)
 }
 
@@ -91,11 +94,13 @@ fn hdd_path(exe_dir: Option<&Path>, ctx: &EmuContext) -> Option<PathBuf> {
 /// none (3.x too).
 fn disk_games(hdd: &Path) -> Vec<EmulatorGame> {
     let Ok(file) = File::open(hdd) else {
+        notes::left_out(hdd, notes::NOT_READABLE);
         return Vec::new();
     };
     let Ok(listed) =
         Qcow2::open(file).and_then(|mut disk| ss_xemu::list_games(&mut disk, &SAVE_AREAS))
     else {
+        notes::left_out(hdd, "it is not a readable Xbox disk image");
         return Vec::new();
     };
     listed

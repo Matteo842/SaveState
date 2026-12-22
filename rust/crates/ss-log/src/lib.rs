@@ -13,6 +13,8 @@ mod files;
 mod line;
 pub mod redact;
 mod subscriber;
+mod text;
+mod work;
 mod writer;
 
 use std::collections::VecDeque;
@@ -23,6 +25,8 @@ use std::time::Duration;
 
 pub use files::{LOG_DIR_NAME, current_file, last_errors};
 pub use line::{Level, Line};
+pub use text::{count, size, took};
+pub use work::{Work, looked, looking_in, step};
 
 use writer::Writer;
 

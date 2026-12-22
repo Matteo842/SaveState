@@ -137,7 +137,9 @@ impl RomFolder {
         for depth in 0..=limit.depth {
             let mut next = Vec::new();
             for dir in level {
+                ss_log::looking_in(&dir);
                 let Ok(listing) = std::fs::read_dir(&dir) else {
+                    tracing::debug!("Left out {}: it cannot be read", dir.display());
                     continue;
                 };
                 let mut entries: Vec<(String, DirEntry)> = Vec::new();
@@ -166,6 +168,11 @@ impl RomFolder {
                     if kind.is_dir() {
                         if depth < limit.depth && !is_skipped_folder(&entry, &name) {
                             next.push(entry.path());
+                        } else {
+                            tracing::debug!(
+                                "Did not enter {}: too deep, hidden or a system folder",
+                                entry.path().display()
+                            );
                         }
                     } else if kind.is_file() {
                         files.push(name);
@@ -276,7 +283,15 @@ fn saves_in<'a>(folder: &'a Folder, rule: &RomSaves) -> Vec<Found<'a>> {
         .into_iter()
         .filter(|(stem, _)| {
             let lower = stem.to_lowercase();
-            matches!(rule.roms, Roms::Any) || roms.contains(&lower) || !others.contains(&lower)
+            let own =
+                matches!(rule.roms, Roms::Any) || roms.contains(&lower) || !others.contains(&lower);
+            if !own {
+                tracing::debug!(
+                    "Left out '{stem}' in {}: the ROM next to it is not of this emulator",
+                    folder.path.display()
+                );
+            }
+            own
         })
         .map(|(stem, files)| Found {
             folder: &folder.path,
@@ -369,6 +384,10 @@ pub fn add_new_games(games: &mut Vec<EmulatorGame>, more: Vec<EmulatorGame>) {
             .map(|p| super::places::same_folder_key(p))
             .collect();
         if keys.iter().any(|key| listed.contains(key)) {
+            tracing::debug!(
+                "Left out {}: already in the list",
+                game.save_folder.display()
+            );
             continue;
         }
         if taken.contains(&game.display_name().to_lowercase())

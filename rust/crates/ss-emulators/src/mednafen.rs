@@ -57,7 +57,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves};
+use crate::toolbox::{names, notes, places, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// One member of the Mednafen family (Mednafen, or its window Mednaffe).
@@ -212,6 +212,7 @@ fn read_settings(path: &Path) -> Option<String> {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
+    notes::settings(path);
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
@@ -230,7 +231,9 @@ fn folder_setting(ctx: &EmuContext, base: &Path, value: &str) -> PathBuf {
         Os::Linux | Os::MacOs => value.starts_with('/') || Path::new(value).is_absolute(),
     };
     if absolute {
-        PathBuf::from(value)
+        let path = PathBuf::from(value);
+        notes::named_in_settings(&path);
+        path
     } else if value.is_empty() {
         base.to_path_buf()
     } else {
@@ -404,7 +407,7 @@ impl Mednafen {
                 };
                 match groups.iter_mut().find(|(s, _, _)| s == stem) {
                     Some((_, dir, list)) if *dir == key => list.push(file),
-                    Some(_) => {}
+                    Some(_) => notes::left_out(&file, notes::ALREADY_FOUND),
                     None => groups.push((stem.to_owned(), key.clone(), vec![file])),
                 }
             }

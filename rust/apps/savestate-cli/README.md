@@ -82,7 +82,10 @@ Codici di uscita: `0` tutto fatto, `1` qualcosa è fallito o è stato saltato,
   --cloud/--refresh`, cioè quando lo chiede l'utente; i test usano solo la
   cache.
 - `list`, `export-json`, `doctor` e `restore` senza `--yes` non scrivono
-  niente (un test lo controlla confrontando tutti i file prima e dopo).
+  niente, tranne le righe del log (un test lo controlla confrontando tutti
+  gli altri file prima e dopo).
+- Ogni comando lascia nel log che cosa è stato chiesto, che cosa ha fatto e
+  come è finito, insieme alle righe della finestra.
 - Un nome di profilo sbagliato in `backup` ferma tutto prima di cominciare.
 - `doctor` non stampa segreti: del cloud dice il servizio e se è
   configurato, degli errori mostra le righe del log, già ripulite.

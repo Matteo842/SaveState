@@ -66,7 +66,7 @@ use ss_model::{EmulatorKey, EmulatorSave};
 use ss_ps2mc::MemoryCard;
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, rom_folder, saves};
+use crate::toolbox::{names, notes, places, rom_folder, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, RomSaves, Roms};
 
 /// The `RetroArch` adapter of the registry.
@@ -395,7 +395,8 @@ fn folder(
         .get(key)
         .filter(|value| !value.is_empty() && value.as_str() != "default")
         .and_then(|value| expand(ctx, value, exe_dir))
-        .filter(|dir| dir.is_dir());
+        .filter(|dir| dir.is_dir())
+        .inspect(|dir| notes::named_in_settings(dir));
     set.or_else(|| base.map(|b| b.join(default)))
 }
 
@@ -433,6 +434,7 @@ fn layout(exe_dir: Option<&Path>, ctx: &EmuContext) -> Layout {
     let found = candidates(exe_dir, ctx)
         .into_iter()
         .find(|c| c.file.is_file());
+    let file = found.as_ref().map(|c| c.file.clone());
     let (config, base) = match found {
         Some(c) => {
             let text = std::fs::read(&c.file).map_or_else(
@@ -443,6 +445,9 @@ fn layout(exe_dir: Option<&Path>, ctx: &EmuContext) -> Layout {
         }
         None => (HashMap::new(), default_base(exe_dir, ctx)),
     };
+    if let Some(file) = &file {
+        notes::settings(file);
+    }
     let base = base.as_deref();
     let saves = (!flag(&config, "savefiles_in_content_dir", false))
         .then(|| folder(ctx, &config, "savefile_directory", "saves", base, exe_dir))
@@ -453,6 +458,9 @@ fn layout(exe_dir: Option<&Path>, ctx: &EmuContext) -> Layout {
     let system = (!flag(&config, "systemfiles_in_content_dir", false))
         .then(|| folder(ctx, &config, "system_directory", "system", base, exe_dir))
         .flatten();
+    for dir in [&saves, &states].into_iter().flatten() {
+        notes::is_dir(dir);
+    }
     Layout {
         saves,
         saves_sorting: Sorting::read(&config, "savefiles"),
@@ -525,6 +533,7 @@ type Games = BTreeMap<(String, String), Found>;
 
 /// The files (and folders) right inside `dir`, sorted.
 fn entries(dir: &Path) -> (Vec<PathBuf>, Vec<(String, PathBuf)>) {
+    ss_log::looking_in(dir);
     let Ok(read) = std::fs::read_dir(dir) else {
         return (Vec::new(), Vec::new());
     };
@@ -617,6 +626,7 @@ fn card_games(card: &Path) -> Vec<EmulatorGame> {
         return Vec::new();
     };
     let Ok(folders) = MemoryCard::open(image).and_then(|mc| mc.save_folders()) else {
+        notes::left_out(card, "it is not a readable memory card");
         return Vec::new();
     };
     let label = card

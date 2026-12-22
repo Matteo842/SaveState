@@ -162,11 +162,25 @@ fn rom_saves_of(key: &str) -> Option<RomSaves> {
 pub fn find_in_rom_folder(key: &str, folder: &Path) -> Option<Vec<EmulatorGame>> {
     let rule = rom_saves_of(key)?;
     let emulator = registry::info(key)?.adapter?.key();
-    Some(toolbox::rom_folder::games(
-        emulator,
-        &RomFolder::read(folder),
-        &rule,
-    ))
+    let read = RomFolder::read(folder);
+    let games = toolbox::rom_folder::games(emulator, &read, &rule);
+    let files: usize = read.folders().iter().map(|f| f.files.len()).sum();
+    tracing::info!(
+        "ROM folder {}: {} and {} read, {} with saves{}",
+        folder.display(),
+        ss_log::count(read.folders().len(), "folder"),
+        ss_log::count(files, "file"),
+        ss_log::count(games.len(), "game"),
+        if read.is_complete() {
+            String::new()
+        } else {
+            format!(
+                "; stopped at the limit of {}, the rest was not read",
+                ss_log::count(toolbox::rom_folder::LIMIT.entries, "file")
+            )
+        }
+    );
+    Some(games)
 }
 
 /// The start of the profile name of a game of emulator `key` (see

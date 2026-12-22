@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves, sfo, yaml};
+use crate::toolbox::{names, notes, places, saves, sfo, yaml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The `Vita3K` adapter of the registry.
@@ -71,7 +71,11 @@ impl Vita3k {
     fn file_systems(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
         let mut out: Vec<PathBuf> = Self::config_files(exe_dir, ctx)
             .iter()
-            .filter_map(|file| std::fs::read_to_string(file).ok())
+            .filter_map(|file| {
+                let text = std::fs::read_to_string(file).ok()?;
+                notes::settings(file);
+                Some(text)
+            })
             .filter_map(|text| yaml::top_level_string(&text, "pref-path"))
             .filter_map(|value| places::path_from_config(ctx, &value))
             .collect();
@@ -102,13 +106,18 @@ impl Vita3k {
         let roots = places::existing(
             Self::file_systems(exe_dir, ctx)
                 .into_iter()
-                .filter(|root| places::join_rel(root, SAVEDATA).is_dir()),
+                .filter(|root| notes::is_dir(&places::join_rel(root, SAVEDATA))),
         );
         let mut games: Vec<EmulatorGame> = Vec::new();
         for fs_root in roots {
             let apps = places::join_rel(&fs_root, "ux0/app");
             for (title_id, save_folder) in saves::subdirs(&places::join_rel(&fs_root, SAVEDATA)) {
-                if !is_vita_title_id(&title_id) || games.iter().any(|g| g.title_id == title_id) {
+                if !is_vita_title_id(&title_id) {
+                    notes::left_out(&save_folder, notes::NOT_A_GAME_ID);
+                    continue;
+                }
+                if games.iter().any(|g| g.title_id == title_id) {
+                    notes::left_out(&save_folder, notes::ALREADY_FOUND);
                     continue;
                 }
                 let game_name = [apps.join(&title_id), save_folder.clone()]

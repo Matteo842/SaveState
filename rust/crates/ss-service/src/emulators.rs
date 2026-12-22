@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ss_emulators::toolbox::places::same_folder_key;
 use ss_emulators::{EmulatorGame, EmulatorScan, Emulators};
+use ss_log::{Work, count};
 use ss_model::{
     EmulatorSave, FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
 };
@@ -22,6 +23,7 @@ use ss_model::{
 use crate::drop::{DropView, free_backup_folder, save_path};
 use crate::error::ServiceError;
 use crate::guard::check;
+use crate::log_games;
 use crate::service::AppService;
 
 /// 3.x profile fields of an emulator game (copied from the game, as 3.x
@@ -250,6 +252,12 @@ pub struct RomFolderRequest {
     pub folder: String,
 }
 
+fn display_name(key: &str) -> String {
+    ss_emulators::registry::info(key)
+        .map_or(key, |info| info.display_name)
+        .to_owned()
+}
+
 /// The emulator's games after a drop, or the question or message to show.
 /// `rom_folder`: the remembered ROM folder that was read too.
 fn games_view(
@@ -261,8 +269,7 @@ fn games_view(
 ) -> DropView {
     let executable = Path::new(target).is_file().then(|| target.to_string());
     let asks = ss_emulators::asks_for_rom_folder(&key);
-    let name = ss_emulators::registry::info(&key)
-        .map_or(key.clone(), |info| info.display_name.to_string());
+    let name = display_name(&key);
     if !games.is_empty() {
         return DropView::Emulator {
             name,
@@ -319,16 +326,17 @@ impl AppService {
         key: String,
         target: &str,
     ) -> DropView {
+        tracing::info!(
+            "Recognised as the emulator {}: {target}",
+            display_name(&key)
+        );
         let (mut games, next_to_roms) = match emulators.find_profiles(&key, target) {
             // Recognized, but its games cannot be read by 4.0 yet: the page
             // says "Not Implemented" with the emulator's name.
             EmulatorScan::NotPorted => {
                 return DropView::Message {
                     code: "emulatorNotPorted",
-                    values: vec![
-                        ss_emulators::registry::info(&key)
-                            .map_or(key.clone(), |info| info.display_name.to_string()),
-                    ],
+                    values: vec![display_name(&key)],
                 };
             }
             // ares without a saves folder, RetroArch with "Save File:
@@ -342,6 +350,10 @@ impl AppService {
             None
         };
         if let Some(folder) = &remembered {
+            tracing::info!(
+                "The ROM folder chosen before is read too: {}",
+                folder.display()
+            );
             let more = ss_emulators::find_in_rom_folder(&key, folder).unwrap_or_default();
             ss_emulators::toolbox::rom_folder::add_new_games(&mut games, more);
         }
@@ -388,6 +400,12 @@ impl AppService {
         if !folder.is_absolute() || !folder.is_dir() {
             return Err(ServiceError::PathNotFound(folder));
         }
+        let work = Work::start(format!("reading the ROM folder {}", folder.display()));
+        tracing::info!(
+            "The user chose the ROM folder of {}: {}",
+            display_name(&request.key),
+            folder.display()
+        );
         let found = ss_emulators::find_in_rom_folder(&request.key, &folder).unwrap_or_default();
         let shown = folder.display().to_string();
         if !found.is_empty() {
@@ -417,13 +435,15 @@ impl AppService {
             games.clear();
         }
         ss_emulators::toolbox::rom_folder::add_new_games(&mut games, found);
-        Ok(games_view(
+        let view = games_view(
             request.key.clone(),
             &request.target,
             &games,
             true,
             Some(shown),
-        ))
+        );
+        log_games::recognised(&view, work.elapsed());
+        Ok(view)
     }
 }
 
@@ -595,6 +615,7 @@ impl AppService {
     /// outside the sandbox, a game that cannot be a save of the emulator
     /// (a PCSX2 save without its folder name, an xemu title id that is not
     /// 8 characters), or the file cannot be saved.
+    #[allow(clippy::too_many_lines)] // One write: check, merge, add, tell.
     pub fn create_emulator_profiles(
         &self,
         request: &EmulatorProfiles,
@@ -615,6 +636,7 @@ impl AppService {
         let mut new_profiles: Vec<Profile> = Vec::new();
         let mut more_paths: Vec<(ProfileId, Vec<PathBuf>)> = Vec::new();
         let mut skipped = 0;
+        let mut already: Vec<String> = Vec::new();
         for game in &request.games {
             // `<key> - <game>`; RetroArch: `<core> - <game>` (3.x).
             let prefix =
@@ -649,6 +671,7 @@ impl AppService {
                 }
                 Known::New if !taken => {}
                 _ => {
+                    already.push(name);
                     skipped += 1;
                     continue;
                 }
@@ -683,7 +706,18 @@ impl AppService {
                 }
             })?;
         }
-        tracing::info!("Emulator: {} profile(s) added", added.len());
+        tracing::info!(
+            "Emulator {}: {} added, {} left out",
+            request.key,
+            count(added.len(), "profile"),
+            count(skipped, "game")
+        );
+        if !already.is_empty() {
+            tracing::info!(
+                "Left out, a profile has these saves or this name: {}",
+                already.join(", ")
+            );
+        }
         for profile in &joined {
             tracing::info!("Emulator: more saves in the profile '{}'", profile.name);
         }

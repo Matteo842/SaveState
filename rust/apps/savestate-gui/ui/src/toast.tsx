@@ -10,6 +10,7 @@ import { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { ToastContent, ToastGame } from "./api/types";
 import { initLanguage } from "./common/i18n";
+import { oneLine } from "./common/log";
 import { cloudText, noticeText } from "./common/notices";
 import { NotificationPopup } from "./gui_components/NotificationPopup";
 import "./toast.css";
@@ -31,8 +32,9 @@ async function start() {
   await initLanguage(first.language);
   document.documentElement.dataset.theme = first.theme;
 
+  const { title, message } = noticeText(first);
+  void invoke("log_message", { level: "info", text: `Notification: "${title}": ${oneLine(message)}` });
   if (first.native) {
-    const { title, message } = noticeText(first);
     const body = first.cloud ? `${message}\n${cloudText(first.cloud)}` : message;
     await invoke("toast_native", { title, body, durationMs: first.durationMs });
     return;

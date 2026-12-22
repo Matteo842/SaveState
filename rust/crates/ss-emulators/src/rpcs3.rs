@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{places, saves, sfo, users, yaml};
+use crate::toolbox::{notes, places, saves, sfo, users, yaml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The RPCS3 adapter of the registry.
@@ -87,6 +87,7 @@ impl Rpcs3 {
         for home in places::existing(homes) {
             for (user, user_dir) in saves::subdirs(&home) {
                 if user.len() != 8 || !user.bytes().all(|b| b.is_ascii_digit()) {
+                    notes::left_out(&user_dir, notes::NOT_A_USER);
                     continue;
                 }
                 let Ok(number) = user.parse::<u32>() else {
@@ -105,6 +106,10 @@ impl Rpcs3 {
                         .filter(|f| seen.insert(places::same_folder_key(f)))
                         .collect();
                     let Some((save_folder, extra)) = folders.split_first() else {
+                        notes::left_out(
+                            &savedata.join(&title_id),
+                            "no PARAM.SFO inside, or already found",
+                        );
                         continue;
                     };
                     let game = EmulatorGame {
@@ -129,10 +134,12 @@ impl Rpcs3 {
 /// sets one, else `<dir>/dev_hdd0`.
 fn dev_hdd0(dir: &Path, ctx: &EmuContext) -> PathBuf {
     let default = dir.join("dev_hdd0");
-    let Some(text) = ["config/vfs.yml", "vfs.yml"]
-        .iter()
-        .find_map(|rel| std::fs::read_to_string(places::join_rel(dir, rel)).ok())
-    else {
+    let Some(text) = ["config/vfs.yml", "vfs.yml"].iter().find_map(|rel| {
+        let file = places::join_rel(dir, rel);
+        let text = std::fs::read_to_string(&file).ok()?;
+        notes::settings(&file);
+        Some(text)
+    }) else {
         return default;
     };
     let Some(value) = yaml::top_level_string(&text, "/dev_hdd0/") else {

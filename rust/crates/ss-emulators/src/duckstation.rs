@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 use ss_sources::py::Os;
 
 use crate::toolbox::ini::Ini;
-use crate::toolbox::{names, places, rom_saves, saves, win_registry};
+use crate::toolbox::{names, notes, places, rom_saves, saves, win_registry};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The `DuckStation` adapter of the registry.
@@ -109,10 +109,10 @@ fn setting_path(ctx: &EmuContext, base: &Path, value: &str) -> Option<PathBuf> {
     if value.is_empty() {
         return None;
     }
-    Some(
-        places::path_from_config(ctx, value)
-            .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/"))),
-    )
+    let path = places::path_from_config(ctx, value)
+        .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/")));
+    notes::named_in_settings(&path);
+    Some(path)
 }
 
 /// The card files, each card folder by name, and the slot cards kept

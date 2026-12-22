@@ -121,11 +121,13 @@ impl AppService {
                 .shortcut_icon_file(profile)
                 .map_or_else(ss_platform::icon::shortcut_icon, ShortcutIcon::File),
         };
-        Ok(create_backup_shortcut(
-            &folder,
-            &shortcut,
-            ShortcutKind::current(),
-        )?)
+        let made = create_backup_shortcut(&folder, &shortcut, ShortcutKind::current())?;
+        tracing::info!(
+            "Desktop shortcut for the backup of '{}' made: {}",
+            shortcut.profile,
+            made.display()
+        );
+        Ok(made)
     }
 
     /// The Playnite line for `profile` (nothing is written).
@@ -164,10 +166,12 @@ impl AppService {
         }
         let script = heroic_script(&program(exe)?, &name, ScriptOs::current());
         let dir = scripts_dir(&root);
-        write_heroic_script(&dir, &script).map_err(|source| ServiceError::Io {
+        let written = write_heroic_script(&dir, &script).map_err(|source| ServiceError::Io {
             path: dir.join(&script.file_name),
             source,
-        })
+        })?;
+        tracing::info!("Heroic script for '{name}' written: {}", written.display());
+        Ok(written)
     }
 
     /// Shows the folder of the Heroic scripts in the file manager.
@@ -177,6 +181,21 @@ impl AppService {
     pub fn open_scripts_folder(&self) -> Result<(), ServiceError> {
         let root = self.context().settings.backup_base_dir.clone();
         Ok(ss_platform::open::open_folder(&scripts_dir(&root))?)
+    }
+
+    /// Shows the folder of the log in the file manager.
+    ///
+    /// # Errors
+    /// The configuration keeps no log (a 3.x folder that is only read), or
+    /// no file manager could open it.
+    pub fn open_log_folder(&self) -> Result<(), ServiceError> {
+        let folder = self.config_dir().join(ss_log::LOG_DIR_NAME);
+        if !folder.is_dir() {
+            return Err(ServiceError::PathNotFound(folder));
+        }
+        ss_platform::open::open_folder(&folder)?;
+        tracing::info!("Opened the folder of the log");
+        Ok(())
     }
 
     /// Whether SaveState starts with the system.
@@ -226,6 +245,10 @@ impl AppService {
         } else {
             autostart.disable()?;
         }
+        tracing::info!(
+            "Start with the system turned {}",
+            if on { "on" } else { "off" }
+        );
         Ok(autostart.status(&exe)?.into())
     }
 
@@ -258,6 +281,7 @@ impl AppService {
     pub fn open_folder(&self, profile: Option<&str>, saves: bool) -> Result<PathBuf, ServiceError> {
         let folder = self.folder_to_open(profile, saves)?;
         ss_platform::open::open_folder(&folder)?;
+        tracing::info!("Opened the folder {}", folder.display());
         Ok(folder)
     }
 }

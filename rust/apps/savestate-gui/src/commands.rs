@@ -68,7 +68,7 @@ impl EventSink for PageEvents {
 /// Here an update is confirmed (`confirm_started`): the program runs, read
 /// the configuration, and its page works. A new version that cannot get
 /// this far is replaced with the old one. Returns the milliseconds since
-/// the program started (written to the log).
+/// the program started.
 #[tauri::command]
 pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> Answer<u64> {
     let asks = match &state.service {
@@ -98,13 +98,13 @@ pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> 
         tracing::info!("Updated: this is the new version");
     }
     let millis = u64::try_from(state.started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    tracing::info!("Window ready after {millis} ms");
+    crate::milestones::phase("window ready and on screen");
     if state.exit_when_ready {
         let app = window.app_handle().clone();
         std::thread::spawn(move || {
             // Left on screen briefly so an outside tool can see it.
             std::thread::sleep(Duration::from_millis(1500));
-            crate::quit(&app);
+            crate::quit(&app, "started only to measure (--exit-when-ready)");
         });
     }
     Ok(millis)

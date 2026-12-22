@@ -34,6 +34,7 @@ mod icons;
 mod launch;
 mod library;
 mod log;
+mod log_games;
 mod missing_saves;
 mod platform;
 mod profiles;
@@ -113,6 +114,7 @@ pub use ss_platform::autostart::{
 };
 /// The process list (the real one for the window, fakes for tests).
 pub use ss_platform::process::{ProcessList, SystemProcesses};
+pub use ss_platform::system_name;
 /// The scheduler types the GUI and the command line need.
 pub use ss_scheduler::{
     MissingKind, MissingSaves, NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal,

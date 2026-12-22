@@ -144,12 +144,16 @@ impl Sandbox {
     }
 
     /// Every file of the sandbox with its content, to prove nothing changed.
+    /// Every file but the log, where each command leaves its lines.
     fn snapshot(&self) -> BTreeMap<PathBuf, Vec<u8>> {
         let mut found = BTreeMap::new();
         let mut pending = vec![self.root().to_path_buf()];
         while let Some(folder) = pending.pop() {
             for entry in fs::read_dir(&folder).expect("sandbox") {
                 let path = entry.expect("sandbox").path();
+                if path == self.root().join("config/logs") {
+                    continue;
+                }
                 if path.is_dir() {
                     found.insert(path.clone(), Vec::new());
                     pending.push(path);

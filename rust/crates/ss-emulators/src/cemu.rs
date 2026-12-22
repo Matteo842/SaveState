@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves, xml};
+use crate::toolbox::{names, notes, places, saves, xml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The Cemu adapter.
@@ -222,6 +222,7 @@ impl Cemu {
             let saves_root = mlc.join("usr/save/00050000");
             for (id, title_dir) in saves::subdirs(&saves_root) {
                 if !saves::is_hex_id(&id, 8) {
+                    notes::left_out(&title_dir, notes::NOT_A_GAME_ID);
                     continue;
                 }
                 let accounts: Vec<PathBuf> = saves::subdirs(&title_dir.join("user"))
@@ -229,9 +230,11 @@ impl Cemu {
                     .map(|(_, path)| path)
                     .collect();
                 let Some((first, rest)) = accounts.split_first() else {
+                    notes::left_out(&title_dir, notes::NOTHING_INSIDE);
                     continue;
                 };
                 if !seen_ids.insert(id.to_ascii_lowercase()) {
+                    notes::left_out(&title_dir, notes::ALREADY_FOUND);
                     continue;
                 }
                 let full_id = format!("00050000{}", id.to_ascii_lowercase());

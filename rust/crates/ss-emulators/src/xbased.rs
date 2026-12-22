@@ -48,7 +48,7 @@ use std::path::{Component, Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves};
+use crate::toolbox::{names, notes, places, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The xbased adapter of the registry.
@@ -163,7 +163,11 @@ fn hdd_dirs(data_dir: &Path, exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<Pa
     );
     let value = settings
         .iter()
-        .find_map(|file| std::fs::read(file).ok())
+        .find_map(|file| {
+            let bytes = std::fs::read(file).ok()?;
+            notes::settings(file);
+            Some(bytes)
+        })
         .and_then(|bytes| setting(&String::from_utf8_lossy(&bytes), "hdd"));
     value.map_or_else(|| vec![data_dir.join("hdd")], |v| resolve(ctx, &v, &bases))
 }
@@ -176,7 +180,7 @@ fn udata_dir(exe_dir: Option<&Path>, ctx: &EmuContext) -> Option<PathBuf> {
         .filter(|dir| seen.insert(places::same_folder_key(dir)))
         .flat_map(|dir| hdd_dirs(&dir, exe_dir, ctx))
         .map(|hdd| hdd.join("Partition1").join("UDATA"))
-        .find(|udata| udata.is_dir())
+        .find(|udata| notes::is_dir(udata))
 }
 
 /// `TitleName` of a `TitleMeta.xbx` file, as xbased reads it (see the

@@ -20,6 +20,7 @@
 //! - [`users`]: the same game saved by two users of a console (RPCS3,
 //!   shadPS4);
 //! - [`names`]: cleaning names before they are shown;
+//! - [`notes`]: what a search looked at and left out, for the log;
 //! - [`rom_saves`]: one save file per game named after the ROM (mGBA,
 //!   `SameBoy`, Snes9x);
 //! - [`rom_folder`]: a ROM folder the user chose, read within firm limits,
@@ -31,6 +32,7 @@ pub mod bml;
 pub mod ini;
 pub mod nacp;
 pub mod names;
+pub mod notes;
 pub mod places;
 pub mod qt_ini;
 pub mod rom_folder;

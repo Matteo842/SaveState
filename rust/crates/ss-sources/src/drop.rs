@@ -13,6 +13,7 @@
 
 use crate::launcher_url::{is_known_launcher_url, is_steam_url, steam_app_id};
 use crate::launchers::{self, LauncherError, LauncherLibrary, LauncherStatus};
+use crate::left_out::{self, LeftOut};
 use crate::lnk::{ShellLink, expand_windows_vars};
 use crate::names::{
     acronym_to_folder_name, multi_drop_item_name, sanitize_profile_name, single_drop_profile_name,
@@ -267,21 +268,29 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
             files.push(path.clone());
         }
     } else {
+        let mut out = LeftOut::default();
         for item in &payload.items {
-            let DroppedItem::Local(path) = item else {
-                continue;
+            let path = match item {
+                DroppedItem::Local(path) => path,
+                DroppedItem::Url(url) => {
+                    out.add(url, left_out::LINK_WITH_OTHERS);
+                    continue;
+                }
             };
             if fsx::isdir(path) {
+                out.add(path, left_out::FOLDER_WITH_OTHERS);
                 continue;
             }
             if is_windows_link(path, ctx.os)
                 && let Some((_, target)) = link_target(path, ctx.environ)
                 && fsx::isdir(&target)
             {
+                out.add(path, left_out::LINK_TO_FOLDER);
                 continue;
             }
             files.push(path.clone());
         }
+        out.log();
     }
     match files.as_slice() {
         [] => DropOutcome::Ignored,
@@ -294,12 +303,17 @@ pub fn handle_drop(payload: &DropPayload, ctx: &DropContext<'_>) -> DropOutcome 
 /// that can start a game.
 pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
     let Some(names) = fsx::listdir(folder) else {
+        tracing::warn!("The folder {folder} cannot be read");
         return Vec::new();
     };
+    let total = names.len();
+    let mut out = LeftOut::default();
     let mut found = Vec::new();
     for name in names {
         let item = ctx.os.join(folder, &[&name]);
+        ss_log::looking_in(std::path::Path::new(&item));
         if fsx::isdir(&item) {
+            out.add(&item, left_out::FOLDER);
             continue;
         }
         let extension = text::lower(ctx.os.splitext(&item).1);
@@ -308,22 +322,28 @@ pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
                 || SCAN_EXTENSIONS.contains(&extension.as_str())
             {
                 found.push(item);
+            } else {
+                out.add(&item, left_out::NOT_A_PROGRAM);
             }
             continue;
         }
         if !SCAN_EXTENSIONS.contains(&extension.as_str()) {
+            out.add(&item, left_out::NOT_A_PROGRAM);
             continue;
         }
         if extension == ".lnk" {
             let Some((_, target)) = link_target(&item, ctx.environ) else {
+                out.add(&item, left_out::UNREADABLE_LINK);
                 continue;
             };
             if fsx::isdir(&target) {
+                out.add(&item, left_out::LINK_TO_FOLDER);
                 continue;
             }
             let target_extension = text::lower(ctx.os.splitext(&target).1);
             if !SCAN_EXTENSIONS.contains(&target_extension.as_str()) && !fsx::is_executable(&target)
             {
+                out.add(&item, left_out::TARGET_NOT_A_PROGRAM);
                 continue;
             }
         }
@@ -331,9 +351,11 @@ pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
             // 3.x could not read links with `%` (Epic) and skipped them
             // (parity: `scans/Games/Scan`).
             let Some(url) = url_in_file(&item) else {
+                out.add(&item, left_out::WEBSITE);
                 continue;
             };
             if !is_known_launcher_url(&url) {
+                out.add(&item, left_out::WEBSITE);
                 continue;
             }
             if is_steam_url(&url) {
@@ -341,15 +363,23 @@ pub fn scan_folder(folder: &str, ctx: &DropContext<'_>) -> Vec<String> {
                     .and_then(|id| ctx.steam_games.get(&id))
                     .is_some_and(|game| fsx::isdir(&game.install_dir));
                 if !installed {
+                    out.add(&item, left_out::STEAM_NOT_INSTALLED);
                     continue;
                 }
             }
         }
         if ctx.emulators.known_emulator(&item) != EmulatorStatus::NotFound {
+            out.add(&item, left_out::EMULATOR);
             continue;
         }
         found.push(item);
     }
+    tracing::info!(
+        "The folder has {}, {} can start a game",
+        ss_log::count(total, "item"),
+        found.len()
+    );
+    out.log();
     found
 }
 
@@ -452,6 +482,7 @@ fn resolve_link(
     if let Some(exe) =
         anker::resolve_stub_shortcut(&resolved, &icon, &link.arguments, os, ctx.environ)
     {
+        tracing::info!("The shortcut starts a launcher, the game is {exe}");
         resolved = exe;
         working_dir = "";
     }
@@ -570,17 +601,21 @@ fn resolve_single_file(file: &str, ctx: &DropContext<'_>) -> DropOutcome {
 /// The multi-file part of `dropEvent`.
 fn multi_files(files: &[String], ctx: &DropContext<'_>) -> DropOutcome {
     let mut kept = Vec::new();
+    let mut out = LeftOut::default();
     for file in files {
         if ctx.emulators.known_emulator(file) != EmulatorStatus::NotFound {
+            out.add(file, left_out::EMULATOR);
             continue;
         }
         if lower_ends_with(file, ".url") {
             if !is_launcher_link_file(file) {
+                out.add(file, left_out::WEBSITE);
                 continue;
             }
             if let Some(app_id) = url_in_file(file).and_then(|url| steam_app_id(&url))
                 && ctx.steam_games.get(&app_id).is_none()
             {
+                out.add(file, left_out::STEAM_NOT_INSTALLED);
                 continue;
             }
         }
@@ -589,6 +624,7 @@ fn multi_files(files: &[String], ctx: &DropContext<'_>) -> DropOutcome {
             path: file.clone(),
         });
     }
+    out.log();
     if kept.is_empty() {
         DropOutcome::NoValidFiles
     } else {

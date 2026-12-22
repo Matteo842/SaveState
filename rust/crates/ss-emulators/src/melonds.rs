@@ -51,7 +51,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{ini::Ini, names, places, rom_folder, rom_saves, saves, toml};
+use crate::toolbox::{ini::Ini, names, notes, places, rom_folder, rom_saves, saves, toml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The melonDS adapter of the registry.
@@ -95,6 +95,7 @@ impl Settings {
     /// there).
     fn read(config_dir: &Path) -> Option<Self> {
         if let Ok(bytes) = std::fs::read(config_dir.join(CONFIG_FILE)) {
+            notes::settings(&config_dir.join(CONFIG_FILE));
             return Some(Self::from_toml(&String::from_utf8_lossy(&bytes)));
         }
         Ini::read(&config_dir.join(LEGACY_CONFIG_FILE)).map(|ini| Self::from_ini(&ini))
@@ -247,6 +248,7 @@ impl Melonds {
             if let Some(value) = &settings.save_dir {
                 // A save folder is set: melonDS writes every save there.
                 if let Some(folder) = save_dir_of(value, exe_dir, ctx) {
+                    notes::looked(&folder, folder.is_dir());
                     files.extend(saves::files_with_extensions(&folder, &[SAVE_EXTENSION]));
                 }
                 continue;
@@ -264,6 +266,7 @@ impl Melonds {
                 .as_deref()
                 .and_then(|value| places::path_from_config(ctx, value))
             {
+                notes::looked(&folder, folder.is_dir());
                 files.extend(saves::files_with_extensions(&folder, &[SAVE_EXTENSION]));
             }
         }

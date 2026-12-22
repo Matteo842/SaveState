@@ -16,6 +16,7 @@ use ss_engine::{
     plan_backup, plan_latest_restore, plan_loose_restore, plan_profile_restore, run_backup,
     run_restore, xemu_disk,
 };
+use ss_log::{Work, count};
 use ss_model::{Profile, ProfileId, ProfileKind};
 use ss_platform::process::{ProcessList, SystemProcesses};
 use ss_store::{ConfigLocation, ConfigStore, Env, FileStatus, LocationKind};
@@ -144,6 +145,7 @@ impl AppService {
         let stamps = ConfigStamps::read(&location.dir);
         let store = ConfigStore::open(location, &env.default_backup_dir);
         ss_log::set_dir(log_dir(sandbox.as_ref(), &store));
+        crate::log::configuration(&store);
         log_problems(&store);
         Ok(Self {
             started_dir: store.location().dir.clone(),
@@ -205,6 +207,7 @@ impl AppService {
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = stamps;
         ss_log::set_dir(log_dir(self.sandbox(), &store));
+        crate::log::configuration(&store);
         log_problems(&store);
         Ok(())
     }
@@ -305,6 +308,7 @@ impl AppService {
     /// The Home table: groups and profiles outside any group, favorites
     /// first, then by name without case (as 3.x).
     pub fn profiles(&self) -> Vec<ProfileRow> {
+        let work = Work::start("reading the list of the profiles and their backups");
         let ctx = self.context();
         let dir = self.config_dir();
         let favorites = read_favorites(&dir);
@@ -320,6 +324,7 @@ impl AppService {
             })
             .collect();
         rows.sort_by_cached_key(|row| (!row.favorite, row.name.to_lowercase()));
+        crate::log::profile_list(&rows, &work);
         rows
     }
 
@@ -354,7 +359,12 @@ impl AppService {
         let name = name_of(&ctx, id);
         self.before_change(&self.store())?;
         let dir = self.config_dir();
-        write_favorite(&dir, &name, favorite)
+        write_favorite(&dir, &name, favorite)?;
+        tracing::info!(
+            "'{name}' {} the favorites",
+            if favorite { "added to" } else { "removed from" }
+        );
+        Ok(())
     }
 
     /// Saves the note of a profile or group; an empty text removes it.
@@ -367,7 +377,14 @@ impl AppService {
         let id = profile_id(&ctx, profile)?;
         self.before_change(&self.store())?;
         let dir = self.config_dir();
-        write_profile_note(&dir, &name_of(&ctx, id), text)
+        let name = name_of(&ctx, id);
+        write_profile_note(&dir, &name, text)?;
+        // The text is of the user: only how long it is.
+        match text.trim().chars().count() {
+            0 => tracing::info!("Note of '{name}' removed"),
+            length => tracing::info!("Note of '{name}' saved ({length} characters)"),
+        }
+        Ok(())
     }
 
     /// Locks `archive` (a backup of `profile`), or unlocks the profile.
@@ -387,7 +404,14 @@ impl AppService {
         if let Some(archive) = &archive {
             check(self.sandbox.as_ref(), archive)?;
         }
-        write_lock(&dir, &name_of(&ctx, id), archive.as_deref())
+        let name = name_of(&ctx, id);
+        write_lock(&dir, &name, archive.as_deref())?;
+        if let Some(archive) = &archive {
+            tracing::info!("Backup of '{name}' locked: {}", archive.display());
+        } else {
+            tracing::info!("No backup of '{name}' is locked any more");
+        }
+        Ok(())
     }
 
     /// Deletes backups of a profile (Manage Backups). Locked backups are
@@ -431,7 +455,7 @@ impl AppService {
                     .push((path.display().to_string(), error.to_string())),
             }
         }
-        crate::log::backups_deleted(profile, &report);
+        crate::log::backups_deleted(&name_of(&ctx, id), &report);
         Ok(report)
     }
 
@@ -485,6 +509,9 @@ impl AppService {
 
     /// Asks the running job to stop after the current file.
     pub fn cancel(&self) {
+        if self.is_busy() {
+            tracing::info!("Asked to stop what is running");
+        }
         self.cancel.store(true, Ordering::Relaxed);
     }
 
@@ -609,7 +636,9 @@ impl AppService {
         options: BackupOptions,
         sink: &dyn EventSink,
     ) -> Result<JobReport, ServiceError> {
+        let work = Work::start(format!("backup, {} to check", count(ids.len(), "profile")));
         let plan = plan_backup(ctx, ids, trigger, options)?;
+        crate::log::backup_starts(&plan);
         sink.emit(ServiceEvent::JobStarted {
             kind: JobKind::Backup,
             profiles: plan
@@ -641,7 +670,7 @@ impl AppService {
             kind: JobKind::Backup,
         });
         let report = JobReport { results, cancelled };
-        crate::log::job_done("Backup", &report);
+        crate::log::job_done("Backup", &report, &work);
         Ok(report)
     }
 
@@ -696,7 +725,9 @@ impl AppService {
     ) -> Result<JobReport, ServiceError> {
         let _job = self.start_job()?;
         let ctx = self.context();
+        let work = Work::start("restore");
         let (restores, skipped) = plan_request(&ctx, request)?;
+        crate::log::restore_starts(request, &restores);
         for restore in &restores {
             for destination in restore.plan.destinations() {
                 check(self.sandbox.as_ref(), &destination.path)?;
@@ -716,6 +747,7 @@ impl AppService {
             }
             let profile = restore.profile_name.clone();
             let archive = restore.plan.archive_path().display().to_string();
+            let _one = Work::start(format!("'{profile}'"));
             let mut observer = ProgressObserver::new(JobKind::Restore, sink, self.cancel.clone());
             let result = match run_restore(restore, &mut observer) {
                 Ok(report) => {
@@ -749,7 +781,7 @@ impl AppService {
             kind: JobKind::Restore,
         });
         let report = JobReport { results, cancelled };
-        crate::log::job_done("Restore", &report);
+        crate::log::job_done("Restore", &report, &work);
         Ok(report)
     }
 }
@@ -807,7 +839,7 @@ pub(crate) fn profile_id(ctx: &AppContext, text: &str) -> Result<ProfileId, Serv
         .ok_or_else(|| ServiceError::UnknownProfile(text.to_string()))
 }
 
-fn name_of(ctx: &AppContext, id: ProfileId) -> String {
+pub(crate) fn name_of(ctx: &AppContext, id: ProfileId) -> String {
     ctx.profiles
         .get(id)
         .map_or_else(String::new, |profile| profile.name.clone())

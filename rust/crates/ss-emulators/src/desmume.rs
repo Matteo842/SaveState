@@ -45,7 +45,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{ini::Ini, names, places, rom_saves, saves};
+use crate::toolbox::{ini::Ini, names, notes, places, rom_saves, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
 
 /// The `DeSmuME` adapter of the registry.
@@ -89,7 +89,9 @@ fn is_rooted(value: &str) -> bool {
 /// notes). `None` for a rooted value that is not a full path (`\Saves`:
 /// relative to the current drive, unknown here).
 fn windows_battery_dir(exe_dir: &Path, ctx: &EmuContext) -> Option<PathBuf> {
-    let value = std::fs::read(exe_dir.join("desmume.ini"))
+    let file = exe_dir.join("desmume.ini");
+    let value = std::fs::read(&file)
+        .inspect(|_| notes::settings(&file))
         .ok()
         .map(|bytes| Ini::parse(&profile_text(&bytes)))
         .and_then(|ini| ini.get("PathSettings", "Battery").map(str::to_owned))

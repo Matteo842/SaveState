@@ -152,7 +152,9 @@ primo avvio e log).
 - Log: il pulsante in basso a destra apre "Log console"; premuto per 1,5
   secondi accende la modalità sviluppatore (righe `DEBUG` e punteggi). I
   file sono in `<configurazione>/logs/`, senza password né token (vedi
-  `ss-log`).
+  `ss-log`); il pulsante con la cartella nella barra del pannello li apre.
+  La pagina scrive nel log le finestre aperte e chiuse, i messaggi con la
+  risposta data, le notifiche e i tempi dell'avvio.
 - Cloud: "Sync cloud" apre il pannello al posto di tutta l'area sotto la
   barra del titolo. Google Drive, cartella di rete, FTP, WebDAV e Git:
   collega e scollega, tabella con stato locale e nel cloud, ordine per
@@ -454,6 +456,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `src/handover.rs` | lasciare il posto a un altro SaveState (dopo un aggiornamento o un riavvio) e riprenderlo se non parte |
 | `src/place.rs` | quale configurazione si può aprire (sandbox o quella vera) e dove stanno i dati della pagina |
 | `src/controller.rs` | il controller: thread di lettura, "la finestra è davanti", eventi per la pagina, quello finto della sandbox |
+| `src/milestones.rs` | i tempi dell'avvio e il motivo della chiusura, nel log |
 | `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo`, `--from-real`, `--computer`) |
@@ -513,6 +516,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/controller/Controller.css` | cornice del focus, lettere sui pulsanti, pannello |
 | `ui/src/gui_components/ControllerPanel.tsx`, `ControllerShortcutsPanel.tsx` | "Impostazioni controller" e la scheda "Scorciatoie" (3.x `controller_panel.py`, `controller_shortcuts_panel.py`) |
 | `ui/src/common/i18n.ts` | `tr()` e `trn()`: le traduzioni da `lang/*.json` della 3.x |
+| `ui/src/common/log.ts` | `logLine`: una riga della pagina nel log del programma |
 | `ui/src/common/notices.ts` | i testi delle notifiche e dei problemi di backup e cloud |
 | `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
 | `ui/src/common/themes.css` | i colori dei due temi |

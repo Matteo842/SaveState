@@ -10,8 +10,12 @@ publish.workspace = true
 
 [dependencies]
 serde_json.workspace = true
+# Where a search is now, for the "still running" lines.
+ss-log = { path = "../ss-log" }
 ss-sources = { path = "../ss-sources" }
 thiserror.workspace = true
+# Log lines, with the features of the other crates.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 # NFKC of the Linux finder (`unicodedata.normalize` in 3.x), see py::nfkc.
 unicode-normalization.workspace = true
 

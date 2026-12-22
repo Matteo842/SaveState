@@ -17,6 +17,7 @@ use ss_cloud::{
     SecretError, SecretKey, SecretStore, open_provider, provider_config_with, read_cloud_settings,
     redact_url,
 };
+use ss_log::Work;
 
 use crate::error::ServiceError;
 use crate::guard::check;
@@ -493,7 +494,12 @@ impl AppService {
     /// # Errors
     /// What is missing in the form, or why the server cannot be used.
     pub fn cloud_test(&self, setup: &ProviderSetup) -> Result<(), ServiceError> {
-        self.cloud_test_within(setup, TEST_WITHIN)
+        let kind = setup.kind();
+        let work = Work::start(format!("connection test of {kind}"));
+        tracing::info!("Cloud: connection test of {kind}");
+        self.cloud_test_within(setup, TEST_WITHIN)?;
+        tracing::info!("Cloud: connection test of {kind} good in {}", work.took());
+        Ok(())
     }
 
     /// [`AppService::cloud_test`] with its own limit (tests).
@@ -546,6 +552,7 @@ impl AppService {
         // The password first: settings without it could not connect.
         if let Some((key, password)) = &secrets.typed {
             secrets.saved.set(key, password).map_err(CloudError::from)?;
+            tracing::info!("Cloud: password of {} saved in the keychain", setup.kind());
         }
         self.update_cloud_settings(|s| setup.apply(s))?;
         let new_key = settings.secret_key(setup.kind());

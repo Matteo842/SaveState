@@ -44,6 +44,7 @@ impl Element {
 /// Reads and parses `path` (UTF-8, a BOM is skipped).
 pub fn read(path: &Path) -> Option<Element> {
     let bytes = std::fs::read(path).ok()?;
+    super::notes::settings(path);
     parse(std::str::from_utf8(&bytes).ok()?)
 }
 

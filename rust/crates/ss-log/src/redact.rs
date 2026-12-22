@@ -8,8 +8,10 @@
 //!    text is hidden wherever it turns up, also percent-encoded in a URL.
 //! 2. Shapes: values next to a name such as `password` or `access_token`
 //!    (JSON, `Debug` output, `key=value`, URL queries), `Authorization`
-//!    headers, user and password inside a URL, and tokens recognizable on
-//!    their own (Google, GitHub, JWT).
+//!    headers, options of a program (`-password x`, `--token x`, Steam's
+//!    `-login user password`: a shortcut dropped on the window may hold
+//!    one), user and password inside a URL, tokens recognizable on their own
+//!    (Google, GitHub, JWT) and e-mail addresses.
 //!
 //! When in doubt a value is hidden: a log that says too little is better
 //! than one the user posts on a forum with a password in it.
@@ -76,8 +78,16 @@ struct Shapes {
     quoted: Regex,
     /// `password=…`, `password: …` without quotes.
     bare: Regex,
+    /// `-password x`, `--ticket "x y"`, `+token x`: options of a program,
+    /// with a space before the value.
+    option: Regex,
+    /// `-login user password` (Steam).
+    login: Regex,
     /// Tokens known by their own shape.
     tokens: Regex,
+    /// `user@example.com`, also as it is in a URL (`user%40example.com`).
+    /// Not a secret, but it says who the user is.
+    email: Regex,
 }
 
 static SHAPES: LazyLock<Shapes> = LazyLock::new(|| {
@@ -96,6 +106,15 @@ static SHAPES: LazyLock<Shapes> = LazyLock::new(|| {
         bare: make(&format!(
             r#"(?i)([a-z0-9_.-]*{NAMES}[a-z0-9_.-]*["']?\s*(?:=>|[:=])\s*(?:Some\()?)([^\s"'&,;)\]}}\\][^\s&,;)\]}}]*)"#
         )),
+        option: make(&format!(
+            r#"(?i)((?:^|[\s"'\[])(?:--?|[+/])[a-z0-9_-]*(?:{NAMES}|ticket|exchange[_-]?code|session[_-]?id|otp)[a-z0-9_-]*["']?\s+)("[^"]*"?|'[^']*'?|[^\s"']+)"#
+        )),
+        login: make(
+            r#"(?i)((?:^|[\s"'\[])(?:--?|[+/])login["']?\s+)("[^"]*"?|[^\s"]+)(?:\s+(?:"[^"]*"?|[^\s"+/-][^\s"]*))?"#,
+        ),
+        email: make(
+            r"(?i)[a-z0-9][a-z0-9._%+-]*(?:@|%40)[a-z0-9-]{2,}(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b",
+        ),
         tokens: make(concat!(
             // Google: access token, refresh token, sign-in code, client secret, API key.
             r"\bya29\.[A-Za-z0-9_.-]+",
@@ -141,6 +160,9 @@ pub fn clean(text: &str) -> String {
             format!("{}{HIDDEN}", &c[1])
         }
     });
+    out = replace(&shapes.option, out, |c| format!("{}{HIDDEN}", &c[1]));
+    out = replace(&shapes.login, out, |c| format!("{}{HIDDEN}", &c[1]));
+    out = replace(&shapes.email, out, |_| HIDDEN.to_owned());
     replace(&shapes.tokens, out, |_| HIDDEN.to_owned())
 }
 
@@ -236,10 +258,49 @@ mod tests {
             "GET https://api.github.com/repos/Matteo842/SaveState/releases: 200",
             "the scheduler woke up: 3 profiles, next in 60 s",
             "Sonic & Knuckles: state=idle, key=F5, code 404",
-            "user@example.com signed in",
+            r"Shortcut: target D:\Emu\ryujinx.exe, arguments -r D:\Emu -fullscreen --login-screen off +map de_dust2",
+            r"Icon C:\x\button@2.png, folder D:\Saves\me@home",
+            "- password reset asked by nobody",
             "The Secret of Monkey Island: 2 backups kept",
         ] {
             assert_eq!(clean(line), line);
+        }
+    }
+
+    /// What a shortcut dropped on the window may start its program with.
+    #[test]
+    fn secrets_disappear_from_the_arguments_of_a_shortcut() {
+        for line in [
+            "arguments: -AUTH_LOGIN=unused -AUTH_PASSWORD=hunter2Secret -AUTH_TYPE=exchangecode",
+            "arguments: -login gordon hunter2Secret -applaunch 220",
+            r#"arguments: +login "gordon" "hunter2 hunter2Secret" +quit"#,
+            "arguments: --password hunter2Secret --windowed",
+            r#"arguments: "-steam_token" "hunter2Secret more""#,
+            "-pwd hunter2Secret",
+            "arguments: /ticket hunter2Secret -exchangecode hunter2Secret --session-id hunter2Secret",
+        ] {
+            let cleaned = clean(line);
+            assert!(!cleaned.contains("hunter2Secret"), "{line}\n  -> {cleaned}");
+            assert_eq!(clean(&cleaned), cleaned);
+        }
+        assert_eq!(
+            clean("arguments: -login gordon hunter2Secret -applaunch 220"),
+            "arguments: -login *** -applaunch 220"
+        );
+    }
+
+    #[test]
+    fn e_mail_addresses_disappear() {
+        for (line, cleaned) in [
+            ("user@example.com signed in", "*** signed in"),
+            ("account 'Gordon.F+x@mail.example.co.uk'", "account '***'"),
+            (
+                "GET https://x.example/dav/user%40example.com/a",
+                "GET https://x.example/dav/***/a",
+            ),
+            (r"C:\Saves\user@example.com\slot1", r"C:\Saves\***\slot1"),
+        ] {
+            assert_eq!(clean(line), cleaned);
         }
     }
 

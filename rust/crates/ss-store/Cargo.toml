@@ -14,6 +14,8 @@ serde_json.workspace = true
 ss-model = { path = "../ss-model" }
 thiserror.workspace = true
 uuid.workspace = true
+# What a save changed goes to the log.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 tempfile.workspace = true

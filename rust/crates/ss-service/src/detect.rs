@@ -11,11 +11,13 @@ use serde_json::Value;
 use ss_detect::config::{COMMON_SAVE_EXTENSIONS, COMMON_SAVE_FILENAMES};
 use ss_detect::ini_scan::{self, Control, Engine, Message, Outcome, PathEntry, Request, Status};
 use ss_detect::{DetectEnv, SteamGame};
+use ss_log::Work;
 use ss_sources::py::{Environ, Os, text};
 use ss_sources::steam::{InstalledSteamGames, installed_games_for};
 
 use crate::drop::GameRequest;
 use crate::error::ServiceError;
+use crate::log_games;
 use crate::service::AppService;
 
 /// 3.x default `ini_whitelist` (`core/settings_manager.py`).
@@ -116,13 +118,24 @@ impl AppService {
         steam_path: Option<&str>,
     ) -> Result<Detection, ServiceError> {
         let _job = self.start_job()?;
+        let name = &game.profile_name;
+        let work = Work::start(format!("search of the saves of '{name}'"));
+        log_games::search_started(
+            name,
+            game.install_dir.as_deref(),
+            game.steam_app_id.as_deref(),
+        );
         // 3.x passed the Steam game list only for Steam links.
         let steam_games = if game.with_steam_games {
             installed_games_for(steam_path)
         } else {
             InstalledSteamGames::default()
         };
-        Ok(Search::new(self, steam_path, &steam_games).game(game, self.cancel_flag()))
+        let search = Search::new(self, steam_path, &steam_games);
+        search.log_places();
+        let detection = search.game(game, self.cancel_flag());
+        log_games::search_ended(name, &detection, &work);
+        Ok(detection)
     }
 }
 
@@ -186,6 +199,11 @@ impl Search {
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
         }
+    }
+
+    /// The places looked in go to the log.
+    pub(crate) fn log_places(&self) {
+        log_games::looks_in(&self.env.environ, self.env.steam_install_path.as_deref());
     }
 
     /// 3.x `DetectionWorkerThread`: the INI files of the game, then the

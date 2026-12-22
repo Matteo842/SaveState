@@ -21,7 +21,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use crate::toolbox::{nacp, names, places, qt_ini::QtIni, saves, titles};
+use crate::toolbox::{nacp, names, notes, places, qt_ini::QtIni, saves, titles};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// One emulator of the family.
@@ -105,7 +105,7 @@ impl Member {
             let portable = PORTABLE_DIRS
                 .iter()
                 .map(|rel| places::join_rel(exe_dir, rel))
-                .find(|dir| dir.join("nand").is_dir());
+                .find(|dir| notes::is_dir(&dir.join("nand")));
             out.extend(portable.map(|path| DataDir {
                 path,
                 folder: self.key,
@@ -146,7 +146,7 @@ impl Member {
         let mut seen = HashSet::new();
         let mut games = Vec::new();
         for (nand, folder) in nands {
-            if !nand.is_dir() || !seen.insert(places::same_folder_key(&nand)) {
+            if !notes::is_dir(&nand) || !seen.insert(places::same_folder_key(&nand)) {
                 continue;
             }
             let save_root = nand.join("user").join("save").join("0000000000000000");
@@ -155,6 +155,7 @@ impl Member {
             for (_user, user_dir) in saves::subdirs(&save_root) {
                 for (name, save_folder) in saves::subdirs(&user_dir) {
                     if !saves::is_hex_id(&name, 16) {
+                        notes::left_out(&save_folder, notes::NOT_A_GAME_ID);
                         continue;
                     }
                     let title_id = name.to_ascii_uppercase();

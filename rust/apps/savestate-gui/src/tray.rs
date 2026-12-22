@@ -56,7 +56,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             SHOW => show_main_window(app),
-            EXIT => quit(app),
+            EXIT => quit(app, "Exit in the menu of the tray"),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

@@ -93,6 +93,7 @@ impl Observer for ProgressObserver<'_> {
             .is_none_or(|last| now.duration_since(last) >= PROGRESS_EVERY);
         if due || done >= total {
             self.last = Some(now);
+            ss_log::step(|| format!("{} of {}", ss_log::size(done), ss_log::size(total)));
             self.sink.emit(ServiceEvent::JobProgress {
                 kind: self.kind,
                 done,

@@ -60,7 +60,7 @@ use ss_model::EmulatorSave;
 use ss_saturn_bup::{BackupRam, Capacity, SaveFile, SaveHeader};
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, saves, toml};
+use crate::toolbox::{names, notes, places, saves, toml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The Ymir adapter of the registry.
@@ -227,15 +227,19 @@ fn setting_path(ctx: &EmuContext, base: &Path, value: Option<String>) -> Option<
     if value.is_empty() {
         return None;
     }
-    Some(
-        places::path_from_config(ctx, value)
-            .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/"))),
-    )
+    let path = places::path_from_config(ctx, value)
+        .unwrap_or_else(|| places::join_rel(base, &value.replace('\\', "/")));
+    notes::named_in_settings(&path);
+    Some(path)
 }
 
 /// The folders and configured images of the profile in `root`.
 fn profile(root: &Path, ctx: &EmuContext) -> Profile {
-    let settings = std::fs::read_to_string(root.join(SETTINGS_FILE)).unwrap_or_default();
+    let file = root.join(SETTINGS_FILE);
+    let settings = std::fs::read_to_string(&file).unwrap_or_default();
+    if !settings.is_empty() {
+        notes::settings(&file);
+    }
     let get = |table: &str, key: &str| toml::string(&settings, table, key);
     let folder = |key: &str, default: PathBuf| {
         setting_path(ctx, root, get("General.PathOverrides", key)).unwrap_or(default)
@@ -309,6 +313,7 @@ fn images(profiles: &[Profile]) -> Vec<(PathBuf, BackupRam, String)> {
             .ok()
             .and_then(|image| BackupRam::open(image).ok())
         else {
+            notes::left_out(&path, "it is not a readable backup memory image");
             continue;
         };
         let mut label = file_name(&path);

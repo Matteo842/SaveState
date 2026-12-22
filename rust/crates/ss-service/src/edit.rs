@@ -334,7 +334,7 @@ impl AppService {
         if let Some(old_icon) = old_icon {
             remove_custom_icon(&config_dir, store.profiles(), &old_icon);
         }
-        tracing::info!("Profile '{old_name}' changed, now '{name}'");
+        tracing::info!("Profile '{name}' saved in the editor");
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
             rename_shortcut_target(&mut store, &old_name, &name);
@@ -446,6 +446,7 @@ impl AppService {
         })?;
         tracing::info!("Settings saved");
         if edit.disable_auto_backup && !edit.minimize_to_tray {
+            tracing::info!("The user turns off every automatic backup");
             store.update_profiles(&ZonedDateTime::now(), |profiles| {
                 for profile in &mut profiles.profiles {
                     if let ProfileKind::Saves(saves) = &mut profile.kind

@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, rom_folder, rom_saves, saves};
+use crate::toolbox::{names, notes, places, rom_folder, rom_saves, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The Snes9x adapter of the registry.
@@ -51,6 +51,7 @@ struct Conf {
 impl Conf {
     fn read(path: &Path) -> Option<Self> {
         let bytes = std::fs::read(path).ok()?;
+        notes::settings(path);
         Some(Self::parse(&String::from_utf8_lossy(&bytes)))
     }
 

@@ -44,7 +44,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{ini::Ini, places, saves, win_registry};
+use crate::toolbox::{ini::Ini, notes, places, saves, win_registry};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The Dolphin adapter.
@@ -160,7 +160,7 @@ fn user_dirs(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<UserDir> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for (path, xdg_config) in user_dir_candidates(exe_dir, ctx) {
-        if !path.is_dir() || !seen.insert(places::same_folder_key(&path)) {
+        if !notes::is_dir(&path) || !seen.insert(places::same_folder_key(&path)) {
             continue;
         }
         let mut configs = vec![path.join("Config").join("Dolphin.ini")];
@@ -214,7 +214,7 @@ impl Dolphin {
         let mut found = Vec::new();
         let mut seen_roots = HashSet::new();
         let mut first_time =
-            |path: &Path| path.is_dir() && seen_roots.insert(places::same_folder_key(path));
+            |path: &Path| notes::is_dir(path) && seen_roots.insert(places::same_folder_key(path));
         for user in &users {
             let moved = moved_folders(user, ctx);
             let gc = user.path.join("GC");
@@ -262,6 +262,7 @@ impl Dolphin {
 fn scan_gc(gc: &Path, found: &mut Vec<Found>) {
     for (region, region_path) in saves::subdirs(gc) {
         if !GC_REGIONS.contains(&region.to_uppercase().as_str()) {
+            notes::left_out(&region_path, "the name is not the one of a region");
             continue;
         }
         for (id, dir) in saves::subdirs(&region_path) {
@@ -285,6 +286,7 @@ fn scan_gc(gc: &Path, found: &mut Vec<Found>) {
 /// The `.gci` files of a memory card folder, one entry per game code (in
 /// the order the codes first appear; files sorted by name).
 fn gci_groups(folder: &Path) -> Vec<Found> {
+    ss_log::looking_in(folder);
     let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
@@ -327,6 +329,7 @@ fn scan_wii(title: &Path, found: &mut Vec<Found>) {
         }
         for (low, dir) in saves::subdirs(&high_path) {
             if low.len() != 8 {
+                notes::left_out(&dir, notes::NOT_A_GAME_ID);
                 continue;
             }
             let name = [dir.join("banner.bin"), dir.join("data").join("banner.bin")]

@@ -26,7 +26,7 @@ use crate::fsx::{self, Walk};
 use crate::fuzz;
 use crate::paths::posix as pp;
 use crate::py;
-use crate::{Cancel, Candidate, DetectEnv, Raised, SteamGame, ini_scan};
+use crate::{Cancel, Candidate, DetectEnv, Phase, Raised, SteamGame, ini_scan};
 
 pub use crate::windows::Request;
 
@@ -1569,6 +1569,7 @@ impl State<'_> {
 
 impl State<'_> {
     /// `_add_guess`.
+    #[allow(clippy::too_many_lines)] // One list of checks, as in 3.x.
     fn add_guess(
         &mut self,
         path_found: &str,
@@ -1591,6 +1592,9 @@ impl State<'_> {
         }
         let backup_base_dir = self.default_backup_dir();
         if !backup_base_dir.is_empty() && is_path_within(&normalized_path, &backup_base_dir) {
+            tracing::debug!(
+                "Rejected {normalized_path}: inside the backups folder ({source_description})"
+            );
             return Ok(false);
         }
 
@@ -1635,6 +1639,11 @@ impl State<'_> {
         if is_generic_container(&normalized_path) && !has_saves && !is_steam_userdata_candidate {
             accepted = false;
         }
+        if !accepted {
+            tracing::debug!(
+                "Rejected {normalized_path}: neither its name nor its files say it is of this game ({source_description})"
+            );
+        }
 
         if accepted
             && !self.installed_steam_games.is_empty()
@@ -1653,6 +1662,10 @@ impl State<'_> {
                 if fuzz::token_set_ratio(&clean_for_comparison(&other.name), &cleaned_folder) >= 95
                     && !are_names_similar(&self.game_name_raw, &basename, 88, None)?
                 {
+                    tracing::debug!(
+                        "Rejected {normalized_path}: it is of another Steam game, '{}' ({source_description})",
+                        other.name
+                    );
                     accepted = false;
                     break;
                 }
@@ -1662,6 +1675,14 @@ impl State<'_> {
         if !accepted {
             return Ok(false);
         }
+        tracing::debug!(
+            "Possible save folder {normalized_path}: {} ({source_description})",
+            if has_saves {
+                "saves inside"
+            } else {
+                "no saves seen inside"
+            }
+        );
         let index = self.guesses_data.len();
         self.guesses_data.push(Guess {
             path: normalized_path,
@@ -3074,6 +3095,8 @@ impl State<'_> {
             let score = self.final_score(&self.guesses_data[index])?;
             if score > 0 {
                 scored.push((index, score));
+            } else {
+                tracing::debug!("Left out {}: score {score}", self.guesses_data[index].path);
             }
         }
 
@@ -3162,7 +3185,9 @@ pub fn guess_save_path(
             steam_id3_to_use.as_deref().filter(|s| !s.is_empty()),
         )
     {
+        let phase = Phase::start("Steam userdata");
         state.search_steam_userdata(appid, userdata, id3);
+        phase.end(state.guesses_data.len());
     }
     if state.is_cancelled() {
         return Ok(Vec::new());
@@ -3172,7 +3197,9 @@ pub fn guess_save_path(
     if request.is_steam_game
         && let Some(appid) = appid.as_deref()
     {
+        let phase = Phase::start("the Proton folder of the game");
         state.search_proton_steam(appid);
+        phase.end(state.guesses_data.len());
     }
     if state.is_cancelled() {
         return Ok(Vec::new());
@@ -3180,7 +3207,9 @@ pub fn guess_save_path(
 
     // 3. Proton for non-Steam games
     if (!request.is_steam_game || appid.is_none()) && config::LINUX_ENABLE_PROTON_SCAN_NONSTEAM {
+        let phase = Phase::start("the Proton and Wine folders");
         state.search_proton_for_non_steam_games();
+        phase.end(state.guesses_data.len());
     }
     if state.is_cancelled() {
         return Ok(Vec::new());
@@ -3188,26 +3217,34 @@ pub fn guess_save_path(
 
     // 4. Snap games
     if config::LINUX_ENABLE_SNAP_SEARCH && !state.is_cancelled() {
+        let phase = Phase::start("Snap");
         state.search_snap_games();
+        phase.end(state.guesses_data.len());
     }
     if state.is_cancelled() {
         return Ok(Vec::new());
     }
 
     // 5. Game install directory
+    let phase = Phase::start("the game folder");
     state.search_install_directory(request.game_install_dir.as_deref())?;
+    phase.end(state.guesses_data.len());
     if state.is_cancelled() {
         return Ok(Vec::new());
     }
 
     // 6. XDG and common Linux paths
+    let phase = Phase::start("the known save folders");
     state.search_xdg_locations()?;
+    phase.end(state.guesses_data.len());
     if state.is_cancelled() {
         return Ok(Vec::new());
     }
 
     // 7. The home folder (fallback)
+    let phase = Phase::start("the home folder");
     state.search_home_fallback()?;
+    phase.end(state.guesses_data.len());
 
     state.rank_and_sort_results()
 }

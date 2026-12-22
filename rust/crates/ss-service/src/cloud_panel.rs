@@ -13,6 +13,7 @@ use ss_cloud::link::{
     latest_backup_manifest, profile_has_local_save_paths, profile_matches_manifest,
 };
 use ss_cloud::{CancelToken, CloudError};
+use ss_log::Work;
 use ss_model::{FolderName, Profile, ProfileSet, SaveSource};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
 
@@ -209,6 +210,8 @@ impl AppService {
             })
             .collect::<Result<Vec<_>, _>>()?;
         let opened = self.open_cloud()?;
+        let work = Work::start("deleting folders from the cloud");
+        tracing::info!("The user deletes from the cloud: {}", folders.join(", "));
         let mut provider = self.connect_cloud(&opened.settings)?;
         let total = names.len() as u64;
         sink.emit(ServiceEvent::JobStarted {
@@ -249,7 +252,7 @@ impl AppService {
         sink.emit(ServiceEvent::JobFinished {
             kind: JobKind::Cloud,
         });
-        crate::log::cloud_deleted(&view);
+        crate::log::cloud_deleted(&view, &work);
         Ok(view)
     }
 
@@ -265,6 +268,15 @@ impl AppService {
                 AutoLink::Linked(profile) => view.linked.push(profile),
                 AutoLink::NeedsSetup => view.needs_setup.push(folder.clone()),
             }
+        }
+        if !view.linked.is_empty() {
+            tracing::info!("Cloud: linked by themselves: {}", view.linked.join(", "));
+        }
+        if !view.needs_setup.is_empty() {
+            tracing::info!(
+                "Cloud: the user has to link: {}",
+                view.needs_setup.join(", ")
+            );
         }
         view
     }

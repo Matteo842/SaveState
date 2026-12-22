@@ -20,6 +20,7 @@ use crate::atomic::{Retry, write_atomic};
 use crate::backup_v3::{
     BACKUP_V3_DIR_NAME, CopyState, SafetyCopy, copies_in, copy_state, ensure_copy, is_3x_file,
 };
+use crate::changes;
 use crate::location::{BACKUP_CONFIG_DIR_NAME, ConfigLocation, LocationKind};
 use crate::mirror::{same_dir, write_mirror};
 use crate::stamp::{file_stamp, iso_stamp, modified_local};
@@ -92,6 +93,29 @@ pub struct SaveReport {
     /// Copy of the 3.x files made right before this save, if any.
     pub backup_v3: Option<PathBuf>,
     pub mirror: MirrorOutcome,
+}
+
+impl SaveReport {
+    /// The copy in the backup folder is the way back after a lost disk:
+    /// the log tells when it is not made.
+    fn log(&self) {
+        match &self.mirror {
+            MirrorOutcome::Written { path, .. } => {
+                tracing::debug!("Saved {}, copy in {}", self.path.display(), path.display());
+            }
+            MirrorOutcome::SameFolder => tracing::debug!("Saved {}", self.path.display()),
+            MirrorOutcome::KeptOld { path } => tracing::warn!(
+                "Saved {}; the old copy in {} is kept, it may be the only good one",
+                self.path.display(),
+                path.display()
+            ),
+            MirrorOutcome::Failed { path, detail } => tracing::warn!(
+                "Saved {}, but not its copy in {}: {detail}",
+                self.path.display(),
+                path.display()
+            ),
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -243,6 +267,7 @@ impl ConfigStore {
         if !status.allows_write() {
             return Err(StoreError::NotWritable { path, status });
         }
+        let before = write_settings(&settings)?;
         change(&mut settings);
         let text = write_settings(&settings)?;
         // The mirror goes into the backup folder of the new settings.
@@ -258,6 +283,10 @@ impl ConfigStore {
         self.settings = settings;
         self.invalid_settings = invalid;
         self.settings_status = FileStatus::Read;
+        if text != before {
+            changes::log(&changes::settings_changes(&before, &text));
+        }
+        report.log();
         Ok(report)
     }
 
@@ -279,6 +308,7 @@ impl ConfigStore {
             return Err(StoreError::NotWritable { path, status });
         }
         let (mut profiles, issues, format) = split_loaded(loaded);
+        let before = profiles.clone();
         change(&mut profiles);
         let saved_at = iso_stamp(now);
         let text = write_profiles(
@@ -301,6 +331,8 @@ impl ConfigStore {
         self.profile_issues = issues;
         self.profiles_format = format;
         self.profiles_status = FileStatus::Read;
+        changes::log(&changes::profile_changes(&before, &self.profiles));
+        report.log();
         Ok(report)
     }
 

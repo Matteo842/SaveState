@@ -10,7 +10,7 @@ Copia e avviso al primo avvio, backup, ripristino, eliminazione di un backup,
 profilo rifatto dopo l'eliminazione, limite di dimensione, Annulla nella
 ricerca multipla. Gli emulatori rispondono quasi tutti all'istante.
 
-## Pezzo 8-log — Il registro (si fa per primo)
+## Pezzo 8-log — Il registro: fatto (2026-12-22)
 
 Il registro di `ss-log` funziona, ma chi cerca non ci scrive: in `ss-emulators`,
 `ss-detect` e `ss-sources` non c'è nemmeno una riga. In 33 minuti di prova sono
@@ -19,6 +19,31 @@ che cosa si è trovato e in quanto tempo. Per capire SameBoy, Azahar e il blocco
 è servito guardare il disco a mano. Regola: ogni azione dell'utente e ogni
 ricerca lascia nel registro che cosa è partito, che cosa ha deciso il programma
 e perché, come è finita e quanto è durata.
+
+**Fatto.** Il registro racconta la sessione da solo. La prova di Matteo è
+stata rifatta in una sandbox (cartella di giochi, un gioco, collegamento di
+SaveState, shadPS4 e Azahar con i doppioni, SameBoy con la cartella delle ROM,
+backup oltre il limite, ripristino, eliminazione, impostazioni, ricerca
+annullata) e ogni passo si capisce dal file. Che cosa ci finisce e le regole
+per aggiungere una riga sono nel README di `ss-log`. Cose già viste, utili
+agli altri pezzi:
+
+- **10, 11, 12, 14 (8b):** le righe doppie, `CUSA00207` senza titolo e "he"
+  in `Dolphin-rom` si leggono nel registro con la cartella di ognuno.
+- **15 (8c):** ogni gioco rilegge circa 1.000 cartelle e ci mette da 2,6 a
+  3,7 secondi, sempre gli stessi posti: 9 giochi = 9.250 cartelle, 30 secondi.
+- **17 (8c):** i tempi dell'avvio sono nel registro, fase per fase. In una
+  sandbox, versione di sviluppo: finestra creata a 0,5 s, pagina in funzione
+  a 1,1 s, elenco disegnato a 1,2 s. Al primo avvio in assoluto WebView2 ha
+  aggiunto 2,5 secondi prima della pagina.
+- **18 (8c):** il collegamento "Backup - ..." viene preso per un gioco e la
+  ricerca legge tutta la cartella del programma (29.000 cartelle in 11
+  secondi nella prova). Dopo 10 secondi il registro dice dove si trova.
+
+Costo misurato (versione finale della CLI, prima e dopo): cartella con 10
+collegamenti 29,7-30,1 s prima e 29,7-29,9 s dopo; un gioco 2,9-3,2 s e 3,1-3,7 s;
+un emulatore circa 0,3 s in entrambi i casi. Gli stessi risultati. Un file
+arriva a 2 MB e ne restano 10: una ricerca di un gioco lascia una decina di righe.
 
 ## Pezzo 8a — Finestre e messaggi
 

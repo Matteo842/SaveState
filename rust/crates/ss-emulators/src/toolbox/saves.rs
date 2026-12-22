@@ -6,10 +6,13 @@
 
 use std::path::{Path, PathBuf};
 
+use super::notes;
+
 /// The sub-folders of `dir` as `(name, path)`, sorted by name. Empty when
 /// `dir` cannot be read; entries whose name is not valid Unicode are
 /// skipped (emulators only write ASCII ids).
 pub fn subdirs(dir: &Path) -> Vec<(String, PathBuf)> {
+    ss_log::looking_in(dir);
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -46,6 +49,7 @@ pub fn folders_by_title_id(dir: &Path) -> Vec<(String, Vec<PathBuf>)> {
     let mut groups: Vec<(String, Vec<PathBuf>)> = Vec::new();
     for (name, path) in subdirs(dir) {
         let Some(id) = name.get(..9).filter(|id| is_sony_title_id(id)) else {
+            notes::left_out(&path, notes::NOT_A_GAME_ID);
             continue;
         };
         match groups.iter_mut().find(|(known, _)| known == id) {
@@ -80,6 +84,7 @@ fn has_extension(path: &Path, extensions: &[&str]) -> bool {
 /// The files of `dir` (not its sub-folders) with one of `extensions`,
 /// sorted by name. Empty when `dir` cannot be read.
 pub fn files_with_extensions(dir: &Path, extensions: &[&str]) -> Vec<PathBuf> {
+    ss_log::looking_in(dir);
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -118,6 +123,7 @@ pub fn files_with_extensions_below(
         let mut next = Vec::new();
         for folder in level {
             if read >= limit.folders {
+                notes::left_out(&folder, "too many folders, the search stopped before it");
                 return out;
             }
             read += 1;
@@ -153,7 +159,7 @@ pub fn group_by_stem(files: impl IntoIterator<Item = PathBuf>) -> Vec<(String, V
         let parent = super::places::same_folder_key(file.parent().unwrap_or(Path::new("")));
         match groups.iter_mut().find(|(name, _, _)| *name == stem) {
             Some((_, folder, list)) if *folder == parent => list.push(file),
-            Some(_) => {}
+            Some(_) => notes::left_out(&file, notes::ALREADY_FOUND),
             None => groups.push((stem, parent, vec![file])),
         }
     }

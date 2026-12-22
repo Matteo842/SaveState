@@ -28,7 +28,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use crate::toolbox::{names, places, saves, titles};
+use crate::toolbox::{names, notes, places, saves, titles};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The Ryujinx adapter.
@@ -213,6 +213,7 @@ impl Ryujinx {
             let mut here: Vec<EmulatorGame> = Vec::new();
             for (name, folder) in saves::subdirs(&save_root) {
                 if !saves::is_hex_id(&name, 16) {
+                    notes::left_out(&folder, notes::NOT_A_GAME_ID);
                     continue;
                 }
                 let save_id = name.to_ascii_uppercase();
@@ -235,6 +236,7 @@ impl Ryujinx {
                     continue;
                 };
                 if seen_titles.contains(&title_id) {
+                    notes::left_out(&folder, notes::ALREADY_FOUND);
                     continue;
                 }
                 match here.iter_mut().find(|g| g.title_id == title_id) {

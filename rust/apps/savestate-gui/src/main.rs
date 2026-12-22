@@ -23,6 +23,7 @@ mod drop_payload;
 mod games;
 mod handover;
 mod icon_protocol;
+mod milestones;
 mod place;
 mod startup;
 mod toast;
@@ -122,16 +123,12 @@ impl AppState {
 fn open_service(place: &Place) -> Result<AppService, ErrorView> {
     let sandbox = place.sandbox.as_ref().map_err(Clone::clone)?.as_deref();
     let service = AppService::open_in(place.env.clone(), sandbox).map_err(|error| error.view())?;
-    let info = service.info();
-    tracing::info!(
-        "SaveState {} on {} {}, configuration {} ({}){}",
-        info.version,
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-        info.config_dir,
-        info.config_location,
-        sandbox.map_or_else(String::new, |root| format!(", sandbox {}", root.display()))
-    );
+    if let Some(root) = sandbox {
+        tracing::info!(
+            "Sandbox, nothing outside is written: {}",
+            root.display().to_string().trim_start_matches(r"\\?\")
+        );
+    }
     Ok(service)
 }
 
@@ -181,6 +178,9 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
 /// Brings the main window to the front (a second start, as 3.x `show`).
 pub fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
+        if !window.is_visible().unwrap_or(true) {
+            tracing::info!("The window is shown again");
+        }
         let _ = window.unminimize();
         let _ = window.show();
         app.state::<AppState>().controller.set_hidden(app, false);
@@ -194,6 +194,7 @@ fn on_instance_message(app: &AppHandle, line: &str) {
         return;
     };
     if message.shows_window() {
+        tracing::info!("SaveState was started a second time: this window comes to the front");
         show_main_window(app);
     }
     if let InstanceMessage::BackupFinished(result) = message {
@@ -219,12 +220,14 @@ fn show_shortcut_result(app: &AppHandle, result: &serde_json::Value) {
 }
 
 /// Ends SaveState ("Exit" of the tray menu, or closing the window when
-/// nothing needs it): the scheduler and a running job stop first.
-pub fn quit(app: &AppHandle) {
+/// nothing needs it): the scheduler and a running job stop first. `why`
+/// goes to the log.
+pub fn quit(app: &AppHandle, why: &'static str) {
     let state = app.state::<AppState>();
     if state.quitting.swap(true, Ordering::SeqCst) {
         return;
     }
+    tracing::info!("SaveState is closing: {why}");
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
         let _ = window.hide();
     }
@@ -234,7 +237,7 @@ pub fn quit(app: &AppHandle) {
         state.updates.forget_download();
         state.controller.stop();
         state.background.stop(state.service.as_deref().ok());
-        tracing::info!("SaveState ends");
+        milestones::end(why);
         ss_log::flush(Duration::from_secs(2));
         app.exit(0);
     });
@@ -258,7 +261,7 @@ fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
     }
     if !state.ready.load(Ordering::SeqCst) {
         // A question is open: hidden in the tray it could not be answered.
-        quit(app);
+        quit(app, "the user closed the window at a question of the start");
         return;
     }
     let background = state
@@ -269,12 +272,19 @@ fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
         .filter(|background| background.keeps_running() && state.tray.is_usable());
     match background {
         Some(background) => {
+            tracing::info!(
+                "The user closed the window: SaveState stays in the tray (setting: {}, automatic \
+                 backup: {}, cloud sync by itself: {})",
+                background.minimize_to_tray,
+                background.auto_backup.len(),
+                background.periodic_sync
+            );
             let _ = window.hide();
             state.controller.set_hidden(app, true);
             // The page says why SaveState is still there.
             let _ = app.emit("hidden-to-tray", background);
         }
-        None => quit(app),
+        None => quit(app, "the user closed the window"),
     }
 }
 
@@ -312,6 +322,7 @@ fn main() {
     } else {
         "window"
     });
+    milestones::begin(started);
     let place = Place::of_this_start(args.config_dir.as_deref());
     if let Some(profile) = &launch.backup {
         // No window: back up, tell the open SaveState, exit 0 or 1.
@@ -330,7 +341,8 @@ fn main() {
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
     let instance = match ss_service::start_instance(&place.env, &forwarded) {
-        // The open SaveState comes to the front instead.
+        // The open SaveState comes to the front instead (and logs it: this
+        // process has no log file yet).
         InstanceStart::Forwarded => return,
         InstanceStart::First(listener) => Some(listener),
         InstanceStart::Failed(error) => {
@@ -338,7 +350,9 @@ fn main() {
             None
         }
     };
+    milestones::phase("no other SaveState is open");
     let mut state = AppState::new(place, &args);
+    milestones::phase("configuration read");
     state.started = started;
     state.start_minimized = AtomicBool::new(launch.minimized);
     let result = builder(state)
@@ -356,10 +370,13 @@ fn main() {
 }
 
 fn start_window(app: &AppHandle, instance: Option<InstanceListener>) -> tauri::Result<()> {
+    milestones::phase("window system ready");
     if let Err(error) = tray::create(app) {
         tracing::warn!("SaveState runs without the tray icon: {error}");
     }
+    milestones::phase("tray icon made");
     create_main_window(app)?;
+    milestones::phase("window made, still hidden");
     if let Some(listener) = instance {
         handover::serve(app, listener);
     }
@@ -376,6 +393,7 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
         .invoke_handler(tauri::generate_handler![
             commands::window_ready,
             commands::app_info,
+            milestones::start_phase,
             startup::startup_state,
             startup::startup_answer,
             startup::has_configuration,
@@ -385,6 +403,7 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             startup::switch_portable,
             startup::log_lines,
             startup::log_message,
+            startup::open_log_folder,
             startup::set_developer_mode,
             updates::update_state,
             updates::update_check,

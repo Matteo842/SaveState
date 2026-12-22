@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 use ss_sources::py::Os;
 
 use crate::toolbox::saves::{self, WalkLimit};
-use crate::toolbox::{names, places, rom_folder, rom_saves};
+use crate::toolbox::{names, notes, places, rom_folder, rom_saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorScan, RomSaves, Roms};
 
 /// The `SameBoy` adapter of the registry.
@@ -266,6 +266,7 @@ impl SameBoy {
             let Ok(bytes) = std::fs::read(&prefs) else {
                 continue;
             };
+            notes::settings(&prefs);
             out.extend(
                 prefs_paths(&bytes, ctx.os)
                     .iter()

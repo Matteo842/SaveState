@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{places, saves, sfo};
+use crate::toolbox::{notes, places, saves, sfo};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The PPSSPP adapter of the registry.
@@ -87,6 +87,7 @@ impl Ppsspp {
         for savedata in sticks {
             for (title_id, folders) in saves::folders_by_title_id(&savedata) {
                 if games.iter().any(|g| g.title_id == title_id) {
+                    notes::left_out(&savedata.join(&title_id), notes::ALREADY_FOUND);
                     continue;
                 }
                 let game_name =
@@ -114,6 +115,7 @@ impl Ppsspp {
 /// as UTF-8, skipping a BOM.
 fn installed_txt(path: &Path, ctx: &EmuContext) -> Option<PathBuf> {
     let bytes = std::fs::read(path).ok()?;
+    notes::settings(path);
     let text = String::from_utf8_lossy(&bytes);
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     match text.lines().next().map(str::trim) {

@@ -126,6 +126,21 @@ fn main() -> ExitCode {
     code
 }
 
+/// What was asked, as typed. A password is never on the command line
+/// (`args.rs` refuses it) and each line of the log is cleaned anyway.
+fn log_command() {
+    let typed: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    tracing::info!(
+        "savestate-cli {} on {}: {}",
+        env!("CARGO_PKG_VERSION"),
+        ss_service::system_name(),
+        typed.join(" ")
+    );
+}
+
 fn run() -> ExitCode {
     // Together with the window: each line says which program wrote it.
     ss_log::start("cli");
@@ -142,6 +157,7 @@ fn run() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    log_command();
     let result = match args.command {
         Command::Help => {
             println!("{USAGE}");

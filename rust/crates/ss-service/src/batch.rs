@@ -26,6 +26,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
+use ss_log::{Work, count};
 use ss_model::{INVALID_NAME_FALLBACK, Profile, ProfileKind, ProfileSet};
 use ss_sources::drop::{DropContext, ProfileItem, analysis_request};
 use ss_sources::names::sanitize_profile_name;
@@ -36,6 +37,7 @@ use crate::detect::{Detection, FoundPath, Search};
 use crate::drop::{GAME_INSTALL_DIR, game_fields, new_profile, save_path, set_save_folder};
 use crate::error::{ErrorView, ServiceError};
 use crate::guard::check;
+use crate::log_games::ManyGames;
 use crate::service::AppService;
 use crate::steam::{ExistingProfile, SteamAccount};
 
@@ -274,6 +276,14 @@ impl AppService {
         cancel: &AtomicBool,
         on_step: &mut dyn FnMut(AnalysisStep),
     ) -> Result<bool, ServiceError> {
+        let work = Work::start(format!("search of the saves of {} games", games.len()));
+        let mut told = ManyGames::start(
+            games.len(),
+            match source {
+                GameSource::Items => "of the list",
+                GameSource::Steam { .. } => "of the Steam window",
+            },
+        );
         let steam_games = installed_games_for(steam_path);
         let search = Search::new(self, steam_path, &steam_games);
         let account = match source {
@@ -290,10 +300,18 @@ impl AppService {
             environ: &environ,
             os: Os::HOST,
         };
-        for game in games {
+        search.log_places();
+        for (at, game) in games.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) {
+                told.end(true, &work);
                 return Ok(false);
             }
+            let one = Work::start(format!(
+                "'{}' (game {} of {})",
+                game.name,
+                at + 1,
+                games.len()
+            ));
             on_step(AnalysisStep::Started { id: game.id });
             let mut analyzed = GameAnalyzed {
                 id: game.id,
@@ -322,14 +340,20 @@ impl AppService {
                 analyzed.install_dir = request.install_dir;
                 detection
             };
+            told.one(&game.name, &detection, &one);
             match detection {
-                Detection::Interrupted => return Ok(false),
+                Detection::Interrupted => {
+                    drop(one);
+                    told.end(true, &work);
+                    return Ok(false);
+                }
                 // Best first.
                 Detection::Found { paths } => analyzed.found = paths.into_iter().next(),
                 Detection::NotFound | Detection::Error { .. } => {}
             }
             on_step(AnalysisStep::Finished { game: analyzed });
         }
+        told.end(false, &work);
         Ok(true)
     }
 
@@ -361,10 +385,13 @@ impl AppService {
             };
             match path {
                 Ok(path) => accepted.push((new, name, path)),
-                Err(error) => saved.failed.push(NotSaved {
-                    name: new.name.clone(),
-                    error: error.view(),
-                }),
+                Err(error) => {
+                    tracing::warn!("'{}' does not become a profile:", new.name);
+                    saved.failed.push(NotSaved {
+                        name: new.name.clone(),
+                        error: error.view(),
+                    });
+                }
             }
         }
         if accepted.is_empty() {
@@ -398,9 +425,10 @@ impl AppService {
             }
         })?;
         tracing::info!(
-            "Several games: {} profile(s) added, {} changed",
-            saved.added.len(),
-            saved.updated.len()
+            "Several games: {} added, {} changed, {} not saved",
+            count(saved.added.len(), "profile"),
+            saved.updated.len(),
+            saved.failed.len()
         );
         Ok(saved)
     }

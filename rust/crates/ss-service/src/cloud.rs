@@ -25,8 +25,9 @@ use ss_cloud::{
     CLOUD_SETTINGS_FILE_NAME, CancelToken, CloudSettings, KeychainSecretStore, MemorySecretStore,
     OpenedCloudSettings, Progress, ProviderKind, RemoteFolder, Secret, SecretKey, SecretStore,
     StorageProvider, is_transfer_file, open_cloud_settings, open_provider, provider_config_with,
-    read_cloud_settings, save_cloud_settings,
+    read_cloud_settings, save_cloud_settings, write_cloud_settings,
 };
+use ss_log::{Work, count, size};
 use ss_model::{FolderName, ProfileId, ProfileSet};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
 
@@ -34,6 +35,7 @@ use crate::cloud_setup::sandbox_google;
 use crate::error::ServiceError;
 use crate::events::{EventSink, JobKind, PROGRESS_EVERY, ServiceEvent};
 use crate::guard::check;
+use crate::log_games::some_names;
 use crate::service::{AppService, JobGuard};
 
 /// The cloud settings as the GUI shows them: never a password, only
@@ -359,6 +361,7 @@ impl AppService {
         change: impl FnOnce(&mut CloudSettings),
     ) -> Result<CloudStatusView, ServiceError> {
         let mut opened = self.open_cloud()?;
+        let before = write_cloud_settings(&opened.settings);
         change(&mut opened.settings);
         let (config_dir, mirror) = self.cloud_dirs()?;
         save_cloud_settings(
@@ -367,6 +370,7 @@ impl AppService {
             &opened.settings,
             &ZonedDateTime::now(),
         )?;
+        crate::log::cloud_changes(&before, &write_cloud_settings(&opened.settings));
         self.cloud_status()
     }
 
@@ -392,6 +396,14 @@ impl AppService {
             None => secrets.delete(&key),
         }
         .map_err(ss_cloud::CloudError::from)?;
+        tracing::info!(
+            "Cloud: password of {kind} {} the keychain of the system",
+            if password.is_some() {
+                "saved in"
+            } else {
+                "removed from"
+            }
+        );
         Ok(())
     }
 
@@ -428,7 +440,9 @@ impl AppService {
     ) -> Result<CloudStatusView, ServiceError> {
         let job = self.start_job()?;
         let google = self.google_setup();
+        let work = Work::start("Google sign-in, the user answers in the browser");
         let client_id = google.client()?.client_id.clone();
+        tracing::info!("Google sign-in starts in the browser");
         let login = GoogleLogin::start(&google)?.with_pages(pages);
         show(login.auth_url(), login.paste_handle());
         let cancel = CancelToken::from_flag(Arc::clone(self.cancel_arc()));
@@ -436,6 +450,8 @@ impl AppService {
         self.secret_store()?
             .set(&SecretKey::google_drive(&client_id), &tokens.refresh_token)
             .map_err(ss_cloud::CloudError::from)?;
+        tracing::info!("Google sign-in done in {}", work.took());
+        drop(work);
         drop(job);
         self.update_cloud_settings(|settings| {
             ProviderKind::GoogleDrive
@@ -463,6 +479,7 @@ impl AppService {
             .map_err(ss_cloud::CloudError::from)?
             .is_some();
         secrets.delete(&key).map_err(ss_cloud::CloudError::from)?;
+        tracing::info!("Google sign-out");
         Ok(stored)
     }
 
@@ -480,8 +497,10 @@ impl AppService {
         if let Some(folder) = config.local_folder() {
             check(self.sandbox(), &folder)?;
         }
+        let work = Work::start(format!("connecting to {kind}"));
         let mut provider = open_provider(config);
         provider.connect()?;
+        tracing::info!("Cloud: connected to {kind} in {}", work.took());
         Ok(provider)
     }
 
@@ -506,8 +525,14 @@ impl AppService {
     pub fn cloud_folders(&self) -> Result<Vec<CloudFolderRow>, ServiceError> {
         let opened = self.open_cloud()?;
         let _job = self.git_job(&opened.settings)?;
+        let work = Work::start("reading the list of the cloud");
         let mut provider = self.connect_cloud(&opened.settings)?;
         let remote = provider.list()?;
+        tracing::info!(
+            "Cloud: {} listed in {}",
+            count(remote.len(), "folder"),
+            work.took()
+        );
         let ctx = self.context();
         Ok(remote
             .iter()
@@ -543,6 +568,7 @@ impl AppService {
     /// # Errors
     /// Busy, not configured, cannot connect, the backup folder is outside
     /// the sandbox. Problems with single files are in the result.
+    #[allow(clippy::too_many_lines)] // One round: plan, folders, end.
     pub fn cloud_sync(
         &self,
         direction: CloudDirection,
@@ -550,6 +576,7 @@ impl AppService {
         sink: &dyn EventSink,
     ) -> Result<CloudSyncView, ServiceError> {
         let _job = self.start_job()?;
+        let work = Work::start("cloud sync");
         let ctx = self.context();
         let backup_root = ctx.settings.backup_base_dir.clone();
         check(self.sandbox(), &backup_root)?;
@@ -606,6 +633,17 @@ impl AppService {
             profiles: chosen.iter().map(|f| f.as_str().to_owned()).collect(),
             bytes: total_bytes,
         });
+        tracing::info!(
+            "Cloud sync starts ({}): {} to compare, {} to move: {}",
+            match direction {
+                CloudDirection::Upload => "upload",
+                CloudDirection::UploadLatest => "upload of the newest backups",
+                CloudDirection::Download => "download",
+            },
+            count(chosen.len(), "folder"),
+            size(total_bytes),
+            some_names(chosen.iter().map(FolderName::as_str))
+        );
         let message = match direction {
             CloudDirection::Download => "SaveState: download".to_owned(),
             _ => sync_commit_message(
@@ -640,7 +678,7 @@ impl AppService {
         });
 
         let view = sync_view(&planned, &report);
-        crate::log::cloud_done(&view);
+        crate::log::cloud_done(&view, &work);
         Ok(view)
     }
 
@@ -699,6 +737,7 @@ impl AppService {
             }
         })?;
         result?;
+        tracing::info!("Cloud: the folder '{}' is linked", request.folder.as_str());
         let id = linked_id(store.profiles(), &request).ok_or(ServiceError::InvalidValue("link"))?;
         Ok(id.to_string())
     }
@@ -842,6 +881,8 @@ impl Progress for SinkProgress<'_> {
     fn bytes(&mut self, done: u64, total: u64) {
         self.current = done;
         let now = Instant::now();
+        let all = self.done_before + done;
+        ss_log::step(|| format!("{} of {}", size(all), size(self.total)));
         if self
             .last
             .is_some_and(|last| now.duration_since(last) < PROGRESS_EVERY)

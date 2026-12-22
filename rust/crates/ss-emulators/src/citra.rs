@@ -32,7 +32,7 @@ use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, places, qt_ini::QtIni, saves, titles};
+use crate::toolbox::{names, notes, places, qt_ini::QtIni, saves, titles};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// One data folder of the family.
@@ -108,7 +108,7 @@ impl Member {
         let mut out = Vec::new();
         if let Some(exe_dir) = exe_dir {
             let portable = exe_dir.join("user");
-            if portable.is_dir() {
+            if notes::is_dir(&portable) {
                 out.push(Found {
                     path: portable,
                     own: true,
@@ -151,7 +151,7 @@ impl Member {
         let mut seen = HashSet::new();
         let mut games = Vec::new();
         for (sdmc, found) in sdmcs {
-            if !sdmc.is_dir() || !seen.insert(places::same_folder_key(&sdmc)) {
+            if !notes::is_dir(&sdmc) || !seen.insert(places::same_folder_key(&sdmc)) {
                 continue;
             }
             let label = if found.own {
@@ -220,6 +220,7 @@ fn save_folders(sdmc: &Path) -> Vec<SaveFolder> {
             let apps = id1.join("title").join("00040000");
             for (low, title) in saves::subdirs(&apps) {
                 if !saves::is_hex_id(&low, 8) {
+                    notes::left_out(&title, notes::NOT_A_GAME_ID);
                     continue;
                 }
                 let data = title.join("data");
@@ -229,6 +230,7 @@ fn save_folders(sdmc: &Path) -> Vec<SaveFolder> {
                 } else if data.is_dir() {
                     data
                 } else {
+                    notes::left_out(&title, notes::NOTHING_INSIDE);
                     continue;
                 };
                 let unique = u32::from_str_radix(&low, 16).map(unique_id).ok();

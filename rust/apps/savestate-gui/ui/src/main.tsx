@@ -15,6 +15,7 @@ import "./controller/Controller.css";
 import { getService, type Service } from "./api/service";
 import { asErrorView, type ErrorView } from "./api/types";
 import { initLanguage } from "./common/i18n";
+import { setLogWriter } from "./common/log";
 import { followController } from "./gui_components/ControllerPanel";
 import { Startup, themeOf } from "./Startup";
 
@@ -51,11 +52,16 @@ async function start() {
   const root = createRoot(document.getElementById("root") as HTMLElement);
   const service = await getService();
   logPageErrors(service);
+  setLogWriter((level, text) => void service.logMessage(level, text).catch(() => {}));
+  const phase = (what: string) => void service.startPhase(what).catch(() => {});
+  phase("the page runs");
   try {
     const info = await service.appInfo();
     await initLanguage(info.language);
     document.documentElement.dataset.theme = themeOf(info);
+    phase("settings and language ready in the page");
     const first = await service.startup(false);
+    phase(first.question ? "the start has a question for the user" : "nothing to ask at the start");
     followController(service);
     root.render(
       <StrictMode>

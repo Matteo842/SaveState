@@ -228,6 +228,10 @@ export interface Service {
   /** The lines after this number (0 = all in memory). */
   logLines(after: number): Promise<LogView>;
   logMessage(level: LogLevel, text: string): Promise<void>;
+  /** The folder of the log files, in the file manager. */
+  openLogFolder(): Promise<void>;
+  /** A phase of the start that only the page can see: its time goes to the log. */
+  startPhase(what: string): Promise<void>;
   setDeveloperMode(on: boolean): Promise<void>;
   /** The controller settings, and whether one is connected. */
   controllerState(): Promise<ControllerState>;
@@ -413,6 +417,8 @@ async function tauriService(): Promise<Service> {
     openWebPage: (url) => call("open_web_page", { url }),
     logLines: (after) => call("log_lines", { after }),
     logMessage: (level, text) => call("log_message", { level, text }),
+    openLogFolder: () => call("open_log_folder"),
+    startPhase: (what) => call("start_phase", { what }),
     setDeveloperMode: (on) => call("set_developer_mode", { on }),
     controllerState: () => call("controller_state"),
     saveControllerSettings: (settings) => call("save_controller_settings", { settings }),

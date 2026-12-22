@@ -32,7 +32,39 @@ pub mod paths;
 pub mod py;
 pub mod windows;
 
+use std::time::Instant;
+
 use py::Environ;
+
+/// One part of a search, for the log (`DEBUG`): how long it took and how
+/// much it read. Changes nothing in the search.
+pub(crate) struct Phase<'a> {
+    name: &'a str,
+    start: Instant,
+    looked: u64,
+}
+
+impl<'a> Phase<'a> {
+    pub(crate) fn start(name: &'a str) -> Self {
+        ss_log::step(|| name.to_owned());
+        Self {
+            name,
+            start: Instant::now(),
+            looked: ss_log::looked(),
+        }
+    }
+
+    /// `kept`: the folders kept so far by the whole search.
+    pub(crate) fn end(self, kept: usize) {
+        tracing::debug!(
+            "Searched {}: {}, {}, {} so far",
+            self.name,
+            ss_log::took(self.start.elapsed()),
+            ss_log::count(ss_log::looked() - self.looked, "folder read"),
+            ss_log::count(kept, "possible save folder"),
+        );
+    }
+}
 
 /// What the finders read from the outside world, passed in by the caller
 /// (3.x read them from `os.environ` and the registry).

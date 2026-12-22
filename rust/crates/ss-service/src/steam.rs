@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
+use ss_log::{Work, count};
 use ss_sources::minecraft::{Launcher, list_worlds, saves_sources};
 use ss_sources::py::Environ;
 use ss_sources::steam::{SteamGame, SteamUserdata, find_userdata, installed_games_for};
@@ -25,6 +26,7 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use crate::batch::KnownProfiles;
 use crate::detect::{Detection, Search, SteamSearch};
 use crate::error::ServiceError;
+use crate::log_games;
 use crate::service::AppService;
 
 /// The largest store answer read (one game's categories: a few KB).
@@ -196,6 +198,7 @@ impl AppService {
     /// with the Steam Cloud status known from the cache and the profile each
     /// one already has. Reads only.
     pub fn steam_games(&self, steam_path: Option<&str>) -> Vec<SteamGameRow> {
+        let work = Work::start("reading the installed Steam games");
         let cache = self.steam_cloud_cache();
         let ctx = self.context();
         let known = KnownProfiles::of(&ctx.profiles);
@@ -211,6 +214,13 @@ impl AppService {
             })
             .collect();
         rows.sort_by_cached_key(|row| (row.name.to_lowercase(), row.app_id.clone()));
+        tracing::info!(
+            "Steam window: {} in {}, {} with a profile already (read in {})",
+            count(rows.len(), "installed game"),
+            steam_path.unwrap_or("no Steam folder"),
+            rows.iter().filter(|row| row.existing.is_some()).count(),
+            work.took()
+        );
         rows
     }
 
@@ -260,7 +270,12 @@ impl AppService {
             .ok_or_else(|| ServiceError::SteamGameNotInstalled(app_id.to_string()))?;
         let account = SteamAccount::choose(steam_path, account)?;
         let search = Search::new(self, steam_path, &games);
-        Ok(search.steam_game(&account.search(game), self.cancel_flag()))
+        let work = Work::start(format!("search of the saves of '{}'", game.name));
+        log_games::search_started(&game.name, Some(&game.install_dir), Some(app_id));
+        search.log_places();
+        let detection = search.steam_game(&account.search(game), self.cancel_flag());
+        log_games::search_ended(&game.name, &detection, &work);
+        Ok(detection)
     }
 
     /// The Steam Cloud status of games. Without `store` only the cache is
@@ -305,6 +320,12 @@ impl AppService {
             .filter_map(|(at, row)| Some((at, store_url(&store.base_url, &row.app_id)?)))
             .collect();
         let total = due.len();
+        let work = Work::start("asking the Steam store about Steam Cloud");
+        tracing::info!(
+            "Steam Cloud: the store is asked about {}",
+            count(total, "game")
+        );
+        let mut answered = 0;
         let mut new_answers = Vec::new();
         for (done, (at, url)) in due.into_iter().enumerate() {
             if done > 0 {
@@ -313,6 +334,7 @@ impl AppService {
             if cancel.load(Ordering::Relaxed) {
                 break;
             }
+            ss_log::step(|| format!("game {} of {total}", done + 1));
             let row = &mut rows[at];
             on_step(SteamCloudStep::Asking {
                 app_id: row.app_id.clone(),
@@ -327,6 +349,7 @@ impl AppService {
                 }
             };
             row.asked = true;
+            answered += 1;
             // A question that failed does not erase what was known.
             if known.is_some() || row.cloud.is_none() {
                 row.cloud = known;
@@ -345,6 +368,15 @@ impl AppService {
         if !new_answers.is_empty() {
             self.save_steam_cloud(&new_answers)?;
         }
+        tracing::info!(
+            "Steam Cloud: {answered} of {total} asked in {}{}",
+            work.took(),
+            if answered < total {
+                "; stopped, or the store refused more questions"
+            } else {
+                ""
+            }
+        );
         Ok(rows)
     }
 
@@ -372,7 +404,20 @@ impl AppService {
     /// The Minecraft `saves` folders (official launcher, Prism instances)
     /// and their worlds. Reads only.
     pub fn minecraft_worlds(&self) -> Vec<MinecraftSourceView> {
-        minecraft_worlds_with(&self.environ())
+        let work = Work::start("reading the Minecraft worlds");
+        let found = minecraft_worlds_with(&self.environ());
+        for source in &found {
+            tracing::info!(
+                "Minecraft, {}: {} in {}",
+                source.label,
+                count(source.worlds.len(), "world"),
+                source.saves
+            );
+        }
+        if found.is_empty() {
+            tracing::info!("Minecraft: no worlds folder found ({})", work.took());
+        }
+        found
     }
 
     fn steam_cloud_cache(&self) -> CloudCache {

@@ -39,6 +39,8 @@ pub mod quote;
 pub mod scripts;
 pub mod shortcut;
 pub mod steam;
+mod system;
 pub mod tray;
 
 pub use fsx::write_hidden;
+pub use system::system_name;

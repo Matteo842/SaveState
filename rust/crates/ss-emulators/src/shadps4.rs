@@ -26,7 +26,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::toolbox::{names, places, saves, titles, toml, users};
+use crate::toolbox::{names, notes, places, saves, titles, toml, users};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The shadPS4 adapter of the registry.
@@ -129,9 +129,12 @@ fn add_titles(
 ) {
     let user = user.parse().map_or(users::NOT_A_USER, user_number);
     for (title_id, save_folder) in saves::subdirs(dir) {
-        if !saves::is_sony_title_id(&title_id)
-            || !seen.insert(places::same_folder_key(&save_folder))
-        {
+        if !saves::is_sony_title_id(&title_id) {
+            notes::left_out(&save_folder, notes::NOT_A_GAME_ID);
+            continue;
+        }
+        if !seen.insert(places::same_folder_key(&save_folder)) {
+            notes::left_out(&save_folder, notes::SAME_FOLDER);
             continue;
         }
         let game_name = titles::ps4()
@@ -155,7 +158,9 @@ fn add_titles(
 /// `saveDataPath` of the `[GUI]` table in `<user>/config.toml` (shadPS4
 /// up to v0.20), when set.
 fn save_data_setting(user_dir: &Path, ctx: &EmuContext) -> Option<PathBuf> {
-    let text = std::fs::read_to_string(user_dir.join("config.toml")).ok()?;
+    let file = user_dir.join("config.toml");
+    let text = std::fs::read_to_string(&file).ok()?;
+    notes::settings(&file);
     let value = toml::string(&text, "GUI", "saveDataPath")?;
     places::path_from_config(ctx, &value)
 }
@@ -163,7 +168,9 @@ fn save_data_setting(user_dir: &Path, ctx: &EmuContext) -> Option<PathBuf> {
 /// `General.home_dir` in `<user>/config.json` (shadPS4 from v0.21), when
 /// set. `nlohmann::json` writes the path as a UTF-8 string.
 fn home_setting(user_dir: &Path, ctx: &EmuContext) -> Option<PathBuf> {
-    let bytes = std::fs::read(user_dir.join("config.json")).ok()?;
+    let file = user_dir.join("config.json");
+    let bytes = std::fs::read(&file).ok()?;
+    notes::settings(&file);
     let json: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
     let value = json.get("General")?.get("home_dir")?.as_str()?;
     places::path_from_config(ctx, value)

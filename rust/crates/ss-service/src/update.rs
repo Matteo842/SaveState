@@ -16,6 +16,7 @@ use std::time::Duration;
 use jiff::ZonedDateTime;
 use serde::Serialize;
 use serde_json::Value;
+use ss_log::Work;
 use ss_model::Settings;
 use ss_platform::exe::current_app_exe;
 use ss_updater::install::{SystemView, detect};
@@ -186,7 +187,19 @@ impl AppService {
         updater: &Updater,
         program: Option<&Path>,
     ) -> Result<UpdateView, ServiceError> {
+        let work = Work::start("check for updates");
         let outcome = updater.check()?;
+        tracing::info!(
+            "Check for updates: this is {}, the newest is {}{} ({})",
+            outcome.current,
+            outcome.latest.tag_name,
+            if outcome.newer {
+                ", newer"
+            } else {
+                ", nothing newer"
+            },
+            work.took()
+        );
         let skipped = self
             .skipped_update_tag()
             .is_some_and(|tag| tag == outcome.latest.tag_name);
@@ -259,8 +272,12 @@ impl AppService {
         }
         let tag = &outcome.latest.tag_name;
         tracing::info!("Update {tag}: downloading for {}", path.display());
+        let work = Work::start(format!("download of the update {tag}"));
         let prepared = updater.prepare(&outcome.latest, &target, progress, cancel)?;
-        tracing::info!("Update {tag}: downloaded, signature valid");
+        tracing::info!(
+            "Update {tag}: downloaded in {}, signature valid",
+            work.took()
+        );
         Ok(Some(DownloadedUpdate { prepared }))
     }
 

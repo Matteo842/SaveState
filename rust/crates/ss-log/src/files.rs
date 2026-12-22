@@ -1,5 +1,6 @@
 //! The files: `<config>/logs/savestate.log` and the older
-//! `savestate.1.log` ... `savestate.4.log`, at most 1 MB each.
+//! `savestate.1.log` ... `savestate.9.log`, at most 2 MB each: 20 MB are
+//! weeks of normal use, and still days with the developer mode on.
 //!
 //! The window and the command line may write at the same time. Each batch of
 //! lines is one append to a file opened just for it, so lines never mix and
@@ -27,8 +28,8 @@ pub(crate) struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            file_bytes: 1024 * 1024,
-            files: 5,
+            file_bytes: 2 * 1024 * 1024,
+            files: 10,
         }
     }
 }

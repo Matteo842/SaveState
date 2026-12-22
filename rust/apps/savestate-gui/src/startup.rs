@@ -100,8 +100,7 @@ pub async fn startup_done(app: AppHandle, state: State<'_, AppState>) -> Answer<
 /// "Quit" and "Cancel" of the questions.
 #[tauri::command]
 pub async fn quit_app(app: AppHandle) -> Answer<()> {
-    tracing::info!("The user chose to quit");
-    crate::quit(&app);
+    crate::quit(&app, "the user chose to quit at a question of the start");
     Ok(())
 }
 
@@ -172,6 +171,13 @@ pub async fn log_message(level: PageLevel, text: String) -> Answer<()> {
         Level::Error => tracing::error!("{text}"),
     }
     Ok(())
+}
+
+/// The folder button of the Console Log panel.
+#[tauri::command]
+pub async fn open_log_folder(state: State<'_, AppState>) -> Answer<()> {
+    let service = service(&state)?;
+    blocking(move || service.open_log_folder().map_err(|error| error.view())).await
 }
 
 /// The long press on the log button (3.x "Developer Mode").

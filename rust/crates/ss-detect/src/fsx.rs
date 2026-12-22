@@ -55,6 +55,7 @@ pub struct Entry {
 
 fn read_entries(path: &str) -> Result<Vec<Entry>, Vec<Entry>> {
     let dir = if path.is_empty() { "." } else { path };
+    ss_log::looking_in(Path::new(dir));
     let Ok(iter) = fs::read_dir(dir) else {
         return Err(Vec::new());
     };

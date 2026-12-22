@@ -30,6 +30,7 @@ import { skippedTexts } from "./common/notices";
 import { notesKey, problemText } from "./common/startup";
 import { padFocus } from "./controller/focus";
 import { PROFILE_ACTIONS } from "./controller/model";
+import { logLine, oneLine } from "./common/log";
 import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
 import { GroupDialog, GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
 import { ScriptDialog } from "./dialogs/ScriptDialog";
@@ -180,6 +181,36 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       setLoaded(true);
     }
   }, [service, addLog]);
+
+  // The end of the start, in the log: the list is on screen.
+  const drawn = useRef(false);
+  useEffect(() => {
+    if (!loaded || drawn.current) return;
+    drawn.current = true;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => void service.startPhase("the list of the profiles is drawn").catch(() => {})),
+    );
+  }, [loaded, service]);
+
+  // Which screen the user is in, and the text of the status line.
+  const edited = panel?.kind === "edit" ? profiles.find((row) => row.id === panel.id)?.name : undefined;
+  const screen =
+    panel === null
+      ? "profile list"
+      : panel.kind === "edit"
+        ? `editor of '${edited ?? "a profile"}'`
+        : panel.kind === "cloud" && panel.settings
+          ? "cloud settings"
+          : panel.kind;
+  const lastScreen = useRef("profile list");
+  useEffect(() => {
+    if (screen === lastScreen.current) return;
+    lastScreen.current = screen;
+    logLine("info", `Screen: ${screen}`);
+  }, [screen]);
+  useEffect(() => {
+    if (status) logLine("debug", `Status line: ${oneLine(status)}`);
+  }, [status]);
 
   // First load, started after the first render.
   useEffect(() => {

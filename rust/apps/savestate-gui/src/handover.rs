@@ -72,7 +72,7 @@ pub fn restart(app: &AppHandle) -> Result<(), ErrorView> {
         // this process: a new window would stay empty.
         tracing::info!("Development build: start SaveState again by hand");
         drop(jobs);
-        crate::quit(app);
+        crate::quit(app, "it starts again");
         return Ok(());
     }
     give_up(app);
@@ -92,7 +92,7 @@ pub fn restart(app: &AppHandle) -> Result<(), ErrorView> {
     match started {
         Ok(_) => {
             drop(jobs);
-            crate::quit(app);
+            crate::quit(app, "it starts again");
             Ok(())
         }
         Err(error) => {

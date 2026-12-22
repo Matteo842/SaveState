@@ -13,8 +13,12 @@ publish.workspace = true
 # the zip crate already uses, so no new crate.
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 serde_json.workspace = true
+# Counts and "where is it now" for the log.
+ss-log = { path = "../ss-log" }
 ss-model = { path = "../ss-model" }
 thiserror.workspace = true
+# Log lines, with the features of the other crates.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [target.'cfg(unix)'.dependencies]
 # access(2) with X_OK, like Python's os.access(path, os.X_OK).
