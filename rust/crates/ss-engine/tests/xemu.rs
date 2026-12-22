@@ -10,13 +10,15 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use common::World;
 use flate2::read::GzDecoder;
 use ss_archive::{NoObserver, RestoreError};
 use ss_engine::{
-    BackupOptions, ProfileError, RestoreFailure, RestoreJob, Trigger, XemuError, plan_backup,
-    plan_latest_restore, plan_profile_restore, run_backup, run_restore,
+    BackupOptions, ProfileError, Programs, RestoreFailure, RestoreJob, Trigger, XemuError,
+    plan_backup, plan_latest_restore, plan_profile_restore, run_backup, run_restore, xemu_disk,
 };
 use ss_model::{EmulatorSave, ProfileId, SaveSource, TitleId};
 use ss_xemu::fatx::Volume;
@@ -446,4 +448,86 @@ fn a_failed_restore_leaves_the_disk_as_it_was() {
         "{error:?}"
     );
     assert_eq!(fs::read(&hdd).unwrap(), dirty);
+}
+
+/// A computer where the named program runs, or not.
+#[derive(Debug, Default)]
+struct FakePrograms {
+    xemu: AtomicBool,
+}
+
+impl Programs for FakePrograms {
+    fn any_running(&self, names: &[&str]) -> bool {
+        assert!(names.contains(&"xemu") && names.contains(&"xemu.exe"));
+        self.xemu.load(Ordering::Relaxed)
+    }
+}
+
+/// xemu writes its own copy of the disk when it closes: a restore made
+/// under it would be lost or would break the disk.
+#[test]
+fn a_running_xemu_refuses_the_restore_up_to_the_last_moment() {
+    let mut world = World::new();
+    let programs = Arc::new(FakePrograms::default());
+    world.ctx.programs = programs.clone();
+    let hdd = disk(&world, "basic", "xbox_hdd.qcow2");
+    let game = add_xemu_profile(&mut world, "Mercenaries", &hdd, MERCENARIES);
+    let archive = back_up(&world, &[game], Trigger::Button).remove(0);
+    let newer = image("basic-newer");
+    fs::write(&hdd, &newer).unwrap();
+
+    // Opened between the check and the write.
+    let plan = plan_profile_restore(&world.ctx, game, &archive).unwrap();
+    programs.xemu.store(true, Ordering::Relaxed);
+    let error = run_restore(plan, &mut NoObserver).unwrap_err();
+    assert!(
+        matches!(&error, RestoreFailure::Xemu(XemuError::Running)),
+        "{error:?}"
+    );
+    let error = plan_profile_restore(&world.ctx, game, &archive).unwrap_err();
+    assert!(
+        matches!(&error, ProfileError::Xemu(XemuError::Running)),
+        "{error:?}"
+    );
+    assert_eq!(fs::read(&hdd).unwrap(), newer, "nothing was written");
+}
+
+/// 3.x refused the backup too. A backup only reads the disk, and the
+/// automatic one must also work while the user plays.
+#[test]
+fn differs_from_3x_a_running_xemu_does_not_stop_the_backup() {
+    let mut world = World::new();
+    let hdd = disk(&world, "basic", "xbox_hdd.qcow2");
+    let game = add_xemu_profile(&mut world, "Mercenaries", &hdd, MERCENARIES);
+    let programs = Arc::new(FakePrograms::default());
+    programs.xemu.store(true, Ordering::Relaxed);
+    world.ctx.programs = programs;
+    assert_eq!(back_up(&world, &[game], Trigger::Button).len(), 1);
+}
+
+/// What the restore window says before the user confirms.
+#[test]
+fn the_disk_is_checked_without_a_backup() {
+    let mut world = World::new();
+    let hdd = disk(&world, "basic", "xbox_hdd.qcow2");
+    let game = add_xemu_profile(&mut world, "Mercenaries", &hdd, MERCENARIES);
+    let before = fs::read(&hdd).unwrap();
+    let checked = xemu_disk(&world.ctx, game).unwrap();
+    assert_eq!(checked.path, hdd);
+    assert!(checked.problem.is_none(), "{:?}", checked.problem);
+    assert_eq!(fs::read(&hdd).unwrap(), before, "only looked at");
+
+    // Cut short: the header is there, the partition is not.
+    fs::write(&hdd, &before[..before.len() / 8]).unwrap();
+    let problem = xemu_disk(&world.ctx, game).unwrap().problem;
+    assert!(
+        matches!(&problem, Some(ProfileError::Xemu(XemuError::Disk { .. }))),
+        "{problem:?}"
+    );
+    fs::remove_file(&hdd).unwrap();
+    let problem = xemu_disk(&world.ctx, game).unwrap().problem;
+    assert!(
+        matches!(&problem, Some(ProfileError::PathsMissing(paths)) if *paths == [hdd]),
+        "{problem:?}"
+    );
 }

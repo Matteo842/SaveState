@@ -161,6 +161,29 @@ pub struct RestorePlanView {
     pub targets: Vec<TargetView>,
     /// The backup was made by a profile with another name.
     pub other_profile: Option<String>,
+    /// It writes into an xemu disk: xemu must stay closed.
+    pub xemu: bool,
+}
+
+/// The disk image a restore writes into (xemu), for the Restore window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreDiskView {
+    pub path: String,
+    pub state: RestoreDiskState,
+    /// The exact problem, when there is one.
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RestoreDiskState {
+    Ready,
+    Missing,
+    /// xemu runs and keeps the disk open.
+    XemuRunning,
+    /// Read-only, in use by another program, damaged or not an Xbox disk.
+    Unusable,
 }
 
 #[derive(Debug, Clone, Serialize)]

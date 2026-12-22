@@ -10,22 +10,25 @@
 //! - Restore: the title is written back into the disk in place, with the
 //!   read-back checks and the undo of `ss-xemu`.
 //!
-//! xemu must be closed: it keeps the disk open. The process check is a
-//! stub until `ss-platform` can list processes (it never refuses yet).
+//! A restore needs xemu closed: it keeps the disk open and would write its
+//! own copy over the restored save. The caller tells which programs run
+//! ([`crate::Programs`]). A backup only reads the disk and is made also
+//! with xemu open (3.x refused it).
 //!
 //! The disk code itself is in `ss-xemu`.
 
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use ss_archive::{
     APP_NAME, ArchiveError, ArchiveWriter, BackupRequest, Handler, MANIFEST_PATH, MANIFEST_SCHEMA,
     MAX_MANIFEST_BYTES, Manifest, Observer, RestoreError, RestoreReport, WrittenBackup,
     current_platform, parse_manifest,
 };
-use ss_model::{Profile, SaveProfile};
-use ss_xemu::fatx::DIRECTORY_ATTRIBUTE;
+use ss_model::{Profile, ProfileId, SaveProfile};
+use ss_xemu::fatx::{DIRECTORY_ATTRIBUTE, Volume};
 use ss_xemu::restore::check_target_writable;
 use ss_xemu::xbsv::{self, GameBackup};
 use ss_xemu::{Qcow2, RestoreOptions, backup_title};
@@ -33,7 +36,7 @@ use zip::ZipArchive;
 
 use crate::backup::{BackupJob, check_limits};
 use crate::checks::{check_overlap, missing_paths};
-use crate::context::{AppContext, Disk, SystemDisk};
+use crate::context::{AppContext, Disk, Programs, SystemDisk};
 use crate::error::{ProfileError, RestoreFailure};
 use crate::handler::SaveHandler;
 
@@ -48,8 +51,8 @@ const MAX_XBSV_BYTES: u64 = 512 * 1024 * 1024;
 #[derive(Debug, thiserror::Error)]
 pub enum XemuError {
     /// xemu keeps the disk open and would overwrite the restore.
-    #[error("xemu is running: {}", .0.join(", "))]
-    Running(Vec<String>),
+    #[error("xemu is running: close it before restoring")]
+    Running,
     /// The backup is of another game.
     #[error("the backup holds title {backup}, the profile is for title {profile}")]
     TitleMismatch { backup: String, profile: String },
@@ -70,21 +73,55 @@ pub enum XemuError {
     },
 }
 
-/// Names of the running xemu processes.
-///
-/// Stub: `ss-platform` will list the processes. Until then nothing is
-/// found and the check never refuses.
-fn running_xemu() -> Vec<String> {
-    Vec::new()
+/// The names of the xemu program (`xemuw.exe`: the build without console
+/// of older versions).
+const PROGRAM_NAMES: [&str; 3] = ["xemu", "xemu.exe", "xemuw.exe"];
+
+/// The disk of an xemu profile, for the restore window.
+#[derive(Debug)]
+pub struct XemuDisk {
+    pub path: PathBuf,
+    /// Why nothing can be restored into it now.
+    pub problem: Option<ProfileError>,
 }
 
-/// The 3.x refusal when xemu is running.
-fn refuse_if_running(running: Vec<String>) -> Result<(), XemuError> {
-    if running.is_empty() {
-        Ok(())
+/// The xemu disk of the profile `id` and whether a restore could use it
+/// now. `None`: not an xemu profile. Writes nothing.
+pub fn xemu_disk(ctx: &AppContext, id: ProfileId) -> Option<XemuDisk> {
+    let saves = ctx.profiles.get(id)?.as_saves()?;
+    let Ok(SaveHandler::XemuTitle { hdd, .. }) = SaveHandler::for_profile(saves) else {
+        return None;
+    };
+    Some(XemuDisk {
+        problem: check_disk(ctx, &hdd).err(),
+        path: hdd,
+    })
+}
+
+fn refuse_if_running(programs: &dyn Programs) -> Result<(), XemuError> {
+    if programs.any_running(&PROGRAM_NAMES) {
+        Err(XemuError::Running)
     } else {
-        Err(XemuError::Running(running))
+        Ok(())
     }
+}
+
+/// The disk is there, xemu is closed, the file can be written and holds
+/// the partition with the saves.
+fn check_disk(ctx: &AppContext, hdd: &Path) -> Result<(), ProfileError> {
+    let missing = missing_paths(&[hdd.to_path_buf()]);
+    if !missing.is_empty() {
+        return Err(ProfileError::PathsMissing(missing));
+    }
+    refuse_if_running(ctx.programs.as_ref()).map_err(ProfileError::Xemu)?;
+    check_target_writable(hdd)
+        .and_then(|()| {
+            // Opened for writing as the restore will do, but not written.
+            let file = File::options().read(true).write(true).open(hdd)?;
+            let mut device = Qcow2::open_writable(file)?;
+            Volume::open_partition(&mut device, "E").map(drop)
+        })
+        .map_err(|source| ProfileError::Xemu(disk_error(hdd, source)))
 }
 
 fn disk_error(path: &Path, source: ss_xemu::Error) -> XemuError {
@@ -132,8 +169,8 @@ fn read_title(
 // ---------------------------------------------------------------- backup
 
 /// Checks a backup of `title_id` on `hdd`, in the same order as the other
-/// handlers: disk present, backup folder, xemu closed, the title on the
-/// disk, size limit, free space.
+/// handlers: disk present, backup folder, the title on the disk, size
+/// limit, free space.
 pub(crate) fn plan_backup_job(
     ctx: &AppContext,
     backup_folder: &Path,
@@ -148,7 +185,6 @@ pub(crate) fn plan_backup_job(
         return Err(ProfileError::PathsMissing(missing));
     }
     check_overlap(&disks, backup_folder)?;
-    refuse_if_running(running_xemu()).map_err(ProfileError::Xemu)?;
     let now = ctx.clock.now().timestamp();
     let (backup, bin, sidecar) = read_title(hdd, title_id, now, false)
         .map_err(|source| ProfileError::Xemu(disk_error(hdd, source)))?;
@@ -185,12 +221,6 @@ pub(crate) fn write_backup(
         path: hdd.to_path_buf(),
         source: error,
     };
-    if let Err(running) = refuse_if_running(running_xemu()) {
-        return Err(io_error(io::Error::new(
-            io::ErrorKind::ResourceBusy,
-            running,
-        )));
-    }
     if !hdd.is_file() {
         return Err(ArchiveError::SourceMissing(hdd.to_path_buf()));
     }
@@ -260,6 +290,8 @@ pub struct XemuRestore {
     files: usize,
     bytes: u64,
     archive_profile: Option<String>,
+    /// To look again for a running xemu just before writing.
+    programs: Arc<dyn Programs>,
 }
 
 impl XemuRestore {
@@ -291,10 +323,11 @@ impl XemuRestore {
     }
 }
 
-/// Checks a restore of `archive` into the title `title_id` of `hdd`: disk
-/// present and writable, xemu closed, the backup readable and of the same
-/// title. Writes nothing.
+/// Checks a restore of `archive` into the title `title_id` of `hdd`: the
+/// backup readable and of the same title, the disk present and usable,
+/// xemu closed. Writes nothing.
 pub(crate) fn plan_restore(
+    ctx: &AppContext,
     hdd: &Path,
     title_id: &str,
     archive: &Path,
@@ -328,14 +361,7 @@ pub(crate) fn plan_restore(
         }));
     }
 
-    let disks = [hdd.to_path_buf()];
-    let missing = missing_paths(&disks);
-    if !missing.is_empty() {
-        return Err(ProfileError::PathsMissing(missing));
-    }
-    refuse_if_running(running_xemu()).map_err(ProfileError::Xemu)?;
-    check_target_writable(hdd).map_err(|source| ProfileError::Xemu(disk_error(hdd, source)))?;
-
+    check_disk(ctx, hdd)?;
     let (files, bytes) = files_and_bytes(&backup);
     Ok(XemuRestore {
         archive_path: archive.to_path_buf(),
@@ -344,6 +370,7 @@ pub(crate) fn plan_restore(
         files,
         bytes,
         archive_profile: manifest.and_then(|manifest| manifest.profile_name),
+        programs: Arc::clone(&ctx.programs),
     })
 }
 
@@ -356,7 +383,8 @@ pub(crate) fn run_restore(
     if observer.is_cancelled() {
         return Err(RestoreFailure::Archive(RestoreError::Cancelled));
     }
-    refuse_if_running(running_xemu()).map_err(RestoreFailure::Xemu)?;
+    // Again: other restores of the same job may have taken a while.
+    refuse_if_running(job.programs.as_ref()).map_err(RestoreFailure::Xemu)?;
     let failure = |source| RestoreFailure::Xemu(disk_error(&job.hdd, source));
     check_target_writable(&job.hdd).map_err(failure)?;
     let folder = job.hdd.parent().unwrap_or(&job.hdd).to_path_buf();
@@ -486,28 +514,4 @@ fn read_entry(zip: &mut ZipArchive<File>, name: &str, limit: u64) -> Result<Vec<
         return Err(damaged("too large for an xemu save".to_owned()));
     }
     Ok(data)
-}
-
-#[cfg(test)]
-mod tests {
-    use ss_xemu::restore::xemu_running_error;
-
-    use super::*;
-
-    #[test]
-    fn a_running_xemu_is_refused() {
-        assert!(refuse_if_running(Vec::new()).is_ok());
-        let error = refuse_if_running(vec!["xemu.exe".into()]).unwrap_err();
-        assert_eq!(error.to_string(), "xemu is running: xemu.exe");
-        // The same names give the 3.x message in ss-xemu.
-        assert_eq!(
-            xemu_running_error(&["xemu.exe".into()]).to_string(),
-            "xemu appears to be running (xemu.exe). Close it before copying or writing the HDD."
-        );
-    }
-
-    #[test]
-    fn the_stub_finds_no_xemu() {
-        assert_eq!(running_xemu(), Vec::<String>::new());
-    }
 }

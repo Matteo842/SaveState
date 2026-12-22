@@ -39,6 +39,13 @@ pub struct Tuning {
     pub resume_grace: Duration,
     /// How often the profiles and settings are read again.
     pub reload_every: Duration,
+    /// How often the save folders are looked for.
+    pub missing_every: Duration,
+    /// A save folder must stay missing this long to be told.
+    pub missing_confirm: Duration,
+    /// Saves on a drive that is not there are told only after this long:
+    /// a USB drive that is unplugged is not a problem.
+    pub drive_away_told_after: Duration,
 }
 
 impl Default for Tuning {
@@ -57,6 +64,9 @@ impl Default for Tuning {
             resume_gap: Duration::from_mins(2),
             resume_grace: Duration::from_mins(1),
             reload_every: Duration::from_mins(1),
+            missing_every: Duration::from_mins(1),
+            missing_confirm: Duration::from_mins(2),
+            drive_away_told_after: Duration::from_hours(7 * 24),
         }
     }
 }

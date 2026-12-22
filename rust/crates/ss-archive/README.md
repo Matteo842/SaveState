@@ -121,6 +121,13 @@ manifest si abbina solo per nome, come nella 3.x. Se il backup e il profilo
 hanno un numero diverso di percorsi e i nomi non coincidono, il ripristino
 si rifiuta.
 
+Un backup con **meno** percorsi del profilo va bene se ognuno trova il suo
+per percorso o per nome (mai per posizione): quelli che il backup non ha
+restano come sono. Serve quando una cartella è entrata dopo nel profilo, per
+esempio la seconda memory card di un gioco DuckStation (test
+`differs_from_3x_a_path_that_joined_the_profile_later_is_left_alone`; la 3.x
+si rifiutava).
+
 ### Controlli, prima di toccare qualunque cosa
 
 - Nomi pericolosi nello zip (Zip Slip): `..`, percorsi assoluti, lettere di
@@ -228,7 +235,8 @@ Rust lo ripristina.
 - Le cartelle vuote non tornano con il ripristino (della 3.x e della 4.0):
   lo zip non le contiene, e la cartella viene sostituita intera.
 - Se il profilo ha cambiato numero di percorsi dopo il backup e i nomi non
-  coincidono, il ripristino si rifiuta (come nella 3.x).
+  coincidono, il ripristino si rifiuta (come nella 3.x). Percorsi aggiunti
+  dopo non contano (vedi "Cosa va dove").
 - Una `.savestate-pending-` o `.savestate-previous-` lasciata da un PC spento
   a metà ripristino non si cancella da sola (come nella 3.x): `doctor` dovrà
   segnalarla.

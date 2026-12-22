@@ -84,8 +84,9 @@ in lettura.
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
-| `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`) |
+| `src/emulators.rs` | emulatore trascinato: giochi raggruppati per titolo, cartelle dalla più recente (3.x `_group_profiles`, `_folder_choices`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`); un gioco che ha già un profilo si riconosce dai percorsi, e i salvataggi nuovi (la seconda memory card) entrano in quel profilo (`joined`) |
 | `src/edit.rs` | modifica profilo (anche il backup automatico) e impostazioni: i valori da mostrare e il salvataggio |
+| `src/missing_saves.rs` | cosa è già stato detto delle cartelle sparite (`auto_backup_state.json`, vedi sotto) |
 | `src/controller.rs` | le impostazioni del controller: supporto, azione di ogni pulsante, scorciatoie (stesse chiavi della 3.x) |
 | `src/game_process.rs` | il programma del gioco e i programmi in esecuzione da proporre per "alla chiusura del gioco" (3.x `process_watch_utils.py`) |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), anche di un gioco Steam con il suo account; percorsi accorciati (3.x `shorten_save_path`) |
@@ -108,6 +109,23 @@ in lettura.
 | `tests/controller.rs` | impostazioni del controller, valori sconosciuti tenuti, profilo rinominato |
 | `tests/icons.rs` | icone, note, finestra dei gruppi e collegamento su una sandbox |
 | `tests/profiles.rs` | cancellazione, gruppi, zip senza profilo, importazione, portable, Steam Cloud (con uno store finto locale), Minecraft |
+
+## Cartelle sparite (`auto_backup_state.json`)
+
+File nuovo della 4.0 nella cartella della configurazione; la 3.x non lo
+guarda. Contiene, per ogni profilo con una cartella dei salvataggi sparita,
+il percorso, da quando manca e se è già stato detto. Serve solo a non
+ripetere la notifica dopo un riavvio: si può cancellare. Sparisce da solo
+quando non manca più niente; se è rovinato vale come vuoto. Lo usano sia la
+finestra sia `savestate-cli auto-backup run`.
+
+## xemu prima del ripristino
+
+`restore_disk` dice alla finestra Ripristina quale disco usa un profilo xemu
+e il suo stato (`ready`, `missing`, `xemuRunning`, `unusable`); per gli altri
+profili non dice niente. xemu aperto si riconosce dall'elenco dei processi
+(`xemu`, `xemu.exe`, `xemuw.exe`); nei test l'elenco è finto
+(`with_process_list`).
 
 ## Messaggi e traduzioni
 

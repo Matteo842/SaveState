@@ -111,7 +111,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/snes9x.rs` | Snes9x (SNES): `snes9x.conf` (`Dir:SRAM`, `SRAMDirectory`, `LastDirectory`), `Saves` |
 | `src/pcsx2.rs` | PCSX2 (PS2): cartella dati (`portable.ini`, Documenti, `~/.config`), `PCSX2.ini` (`MemoryCards`, slot), una cartella di una card = un gioco |
 | `src/xemu.rs` | xemu (Xbox): `xemu.toml` (`[sys.files] hdd_path`), un titolo del disco = un gioco |
-| `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), un file `.mcd` = un gioco |
+| `src/duckstation.rs` | DuckStation (PS1): cartella dati (`portable.txt`, `%LOCALAPPDATA%`, Documenti, Linux), `settings.ini` (`[MemoryCards]`), le card `.mcd` di un gioco = un gioco |
 | `src/xenia.rs` | Xenia e Xenia Canary (Xbox 360): la tabella `VARIANTS` (file delle impostazioni di ognuno), cartella dati (`portable.txt`, Documenti, `~/.local/share`), `[Storage] content_root`, profili Xbox, `Headers` |
 | `src/gopher64.rs` | gopher64 (Nintendo 64): cartella dati (`portable.txt`, `%APPDATA%`, `~/.local/share`, Flatpak), tutti i file `<nome>-<codice>.eep/.sra/.fla/.mpk/.img/.romsave` di una ROM = un gioco |
 | `src/desmume.rs` | DeSmuME (Nintendo DS): cartella dei salvataggi da `desmume.ini` accanto all'exe (`[PathSettings] Battery`, UTF-16), `~/.config/desmume`, Flatpak, macOS `Application Support/DeSmuME/<versione>/Battery`; ogni `<ROM>.dsv` = un gioco |
@@ -134,6 +134,7 @@ i fork sono dati (elenchi di cartelle, nomi), non codice copiato.
 | `src/toolbox/rom_folder.rs` | la cartella delle ROM scelta dall'utente: letta con limiti fissi (2 livelli di sottocartelle, 20.000 voci, niente collegamenti, niente cartelle nascoste o di sistema) e i salvataggi che ogni emulatore scrive accanto alle sue ROM (`RomSaves`) |
 | `src/toolbox/titles.rs` | database dei titoli incorporato nel programma |
 | `src/toolbox/nacp.rs` | `control.nacp` di Switch: il nome del gioco |
+| `src/toolbox/users.rs` | due utenti PS3 o PS4 con lo stesso gioco: il nome dell'utente o "user N" |
 | `src/toolbox/sfo.rs` | `PARAM.SFO` di PlayStation (PSP, PS3, Vita): il nome del gioco |
 | `src/toolbox/toml.rs` | file TOML (`config.toml` di shadPS4, `xemu.toml`, `melonDS.toml`): un testo o un elenco di testi di una tabella |
 | `src/toolbox/yaml.rs` | file YAML scritti da yaml-cpp (`vfs.yml` di RPCS3, `config.yml` di Vita3K) |
@@ -202,7 +203,24 @@ tutti e due gli schemi:
   `config.json`, `General.home_dir`).
 
 Un gioco per ogni cartella `<CUSA…>` di ogni utente; nome dal database
-PS4, altrimenti il codice (come la 3.x). Nessuna etichetta.
+PS4, altrimenti il codice (come la 3.x). Nessuna etichetta, tranne quando
+due utenti hanno lo stesso gioco: vedi "Due utenti con lo stesso gioco".
+
+### Due utenti con lo stesso gioco (shadPS4, RPCS3)
+
+Ogni utente è una riga dell'elenco e un profilo a sé: `Gioco (Giulia)`,
+`Gioco (user 2)` (la finestra traduce: "utente 2"). Solo per i giochi che
+due utenti hanno davvero: gli altri nomi non cambiano.
+
+- **Il nome** viene dal file dell'emulatore, se è scritto in chiaro (al
+  massimo 16 caratteri, ripulito): RPCS3 `home/<utente>/localusername`,
+  shadPS4 `users.json`. Di `users.json` si usano solo numero e nome: il
+  file contiene anche password e token, che non si tengono e non finiscono
+  mai nel log.
+- **Il numero** è quello dell'emulatore: RPCS3 `00000002` = 2, shadPS4 dalla
+  v0.21 1001 = 2. Il vecchio utente `1` e il nuovo `1000` sono lo stesso.
+- Un profilo già fatto si riconosce dalla cartella, non dal nome: non viene
+  rinominato né creato due volte.
 
 ### Dove cerca KytyPS5
 
@@ -423,8 +441,16 @@ Come DuckStation: la cartella dell'eseguibile se accanto c'è
 `~/Library/Application Support/DuckStation`. Dentro, `settings.ini`
 `[MemoryCards] Directory` (di solito `memcards`, che resta guardata) e le
 card degli slot tenute altrove (`Card1Path`, `Card2Path`). Ogni file `.mcd`
-è un gioco, copiato intero (come la 3.x: nessun gestore speciale); nome dal
-nome del file pulito come la 3.x.
+è copiato intero (come la 3.x: nessun gestore speciale); nome dal nome del
+file pulito come la 3.x.
+
+Le card dello stesso gioco (`Gioco (USA)_1.mcd`, `Gioco (USA)_2.mcd`: lo
+slot è il numero alla fine) sono **un gioco solo**: la prima dà id e nome,
+le altre entrano nello stesso profilo. Non si uniscono le card condivise
+(`shared_card_1.mcd`) né quelle scelte a mano con `Card1Path`/`Card2Path`
+fuori dalla cartella delle card. Aperto: `Gioco (USA)` e `Gioco (Europe)`
+sono giochi diversi con lo stesso nome pulito, e il secondo non diventa
+profilo (come prima).
 
 ### Dove cerca Xenia
 
@@ -1007,8 +1033,8 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
 - **shadPS4:** cerca anche in `%APPDATA%\shadPS4` e su Linux in
   `~/.local/share/shadPS4` (la 3.x solo accanto all'eseguibile), lo schema
   nuovo `home/<utente>/savedata` della v0.21 e le cartelle spostate nelle
-  impostazioni. Lo stesso gioco salvato da due utenti PS4 dà due righe (la
-  3.x ne teneva una sola e l'altra spariva); oltre a `CUSA…` legge ogni
+  impostazioni. Lo stesso gioco salvato da due utenti PS4 dà due righe con
+  il nome dell'utente (la 3.x ne teneva una sola e l'altra spariva); oltre a `CUSA…` legge ogni
   codice PlayStation (homebrew come `LAPY20001`).
 - **KytyPS5:** `Kyty.ini` si cerca anche nella cartella trascinata (il
   launcher in una sottocartella dell'emulatore): la 3.x non lo trovava e
@@ -1019,7 +1045,8 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   PSP usano anche `SYSTEM`, `GAMEDATA`, ...); non leggeva `installed.txt`.
 - **RPCS3:** la 3.x teneva solo il primo slot di ogni gioco (gli altri non
   finivano mai nel backup) e solo il primo utente PS3; non leggeva
-  `vfs.yml`. Ora tutti gli slot nello stesso profilo, tutti gli utenti.
+  `vfs.yml`. Ora tutti gli slot nello stesso profilo, tutti gli
+  utenti (con il nome, se hanno lo stesso gioco).
 - **Vita3K:** cerca anche `portable/fs` (Vita3K portatile di oggi) e la
   cartella scelta nelle impostazioni; legge anche i salvataggi homebrew
   (`VITASHELL`), non solo `PCS…`/`NPS…`/`VCV…`.
@@ -1091,7 +1118,8 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   (su Linux la prima cartella trovata) e non leggeva `settings.ini`:
   DuckStation portatile, `%LOCALAPPDATA%` (versioni nuove), cartella delle
   card spostata, card degli slot altrove e la cartella dati del Flatpak non
-  si trovavano. Id della lista = nome del file senza `.mcd`.
+  si trovavano. Id della lista = nome del file senza `.mcd`. Due card dello
+  stesso gioco sono un profilo solo (nella 3.x la seconda veniva saltata).
 - **Xenia:** la 3.x cercava in `%APPDATA%\Xenia` (Linux `~/.config/xenia`),
   dove le versioni di oggi non scrivono: Xenia non portatile (`Documenti\Xenia`,
   `~/.local/share/Xenia`) e la cartella spostata nelle impostazioni non si

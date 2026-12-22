@@ -296,6 +296,51 @@ fn a_3x_zip_without_manifest_is_matched_by_name() {
 }
 
 #[test]
+fn differs_from_3x_a_path_that_joined_the_profile_later_is_left_alone() {
+    // 3.x refuses: "does not contain files for every destination". A
+    // profile can get a second memory card after its first backups, and
+    // those must still be restored.
+    let root = TestRoot::new();
+    let first = root.save("cards/Tekken 3 (USA)_1.mcd", "card one");
+    let old = backup(&root, "Tekken 3", std::slice::from_ref(&first));
+    let without_manifest = root.path().join("backups/old.zip");
+    make_zip(&without_manifest, &[("Tekken 3 (USA)_1.mcd", b"card one")]);
+    let second = root.save("cards/Tekken 3 (USA)_2.mcd", "card two");
+
+    for archive in [&old, &without_manifest] {
+        for destinations in [
+            [first.clone(), second.clone()],
+            [second.clone(), first.clone()],
+        ] {
+            fs::write(&first, "lost").expect("write");
+            let plan = plan_restore(archive, &destinations).expect("plan");
+            assert_eq!(plan.files(), 1);
+            let report = restore(plan, &mut NoObserver).expect("restore");
+            assert_eq!(report.untouched, std::slice::from_ref(&second));
+            assert_eq!(fs::read_to_string(&first).expect("read"), "card one");
+            assert_eq!(fs::read_to_string(&second).expect("read"), "card two");
+        }
+    }
+}
+
+#[test]
+fn a_part_that_fits_no_path_or_two_is_never_guessed() {
+    let root = TestRoot::new();
+    let only = root.save("a/SaveData/slot.sav", "one");
+    let folder = only.parent().expect("parent").to_path_buf();
+    let archive = backup(&root, "Star Courier", std::slice::from_ref(&folder));
+    let elsewhere = |name: &str| root.path().join(name);
+    // Other names: by position it would go to the first one.
+    for destinations in [
+        vec![elsewhere("x/One"), elsewhere("x/Two")],
+        vec![elsewhere("x/SaveData"), elsewhere("y/SaveData")],
+    ] {
+        let error = plan_restore(&archive, &destinations).expect_err("refused");
+        assert!(matches!(error, RestoreError::NoMapping { .. }), "{error}");
+    }
+}
+
+#[test]
 fn unsafe_names_are_refused_before_anything_changes() {
     let mut names = vec![
         "../evil.txt",

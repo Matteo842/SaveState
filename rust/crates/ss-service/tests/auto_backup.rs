@@ -16,8 +16,8 @@ use ss_scheduler::{
     SchedulerEvent, Tuning,
 };
 use ss_service::{
-    AUTO_BACKUP_LOCK_FILE_NAME, AppService, BackupChoices, NoEvents, SANDBOX_MARKER_FILE_NAME,
-    ServiceConfig, ServiceError, ServiceHost,
+    AUTO_BACKUP_LOCK_FILE_NAME, AUTO_BACKUP_STATE_FILE_NAME, AppService, BackupChoices, NoEvents,
+    SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError, ServiceHost,
 };
 
 struct Fixture {
@@ -231,6 +231,45 @@ fn missing_saves_are_reported_not_backed_up() {
             ..
         }
     ));
+}
+
+#[test]
+fn a_missing_save_folder_is_told_once_also_after_a_restart() {
+    let fixture = Fixture::new(&every_minute(false), None);
+    let state = fixture.config().join(AUTO_BACKUP_STATE_FILE_NAME);
+    let saves = fixture.root.join("saves/alpha");
+    let told_in_ten_minutes = || {
+        // A new service and scheduler: SaveState started again.
+        let service = fixture.open();
+        let clock = Arc::new(FakeClock::starting_at(jiff::Timestamp::now()));
+        let events = RecordedEvents::default();
+        let host = ServiceHost::new(&service, &NoEvents);
+        run(
+            &mut scheduler(&clock),
+            &clock,
+            &host,
+            &events,
+            Duration::from_mins(10),
+        );
+        let told = events
+            .take()
+            .into_iter()
+            .filter(|e| matches!(e, SchedulerEvent::SavesMissing { .. }))
+            .count();
+        (told, state.exists())
+    };
+    assert_eq!(told_in_ten_minutes(), (0, false));
+    let backups = zips(&fixture.root.join("backups/Alpha"));
+    assert_eq!(backups.len(), 1);
+    let away = fixture.root.join("saves/moved");
+    fs::rename(&saves, &away).expect("move");
+    assert_eq!(told_in_ten_minutes(), (1, true));
+    assert_eq!(told_in_ten_minutes(), (0, true));
+    // Nothing was written or deleted because of it.
+    assert!(!saves.exists());
+    assert_eq!(zips(&fixture.root.join("backups/Alpha")), backups);
+    fs::rename(&away, &saves).expect("back");
+    assert_eq!(told_in_ten_minutes(), (0, false));
 }
 
 #[test]

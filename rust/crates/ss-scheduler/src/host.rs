@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use ss_model::{FolderName, ProfileId, ProfileSet};
 
+use crate::missing::MissingRecord;
+
 /// The configuration as it is now.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Snapshot {
@@ -127,4 +129,12 @@ pub trait Host: Send + Sync {
     /// The periodic sync and the sync at startup: uploads what "Sync all
     /// profiles" selects (the 3.x automatic sync only uploads).
     fn sync(&self) -> CloudOutcome;
+    /// The missing save folders kept by [`Host::keep_missing`], also by an
+    /// earlier run. Asked once.
+    fn missing(&self) -> Vec<MissingRecord> {
+        Vec::new()
+    }
+    /// Keeps the missing save folders for the next run, so the user is not
+    /// told the same thing at every start.
+    fn keep_missing(&self, _records: &[MissingRecord]) {}
 }

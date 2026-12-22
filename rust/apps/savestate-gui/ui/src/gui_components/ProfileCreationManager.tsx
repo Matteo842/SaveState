@@ -619,8 +619,22 @@ async function addEmulatorGames(view: EmulatorDropView, overlay: (text: string |
     await deps.ask({ title: tr("Save Error"), text: tr("Failed to save the profiles. Check the log for details."), icon: "critical" });
     return;
   }
-  const { added, skipped } = result;
+  const { added, joined, skipped } = result;
+  if (joined.length > 0) {
+    // The profile made earlier stays: only its list of saves grew.
+    if (added.length === 0) await deps.created(joined[0].id);
+    await deps.ask({
+      title: tr("Saves Added to a Profile"),
+      text: tr(
+        "New saves of the same game were added to the profile you already have:<br><b>{0}</b><br><br>They are not in any backup yet: make a backup now.",
+        joined.map((profile) => escapeHtml(profile.name)).join("<br>"),
+      ),
+      rich: true,
+      icon: "information",
+    });
+  }
   if (added.length === 0) {
+    if (joined.length > 0) return;
     if (skipped > 0) setStatus(tr("No profiles added; skipped {0} existing profile(s).", skipped));
     return;
   }

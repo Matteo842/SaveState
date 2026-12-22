@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use ss_service::{
-    AppService, NextRun, NoEvents, SchedulerEvent, SchedulerSink, ServiceConfig, ServiceError,
-    Signal, StatusView, SyncKind, Trigger,
+    AppService, MissingKind, NextRun, NoEvents, SchedulerEvent, SchedulerSink, ServiceConfig,
+    ServiceError, Signal, StatusView, SyncKind, Trigger,
 };
 
 use crate::args::AutoBackupCommand;
@@ -149,6 +149,21 @@ fn describe(event: &SchedulerEvent) -> String {
             "{profile}: NOT backed up [{code}] {message}{}",
             retry(*retry_in_seconds)
         ),
+        SchedulerEvent::SavesMissing { kind, profiles } => profiles
+            .iter()
+            .map(|missing| {
+                let what = match kind {
+                    MissingKind::Gone => "saves not found",
+                    MissingKind::DriveAway => "the drive of the saves is not there for a long time",
+                };
+                format!(
+                    "{}: NOT backed up until the saves are back: {what}: {}",
+                    missing.profile,
+                    missing.paths.join(", ")
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
         SchedulerEvent::UploadDone { folders, uploaded } => format!(
             "Uploaded to the cloud: {} ({} file(s))",
             folders.join(", "),

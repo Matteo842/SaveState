@@ -13,13 +13,13 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use ss_service::{
-    AppService, ErrorView, EventSink, JobKind, SchedulerEvent, SchedulerSink, ServiceError,
-    ServiceEvent, Signal,
+    AppService, ErrorView, EventSink, JobKind, MissingKind, MissingSaves, SchedulerEvent,
+    SchedulerSink, ServiceError, ServiceEvent, Signal,
 };
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::AppState;
-use crate::toast::{self, CloudState, Game, Notice, Problem};
+use crate::toast::{self, CloudState, Game, MissingProfile, Notice, Problem};
 
 /// Another SaveState holds the lock: look again this often.
 const LOCK_RETRY: Duration = Duration::from_secs(30);
@@ -239,6 +239,44 @@ impl Reporter {
         );
     }
 
+    /// Save folders that disappeared: one notification for all of them.
+    /// The scheduler sends each once.
+    fn saves_missing(&self, kind: MissingKind, found: &[MissingSaves]) {
+        let state = self.app.state::<AppState>();
+        {
+            // A backup that finds the same out does not tell it again.
+            let mut told = locked(&self.told);
+            for missing in found {
+                told.insert((missing.profile.clone(), false), "pathsMissing");
+            }
+        }
+        let game = match found {
+            [one] => state
+                .service
+                .as_ref()
+                .ok()
+                .and_then(|service| Game::of(&service.notice_profile(&one.profile)?)),
+            _ => None,
+        };
+        let notice = Notice::SavesMissing {
+            drive_away: kind == MissingKind::DriveAway,
+            profiles: found
+                .iter()
+                .map(|missing| MissingProfile {
+                    name: missing.profile.clone(),
+                    partly: missing.partly,
+                })
+                .collect(),
+        };
+        toast::show(
+            &self.app,
+            notice,
+            game,
+            toast::SAVES_MISSING_DURATION_MS,
+            None,
+        );
+    }
+
     /// The result of a startup or periodic sync, when the user wants it. A
     /// sync that found nothing new says nothing (3.x told it every time).
     fn synced(&self, uploaded: usize, error: Option<(&'static str, &str)>) {
@@ -310,6 +348,7 @@ impl SchedulerSink for Reporter {
                 message,
                 ..
             } => self.problem(profile, code, message, false),
+            SchedulerEvent::SavesMissing { kind, profiles } => self.saves_missing(*kind, profiles),
             SchedulerEvent::UploadDone { folders, .. } => {
                 toast::set_cloud(&self.app, folders, CloudState::Synced);
                 for folder in folders {

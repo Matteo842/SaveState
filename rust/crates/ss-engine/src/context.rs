@@ -5,6 +5,7 @@
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use jiff::ZonedDateTime;
 use ss_model::{FolderName, ProfileSet, Settings};
@@ -44,6 +45,23 @@ impl Disk for SystemDisk {
     }
 }
 
+/// Tells whether a program is running.
+pub trait Programs: fmt::Debug + Send + Sync {
+    /// Whether one of `names` (lower case, with and without `.exe`) runs.
+    /// `false` also when the running programs cannot be listed.
+    fn any_running(&self, names: &[&str]) -> bool;
+}
+
+/// For callers that do not look at the running programs.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct UnknownPrograms;
+
+impl Programs for UnknownPrograms {
+    fn any_running(&self, _names: &[&str]) -> bool {
+        false
+    }
+}
+
 /// The state a backup or a restore works on. It holds copies: a change to
 /// the profiles made while a backup runs does not change that backup.
 pub struct AppContext {
@@ -52,6 +70,7 @@ pub struct AppContext {
     pub locked: LockedBackups,
     pub clock: Box<dyn Clock + Send + Sync>,
     pub disk: Box<dyn Disk + Send + Sync>,
+    pub programs: Arc<dyn Programs>,
 }
 
 impl AppContext {
@@ -63,6 +82,7 @@ impl AppContext {
             locked,
             clock: Box::new(SystemClock),
             disk: Box::new(SystemDisk),
+            programs: Arc::new(UnknownPrograms),
         }
     }
 
@@ -85,6 +105,12 @@ impl AppContext {
     #[must_use]
     pub fn with_disk(mut self, disk: impl Disk + Send + Sync + 'static) -> Self {
         self.disk = Box::new(disk);
+        self
+    }
+
+    #[must_use]
+    pub fn with_programs(mut self, programs: Arc<dyn Programs>) -> Self {
+        self.programs = programs;
         self
     }
 

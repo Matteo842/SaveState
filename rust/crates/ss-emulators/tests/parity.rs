@@ -513,6 +513,11 @@ fn differs_from_3x_shadps4_two_users_and_homebrew() {
                 ps4("emus/shadps4/user/savedata", "1", "CUSA00001"),
                 ps4("emus/shadps4/user/savedata", "1", "LAPY20001"),
             ],
+            // Two users have the game: 3.x could not tell them apart.
+            renamed: vec![(
+                ps4("emus/shadps4/user/savedata", "2", "CUSA00001"),
+                "THE PLAYROOM (user 2)",
+            )],
             ..Expected::default()
         }],
     );

@@ -13,8 +13,11 @@ use std::time::UNIX_EPOCH;
 use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use ss_emulators::toolbox::places::same_folder_key;
 use ss_emulators::{EmulatorGame, EmulatorScan, Emulators};
-use ss_model::{FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource};
+use ss_model::{
+    EmulatorSave, FolderName, Profile, ProfileId, ProfileKind, SaveProfile, SaveSource,
+};
 
 use crate::drop::{DropView, free_backup_folder, save_path};
 use crate::error::ServiceError;
@@ -85,8 +88,141 @@ pub struct EmulatorProfiles {
 pub struct EmulatorProfilesAdded {
     /// Ids of the new profiles, in the order of the request.
     pub added: Vec<String>,
-    /// Games skipped because a profile with that name exists.
+    /// The profiles made earlier that got saves of the same game they did
+    /// not have (a second memory card). Their backups, settings and name
+    /// are as before; the new saves are in no backup yet.
+    pub joined: Vec<JoinedProfile>,
+    /// Games skipped because a profile has their saves already, or has
+    /// that name.
     pub skipped: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct JoinedProfile {
+    pub id: String,
+    pub name: String,
+}
+
+/// What the profiles made earlier say about the saves of a picked game.
+#[derive(Debug, PartialEq, Eq)]
+enum Known {
+    /// No profile has any of them.
+    New,
+    /// Profiles have them all.
+    Already,
+    /// This profile has some; these paths are in no profile.
+    Partly {
+        profile: ProfileId,
+        paths: Vec<PathBuf>,
+    },
+}
+
+/// Looks for the saves `save` of a game called `name` in the profiles made
+/// earlier, by where the saves are: a profile the user renamed, or made
+/// when the game had another name in the list, is the same profile.
+///
+/// Counted are the profiles of the same emulator `key` (for `RetroArch`: of
+/// the same core `prefix`), and a plain profile only with the same name.
+fn known_saves<'a>(
+    profiles: impl Iterator<Item = &'a Profile>,
+    key: &str,
+    prefix: &str,
+    name: &str,
+    save: &EmulatorSave,
+) -> Known {
+    let EmulatorSave::Plain { paths, .. } = save else {
+        // One save inside a container: the same container and save.
+        let mut holders = profiles.filter_map(|p| p.as_saves()).filter(|saves| {
+            matches!(&saves.source, SaveSource::Emulator(other) if same_inner_save(other, save))
+        });
+        return if holders.next().is_some() {
+            Known::Already
+        } else {
+            Known::New
+        };
+    };
+    let mut rest: Vec<(PathBuf, &PathBuf)> = paths
+        .iter()
+        .map(|path| (same_folder_key(path), path))
+        .collect();
+    let mut first: Option<(bool, ProfileId)> = None;
+    for profile in profiles {
+        let Some(saves) = profile.as_saves() else {
+            continue;
+        };
+        let own = match &saves.source {
+            SaveSource::Files { paths } if profile.name == name => paths,
+            SaveSource::Emulator(EmulatorSave::Plain { emulator, paths })
+                if emulator.as_str().eq_ignore_ascii_case(key)
+                    && prefix_of(profile, key, paths) == prefix =>
+            {
+                paths
+            }
+            _ => continue,
+        };
+        let own: Vec<PathBuf> = own.iter().map(|path| same_folder_key(path)).collect();
+        let before = rest.len();
+        // A profile of the folder above has the save too, and a path above
+        // one of the profile could not be restored next to it.
+        rest.retain(|(at, _)| {
+            !own.iter()
+                .any(|own| at.starts_with(own) || own.starts_with(at))
+        });
+        if rest.len() < before {
+            let same_name = profile.name == name;
+            if first.is_none_or(|(named, _)| same_name && !named) {
+                first = Some((same_name, profile.id));
+            }
+        }
+    }
+    match first {
+        None => Known::New,
+        Some(_) if rest.is_empty() => Known::Already,
+        Some((_, profile)) => Known::Partly {
+            profile,
+            paths: rest.into_iter().map(|(_, path)| path.clone()).collect(),
+        },
+    }
+}
+
+fn prefix_of(profile: &Profile, key: &str, paths: &[PathBuf]) -> String {
+    let label = profile
+        .extra
+        .get(FOLDER_LABEL)
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    ss_emulators::profile_prefix(key, label, paths.first().map_or(Path::new(""), |p| p))
+}
+
+fn same_inner_save(a: &EmulatorSave, b: &EmulatorSave) -> bool {
+    let same = |a: &Path, b: &Path| same_folder_key(a) == same_folder_key(b);
+    match (a, b) {
+        (
+            EmulatorSave::Pcsx2Memcard { card, save_dir },
+            EmulatorSave::Pcsx2Memcard {
+                card: other,
+                save_dir: dir,
+            },
+        ) => save_dir == dir && same(card, other),
+        (
+            EmulatorSave::YmirBup {
+                backup_ram,
+                save_id,
+            },
+            EmulatorSave::YmirBup {
+                backup_ram: other,
+                save_id: id,
+            },
+        ) => save_id == id && same(backup_ram, other),
+        (
+            EmulatorSave::XemuTitle { hdd, title_id },
+            EmulatorSave::XemuTitle {
+                hdd: other,
+                title_id: id,
+            },
+        ) => title_id == id && same(hdd, other),
+        _ => false,
+    }
 }
 
 /// 3.x settings key that holds folders chosen by the user, one key per
@@ -294,13 +430,15 @@ impl AppService {
 /// 3.x `_group_profiles`: saves with the same title id are one game with
 /// several folders; games sorted by name. Then 3.x `_folder_choices`: the
 /// folders of a game from the most recently saved (same time: list order).
-/// Saves of two cores of `RetroArch` are two games, each in its own list.
+/// Saves of two cores of `RetroArch` are two games, each in its own list;
+/// so are the saves of two users (RPCS3, shadPS4).
 fn group_games(key: &str, games: &[EmulatorGame]) -> Vec<EmulatorGameGroup> {
     let mut groups: Vec<(String, EmulatorGameGroup)> = Vec::new();
+    let users = ss_emulators::label_is_user(key);
     for game in games {
         let view = game_view(game);
         let page = ss_emulators::list_page(key, game);
-        let grouped = !game.title_id.is_empty() && !game.folder_label.is_empty();
+        let grouped = !users && !game.title_id.is_empty() && !game.folder_label.is_empty();
         if grouped
             && let Some((_, group)) = groups
                 .iter_mut()
@@ -395,11 +533,62 @@ fn latest_save_time(folder: &Path) -> Option<i64> {
     latest
 }
 
+/// The profile of a picked game.
+fn new_profile(
+    name: String,
+    game: &EmulatorGameView,
+    executable: Option<&str>,
+    save: EmulatorSave,
+) -> Profile {
+    let mut extra = Map::new();
+    extra.insert(GAME_ID.into(), Value::String(game.id.clone()));
+    extra.insert(TITLE_ID.into(), Value::String(game.title_id.clone()));
+    extra.insert(FOLDER_LABEL.into(), Value::String(game.label.clone()));
+    if let Some(exe) = executable {
+        extra.insert(EMULATOR_EXECUTABLE.into(), Value::String(exe.to_string()));
+    }
+    Profile {
+        id: ProfileId::random(),
+        kind: ProfileKind::Saves(SaveProfile {
+            // Chosen for good when the profile is saved.
+            backup_folder: FolderName::from_profile_name(&name),
+            source: SaveSource::Emulator(save),
+            overrides: ss_model::Overrides::default(),
+            auto_backup: None,
+        }),
+        name,
+        extra,
+    }
+}
+
+/// Adds save paths to a profile made earlier; nothing else of it changes.
+///
+/// The profile was read again from the file: another program may have added
+/// the same save meanwhile, and a path in it twice would block its restores.
+fn add_paths(profile: &mut Profile, more: Vec<PathBuf>) {
+    if let ProfileKind::Saves(saves) = &mut profile.kind
+        && let SaveSource::Files { paths } | SaveSource::Emulator(EmulatorSave::Plain { paths, .. }) =
+            &mut saves.source
+    {
+        for path in more {
+            let key = same_folder_key(&path);
+            if !paths.iter().any(|own| same_folder_key(own) == key) {
+                paths.push(path);
+            }
+        }
+    }
+}
+
 impl AppService {
     /// The profiles of the picked emulator games, saved at once (3.x
     /// `_add_emulator_profiles`). The name is `<key> - <game name>`, as in
     /// 3.x (`RetroArch`: `<core> - <game name>`); a game whose name is
     /// taken is skipped, not overwritten.
+    ///
+    /// A game whose saves are in a profile already gets no second one,
+    /// whatever the profile is called now. When that profile has only some
+    /// of them (made when the game had one memory card), the others join
+    /// it.
     ///
     /// # Errors
     /// An emulator that is not ported, a save folder that does not exist,
@@ -424,53 +613,67 @@ impl AppService {
         check(self.sandbox(), &store.settings().backup_base_dir)?;
 
         let mut new_profiles: Vec<Profile> = Vec::new();
+        let mut more_paths: Vec<(ProfileId, Vec<PathBuf>)> = Vec::new();
         let mut skipped = 0;
         for game in &request.games {
             // `<key> - <game>`; RetroArch: `<core> - <game>` (3.x).
             let prefix =
                 ss_emulators::profile_prefix(&request.key, &game.label, Path::new(&game.save_path));
             let name = format!("{prefix} - {}", game.name);
-            let taken = store.profiles().find_by_name(&name).is_some()
-                || new_profiles.iter().any(|profile| profile.name == name);
-            if taken {
-                skipped += 1;
-                continue;
-            }
             let paths = std::iter::once(&game.save_path)
                 .chain(&game.extra_paths)
-                .map(|path| save_path(path))
-                .collect::<Result<Vec<_>, _>>()?;
-            let mut extra = Map::new();
-            extra.insert(GAME_ID.into(), Value::String(game.id.clone()));
-            extra.insert(TITLE_ID.into(), Value::String(game.title_id.clone()));
-            extra.insert(FOLDER_LABEL.into(), Value::String(game.label.clone()));
-            if let Some(exe) = executable {
-                extra.insert(EMULATOR_EXECUTABLE.into(), Value::String(exe.to_string()));
+                .map(|path| save_path(path));
+            let taken = store.profiles().find_by_name(&name).is_some()
+                || new_profiles.iter().any(|profile| profile.name == name);
+            let paths = match paths.collect::<Result<Vec<_>, _>>() {
+                Ok(paths) => paths,
+                // The list is old and the save is gone: nothing to add.
+                Err(_) if taken => {
+                    skipped += 1;
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+            // Plain files, or one save inside a PCSX2 memory card or the
+            // xemu disk (the emulator decides).
+            let save = ss_emulators::profile_save(&request.key, &game.title_id, paths)
+                .ok_or(ServiceError::InvalidValue("game"))?;
+            let all = store.profiles().profiles.iter().chain(&new_profiles);
+            match known_saves(all, &request.key, &prefix, &name, &save) {
+                Known::Partly { profile, paths }
+                    if store.profiles().get(profile).is_some()
+                        && !more_paths.iter().any(|(id, _)| *id == profile) =>
+                {
+                    more_paths.push((profile, paths));
+                    continue;
+                }
+                Known::New if !taken => {}
+                _ => {
+                    skipped += 1;
+                    continue;
+                }
             }
-            new_profiles.push(Profile {
-                id: ProfileId::random(),
-                name: name.clone(),
-                kind: ProfileKind::Saves(SaveProfile {
-                    // Chosen for good when the profile is saved, below.
-                    backup_folder: FolderName::from_profile_name(&name),
-                    // Plain files, or one save inside a PCSX2 memory card
-                    // or the xemu disk (the emulator decides).
-                    source: SaveSource::Emulator(
-                        ss_emulators::profile_save(&request.key, &game.title_id, paths)
-                            .ok_or(ServiceError::InvalidValue("game"))?,
-                    ),
-                    overrides: ss_model::Overrides::default(),
-                    auto_backup: None,
-                }),
-                extra,
-            });
+            new_profiles.push(new_profile(name, game, executable, save));
         }
         let added: Vec<String> = new_profiles
             .iter()
             .map(|profile| profile.id.to_string())
             .collect();
-        if !new_profiles.is_empty() {
+        let joined: Vec<JoinedProfile> = more_paths
+            .iter()
+            .filter_map(|(id, _)| store.profiles().get(*id))
+            .map(|profile| JoinedProfile {
+                id: profile.id.to_string(),
+                name: profile.name.clone(),
+            })
+            .collect();
+        if !new_profiles.is_empty() || !more_paths.is_empty() {
             store.update_profiles(&ZonedDateTime::now(), |profiles| {
+                for (id, more) in more_paths {
+                    if let Some(profile) = profiles.profiles.iter_mut().find(|p| p.id == id) {
+                        add_paths(profile, more);
+                    }
+                }
                 for mut profile in new_profiles {
                     let folder = free_backup_folder(profiles, &profile.name);
                     if let ProfileKind::Saves(saves) = &mut profile.kind {
@@ -481,6 +684,13 @@ impl AppService {
             })?;
         }
         tracing::info!("Emulator: {} profile(s) added", added.len());
-        Ok(EmulatorProfilesAdded { added, skipped })
+        for profile in &joined {
+            tracing::info!("Emulator: more saves in the profile '{}'", profile.name);
+        }
+        Ok(EmulatorProfilesAdded {
+            added,
+            joined,
+            skipped,
+        })
     }
 }

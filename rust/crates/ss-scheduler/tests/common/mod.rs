@@ -16,8 +16,8 @@ use jiff::tz::TimeZone;
 use ss_model::{FolderName, ProfileId, ProfileSet, read_profiles};
 use ss_platform::process::{ProcessError, ProcessList};
 use ss_scheduler::{
-    BackupOutcome, ChangeFeed, CloudOutcome, CloudTiming, FakeClock, Host, NoFeed, RecordedEvents,
-    Scheduler, SchedulerEvent, Snapshot, Tuning,
+    BackupOutcome, ChangeFeed, CloudOutcome, CloudTiming, FakeClock, Host, MissingRecord, NoFeed,
+    RecordedEvents, Scheduler, SchedulerEvent, Snapshot, Tuning,
 };
 
 /// The fake clock starts at the real time (whole seconds): folders get the
@@ -67,6 +67,8 @@ pub struct FakeHost {
     in_job: AtomicBool,
     /// Simulated length of a backup.
     pub backup_takes: Mutex<Duration>,
+    /// The missing save folders kept between runs.
+    pub missing: Mutex<Vec<MissingRecord>>,
 }
 
 impl FakeHost {
@@ -154,6 +156,14 @@ impl Host for FakeHost {
         self.end_job();
         outcome
     }
+
+    fn missing(&self) -> Vec<MissingRecord> {
+        self.missing.lock().expect("lock").clone()
+    }
+
+    fn keep_missing(&self, records: &[MissingRecord]) {
+        *self.missing.lock().expect("lock") = records.to_vec();
+    }
 }
 
 pub trait WallNow {
@@ -175,6 +185,20 @@ pub struct World {
     pub events: RecordedEvents,
     pub scheduler: Scheduler,
     pub elapsed: Duration,
+}
+
+fn scheduler(
+    clock: &Arc<FakeClock>,
+    processes: &FakeProcesses,
+    feed: Box<dyn ChangeFeed>,
+) -> Scheduler {
+    Scheduler::new(
+        Arc::clone(clock) as Arc<dyn ss_scheduler::Clock>,
+        Box::new(processes.clone()),
+        feed,
+        Tuning::default(),
+    )
+    .with_time_zone(TimeZone::UTC)
 }
 
 /// One profile entry of `game_save_profiles.json`.
@@ -222,14 +246,9 @@ impl World {
             cloud_results: Mutex::new(VecDeque::new()),
             in_job: AtomicBool::new(false),
             backup_takes: Mutex::new(Duration::from_secs(2)),
+            missing: Mutex::new(Vec::new()),
         });
-        let scheduler = Scheduler::new(
-            Arc::clone(&clock) as Arc<dyn ss_scheduler::Clock>,
-            Box::new(processes.clone()),
-            feed,
-            Tuning::default(),
-        )
-        .with_time_zone(TimeZone::UTC);
+        let scheduler = scheduler(&clock, &processes, feed);
         Self {
             dir,
             backup_root,
@@ -240,6 +259,12 @@ impl World {
             scheduler,
             elapsed: Duration::ZERO,
         }
+    }
+
+    /// SaveState is closed and started again: only what the host kept is
+    /// still known.
+    pub fn restart(&mut self) {
+        self.scheduler = scheduler(&self.clock, &self.processes, Box::new(NoFeed));
     }
 
     pub fn path(&self, relative: &str) -> PathBuf {

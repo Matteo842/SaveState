@@ -126,9 +126,21 @@ Durante l'esecuzione:
 - **Ripristino:** scrive nel disco solo il gioco del profilo, poi rilegge
   tutto; se qualcosa va storto il disco torna com'era (il lavoro lo fa
   `ss-xemu`). Un backup di un altro gioco viene rifiutato.
-- **xemu aperto:** xemu tiene il disco aperto, quindi backup e ripristino
-  vanno rifiutati mentre gira. Per ora il controllo è finto (non trova mai
-  xemu): quello vero arriva con `ss-platform`.
+- **xemu aperto:** xemu tiene il disco aperto e lo riscrive, quindi il
+  ripristino viene rifiutato (`XemuError::Running`), anche se xemu si apre
+  tra la conferma e la scrittura. Chi usa il crate dice quali programmi
+  girano (tratto `Programs` in `src/context.rs`; `ss-service` usa l'elenco
+  dei processi). Se l'elenco non si legge, il ripristino non si blocca. Un
+  xemu con l'eseguibile rinominato non si riconosce.
+- **Backup con xemu aperto:** si fa (test
+  `differs_from_3x_a_running_xemu_does_not_stop_the_backup`; la 3.x
+  rifiutava). Il disco viene solo letto. Se xemu sta scrivendo proprio in
+  quel momento, il backup può contenere un salvataggio a metà: il prossimo
+  lo corregge.
+- **Prima del ripristino:** `xemu_disk` dice quale disco usa un profilo e
+  se si può usare adesso (c'è, xemu è chiuso, si può scrivere, contiene la
+  partizione dei salvataggi). Non scrive niente. `plan_restore` fa lo
+  stesso controllo.
 - **Dimensione massima:** si misura quello che finisce nello zip (il file
   XBSV), non il disco intero. La 3.x per xemu saltava questo controllo.
 

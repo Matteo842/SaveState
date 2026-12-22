@@ -26,6 +26,7 @@ import { CloudPanel } from "./cloud_utils/CloudPanel";
 import { useCloud } from "./cloud_utils/useCloud";
 import { baseName, escapeHtml } from "./common/format";
 import { tr } from "./common/i18n";
+import { skippedTexts } from "./common/notices";
 import { notesKey, problemText } from "./common/startup";
 import { padFocus } from "./controller/focus";
 import { PROFILE_ACTIONS } from "./controller/model";
@@ -259,6 +260,8 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           void reload();
         } else if (event.type === "backupNotDone") {
           addLog(`automatic backup ${event.profile}: ${event.message}`);
+        } else if (event.type === "savesMissing") {
+          for (const { profile, paths } of event.profiles) addLog(`automatic backup ${profile}: not found: ${paths.join(", ")}`);
         } else if (event.type === "uploadNotDone") {
           addLog(`upload ${event.folders.join(", ")}: ${event.message}`);
         } else if (event.type === "syncDone") {
@@ -505,13 +508,20 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         await ask({ title: tr("Restore Failed"), text: reason, icon: "critical" });
         return;
       }
-      const destinations = plan.targets.map((target) => `- ${target.destination}`).join("\n");
+      const list = (replaced: boolean) =>
+        plan.targets
+          .filter((target) => target.replaced === replaced)
+          .map((target) => `- ${target.destination}`)
+          .join("\n");
+      // A path that joined the profile after this backup (a second memory
+      // card), or a folder that was empty then.
+      const untouched = list(false);
       const answer = await ask({
         title: tr("Confirm Final Restore"),
         text: tr(
           "WARNING!\nRestoring '{0}' will overwrite files in the following destinations:\n{1}\n\nProceed?",
           baseName(archive),
-          destinations,
+          untouched ? `${list(true)}\n\n${tr("Not in this backup, left as they are:")}\n${untouched}` : list(true),
         ),
         icon: "warning",
         buttons: yesNo(false),
@@ -529,10 +539,13 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
   const restoreLatest = async (ids: string[]) => {
     try {
       const preview = await service.previewRestore({ kind: "latest", profiles: ids });
-      const skippedNames = preview.skipped.map((outcome) => outcome.profile);
+      const skipped = skippedTexts(preview.skipped);
+      for (const outcome of preview.skipped) {
+        if (outcome.code !== "noBackup" && outcome.message) addLog(`${outcome.profile}: ${outcome.message}`);
+      }
       if (preview.restores.length === 0) {
         let text = tr("No profiles can be restored.\n\n");
-        if (skippedNames.length) text += tr("Skipped (no backups): {0}\n", skippedNames.join(", "));
+        text += skipped.join("\n");
         await ask({ title: tr("Nothing to Restore"), text, icon: "warning" });
         return;
       }
@@ -544,7 +557,8 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           plan.profile,
         );
       }
-      if (skippedNames.length) text += tr("\nSkipped (no backups): {0}", skippedNames.join(", "));
+      for (const line of skipped) text += `\n${line}`;
+      if (preview.restores.some((plan) => plan.xemu)) text += `\n\n${tr("Keep xemu closed while restoring.")}`;
       text += tr("\n\nWARNING: This will overwrite existing save files!\nProceed?");
       const answer = await ask({ title: tr("Confirm Batch Restore"), text, icon: "warning", buttons: yesNo(false) });
       if (answer !== "yes") {

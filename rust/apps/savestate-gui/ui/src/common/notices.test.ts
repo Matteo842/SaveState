@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProfileOutcome, ShortcutBackupView } from "../api/types";
 import { intervalParts, processNames, toEdit } from "../gui_components/AutoBackupBox";
-import { backupProblem, cloudProblem, keptLine, noticeText } from "./notices";
+import { backupProblem, cloudProblem, keptLine, noticeText, skippedTexts } from "./notices";
 
 function outcome(profile: string, change: Partial<ProfileOutcome> = {}): ProfileOutcome {
   return {
@@ -37,6 +37,24 @@ describe("notification texts", () => {
     expect(backupProblem("Alpha", { code: "new", message: "why" })).toBe("Automatic backup failed for 'Alpha'.\nwhy");
   });
 
+  it("tells which save folders disappeared, in one notification", () => {
+    const text = (driveAway: boolean, partly: boolean, ...names: string[]) =>
+      noticeText({ notice: { kind: "savesMissing", driveAway, profiles: names.map((name) => ({ name, partly })) } });
+    const wait = "\nAutomatic backup waits until the saves are back. The backups already made stay.";
+    expect(text(false, false, "Alpha")).toEqual({
+      ok: false,
+      title: "Save Folder Not Found",
+      message: `Alpha: save folder not found.${wait}`,
+    });
+    expect(text(false, true, "Alpha").message).toBe(`Alpha: not all of its save folders were found.${wait}`);
+    expect(text(true, false, "Alpha").title).toBe("Save Drive Not Connected");
+    expect(text(true, false, "Alpha").message).toContain("not been connected for a week");
+    // Many together: a few names, then a number.
+    expect(text(false, false, "A", "B", "C", "D", "E", "F", "G").message).toBe(
+      `The save folders of these profiles were not found: A, B, C, D, E and 2 more.${wait}`,
+    );
+  });
+
   it("tells the result of a shortcut", () => {
     const report = (...results: ProfileOutcome[]) => ({ results, cancelled: false });
     expect(shortcut({ report: report(outcome("Alpha")) })).toEqual({
@@ -68,6 +86,21 @@ describe("notification texts", () => {
   it("explains what the cloud misses", () => {
     expect(cloudProblem("ftp", "cloudNotConfigured")).toContain("FTP server is not configured");
     expect(cloudProblem("smb", "cloudServer", "server text")).toBe("server text");
+  });
+});
+
+describe("profiles left out of a restore of several", () => {
+  // 3.x wrote "no backups" for every reason.
+  it("differs from 3.x: says the real reason", () => {
+    const skipped = (profile: string, code: string) => outcome(profile, { status: "skipped", code });
+    expect(skippedTexts([])).toEqual([]);
+    expect(
+      skippedTexts([skipped("A", "noBackup"), skipped("B", "xemuRunning"), skipped("C", "noBackup"), skipped("D", "pathsMissing")]),
+    ).toEqual([
+      "Skipped (no backups): A, C",
+      "Skipped (xemu is open, close it first): B",
+      "Skipped (cannot be restored now, see the log): D",
+    ]);
   });
 });
 

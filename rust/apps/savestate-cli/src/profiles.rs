@@ -190,6 +190,12 @@ fn detect(
                 added.added.len(),
                 added.skipped
             );
+            for profile in &added.joined {
+                println!(
+                    "Saves added to the profile '{}': make a backup to have them in it",
+                    profile.name
+                );
+            }
             Ok(true)
         }
         DropView::RomFolder { name, searched, .. } => {

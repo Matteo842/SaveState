@@ -35,9 +35,19 @@ export function folderLabel(label: string): string {
       return tr("Yuzu Folder");
     case "Citron Folder":
       return tr("Citron Folder");
-    default:
-      return label;
+    default: {
+      // Two PS3 or PS4 users with the same game (ss-emulators `users.rs`).
+      const user = /^user (\d+)$/.exec(label);
+      return user ? tr("user {0}", user[1]) : label;
+    }
   }
+}
+
+/** A row of the list: the game, with its user when that tells two rows apart. */
+export function rowName(game: EmulatorGameGroup): string {
+  const [only] = game.options;
+  if (game.options.length > 1) return tr("{0}   ({1} folders)", game.name, game.options.length);
+  return only?.name === game.name ? translatedName(only) : game.name;
 }
 
 /** The name of a save as 3.x wrote it, with the translated folder label (also the profile name). */
@@ -397,7 +407,7 @@ function GameListDialog({ emulator, games, onDone, romFolder, chosen: listPage }
                 onDoubleClick={accept}
               >
                 <span className="item-text">
-                  {game.options.length > 1 ? tr("{0}   ({1} folders)", game.name, game.options.length) : game.name}
+                  {rowName(game)}
                 </span>
               </div>
             ))}

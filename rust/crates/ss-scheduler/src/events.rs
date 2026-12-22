@@ -6,6 +6,8 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 
+use crate::missing::{MissingKind, MissingSaves};
+
 /// What started an automatic backup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -68,6 +70,13 @@ pub enum SchedulerEvent {
         code: &'static str,
         message: String,
         retry_in_seconds: Option<u64>,
+    },
+    /// Save folders that are not there: their profiles are not backed up
+    /// until they are back. Told once for each time they disappear; all
+    /// the profiles found together are in one event.
+    SavesMissing {
+        kind: MissingKind,
+        profiles: Vec<MissingSaves>,
     },
     /// The new backups went to the cloud.
     UploadDone {

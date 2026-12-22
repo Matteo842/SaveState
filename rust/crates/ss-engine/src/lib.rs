@@ -30,7 +30,7 @@ pub use backup::{
     plan_backup, run_backup,
 };
 pub use checks::FREE_SPACE_MARGIN;
-pub use context::{AppContext, Clock, Disk, SystemClock, SystemDisk};
+pub use context::{AppContext, Clock, Disk, Programs, SystemClock, SystemDisk, UnknownPrograms};
 pub use error::{BackupFolderError, LooseArchiveError, PlanError, ProfileError, RestoreFailure};
 pub use handler::{MissingHandler, SaveHandler};
 pub use loose::{plan_loose_restore, read_archive_manifest};
@@ -40,5 +40,5 @@ pub use restore::{
     list_profile_backups, plan_latest_restore, plan_profile_restore, run_restore,
 };
 pub use select::Skipped;
-pub use xemu::{XemuError, XemuRestore};
+pub use xemu::{XemuDisk, XemuError, XemuRestore, xemu_disk};
 pub use ymir::{YmirError, YmirRestore};

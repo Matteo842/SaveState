@@ -6,8 +6,10 @@
 // Automatic backup: a few seconds after "Enable automatic backup" is saved
 // a pretended one runs, with its notification. The states that need another
 // computer are chosen in the address:
-//   ?notify            one notification of each kind
+//   ?notify            one notification of each kind; =missing: the save
+//                      folders that disappeared
 //   ?cloud=...         the cloud: mockCloud.ts lists its states
+//   ?joined            a picked emulator game was in a profile with one card
 //   ?steam=... ?minecraft=...   the games to add: mockGames.ts
 //   ?pad=on|off        the controller: mockController.ts
 //   ?tray=off          "Minimize to tray" starts off
@@ -238,6 +240,23 @@ export function mockService(): Service {
     toasts.setCloud(toast, { state: "synced", provider: "google_drive" });
   };
 
+  /** `?notify=missing`: save folders that disappeared. */
+  const showMissingNotices = () => {
+    const show = (driveAway: boolean, partly: boolean, ...names: string[]) =>
+      toasts.show({
+        notice: { kind: "savesMissing", driveAway, profiles: names.map((name) => ({ name, partly })) },
+        game: names.length === 1 ? gameOf(names[0]!) : null,
+        cloud: null,
+        durationMs: 60_000,
+      });
+    const many = ["Pixel Knights", "Neon Drift", "Tidal Echo", "Ember Tactics", "Rune Forge", "Lunar Farm", "Quiet Meadow"];
+    show(false, false, "Starfall Odyssey");
+    show(false, false, ...many);
+    show(false, true, "Pixel Knights");
+    show(true, false, "Neon Drift");
+    show(true, false, ...many);
+  };
+
   /** `?notify`: one of each kind (three at a time, the others follow). */
   const showEveryNotice = () => {
     const shortcut = (name: string, ok: boolean, results: ProfileOutcome[]): Notice => ({
@@ -359,7 +378,8 @@ export function mockService(): Service {
   return {
     real: false,
     windowReady: async () => {
-      if (choice.has("notify")) showEveryNotice();
+      if (choice.get("notify") === "missing") showMissingNotices();
+      else if (choice.has("notify")) showEveryNotice();
       return 0;
     },
     appInfo: async (): Promise<AppInfo> => ({
@@ -420,8 +440,21 @@ export function mockService(): Service {
             bytes: 200_000,
             targets: [{ destination: `C:\\Users\\Player\\Saved Games\\${name}`, files: 3, replaced: true }],
             otherProfile: null,
+            xemu: false,
           })),
         skipped: [],
+      };
+    },
+    // `?xemu` (ready), `?xemu=missing`, `?xemu=xemuRunning`, `?xemu=unusable`.
+    restoreDisk: async () => {
+      const asked = choice.get("xemu");
+      if (asked === null) return null;
+      const states = ["missing", "xemuRunning", "unusable"] as const;
+      const state = states.find((name) => name === asked) ?? "ready";
+      return {
+        path: "D:\\Emulators\\xemu\\xbox_hdd.qcow2",
+        state,
+        message: state === "ready" ? null : "the exact problem",
       };
     },
     runRestore: async (request) => {
@@ -469,14 +502,14 @@ export function mockService(): Service {
       if (games) return games;
       const name = file.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
       // A dropped yuzu-family program: its games (as the ss-service test).
-      const emulator = /(yuzu|citron|eden|eglantine|lichii)/i.exec(name)?.[1].toLowerCase();
+      const emulator = /(yuzu|citron|eden|eglantine|lichii|shadps4|rpcs3)/i.exec(name)?.[1].toLowerCase();
       if (emulator) {
         return {
           kind: "emulator",
           key: emulator,
           name: emulator,
           executable: file,
-          games: mockEmulatorGames(),
+          games: /shadps4|rpcs3/.test(emulator) ? mockTwoUsers() : mockEmulatorGames(),
           target: file,
           asksRomFolder: false,
           romFolder: null,
@@ -537,7 +570,9 @@ export function mockService(): Service {
         backups.set(name, []);
         added.push(name);
       }
-      return { added, skipped };
+      // `?joined`: the profile was there with only one memory card.
+      const joined = choice.has("joined") ? [{ id: PROFILES[0].name, name: PROFILES[0].name }] : [];
+      return joined.length ? { added: [], joined, skipped: 0 } : { added, joined, skipped };
     },
     createProfile: async (profile) => {
       if (!profile.path.trim()) throw { code: "pathEmpty", message: "the save path is empty", details: [] };
@@ -741,6 +776,21 @@ export function mockService(): Service {
     startDragging: async () => {},
     startResizing: async () => {},
   };
+}
+
+/** PS3 or PS4 games: one of them saved by two users, one with a name and one without. */
+function mockTwoUsers(): EmulatorGameGroup[] {
+  const game = (name: string, titleId: string, user: number, label: string | null): EmulatorGameGroup => {
+    const shown = label ? `${name} (${label})` : name;
+    const savePath = `D:\\Emulators\\user\\savedata\\${user}\\${titleId}`;
+    const option = { id: `${titleId}_${user}`, name: shown, titleId, label: label ?? "", savePath, user: "", lastSaved: 1765700000 };
+    return { name: shown, page: null, options: [option] };
+  };
+  return [
+    game("Ember Trials", "CUSA10001", 1, "Giulia"),
+    game("Ember Trials", "CUSA10001", 2, "user 2"),
+    game("Paper Harbor", "CUSA10002", 1, null),
+  ];
 }
 
 /** Switch games of a dropped yuzu: one in two folders, one never saved. */

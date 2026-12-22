@@ -9,6 +9,11 @@
 //! 3. otherwise the same position in the profile's list of paths, as 3.x
 //!    does on another system.
 //!
+//! A backup can have fewer parts than the profile has paths (a second
+//! memory card joined the profile after the backup): each part must still
+//! go to one path, by path or by name and never by position, and the
+//! others are left as they are.
+//!
 //! The backup's paths come from the manifest: `sources` in a 4.0 backup,
 //! `paths` in a 3.x backup (with the 3.x names, see `layout_3x`). A zip
 //! without manifest is matched by name only, like 3.x does.
@@ -48,7 +53,8 @@ pub enum TargetContents {
     /// The file is replaced by this entry.
     File { entry: String },
     /// The backup has nothing for this destination (it was an empty folder
-    /// when the backup was made): the destination is left as it is.
+    /// when the backup was made, or the path joined the profile later): the
+    /// destination is left as it is.
     Nothing,
 }
 
@@ -421,6 +427,8 @@ fn last_part(name: &str) -> &str {
 }
 
 /// Same paths, else same names, else same order (only with equal counts).
+/// With fewer sources than destinations: same paths or same names, and the
+/// destinations without a source get nothing.
 fn map_sources(
     sources: Vec<ArchiveSource>,
     destinations: &[PathBuf],
@@ -442,7 +450,7 @@ fn map_sources(
     let (mapping, order) = match order {
         Some(found) => found,
         None if sources.len() == destinations.len() => {
-            (Mapping::SameOrder, (0..sources.len()).collect())
+            (Mapping::SameOrder, (0..sources.len()).map(Some).collect())
         }
         None => {
             return Err(RestoreError::NoMapping {
@@ -455,22 +463,23 @@ fn map_sources(
     let contents = order
         .into_iter()
         .map(|index| {
-            sources[index]
-                .take()
+            index
+                .and_then(|index| sources[index].take())
                 .map_or(TargetContents::Nothing, |source| source.contents)
         })
         .collect();
     Ok((mapping, contents))
 }
 
-/// For each destination, the index of the only source that fits; `None`
-/// unless every destination and every source is used exactly once.
+/// For each destination, the index of the only source that fits. `None`
+/// unless every source is used exactly once and, with as many destinations,
+/// every destination has one.
 fn match_one_to_one(
     sources: &[ArchiveSource],
     destinations: &[PathBuf],
     fits: impl Fn(&ArchiveSource, &Path) -> bool,
-) -> Option<Vec<usize>> {
-    if sources.len() != destinations.len() {
+) -> Option<Vec<Option<usize>>> {
+    if sources.len() > destinations.len() {
         return None;
     }
     let mut used = vec![false; sources.len()];
@@ -480,46 +489,53 @@ fn match_one_to_one(
             .iter()
             .enumerate()
             .filter(|(_, source)| fits(source, destination));
-        let (index, _) = found.next()?;
+        let Some((index, _)) = found.next() else {
+            order.push(None);
+            continue;
+        };
         if found.next().is_some() || used[index] {
             return None;
         }
         used[index] = true;
-        order.push(index);
+        order.push(Some(index));
     }
-    Some(order)
+    used.iter().all(|used| *used).then_some(order)
 }
 
 /// A zip without manifest, as 3.x does: a folder named like the
-/// destination, else the only file with the destination's file name.
+/// destination, else the only file with the destination's file name. A
+/// destination without either is left as it is, when another one has
+/// something (every file of the zip must still have its place).
 fn by_names(
     destinations: &[PathBuf],
     entries: &[Entry],
 ) -> Result<Vec<TargetContents>, RestoreError> {
-    destinations
+    let contents: Vec<TargetContents> = destinations
         .iter()
         .map(|destination| {
-            let nothing = || RestoreError::NothingFor(destination.clone());
-            let name = destination
-                .file_name()
-                .and_then(OsStr::to_str)
-                .ok_or_else(nothing)?;
+            let Some(name) = destination.file_name().and_then(OsStr::to_str) else {
+                return TargetContents::Nothing;
+            };
             if entries.iter().any(|e| !e.is_dir && is_below(&e.name, name)) {
-                return Ok(TargetContents::Folder {
+                return TargetContents::Folder {
                     root: name.to_owned(),
-                });
+                };
             }
             let mut files = entries
                 .iter()
                 .filter(|e| !e.is_dir && last_part(&e.name) == name);
             match (files.next(), files.next()) {
-                (Some(file), None) => Ok(TargetContents::File {
+                (Some(file), None) => TargetContents::File {
                     entry: file.name.clone(),
-                }),
-                _ => Err(nothing()),
+                },
+                _ => TargetContents::Nothing,
             }
         })
-        .collect()
+        .collect();
+    if contents.iter().all(|c| *c == TargetContents::Nothing) {
+        return Err(RestoreError::NothingFor(destinations[0].clone()));
+    }
+    Ok(contents)
 }
 
 /// A folder never replaces a file, nor a file a folder.

@@ -13,13 +13,17 @@
 //! per save slot named after the game id (`BLUS30443-SAVE00`,
 //! `BLUS30443-SYS`), each with a `PARAM.SFO`. The folders of one game form
 //! one entry, named by the `TITLE` of their `PARAM.SFO`, else the game id.
+//!
+//! A game saved by two PS3 users says which one (see
+//! [`crate::toolbox::users`]): the name of a user is the only content of
+//! `home/<user>/localusername`.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use ss_sources::py::Os;
 
-use crate::toolbox::{places, saves, sfo, yaml};
+use crate::toolbox::{places, saves, sfo, users, yaml};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The RPCS3 adapter of the registry.
@@ -35,6 +39,8 @@ const FOLDER: &str = "rpcs3";
 const CONFIG_DIR_VAR: &str = "RPCS3_CONFIG_DIR";
 /// The `vfs.yml` placeholder for the data folder.
 const EMULATOR_DIR: &str = "$(EmulatorDir)";
+/// The file with the name of a PS3 user, in its folder.
+const USER_NAME: &str = "localusername";
 
 impl Rpcs3 {
     /// The data folders RPCS3 may use, the dropped one first.
@@ -76,11 +82,18 @@ impl Rpcs3 {
             .map(|dir| dev_hdd0(dir, ctx).join("home"))
             .collect();
         let mut games = Vec::new();
+        let mut names = BTreeMap::new();
         let mut seen = HashSet::new();
         for home in places::existing(homes) {
             for (user, user_dir) in saves::subdirs(&home) {
                 if user.len() != 8 || !user.bytes().all(|b| b.is_ascii_digit()) {
                     continue;
+                }
+                let Ok(number) = user.parse::<u32>() else {
+                    continue;
+                };
+                if let Some(name) = users::name_in_file(&user_dir.join(USER_NAME)) {
+                    names.entry(number).or_insert(name);
                 }
                 let savedata = user_dir.join("savedata");
                 for (title_id, folders) in saves::folders_by_title_id(&savedata) {
@@ -94,7 +107,7 @@ impl Rpcs3 {
                     let Some((save_folder, extra)) = folders.split_first() else {
                         continue;
                     };
-                    games.push(EmulatorGame {
+                    let game = EmulatorGame {
                         emulator: RPCS3.key(),
                         game_name: sfo::first_title(&folders, "PARAM.SFO")
                             .unwrap_or_else(|| title_id.clone()),
@@ -103,11 +116,12 @@ impl Rpcs3 {
                         label_in_name: false,
                         save_folder: save_folder.clone(),
                         extra_folders: extra.to_vec(),
-                    });
+                    };
+                    games.push((number, game));
                 }
             }
         }
-        games
+        users::tell_apart(games, &names)
     }
 }
 
@@ -142,6 +156,10 @@ impl EmulatorAdapter for Rpcs3 {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         EmulatorScan::Games(Self::find_games(exe_dir, ctx))
+    }
+
+    fn label_is_user(&self) -> bool {
+        true
     }
 }
 
@@ -186,10 +204,25 @@ mod tests {
         fs::create_dir_all(home.join("notauser/savedata/BLES00001-X")).expect("mkdir");
         let games = Rpcs3::find_games(Some(&exe), &windows(tmp.path()));
         assert_eq!(games.len(), 2);
-        assert_eq!(games[0].display_name(), "Fixture Souls");
+        // Two users: 3.x gave both the same name.
+        assert_eq!(games[0].display_name(), "Fixture Souls (user 1)");
         assert_eq!(games[0].folders().collect::<Vec<_>>(), [&slot0, &sys]);
-        assert_eq!(games[1].display_name(), "BLUS30443");
+        assert_eq!(games[1].display_name(), "BLUS30443 (user 2)");
         assert_eq!(games[1].save_folder, other_user);
+
+        // The names RPCS3 shows, when it has them.
+        fs::write(home.join("00000002/localusername"), "Anna").expect("write");
+        let games = Rpcs3::find_games(Some(&exe), &windows(tmp.path()));
+        assert_eq!(games[0].display_name(), "Fixture Souls (user 1)");
+        assert_eq!(games[1].display_name(), "BLUS30443 (Anna)");
+
+        // One user: the name of the game alone, as in 3.x.
+        fs::write(home.join("00000001/localusername"), "Matteo").expect("write");
+        fs::remove_dir_all(home.join("00000002/savedata")).expect("remove");
+        let games = Rpcs3::find_games(Some(&exe), &windows(tmp.path()));
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0].display_name(), "Fixture Souls");
+        assert_eq!(games[0].id(), "BLUS30443");
     }
 
     #[test]

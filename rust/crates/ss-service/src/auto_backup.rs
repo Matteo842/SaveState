@@ -14,8 +14,9 @@ use ss_engine::list_profile_backups;
 use ss_model::{FolderName, PROFILES_FILE_NAME, ProfileId, SETTINGS_FILE_NAME, effective_settings};
 use ss_platform::process::SystemProcesses;
 use ss_scheduler::{
-    BackupOutcome, CloudFailure, CloudOutcome, CloudTiming, Host, NoFeed, NoSchedulerEvents,
-    NotifyFeed, Scheduler, SchedulerSink, Signal, Snapshot, StatusView, SystemClock, Tuning,
+    BackupOutcome, CloudFailure, CloudOutcome, CloudTiming, Host, MissingRecord, NoFeed,
+    NoSchedulerEvents, NotifyFeed, Scheduler, SchedulerSink, Signal, Snapshot, StatusView,
+    SystemClock, Tuning,
 };
 
 use crate::cloud::{CloudDirection, CloudSyncView};
@@ -122,6 +123,14 @@ impl Host for ServiceHost<'_> {
             self.service
                 .cloud_sync(CloudDirection::Upload, None, self.jobs),
         )
+    }
+
+    fn missing(&self) -> Vec<MissingRecord> {
+        self.service.missing_saves()
+    }
+
+    fn keep_missing(&self, records: &[MissingRecord]) {
+        self.service.keep_missing_saves(records);
     }
 }
 

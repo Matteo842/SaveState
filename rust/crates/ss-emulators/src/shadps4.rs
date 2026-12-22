@@ -16,11 +16,17 @@
 //! Both are searched: an update does not move the old saves. One game per
 //! `<title id>` folder of each user; the name comes from the PS4 title
 //! database, else the title id (as in 3.x).
+//!
+//! A game saved by two PS4 users says which one (see
+//! [`crate::toolbox::users`]). The user names are in `users.json` of the
+//! data folder (`user_manager.cpp`). That file also holds the password and
+//! the token of the user's shadNet account: only the id and the name are
+//! taken out of it, and nothing of it is ever logged.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::toolbox::{names, places, saves, titles, toml};
+use crate::toolbox::{names, places, saves, titles, toml, users};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The shadPS4 adapter of the registry.
@@ -34,6 +40,10 @@ const FOLDER: &str = "shadPS4";
 const FLATPAK_ID: &str = "net.shadps4.shadPS4";
 /// The portable data folder next to the executable (`PORTABLE_DIR`).
 const PORTABLE_DIR: &str = "user";
+/// The file with the users, in the data folder.
+const USERS_FILE: &str = "users.json";
+/// The first PS4 user of shadPS4 from v0.21 (`home/1000`).
+const FIRST_USER: u32 = 1000;
 
 impl ShadPs4 {
     /// The data folders (`user`), portable first.
@@ -49,32 +59,75 @@ impl ShadPs4 {
     /// The games found for shadPS4.
     pub fn find_games(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<EmulatorGame> {
         let mut games = Vec::new();
+        let mut names = BTreeMap::new();
         let mut seen = HashSet::new();
         for user_dir in Self::user_dirs(exe_dir, ctx) {
+            for (user, name) in user_names(&user_dir) {
+                names.entry(user).or_insert(name);
+            }
             // Up to v0.20: <savedata>/<user>/<title id>.
             let old_roots = [
                 Some(user_dir.join("savedata")),
                 save_data_setting(&user_dir, ctx),
             ];
             for root in places::existing(old_roots.into_iter().flatten()) {
-                for (_, user) in saves::subdirs(&root) {
-                    add_titles(&user, &mut games, &mut seen);
+                for (id, user) in saves::subdirs(&root) {
+                    add_titles(&id, &user, &mut games, &mut seen);
                 }
             }
             // From v0.21: <home>/<user>/savedata/<title id>.
             let homes = [Some(user_dir.join("home")), home_setting(&user_dir, ctx)];
             for home in places::existing(homes.into_iter().flatten()) {
-                for (_, user) in saves::subdirs(&home) {
-                    add_titles(&user.join("savedata"), &mut games, &mut seen);
+                for (id, user) in saves::subdirs(&home) {
+                    add_titles(&id, &user.join("savedata"), &mut games, &mut seen);
                 }
             }
         }
-        games
+        users::tell_apart(games, &names)
     }
 }
 
-/// One game per title id folder of `dir`, each real folder once.
-fn add_titles(dir: &Path, games: &mut Vec<EmulatorGame>, seen: &mut HashSet<PathBuf>) {
+/// The number of a user, counted from 1. The first user was `1` up to
+/// v0.20 and is `1000` from v0.21, which offers to copy the saves of the
+/// one to the other: they are the same person.
+fn user_number(id: u32) -> u32 {
+    if id >= FIRST_USER {
+        id - FIRST_USER + 1
+    } else {
+        id
+    }
+}
+
+/// The names in `users.json`, by user number.
+fn user_names(user_dir: &Path) -> Vec<(u32, String)> {
+    let users = std::fs::read(user_dir.join(USERS_FILE))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
+    let Some(users) = users
+        .as_ref()
+        .and_then(|json| json.pointer("/Users/user")?.as_array())
+    else {
+        return Vec::new();
+    };
+    users
+        .iter()
+        .filter_map(|user| {
+            let id = u32::try_from(user.get("user_id")?.as_u64()?).ok()?;
+            let name = users::clean_name(user.get("user_name")?.as_str()?)?;
+            Some((user_number(id), name))
+        })
+        .collect()
+}
+
+/// One game per title id folder of `dir`, the saves of the user `user`,
+/// each real folder once.
+fn add_titles(
+    user: &str,
+    dir: &Path,
+    games: &mut Vec<users::UserGame>,
+    seen: &mut HashSet<PathBuf>,
+) {
+    let user = user.parse().map_or(users::NOT_A_USER, user_number);
     for (title_id, save_folder) in saves::subdirs(dir) {
         if !saves::is_sony_title_id(&title_id)
             || !seen.insert(places::same_folder_key(&save_folder))
@@ -86,7 +139,7 @@ fn add_titles(dir: &Path, games: &mut Vec<EmulatorGame>, seen: &mut HashSet<Path
             .map(names::clean_title)
             .filter(|name| !name.is_empty())
             .unwrap_or_else(|| title_id.clone());
-        games.push(EmulatorGame {
+        let game = EmulatorGame {
             emulator: SHADPS4.key(),
             title_id,
             game_name,
@@ -94,7 +147,8 @@ fn add_titles(dir: &Path, games: &mut Vec<EmulatorGame>, seen: &mut HashSet<Path
             label_in_name: false,
             save_folder,
             extra_folders: Vec::new(),
-        });
+        };
+        games.push((user, game));
     }
 }
 
@@ -126,6 +180,10 @@ impl EmulatorAdapter for ShadPs4 {
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         EmulatorScan::Games(Self::find_games(exe_dir, ctx))
+    }
+
+    fn label_is_user(&self) -> bool {
+        true
     }
 }
 
@@ -253,14 +311,45 @@ mod tests {
     #[test]
     fn differs_from_3x_other_users_are_not_overwritten() {
         // 3.x keyed the games by title id only: the same game saved by
-        // two PS4 users kept only the last folder listed. Both are found.
+        // two PS4 users kept only the last folder listed. Both are found,
+        // each with its user.
         let tmp = tempfile::tempdir().expect("tempdir");
         let exe = tmp.path().join("shadps4");
         save(&exe.join("user/savedata/1/CUSA00001/A"));
         save(&exe.join("user/savedata/2/CUSA00001/A"));
+        let shown = || {
+            ShadPs4::find_games(Some(&exe), &windows(tmp.path()))
+                .iter()
+                .map(EmulatorGame::display_name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(shown(), ["THE PLAYROOM (user 1)", "THE PLAYROOM (user 2)"]);
+        // The names of shadPS4 (`users.json` has more, not used).
+        let users = serde_json::json!({"Users": {"user": [
+            {"user_id": 1000, "user_name": "Matteo", "shadnet_password": "x"},
+            {"user_id": 1001, "user_name": "Anna"},
+        ]}});
+        fs::write(exe.join("user/users.json"), users.to_string()).expect("write");
+        assert_eq!(shown(), ["THE PLAYROOM (Matteo)", "THE PLAYROOM (Anna)"]);
+        fs::write(exe.join("user/users.json"), "{\"Users\": 3}").expect("write");
+        assert_eq!(shown(), ["THE PLAYROOM (user 1)", "THE PLAYROOM (user 2)"]);
+    }
+
+    #[test]
+    fn one_user_keeps_the_name_also_with_both_layouts() {
+        // `savedata/1` of old versions and `home/1000` of new ones: the
+        // same person.
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let exe = tmp.path().join("shadps4");
+        save(&exe.join("user/savedata/1/CUSA00001/A"));
+        save(&exe.join("user/home/1000/savedata/CUSA00001/A"));
+        save(&exe.join("user/home/1001/savedata/CUSA00002/A"));
+        let games = ShadPs4::find_games(Some(&exe), &windows(tmp.path()));
+        let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
         assert_eq!(
-            ShadPs4::find_games(Some(&exe), &windows(tmp.path())).len(),
-            2
+            names,
+            ["THE PLAYROOM", "THE PLAYROOM", "KILLZONE SHADOW FALL"]
         );
+        assert!(games.iter().all(|g| g.id() == g.title_id));
     }
 }

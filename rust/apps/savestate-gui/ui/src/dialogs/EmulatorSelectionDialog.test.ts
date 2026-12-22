@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EmulatorGameView } from "../api/types";
-import { folderChoiceTexts, gamePages, translatedName } from "./EmulatorSelectionDialog";
+import { folderChoiceTexts, gamePages, rowName, translatedName } from "./EmulatorSelectionDialog";
 
 const save = (label: string, user: string, lastSaved: number | null): EmulatorGameView => ({
   id: `0100000000010000_${label.replace(/ /g, "_")}`,
@@ -39,6 +39,19 @@ describe("emulator game list texts (3.x _folder_choices)", () => {
   it("keeps the name when the label is not in it", () => {
     expect(translatedName(save("Yuzu Folder", "A", null))).toBe("Super Mario Odyssey (Yuzu Folder)");
     expect(translatedName({ ...save("Eden Folder", "A", null), name: "Super Mario Odyssey" })).toBe("Super Mario Odyssey");
+  });
+});
+
+describe("two users of RPCS3 or shadPS4", () => {
+  it("names the user in the row and in the profile", () => {
+    const row = (label: string) => {
+      const name = `Demon's Souls (${label})`;
+      return { name, page: null, options: [{ ...save(label, "savedata", null), name }] };
+    };
+    expect(rowName(row("user 2"))).toBe("Demon's Souls (user 2)");
+    expect(translatedName(row("Matteo").options[0])).toBe("Demon's Souls (Matteo)");
+    // One folder of a game with a label: only the game, as 3.x.
+    expect(rowName({ name: "Odyssey", page: null, options: [save("Yuzu Folder", "A", null)] })).toBe("Odyssey");
   });
 });
 

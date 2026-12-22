@@ -15,8 +15,9 @@ use ss_service::{
     AppInfo, AppService, AutostartView, BackupChoices, BackupRow, DeleteReport, Detection,
     DropView, EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest,
     GroupEdit, GroupEditView, JobReport, NewGroup, NewProfile, OnlineSyncView, ProfileDeleted,
-    ProfileEdit, ProfileEditView, ProfileRow, RestorePreview, RestoreRequest, RomFolderRequest,
-    ServiceError, ServiceEvent, SettingsEdit, SettingsView, ShortcutRequest, SystemProcesses,
+    ProfileEdit, ProfileEditView, ProfileRow, RestoreDiskView, RestorePreview, RestoreRequest,
+    RomFolderRequest, ServiceError, ServiceEvent, SettingsEdit, SettingsView, ShortcutRequest,
+    SystemProcesses,
 };
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
@@ -234,6 +235,17 @@ pub async fn preview_restore(
             .map_err(|error| error.view())
     })
     .await
+}
+
+/// The disk of an xemu profile and whether it can be used now; nothing for
+/// the other profiles.
+#[tauri::command]
+pub async fn restore_disk(
+    profile: String,
+    state: State<'_, AppState>,
+) -> Answer<Option<RestoreDiskView>> {
+    let service = service(&state)?;
+    blocking(move || service.restore_disk(&profile).map_err(|error| error.view())).await
 }
 
 #[tauri::command]

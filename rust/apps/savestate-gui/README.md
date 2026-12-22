@@ -540,6 +540,10 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
   collegato in quel momento.
 - Lo stesso problema di un profilo si dice una volta, fino a quando si
   risolve; la 3.x lo ripeteva a ogni tentativo.
+- Cartella dei salvataggi sparita: una notifica sola, che resta 30 secondi
+  e nomina al massimo 5 profili (gli altri sono contati). Un disco non
+  collegato si dice solo dopo una settimana. I dettagli sono nel log. La
+  3.x lo scriveva solo nel log.
 - Backup fatto ma non inviato: il titolo è il nome del gioco, non "Backup
   automatico non riuscito".
 - "In esecuzione in background" è una notifica di SaveState, non un
@@ -592,6 +596,21 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
 - Un mondo Minecraft con un nome già usato diventa "Nome (2)": la 3.x si
   fermava con un errore.
 - Il Nuovo profilo resta aperto sotto l'elenco dei mondi: Annulla torna lì.
+
+## Differenze volute dalla 3.x (emulatori)
+
+- Memory card nuova di un gioco che ha già un profilo: entra in quel
+  profilo, e la finestra lo dice e consiglia un backup. La 3.x la saltava.
+- Conferma del ripristino: i percorsi che il backup non contiene sono in un
+  elenco a parte, "restano come sono".
+- Due utenti PS3 o PS4 con lo stesso gioco: due righe con il nome
+  dell'utente ("utente 2" se non ha un nome).
+- xemu: la finestra Ripristina normale con una riga sul disco (3.x:
+  `xemu_restore_dialog.py`). Se il disco manca, non si può usare o xemu è
+  aperto, "Ripristina" è spento; si riaccende da solo dopo la chiusura di
+  xemu.
+- Ripristino di più profili: i saltati sono divisi per motivo. La 3.x
+  scriveva "nessun backup" per tutti.
 
 ## Quando un aggiornamento è "riuscito"
 
@@ -668,15 +687,6 @@ prima di farle decide Matteo.
 - Controller: una tastiera sullo schermo per i campi di testo (sullo Steam
   Deck c'è già quella di Steam).
 - Cloud: nella Home, l'icona dei profili non allineati al cloud.
-- **xemu, finestra di ripristino speciale** (3.x
-  `dialogs/xemu_restore_dialog.py`), da decidere con Matteo. Oggi un
-  profilo xemu usa la finestra Ripristina normale, che funziona: rimette
-  solo i salvataggi di quel gioco dentro il disco Xbox. Senza la finestra
-  speciale non si vede: quali giochi ci sono adesso sul disco, se il gioco
-  verrà sostituito o aggiunto, quale immagine del disco si usa e se è
-  pronta, l'avviso di tenere xemu chiuso. Mancano anche i disegni e
-  l'animazione. Proposta: tenere la finestra normale e aggiungere solo una
-  riga con il disco usato e l'avviso.
 - Più giochi con la stessa cartella dei salvataggi nell'elenco "Gestisci
   profili": di solito è una ricerca sbagliata. Possibile miglioria: un
   segno accanto a quelle schede.
@@ -695,15 +705,6 @@ prima di farle decide Matteo.
   la traduzione, come nella 3.x; da decidere se diventa un pulsante con
   la freccia SVG nostra. Il titolo usa il nome interno dell'emulatore in
   minuscolo ("Seleziona gioco yuzu", "Seleziona gioco eden") come la 3.x.
-- Nomi dei profili degli emulatori: oggi tengono l'etichetta tradotta come
-  la 3.x ("yuzu - Zelda (Cartella Yuzu)"), così chi aggiorna non trova
-  profili doppi. Possibile miglioria: un nome più pulito, ma solo con una
-  migrazione che riconosce i profili 3.x.
-- shadPS4 con due utenti PS4 che hanno salvato lo stesso gioco: la 4.0
-  mostra due righe con lo stesso nome (la 3.x ne mostrava una e perdeva
-  l'altra), e la seconda non diventa profilo perché il nome è già usato.
-  Possibile miglioria: raggrupparle come le cartelle di yuzu ("utente 1",
-  "utente 2"). Lo stesso vale per RPCS3 con due utenti PS3.
 - Ymir (Saturn): l'etichetta di un salvataggio è il nome del file della
   RAM (`bup-int.bin`, `bup-ext-32M.bin`); due RAM con lo stesso nome
   (portatile e installato) mostrano il percorso intero, lungo. I nomi
@@ -743,19 +744,12 @@ prima di farle decide Matteo.
   `emulator_utils/build_xbox_title_db.py` (database di xemu `xdb`).
 - PCSX2: un gioco presente su due card (o due card con lo stesso nome in
   due cartelle) mostra come "cartella" il nome della card (`Mcd001.ps2`,
-  `Mcd001.ps2 (memcards)`), non tradotto. DuckStation: due card dello
-  stesso gioco (`Gioco (USA)_1.mcd`, `_2.mcd`) hanno lo stesso nome, e
-  la seconda viene saltata come "già presente" (come la 3.x). Possibile
-  miglioria: card dello stesso gioco nello stesso profilo.
+  `Mcd001.ps2 (memcards)`), non tradotto.
 - Notifiche: il titolo lungo va su due righe in tedesco e russo (nella 3.4
   usciva dalla scheda). L'ombra è più stretta della 3.4, perché la
   finestra finisce 14 px oltre la scheda.
 - Elenco dei processi: possibile miglioria, l'icona accanto a ogni
   programma.
-- Backup automatico di un profilo la cui cartella dei salvataggi non
-  esiste più: lo scheduler la tratta come "niente di cambiato" e non
-  avvisa nessuno (come la 3.x, che lo scriveva solo nel log). Possibile
-  miglioria: una notifica, una volta sola.
 - Xenia: lo stesso gioco salvato da due profili Xbox mostra come
   "cartella" il codice del profilo (`B13EBABEBABEBABE`), non il gamertag
   (scritto nel file `Account` del profilo, cifrato). Il profilo Xbox

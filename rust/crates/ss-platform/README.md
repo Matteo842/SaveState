@@ -72,7 +72,8 @@ quello che il sistema si aspetta.
   `gdbus`). Le usa la finestra (`savestate-gui/src/toast.rs`).
 
 **Stato:** fase 5, pezzo 2. Usato da `ss-scheduler` (processi) e da
-`ss-service` (`src/platform.rs`, `src/launch.rs`), quindi da `savestate-cli`
+`ss-service` (`src/platform.rs`, `src/launch.rs`, `src/service.rs` per xemu
+aperto), quindi da `savestate-cli`
 (`shortcut`, `playnite-script`, `heroic-script`, `autostart`, `open-folder`,
 `--backup`) e dal programma con la finestra (`--backup` e un solo avvio).
 

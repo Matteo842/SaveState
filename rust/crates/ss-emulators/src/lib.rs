@@ -128,6 +128,13 @@ pub trait EmulatorAdapter: Sync {
         None
     }
 
+    /// The folder label of its games is the user who saved them (a PS3 or
+    /// PS4 user), not a folder to choose from: the saves of two users are
+    /// two games in the list, each with its own profile.
+    fn label_is_user(&self) -> bool {
+        false
+    }
+
     /// What the emulator writes next to its ROMs, for the emulators that
     /// can keep saves there: then, when nothing is found, the GUI asks the
     /// user for the ROM folder ([`find_in_rom_folder`]). `None` (the
@@ -176,6 +183,13 @@ pub fn profile_prefix(key: &str, label: &str, first_path: &Path) -> String {
 /// [`EmulatorAdapter::list_page`]): a `RetroArch` core, an ares console.
 pub fn list_page(key: &str, game: &EmulatorGame) -> Option<String> {
     registry::info(key)?.adapter?.list_page(game)
+}
+
+/// See [`EmulatorAdapter::label_is_user`].
+pub fn label_is_user(key: &str) -> bool {
+    registry::info(key)
+        .and_then(|info| info.adapter)
+        .is_some_and(EmulatorAdapter::label_is_user)
 }
 
 /// What the profile of a game of emulator `key` stores (see

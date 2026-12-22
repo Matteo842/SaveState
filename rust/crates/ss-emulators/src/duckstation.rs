@@ -2,8 +2,13 @@
 //!
 //! `DuckStation` keeps the PS1 memory cards as files (`.mcd`, 128 KB): a
 //! shared card per slot (`shared_card_1.mcd`) or one card per game
-//! (`<game>_1.mcd`). A game in the list is one card file, backed up whole
-//! as a plain file (3.x did the same; no card handler is needed).
+//! (`<game>_1.mcd`, with a second controller port `<game>_2.mcd`, up to
+//! `_8` with two multitaps). A card is backed up whole as a plain file (3.x
+//! did the same; no card handler is needed). The cards of one game are one
+//! game in the list and one profile, named after the first card (3.x: one
+//! entry per card, and the second one could not become a profile when both
+//! were cleaned to the same name). The shared cards hold different games
+//! and stay one entry each.
 //!
 //! Where the cards are, as `DuckStation` decides (`EmuFolders`,
 //! `SetDataDirectory`):
@@ -33,7 +38,7 @@ use ss_sources::py::Os;
 
 use crate::toolbox::ini::Ini;
 use crate::toolbox::{names, places, rom_saves, saves, win_registry};
-use crate::{EmuContext, EmulatorAdapter, EmulatorScan};
+use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The `DuckStation` adapter of the registry.
 pub struct DuckStation;
@@ -52,6 +57,8 @@ const CARD_EXTENSIONS: [&str; 1] = ["mcd"];
 const DEFAULT_CARD_FOLDER: &str = "memcards";
 /// Cards of the two slots that may be kept outside the card folder.
 const CARD_KEYS: [&str; 2] = ["Card1Path", "Card2Path"];
+/// The start of the names of the cards shared by every game.
+const SHARED_CARD: &str = "shared_card";
 
 /// The data folders that exist, each real folder once, best first.
 fn data_roots(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
@@ -108,9 +115,9 @@ fn setting_path(ctx: &EmuContext, base: &Path, value: &str) -> Option<PathBuf> {
     )
 }
 
-/// The card files: each card folder by name, then the slot cards kept
+/// The card files, each card folder by name, and the slot cards kept
 /// elsewhere.
-fn card_files(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
+fn card_files(exe_dir: Option<&Path>, ctx: &EmuContext) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut folders = Vec::new();
     let mut slots = Vec::new();
     for root in data_roots(exe_dir, ctx) {
@@ -132,17 +139,62 @@ fn card_files(exe_dir: Option<&Path>, ctx: &EmuContext) -> Vec<PathBuf> {
         folders.extend(custom);
         folders.push(default);
     }
-    let mut files: Vec<PathBuf> = places::existing(folders)
+    let files = places::existing(folders)
         .iter()
         .flat_map(|folder| saves::files_with_extensions(folder, &CARD_EXTENSIONS))
         .collect();
-    files.extend(slots.into_iter().filter(|path| {
+    slots.retain(|path| {
         path.is_file()
             && path
                 .extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case(CARD_EXTENSIONS[0]))
-    }));
-    files
+    });
+    (files, slots)
+}
+
+/// The game and the slot of a card made by `DuckStation` for one game:
+/// `Tekken 3 (USA)_2` is slot 2 of `Tekken 3 (USA)`.
+fn game_and_slot(card: &str) -> Option<(&str, u8)> {
+    let (game, slot) = card.rsplit_once('_')?;
+    let slot = match slot.as_bytes() {
+        [digit @ b'1'..=b'8'] => digit - b'0',
+        _ => return None,
+    };
+    (!game.is_empty() && !game.eq_ignore_ascii_case(SHARED_CARD)).then_some((game, slot))
+}
+
+/// The cards of one game with their slots; no game: a card of its own.
+type GameCards = (Option<String>, Vec<(u8, EmulatorGame)>);
+
+/// Puts the cards of one game together, in the place of the first one
+/// listed: the lowest slot gives the id and the name, as when it was alone.
+fn join_cards(cards: Vec<EmulatorGame>) -> Vec<EmulatorGame> {
+    let mut out: Vec<GameCards> = Vec::new();
+    for card in cards {
+        let (game, slot) = match game_and_slot(&card.title_id) {
+            Some((game, slot)) => (Some(game.to_owned()), slot),
+            None => (None, 0),
+        };
+        match out
+            .iter_mut()
+            .find(|(known, _)| game.is_some() && *known == game)
+        {
+            Some((_, cards)) => cards.push((slot, card)),
+            None => out.push((game, vec![(slot, card)])),
+        }
+    }
+    out.into_iter()
+        .filter_map(|(_, mut cards)| {
+            cards.sort_by_key(|(slot, _)| *slot);
+            let mut cards = cards.into_iter().map(|(_, card)| card);
+            let mut first = cards.next()?;
+            for card in cards {
+                first.extra_folders.push(card.save_folder);
+                first.extra_folders.extend(card.extra_folders);
+            }
+            Some(first)
+        })
+        .collect()
 }
 
 impl EmulatorAdapter for DuckStation {
@@ -155,11 +207,26 @@ impl EmulatorAdapter for DuckStation {
     }
 
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
-        rom_saves::games(
+        let (in_folders, slots) = card_files(exe_dir, ctx);
+        let scan = rom_saves::games(
             self.key(),
-            card_files(exe_dir, ctx),
+            in_folders.iter().cloned().chain(slots),
             names::sanitize_display_name,
-        )
+        );
+        let EmulatorScan::Games(mut games) = scan else {
+            return scan;
+        };
+        // The cards kept elsewhere have a name the user chose: it says
+        // nothing about their game.
+        let elsewhere = games.split_off(
+            games
+                .iter()
+                .position(|game| !in_folders.contains(&game.save_folder))
+                .unwrap_or(games.len()),
+        );
+        let mut games = join_cards(games);
+        games.extend(elsewhere);
+        EmulatorScan::Games(games)
     }
 }
 
@@ -168,7 +235,6 @@ mod tests {
     use ss_sources::py::Environ;
 
     use super::*;
-    use crate::EmulatorGame;
 
     /// The card folder and a slot card of `settings.ini` next to the
     /// executable (portable on every system), under the rules of `ctx`.
@@ -196,6 +262,81 @@ mod tests {
         };
         let names: Vec<String> = games.iter().map(EmulatorGame::display_name).collect();
         assert_eq!(names, ["Final Fantasy VII", "Slot 2"]);
+    }
+
+    fn listed(files: &[&str]) -> Vec<(String, String, Vec<String>)> {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        std::fs::write(tmp.path().join("portable.txt"), b"").expect("write");
+        let cards = tmp.path().join("memcards");
+        std::fs::create_dir_all(&cards).expect("mkdir");
+        for file in files {
+            std::fs::write(cards.join(file), b"").expect("write");
+        }
+        let ctx = EmuContext {
+            os: Os::HOST,
+            environ: Environ::from_pairs([("HOME", ""), ("USERPROFILE", "")]),
+        };
+        let EmulatorScan::Games(games) = DUCKSTATION.find(Some(tmp.path()), &ctx) else {
+            panic!("games");
+        };
+        games
+            .iter()
+            .map(|game| {
+                let files = game
+                    .folders()
+                    .map(|file| {
+                        let name = file.file_name().expect("name");
+                        name.to_string_lossy().into_owned()
+                    })
+                    .collect();
+                (game.id(), game.display_name(), files)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn differs_from_3x_the_cards_of_one_game_are_one_game() {
+        // 3.x listed `_1` and `_2` as two games. With the region in the
+        // name both were called the same, so the second card could never
+        // be backed up.
+        assert_eq!(
+            listed(&[
+                "Tekken 3 (USA)_1.mcd",
+                "Tekken 3 (USA)_2.mcd",
+                "Vib_Ribbon_2.mcd"
+            ]),
+            [
+                (
+                    "Tekken 3 (USA)_1".to_owned(),
+                    "Tekken 3".to_owned(),
+                    vec![
+                        "Tekken 3 (USA)_1.mcd".to_owned(),
+                        "Tekken 3 (USA)_2.mcd".to_owned()
+                    ]
+                ),
+                (
+                    "Vib_Ribbon_2".to_owned(),
+                    "Vib Ribbon 2".to_owned(),
+                    vec!["Vib_Ribbon_2.mcd".to_owned()]
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn shared_cards_and_other_games_are_not_joined() {
+        let files = [
+            "Gran Turismo 2.mcd",
+            "Gran Turismo_1.mcd",
+            "Gran Turismo_9.mcd",
+            "Tekken 3 (Europe)_1.mcd",
+            "Tekken 3 (USA)_2.mcd",
+            "shared_card_1.mcd",
+            "shared_card_2.mcd",
+        ];
+        let games = listed(&files);
+        assert_eq!(games.len(), files.len(), "{games:?}");
+        assert!(games.iter().all(|(_, _, cards)| cards.len() == 1));
     }
 
     #[test]

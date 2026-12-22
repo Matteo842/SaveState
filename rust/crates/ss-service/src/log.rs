@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ss_scheduler::{SchedulerEvent, SchedulerSink};
+use ss_scheduler::{MissingKind, SchedulerEvent, SchedulerSink};
 
 use crate::cloud::{CloudFailure, CloudSyncView};
 use crate::cloud_panel::CloudDeleteView;
@@ -136,6 +136,19 @@ fn log_event(event: &SchedulerEvent) {
             "Automatic backup of '{profile}' not made [{code}]: {message}{}",
             retry(retry_in_seconds)
         ),
+        SchedulerEvent::SavesMissing { kind, profiles } => {
+            let what = match kind {
+                MissingKind::Gone => "saves not found",
+                MissingKind::DriveAway => "the drive of the saves is not there for a long time",
+            };
+            for missing in profiles {
+                tracing::warn!(
+                    "No automatic backup of '{}': {what}: {}",
+                    missing.profile,
+                    missing.paths.join(", ")
+                );
+            }
+        }
         SchedulerEvent::UploadDone { uploaded, .. } => {
             tracing::info!("Sent to the cloud: {}", uploaded.join(", "));
         }

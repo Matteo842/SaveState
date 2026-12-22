@@ -47,6 +47,8 @@ const READY_WITHIN: Duration = Duration::from_secs(20);
 /// 3.x `DEFAULT_NOTIFICATION_DURATION_MS` and `AUTO_BACKUP_...`.
 pub const DURATION_MS: u32 = 12_000;
 pub const AUTO_BACKUP_DURATION_MS: u32 = 15_000;
+/// Told once and never again: longer on screen than the others.
+pub const SAVES_MISSING_DURATION_MS: u32 = 30_000;
 
 /// What happened. The page picks the words.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -70,6 +72,12 @@ pub enum Notice {
         kept: Option<usize>,
         max_backups: Option<u32>,
     },
+    /// Save folders that are not there any more, all found together.
+    SavesMissing {
+        /// Their whole drive is not there, since a week.
+        drive_away: bool,
+        profiles: Vec<MissingProfile>,
+    },
     /// The backup was made but cannot go to the cloud.
     UploadFailed {
         profile: String,
@@ -86,6 +94,13 @@ pub enum Notice {
     },
     /// The result of `--backup` (`ShortcutBackupView` as JSON).
     Shortcut { result: serde_json::Value },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MissingProfile {
+    pub name: String,
+    /// Some of its folders are still there.
+    pub partly: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

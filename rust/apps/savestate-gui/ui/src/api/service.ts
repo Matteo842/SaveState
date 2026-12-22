@@ -57,6 +57,7 @@ import type {
   RestorePreview,
   RestoreRequest,
   RomFolderRequest,
+  RestoreDiskView,
   RunnerState,
   SchedulerEvent,
   ServiceEvent,
@@ -86,6 +87,8 @@ export interface Service {
   setTheme(theme: string): Promise<void>;
   runBackup(request: BackupRequest): Promise<JobReport>;
   previewRestore(request: RestoreRequest): Promise<RestorePreview>;
+  /** The disk an xemu profile is restored into; null for the other profiles. */
+  restoreDisk(profile: string): Promise<RestoreDiskView | null>;
   runRestore(request: RestoreRequest): Promise<JobReport>;
   cancelJob(): Promise<void>;
   openBackupFolder(profile: string | null): Promise<void>;
@@ -315,6 +318,7 @@ async function tauriService(): Promise<Service> {
     setTheme: (theme) => call("set_theme", { theme }),
     runBackup: (request) => call("run_backup", { request }),
     previewRestore: (request) => call("preview_restore", { request }),
+    restoreDisk: (profile) => call("restore_disk", { profile }),
     runRestore: (request) => call("run_restore", { request }),
     cancelJob: () => call("cancel_job"),
     openBackupFolder: (profile) => call("open_backup_folder", { profile }),

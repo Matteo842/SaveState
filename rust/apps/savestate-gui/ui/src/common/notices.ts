@@ -3,7 +3,7 @@
 // `error.rs`); the sentences are here, in the language of the user, most of
 // them the 3.x ones. An unknown code shows the English text it came with.
 
-import type { OnlineSyncView, Problem, ProfileOutcome, ShortcutBackupView, ToastContent } from "../api/types";
+import type { Notice, OnlineSyncView, Problem, ProfileOutcome, ShortcutBackupView, ToastContent } from "../api/types";
 import { tr, trn } from "./i18n";
 
 /** The cloud service as 3.x names it (`provider.name` in cloud_utils). */
@@ -88,6 +88,29 @@ export function backupProblem(profile: string, problem: Problem): string {
   }
 }
 
+/** Names in the text of a notification: a few, then how many more. */
+const NAMES_SHOWN = 5;
+
+/** Save folders that disappeared: which profiles, and what happens now. */
+export function missingSaves(notice: Extract<Notice, { kind: "savesMissing" }>): string {
+  const names = notice.profiles.map((profile) => profile.name);
+  const more = names.length - NAMES_SHOWN;
+  const list =
+    more > 0 ? tr("{0} and {1} more", names.slice(0, NAMES_SHOWN).join(", "), more) : names.join(", ");
+  const [first] = notice.profiles;
+  let what: string;
+  if (first && names.length === 1) {
+    if (notice.driveAway) what = tr("{0}: the drive with its saves has not been connected for a week.", first.name);
+    else if (first.partly) what = tr("{0}: not all of its save folders were found.", first.name);
+    else what = tr("{0}: save folder not found.", first.name);
+  } else {
+    what = notice.driveAway
+      ? tr("The drive with the saves of these profiles has not been connected for a week: {0}.", list)
+      : tr("The save folders of these profiles were not found: {0}.", list);
+  }
+  return `${what}\n${tr("Automatic backup waits until the saves are back. The backups already made stay.")}`;
+}
+
 /** "Alpha · 3 of 5 backups kept" (3.x gui_handlers.py `_backup_summary`). */
 export function keptLine(profile: string, kept: number | null, maxBackups: number | null): string {
   if (kept === null || kept < 1) return tr("Backup completed for '{0}'.", profile);
@@ -153,6 +176,12 @@ export function noticeText({ notice }: Pick<ToastContent, "notice">): NoticeText
             title: tr("Automatic Backup Complete"),
             message: keptLine(notice.profile, notice.kept, notice.maxBackups),
           };
+    case "savesMissing":
+      return {
+        ok: false,
+        title: tr(notice.driveAway ? "Save Drive Not Connected" : "Save Folder Not Found"),
+        message: missingSaves(notice),
+      };
     case "uploadFailed":
       return {
         ok: false,
@@ -194,4 +223,21 @@ export function cloudText(cloud: NonNullable<ToastContent["cloud"]>): string {
     case "failed":
       return tr("Not synced to {0}", name);
   }
+}
+
+/** Why some profiles are left out of a restore of several, a line for each reason. */
+export function skippedTexts(skipped: ProfileOutcome[]): string[] {
+  const names = (wanted: (code: string | null) => boolean) =>
+    skipped
+      .filter((outcome) => wanted(outcome.code))
+      .map((outcome) => outcome.profile)
+      .join(", ");
+  const lines: string[] = [];
+  const noBackup = names((code) => code === "noBackup");
+  if (noBackup) lines.push(tr("Skipped (no backups): {0}\n", noBackup).trim());
+  const running = names((code) => code === "xemuRunning");
+  if (running) lines.push(tr("Skipped (xemu is open, close it first): {0}", running));
+  const other = names((code) => code !== "noBackup" && code !== "xemuRunning");
+  if (other) lines.push(tr("Skipped (cannot be restored now, see the log): {0}", other));
+  return lines;
 }

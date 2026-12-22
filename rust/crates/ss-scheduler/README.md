@@ -30,6 +30,8 @@ chiede tutto a chi lo ospita (`ss-service`, tramite il tratto `Host`).
   automatico (`sync_online`), al massimo un invio ogni 15 minuti per
   cartella come nella 3.x. La scelta di cosa inviare resta in `ss-cloud`
   (già corretto il bug 22).
+- **Salvataggi spariti** (`src/missing.rs`): se una cartella (o un file) dei
+  salvataggi non c'è più, lo dice **una volta sola** (vedi sotto).
 - **Orologio** come tratto (`Clock`): quello vero e uno finto per i test,
   che può far passare il tempo, simulare una sospensione del computer o
   spostare l'ora.
@@ -69,6 +71,25 @@ Due profili con la stessa cartella di backup: la regola 2 non serve (il
 backup più recente può essere dell'altro profilo), conta solo la 3; la
 prima volta si fa un backup.
 
+**Cartella dei salvataggi sparita:** finché manca, il profilo non fa backup
+automatici e non si tocca niente, né salvataggi né backup.
+
+- Si guarda al massimo una volta al minuto. Deve mancare per 2 minuti di
+  fila: molti giochi ed emulatori cancellano e riscrivono la cartella.
+- Tutti i profili spariti insieme vanno in un solo avviso
+  (`SchedulerEvent::SavesMissing`).
+- **Disco non collegato** (manca la radice: `E:\`, la cartella di rete,
+  `/media/...`): non è un problema, può essere un disco USB nel cassetto.
+  L'avviso arriva solo dopo 7 giorni.
+- Un profilo con più cartelle: basta che ne manchi una, e l'avviso lo dice
+  (`partly`).
+- Cosa è già stato detto lo ricorda chi ospita (`Host::missing`,
+  `Host::keep_missing`), quindi vale anche dopo un riavvio. Se la cartella
+  torna, si dimentica: una nuova sparizione si dice di nuovo.
+- Limiti: una configurazione portatile usata su due PC può dirlo di nuovo;
+  un altro disco con la stessa lettera sembra "cartella sparita", non
+  "disco non collegato".
+
 **Il tempo:** l'intervallo segue il tempo vero. Dopo una sospensione del
 computer (o un salto dell'orologio di più di 2 minuti) si aspetta un
 minuto prima di fare backup: il disco o la rete potrebbero non essere
@@ -97,6 +118,9 @@ Ogni differenza ha un test che si chiama `differs_from_3x_*`:
 - un intervallo di sincronizzazione scritto a mano nel JSON resta tra 1 e
   168 ore come nel pannello (la 3.x accettava anche 0,01 ore = ogni 36
   secondi);
+- una cartella dei salvataggi sparita si dice, una volta sola
+  (`differs_from_3x_a_missing_save_folder_is_told_once`; la 3.x lo scriveva
+  solo nel log);
 - in `ss-service`: un backup automatico non crea mai la cartella dei
   backup se manca (la 3.x la creava: con il disco staccato i backup
   finivano su un altro disco); il backup viene segnalato e riprovato.
@@ -143,6 +167,7 @@ subito).
 | `src/runner.rs` | il ciclo `run()` e il segnale di stop/sveglia |
 | `src/clock.rs` | orologio vero e finto, tempo dopo una sospensione |
 | `src/files.rs` | impronta dei file, ultimo backup, regola "cambiato" |
+| `src/missing.rs` | cartelle dei salvataggi sparite: conferma, disco non collegato, cosa è già stato detto |
 | `src/watch.rs` | osservatore `notify`, dischi di rete, versione finta per i test |
 | `src/cloud.rs` | tempi della sincronizzazione e degli invii, riprove |
 | `src/profiles.rs` | profili con backup automatico acceso, cartelle condivise |
@@ -150,4 +175,4 @@ subito).
 | `src/events.rs` | eventi per la CLI e la GUI |
 | `src/status.rs` | vista di stato |
 | `src/tuning.rs` | tempi (quiete, riprove, attesa dopo una sospensione) |
-| `tests/` | `modes.rs`, `quiet_and_time.rs`, `cloud_and_watch.rs`, `common/` (mondo finto) |
+| `tests/` | `modes.rs`, `quiet_and_time.rs`, `cloud_and_watch.rs`, `missing_saves.rs`, `common/` (mondo finto) |

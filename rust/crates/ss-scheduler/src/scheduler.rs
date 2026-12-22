@@ -16,6 +16,9 @@
 //!   seconds, waiting at most 45 s. Saves that keep changing are not
 //!   archived (a half-written save would be a corrupt backup); the backup
 //!   is tried again a minute later, also after a game close.
+//! - Saves that are not there are never "unchanged": no backup is tried
+//!   until they are back, and the user is told once (see
+//!   [`crate::missing`]).
 //! - One backup at a time; cloud jobs only when no backup waits.
 
 use std::collections::BTreeSet;
@@ -33,6 +36,7 @@ use crate::cloud::CloudState;
 use crate::events::{SchedulerEvent, SchedulerSink, Trigger};
 use crate::files::{Fingerprint, Mark, changed, newest_backup};
 use crate::host::{BackupOutcome, Host, Snapshot};
+use crate::missing::{MissingWatch, any_missing};
 use crate::profiles::{Watched, watched_profiles};
 use crate::status::{CloudStatus, NextRun, ProfileStatus, StatusView};
 use crate::tuning::Tuning;
@@ -130,6 +134,10 @@ pub struct Scheduler {
     /// Paths whose events are trusted (from the last watch).
     trusted: BTreeSet<PathBuf>,
     cloud: CloudState,
+    /// The missing save folders (`None`: the records of the last run were
+    /// not asked yet).
+    missing: Option<MissingWatch>,
+    next_missing: Duration,
     loaded: bool,
     next_reload: Duration,
     next_poll: Duration,
@@ -167,6 +175,8 @@ impl Scheduler {
             profiles: Vec::new(),
             trusted: BTreeSet::new(),
             cloud: CloudState::new(),
+            missing: None,
+            next_missing: Duration::ZERO,
             loaded: false,
             next_reload: Duration::ZERO,
             next_poll: Duration::ZERO,
@@ -201,6 +211,9 @@ impl Scheduler {
         {
             self.hold_until = now + self.tuning.resume_grace;
             self.next_poll = now;
+            if let Some(missing) = &mut self.missing {
+                missing.forget_seen();
+            }
             sink.emit(SchedulerEvent::Resumed {
                 away_seconds: away.as_secs(),
             });
@@ -217,6 +230,10 @@ impl Scheduler {
             self.next_poll = now + self.tuning.tick;
         }
         if now >= self.hold_until {
+            if now >= self.next_missing {
+                self.look_for_missing(now, host, sink);
+                self.next_missing = now + self.tuning.missing_every;
+            }
             self.check_intervals(now, sink);
             self.start_settling(now, sink);
             self.advance_settling(now, sink);
@@ -309,6 +326,27 @@ impl Scheduler {
             if lost {
                 profile.root_lost = true;
             }
+        }
+    }
+
+    /// Looks whether the save folders are still there and tells what is
+    /// new. The records are kept before the user is told: better one
+    /// notification lost than the same one at every start.
+    fn look_for_missing(&mut self, now: Duration, host: &dyn Host, sink: &dyn SchedulerSink) {
+        let missing = self
+            .missing
+            .get_or_insert_with(|| MissingWatch::new(host.missing()));
+        let found = missing.look(
+            self.profiles.iter().map(|p| &p.watched),
+            now,
+            self.clock.now().wall,
+            &self.tuning,
+        );
+        if found.changed {
+            host.keep_missing(missing.records());
+        }
+        for (kind, profiles) in found.news {
+            sink.emit(SchedulerEvent::SavesMissing { kind, profiles });
         }
     }
 
@@ -438,6 +476,14 @@ impl Scheduler {
             {
                 continue;
             }
+            if any_missing(&profile.watched.paths) {
+                // Neither changed nor unchanged: look again later.
+                let profile = &mut self.profiles[index];
+                profile.last_ref = now;
+                profile.changed = None;
+                profile.clean = false;
+                continue;
+            }
             if self.has_changed(index, None) {
                 let cooldown = self.tuning.cooldown;
                 let profile = &mut self.profiles[index];
@@ -464,6 +510,17 @@ impl Scheduler {
                 continue;
             };
             if profile.settling.is_some() || pending.not_before > now {
+                continue;
+            }
+            if any_missing(&profile.watched.paths) {
+                // The engine backs up all the paths or none, and a backup
+                // without some of the saves would push a complete one out
+                // of the rotation. The session is not forgotten: if the
+                // saves come back they are looked at.
+                let retry = self.tuning.failed_retry;
+                if let Some(pending) = self.profiles[index].pending.as_mut() {
+                    pending.not_before = now + retry;
+                }
                 continue;
             }
             let print = Fingerprint::read(&profile.watched.paths);
@@ -599,6 +656,7 @@ impl Scheduler {
         let mut next = now + self.tuning.tick;
         let mut due = |at: Duration| next = next.min(at.max(self.hold_until));
         due(self.next_reload);
+        due(self.next_missing);
         for profile in &self.profiles {
             if let Some(settling) = &profile.settling {
                 due(settling.look_at);

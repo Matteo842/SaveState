@@ -261,7 +261,7 @@ fn plan_for(
             (RestoreJob::Pcsx2(job), name)
         }
         SaveHandler::XemuTitle { hdd, title_id } => {
-            let job = crate::xemu::plan_restore(hdd, title_id, archive)?;
+            let job = crate::xemu::plan_restore(ctx, hdd, title_id, archive)?;
             let name = job.archive_profile().map(str::to_owned);
             (RestoreJob::Xemu(job), name)
         }

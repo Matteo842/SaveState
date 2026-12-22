@@ -6,7 +6,7 @@ use std::io;
 use std::path::PathBuf;
 
 use serde::Serialize;
-use ss_engine::{PlanError, ProfileError};
+use ss_engine::{PlanError, ProfileError, XemuError};
 use ss_store::{LocationError, StoreError};
 
 #[derive(Debug, thiserror::Error)]
@@ -253,6 +253,7 @@ pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
         ProfileError::List { .. } => "list",
         ProfileError::Restore(_) => "restore",
         ProfileError::Card { .. } => "card",
+        ProfileError::Xemu(XemuError::Running) => "xemuRunning",
         ProfileError::Xemu(_) => "xemu",
         ProfileError::Ymir(_) => "ymir",
         ProfileError::LooseArchive(_) => "looseArchive",

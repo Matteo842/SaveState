@@ -5,6 +5,8 @@
 //! - Quiet check: a save that is being written is never archived.
 //! - File events ([`NotifyFeed`]) end waits early and spare walking folders
 //!   that did not change; network folders are always walked.
+//! - Save folders that disappeared are told once, not taken for "nothing
+//!   changed"; a drive that is only unplugged is not told for a week.
 //! - Cloud: sync at startup, periodic sync, upload after an automatic
 //!   backup ("Sync backups online"), with retries when offline.
 //!
@@ -21,6 +23,7 @@ mod cloud;
 mod events;
 mod files;
 mod host;
+mod missing;
 mod profiles;
 mod runner;
 mod scheduler;
@@ -37,6 +40,7 @@ pub use host::{
     BackupOutcome, CloudFailure, CloudOutcome, CloudTiming, Host, SYNC_INTERVAL_RANGE_HOURS,
     Snapshot,
 };
+pub use missing::{MissingKind, MissingRecord, MissingSaves};
 pub use profiles::{Watched, watched_profiles};
 pub use runner::{Signal, run};
 pub use scheduler::Scheduler;

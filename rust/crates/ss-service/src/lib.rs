@@ -34,6 +34,7 @@ mod icons;
 mod launch;
 mod library;
 mod log;
+mod missing_saves;
 mod platform;
 mod profiles;
 mod service;
@@ -76,7 +77,8 @@ pub use edit::{
     OverridesView, ProfileEdit, ProfileEditView, SettingsEdit, SettingsView,
 };
 pub use emulators::{
-    EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, RomFolderRequest,
+    EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, JoinedProfile,
+    RomFolderRequest,
 };
 pub use error::{ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
@@ -89,6 +91,7 @@ pub use launch::{
     shortcut_summary, start_instance,
 };
 pub use library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
+pub use missing_saves::AUTO_BACKUP_STATE_FILE_NAME;
 pub use platform::{AutostartView, ShortcutRequest};
 pub use profiles::{
     GroupEdit, GroupEditView, GroupMemberView, GroupSettingsEdit, NewGroup, ProfileDeleted,
@@ -110,7 +113,8 @@ pub use ss_platform::autostart::{
 pub use ss_platform::process::{ProcessList, SystemProcesses};
 /// The scheduler types the GUI and the command line need.
 pub use ss_scheduler::{
-    NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal, StatusView, SyncKind, Trigger,
+    MissingKind, MissingSaves, NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal,
+    StatusView, SyncKind, Trigger,
 };
 /// The computer as the configuration sees it.
 pub use ss_store::Env;
@@ -131,5 +135,5 @@ pub use update::{
 };
 pub use views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
-    ProfileRow, RestorePlanView, RestorePreview, TargetView,
+    ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview, TargetView,
 };

@@ -1,14 +1,34 @@
 // RestoreDialog.tsx — "Restore Backup for <profile>" (dialogs/restore_dialog.py):
 // the newest backup in bold, the others under OLDER BACKUPS, lock and note
 // icons, Load from ZIP..., Restore Selected. Resolves with the zip to restore.
+// An xemu profile also gets one line about its disk image: xemu must be
+// closed, and a disk that cannot be used blocks the restore here.
 
 import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
-import type { BackupRow, ProfileRow } from "../api/types";
-import { backupLabel, baseName } from "../common/format";
+import type { BackupRow, ProfileRow, RestoreDiskView } from "../api/types";
+import { backupLabel, baseName, escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { Icon } from "../gui_components/svg_icons";
 import { Dialog } from "./Dialog";
+
+/** How often a disk that cannot be used is looked at again (xemu closed?). */
+const DISK_AGAIN_MS = 2000;
+
+/** The line about the xemu disk (rich text). */
+function diskText(disk: RestoreDiskView): string {
+  const path = escapeHtml(disk.path);
+  switch (disk.state) {
+    case "missing":
+      return tr("<b>The xemu disk was not found</b>: {0}", path);
+    case "xemuRunning":
+      return tr("<b>xemu is open</b>: close it to restore. Disk: {0}", path);
+    case "unusable":
+      return tr("<b>The xemu disk cannot be used</b> (read-only, damaged or open in another program): {0}", path);
+    default:
+      return tr("<b>Keep xemu closed</b> while restoring. Disk: {0}", path);
+  }
+}
 
 interface Props {
   service: Service;
@@ -31,6 +51,31 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
       live = false;
     };
   }, [service, profile.id]);
+
+  // undefined = not known yet, null = not an xemu profile.
+  const [disk, setDisk] = useState<RestoreDiskView | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    let timer: number | undefined;
+    const look = () =>
+      service
+        .restoreDisk(profile.id)
+        .catch(() => null) // The restore makes the same checks.
+        .then((view) => {
+          if (!live) return;
+          setDisk(view);
+          if (view && view.state !== "ready") timer = window.setTimeout(look, DISK_AGAIN_MS);
+        });
+    void look();
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [service, profile.id]);
+  const blocked = disk === undefined || (disk !== null && disk.state !== "ready");
+  const restore = (archive: string | null) => {
+    if (archive && !blocked) onDone(archive);
+  };
 
   const loadZip = async () => {
     const picked = await service.pickZip(profile.id, tr("Select Backup ZIP File"));
@@ -58,7 +103,7 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
         className={`list-item ${index === 0 ? "newest" : ""} ${selected === backup.path ? "selected" : ""}`}
         title={tips.join("\n") || undefined}
         onMouseDown={() => setSelected(backup.path)}
-        onDoubleClick={() => onDone(backup.path)}
+        onDoubleClick={() => restore(backup.path)}
       >
         {backup.locked && <Icon name="lock" size={16} className="item-icon" />}
         <span className="item-text">{backupLabel(backup.fileName, backup.time)}</span>
@@ -72,7 +117,7 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
   };
 
   return (
-    <Dialog title={tr("Restore Backup for {0}", profile.name)} onClose={() => onDone(null)} width={450} height={320}>
+    <Dialog title={tr("Restore Backup for {0}", profile.name)} onClose={() => onDone(null)} width={450} height={disk ? 380 : 320}>
       <div className="dialog-label">{zip ? tr("Ready to restore from ZIP:") : tr("Select the backup to restore from:")}</div>
       {empty && <div className="dialog-label">{tr("No backups found for this profile.")}</div>}
       <div className={`list-box ${empty ? "disabled" : ""}`} role="listbox">
@@ -83,7 +128,7 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
             className={`list-item ${selected === zip ? "selected" : ""}`}
             title={zip}
             onMouseDown={() => setSelected(zip)}
-            onDoubleClick={() => onDone(zip)}
+            onDoubleClick={() => restore(zip)}
           >
             <span className="item-text">{baseName(zip)}</span>
           </div>
@@ -111,8 +156,16 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
           </button>
         )}
       </div>
+      {disk && (
+        <div
+          className={`restore-disk ${disk.state === "ready" ? "" : "problem"}`}
+          role={disk.state === "ready" ? undefined : "alert"}
+          title={disk.message ?? undefined}
+          dangerouslySetInnerHTML={{ __html: diskText(disk) }}
+        />
+      )}
       <div className="dialog-buttons">
-        <button type="button" className="save-button" disabled={!selected} onClick={() => onDone(selected)}>
+        <button type="button" className="save-button" disabled={!selected || blocked} onClick={() => restore(selected)}>
           {tr("Restore Selected")}
         </button>
         <button type="button" onClick={() => onDone(null)}>

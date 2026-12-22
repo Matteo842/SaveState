@@ -1234,6 +1234,140 @@ fn dropped_shadps4_and_kyty_make_working_profiles() {
     );
 }
 
+/// The names of the games in the list of a dropped emulator.
+fn listed_games(service: &AppService, emulators: &Emulators, exe: &Path) -> Vec<String> {
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator { games, .. } = service.identify_drop_with(&payload, None, emulators)
+    else {
+        panic!("expected a game list");
+    };
+    games.into_iter().map(|game| game.name).collect()
+}
+
+/// The same game saved by two users: two games in the list and two
+/// profiles, each with the saves of its user. The profile of 3.x, made
+/// when there was one user, is found by its folder: not renamed, not made
+/// twice.
+fn two_users_make_two_profiles(
+    key: &str,
+    exe: &str,
+    saves: [&str; 2],
+    prepare: impl Fn(&Path),
+    names: [&str; 2],
+) {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, exe, b"");
+    let first = write_file(&fixture, &format!("{}/data.bin", saves[0]), b"first user");
+    let folder = |file: &Path| file.parent().expect("folder").to_path_buf();
+    prepare(&folder(&first));
+    let old = serde_json::json!({format!("{key} - {}", names[0]): {
+        "paths": [folder_of_game(key, &folder(&first))],
+        "emulator": key,
+        "backup_folder_name": "Old folder"
+    }});
+    let file = fixture.config().join("game_save_profiles.json");
+    fs::write(&file, old.to_string()).expect("profiles");
+    let service = fixture.open();
+    // One user: the name of 3.x.
+    assert_eq!(listed_games(&service, &emulators, &exe), [names[0]]);
+    assert_eq!(pick_again(&service, &emulators, &exe).skipped, 1);
+
+    let second = write_file(&fixture, &format!("{}/data.bin", saves[1]), b"second user");
+    prepare(&folder(&second));
+    let listed = listed_games(&service, &emulators, &exe);
+    assert_eq!(
+        listed,
+        [
+            format!("{} (user 1)", names[0]),
+            format!("{} (user 2)", names[1])
+        ]
+    );
+    let picked = pick_again(&service, &emulators, &exe);
+    assert_eq!(
+        (picked.added.len(), picked.joined.len(), picked.skipped),
+        (1, 0, 1)
+    );
+    let profiles = profiles_json(&fixture);
+    let profiles = profiles["profiles"].as_object().expect("profiles");
+    let new_name = format!("{key} - {} (user 2)", names[1]);
+    assert_eq!(profiles.len(), 2);
+    assert_eq!(
+        profiles[&format!("{key} - {}", names[0])]["backup_folder_name"],
+        "Old folder"
+    );
+    assert_eq!(
+        saved_paths(&profiles[&new_name]),
+        [folder_of_game(key, &folder(&second))]
+    );
+
+    // Each one is backed up and restored on its own.
+    let new = picked.added[0].clone();
+    let old = id(&service, &format!("{key} - {}", names[0]));
+    let report = service
+        .backup(
+            &[old.clone(), new.clone()],
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    assert_eq!(report.count(OutcomeStatus::Done), 2);
+    fs::write(&first, "broken").expect("damage");
+    fs::write(&second, "broken").expect("damage");
+    restore_latest(&service, new);
+    assert_eq!(fs::read(&first).expect("read"), b"broken");
+    assert_eq!(fs::read(&second).expect("read"), b"second user");
+    restore_latest(&service, old);
+    assert_eq!(fs::read(&first).expect("read"), b"first user");
+}
+
+/// shadPS4 backs up the folder of the game, RPCS3 each save folder.
+fn folder_of_game(key: &str, save: &Path) -> PathBuf {
+    if key == "shadps4" {
+        save.parent().expect("game").to_path_buf()
+    } else {
+        save.to_path_buf()
+    }
+}
+
+#[test]
+fn two_ps4_users_with_the_same_game() {
+    two_users_make_two_profiles(
+        "shadps4",
+        "emus/shadps4/shadPS4.exe",
+        [
+            "emus/shadps4/user/home/1000/savedata/CUSA00001/SAVEDATA00",
+            "emus/shadps4/user/home/1001/savedata/CUSA00001/SAVEDATA00",
+        ],
+        |_| {},
+        ["THE PLAYROOM", "THE PLAYROOM"],
+    );
+}
+
+#[test]
+fn two_ps3_users_with_the_same_game() {
+    use ss_emulators::toolbox::sfo;
+    two_users_make_two_profiles(
+        "rpcs3",
+        "emus/rpcs3/rpcs3.exe",
+        [
+            "emus/rpcs3/dev_hdd0/home/00000001/savedata/BLUS30443-SAVE00",
+            "emus/rpcs3/dev_hdd0/home/00000002/savedata/BLUS30443-SAVE00",
+        ],
+        |save| {
+            fs::write(
+                save.join("PARAM.SFO"),
+                sfo::build(&[("TITLE", "Fixture Souls")]),
+            )
+            .expect("sfo");
+        },
+        ["Fixture Souls", "Fixture Souls"],
+    );
+}
+
 #[test]
 fn dropped_ppsspp_rpcs3_and_vita3k_make_working_profiles() {
     use ss_emulators::toolbox::sfo;
@@ -1771,6 +1905,93 @@ fn dropped_xemu_makes_a_profile_of_one_disk_title() {
     );
 }
 
+/// Running programs as a test decides them.
+#[derive(Clone, Default)]
+struct FakeProcesses(std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>);
+
+impl FakeProcesses {
+    fn set(&self, names: &[&'static str]) {
+        *self.0.lock().expect("lock") = names.to_vec();
+    }
+}
+
+impl ss_service::ProcessList for FakeProcesses {
+    fn running_names(
+        &self,
+    ) -> Result<std::collections::BTreeSet<String>, ss_platform::process::ProcessError> {
+        let names = self.0.lock().expect("lock");
+        Ok(names.iter().map(|name| (*name).to_owned()).collect())
+    }
+}
+
+#[test]
+fn the_restore_window_knows_the_xemu_disk_and_its_problems() {
+    use ss_emulators::fixture::xemu_disk_bytes;
+    use ss_service::RestoreDiskState as State;
+
+    let (fixture, emulators) = card_world();
+    let processes = FakeProcesses::default();
+    let service = fixture.open().with_process_list(processes.clone());
+    let exe = write_file(&fixture, "emus/xemu/xemu.exe", b"");
+    write_file(
+        &fixture,
+        "emus/xemu/xemu.toml",
+        b"[sys.files]\nhdd_path = 'xbox_hdd.qcow2'\n",
+    );
+    let basic = xemu_disk_bytes("basic").expect("disk");
+    let hdd = write_file(&fixture, "emus/xemu/xbox_hdd.qcow2", &basic);
+    let (_, profile) = pick_and_back_up(&service, &emulators, &exe, "xemu", "4c410015");
+    let disk = || {
+        let view = service.restore_disk(&profile).expect("known profile");
+        let view = view.expect("an xemu profile");
+        assert_eq!(Path::new(&view.path), hdd);
+        assert_eq!(view.message.is_none(), view.state == State::Ready);
+        view.state
+    };
+    let latest = || RestoreRequest::Latest {
+        profiles: vec![profile.clone()],
+    };
+    assert_eq!(disk(), State::Ready);
+    let preview = service.preview_restore(&latest()).expect("preview");
+    assert!(preview.restores[0].xemu);
+
+    // xemu is open: said before, and nothing is written.
+    let newer = xemu_disk_bytes("basic-newer").expect("disk");
+    fs::write(&hdd, &newer).expect("play");
+    for name in ["xemu.exe", "xemu"] {
+        processes.set(&["explorer.exe", name]);
+        assert_eq!(disk(), State::XemuRunning);
+        let preview = service.preview_restore(&latest()).expect("preview");
+        assert!(preview.restores.is_empty());
+        assert_eq!(preview.skipped[0].code, Some("xemuRunning"));
+    }
+    let report = service.restore(&latest(), &NoEvents).expect("report");
+    assert_eq!(report.results[0].code, Some("xemuRunning"));
+    assert_eq!(fs::read(&hdd).expect("read"), newer);
+    // Other programs with a similar name do not count.
+    processes.set(&["xemu-notes.exe"]);
+    assert_eq!(disk(), State::Ready);
+
+    // Not an Xbox disk, then no disk at all.
+    fs::write(&hdd, b"not a disk").expect("damage");
+    assert_eq!(disk(), State::Unusable);
+    assert_eq!(fs::read(&hdd).expect("read"), b"not a disk");
+    fs::remove_file(&hdd).expect("remove");
+    assert_eq!(disk(), State::Missing);
+}
+
+#[test]
+fn only_xemu_profiles_have_a_restore_disk() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let rows = service.profiles();
+    assert!(!rows.is_empty());
+    for row in rows {
+        assert_eq!(service.restore_disk(&row.id).expect("known"), None);
+    }
+    assert!(service.restore_disk("no such profile").is_err());
+}
+
 /// Every save of a Saturn backup RAM image: name and the exported `.bup`.
 fn ymir_saves(image: &Path) -> Vec<(String, Vec<u8>)> {
     let ram = ss_saturn_bup::BackupRam::open(fs::read(image).expect("read")).expect("image");
@@ -1916,6 +2137,262 @@ fn dropped_duckstation_makes_a_profile_of_one_card_file() {
     fs::write(&mcd, "broken").expect("damage");
     restore_latest(&service, profile);
     assert_eq!(fs::read(&mcd).expect("read"), b"ff7 card");
+}
+
+/// What the user picks when a game is chosen again in the list.
+fn pick_again(
+    service: &AppService,
+    emulators: &Emulators,
+    exe: &Path,
+) -> ss_service::EmulatorProfilesAdded {
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator {
+        key,
+        executable,
+        games,
+        ..
+    } = service.identify_drop_with(&payload, None, emulators)
+    else {
+        panic!("expected a game list");
+    };
+    let games = games
+        .iter()
+        .filter_map(|group| group.options.first().cloned())
+        .collect();
+    service
+        .create_emulator_profiles(&EmulatorProfiles {
+            key,
+            executable,
+            games,
+        })
+        .expect("picked")
+}
+
+/// The `DuckStation` card folder of the user, and its executable.
+fn duckstation(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let exe = write_file(fixture, "emus/duckstation/duckstation-qt.exe", b"");
+    let data = if cfg!(windows) {
+        "home/Documents/DuckStation"
+    } else {
+        "home/.local/share/duckstation"
+    };
+    let cards = fixture.root.join(data).join("memcards");
+    fs::create_dir_all(&cards).expect("mkdir");
+    (exe, cards)
+}
+
+#[test]
+fn two_duckstation_cards_of_a_game_are_one_profile() {
+    let (fixture, emulators) = card_world();
+    let service = fixture.open();
+    let (exe, cards) = duckstation(&fixture);
+    let one = cards.join("Tekken 3 (USA)_1.mcd");
+    let two = cards.join("Tekken 3 (USA)_2.mcd");
+    fs::write(&one, b"player one").expect("card");
+    fs::write(&two, b"player two").expect("card");
+    let (name, profile) = pick_and_back_up(
+        &service,
+        &emulators,
+        &exe,
+        "duckstation",
+        "Tekken 3 (USA)_1",
+    );
+    assert_eq!(name, "duckstation - Tekken 3");
+    let saved = &profiles_json(&fixture)["profiles"][&name];
+    assert_eq!(saved_paths(saved), [one.clone(), two.clone()]);
+    fs::write(&one, "broken").expect("damage");
+    fs::remove_file(&two).expect("lose");
+    restore_latest(&service, profile);
+    assert_eq!(fs::read(&one).expect("read"), b"player one");
+    assert_eq!(fs::read(&two).expect("read"), b"player two");
+}
+
+/// A profile of 3.x with only the first card, renamed by the user: the
+/// second card joins it, nothing else changes, and the backups with one
+/// card still restore.
+#[test]
+fn differs_from_3x_a_second_card_joins_the_profile_made_with_one() {
+    // 3.x listed the second card as a game of the same name, which was
+    // then skipped because the name was taken: it was never backed up.
+    let (fixture, emulators) = card_world();
+    let (exe, cards) = duckstation(&fixture);
+    let one = cards.join("Tekken 3 (USA)_1.mcd");
+    let two = cards.join("Tekken 3 (USA)_2.mcd");
+    fs::write(&one, b"player one").expect("card");
+    let old = serde_json::json!({"My Tekken": {
+        "paths": [one],
+        "emulator": "duckstation",
+        "id": "Tekken 3 (USA)_1",
+        "backup_folder_name": "duckstation - Tekken 3",
+        "use_profile_overrides": true,
+        "overrides": {"max_backups": 9},
+        "auto_backup": {"enabled": true, "mode": "interval_changed", "interval_minutes": 45},
+        "something_new": [1, 2]
+    }});
+    let file = fixture.config().join("game_save_profiles.json");
+    fs::write(&file, old.to_string()).expect("profiles");
+    let service = fixture.open();
+    let profile = id(&service, "My Tekken");
+    let back_up = || {
+        let report = service
+            .backup(
+                std::slice::from_ref(&profile),
+                false,
+                BackupChoices::default(),
+                &NoEvents,
+            )
+            .expect("backup");
+        assert_eq!(report.results[0].status, OutcomeStatus::Done);
+    };
+    back_up();
+    let folder = fixture.root.join("backups/duckstation - Tekken 3");
+    let archives = || {
+        let mut names: Vec<PathBuf> = fs::read_dir(&folder)
+            .expect("backups")
+            .map(|e| e.expect("entry").path())
+            .collect();
+        names.sort();
+        names
+    };
+    let old_backups = archives();
+    assert_eq!(old_backups.len(), 1);
+
+    // Chosen again with one card: the same profile, nothing to do.
+    let again = pick_again(&service, &emulators, &exe);
+    assert_eq!(
+        (again.added.len(), again.joined.len(), again.skipped),
+        (0, 0, 1)
+    );
+
+    // The second controller port gets a card.
+    fs::write(&two, b"player two").expect("card");
+    let again = pick_again(&service, &emulators, &exe);
+    assert_eq!((again.added.len(), again.skipped), (0, 0));
+    assert_eq!(again.joined.len(), 1);
+    assert_eq!(again.joined[0].name, "My Tekken");
+    assert_eq!(again.joined[0].id, profile);
+    let profiles = profiles_json(&fixture);
+    let profiles = profiles["profiles"].as_object().expect("profiles");
+    assert_eq!(profiles.len(), 1);
+    let saved = &profiles["My Tekken"];
+    assert_eq!(saved_paths(saved), [one.clone(), two.clone()]);
+    let kept = &old["My Tekken"];
+    for key in [
+        "emulator",
+        "id",
+        "backup_folder_name",
+        "use_profile_overrides",
+        "overrides",
+        "something_new",
+    ] {
+        assert_eq!(saved[key], kept[key], "{key}");
+    }
+    assert_eq!(saved["auto_backup"]["interval_minutes"], 45);
+    assert_eq!(archives(), old_backups);
+    let again = pick_again(&service, &emulators, &exe);
+    assert_eq!((again.joined.len(), again.skipped), (0, 1));
+
+    // The backup with one card: the first card comes back, the second one
+    // is left as it is.
+    fs::write(&one, "broken").expect("damage");
+    let request = RestoreRequest::Archive {
+        profile: profile.clone(),
+        archive: old_backups[0].clone(),
+    };
+    let preview = service.preview_restore(&request).expect("preview");
+    let replaced: Vec<bool> = preview.restores[0]
+        .targets
+        .iter()
+        .map(|target| target.replaced)
+        .collect();
+    assert_eq!(replaced, [true, false]);
+    let report = service.restore(&request, &NoEvents).expect("restore");
+    assert_eq!(report.count(OutcomeStatus::Done), 1);
+    assert_eq!(fs::read(&one).expect("read"), b"player one");
+    assert_eq!(fs::read(&two).expect("read"), b"player two");
+
+    // A new backup has both.
+    back_up();
+    fs::write(&one, "broken").expect("damage");
+    fs::write(&two, "broken").expect("damage");
+    restore_latest(&service, profile.clone());
+    assert_eq!(fs::read(&one).expect("read"), b"player one");
+    assert_eq!(fs::read(&two).expect("read"), b"player two");
+}
+
+/// Another program (3.x, a second window) added the second card after this
+/// one read the profiles: the card is not added twice, which would block
+/// every restore of the profile.
+#[test]
+fn a_second_card_added_by_another_program_is_not_doubled() {
+    let (fixture, emulators) = card_world();
+    let (exe, cards) = duckstation(&fixture);
+    let one = cards.join("Tekken 3 (USA)_1.mcd");
+    let two = cards.join("Tekken 3 (USA)_2.mcd");
+    fs::write(&one, b"player one").expect("card");
+    fs::write(&two, b"player two").expect("card");
+    let file = fixture.config().join("game_save_profiles.json");
+    let write = |paths: &[&PathBuf]| {
+        let profiles = serde_json::json!({"My Tekken": {
+            "paths": paths,
+            "emulator": "duckstation",
+            "id": "Tekken 3 (USA)_1",
+        }});
+        fs::write(&file, profiles.to_string()).expect("profiles");
+    };
+    write(&[&one]);
+    let service = fixture.open();
+    let profile = id(&service, "My Tekken");
+    write(&[&one, &two]);
+
+    pick_again(&service, &emulators, &exe);
+    let saved = &profiles_json(&fixture)["profiles"]["My Tekken"];
+    assert_eq!(saved_paths(saved), [one.clone(), two.clone()]);
+
+    let report = service
+        .backup(
+            std::slice::from_ref(&profile),
+            false,
+            BackupChoices::default(),
+            &NoEvents,
+        )
+        .expect("backup");
+    assert_eq!(report.results[0].status, OutcomeStatus::Done);
+    fs::write(&one, "broken").expect("damage");
+    fs::write(&two, "broken").expect("damage");
+    restore_latest(&service, profile);
+    assert_eq!(fs::read(&one).expect("read"), b"player one");
+    assert_eq!(fs::read(&two).expect("read"), b"player two");
+}
+
+/// Two profiles of 3.x, one for each card (a game without region in its
+/// name: "Tekken 3 1" and "Tekken 3 2"): both stay as they are.
+#[test]
+fn cards_that_have_a_profile_each_are_left_alone() {
+    let (fixture, emulators) = card_world();
+    let (exe, cards) = duckstation(&fixture);
+    let mut old = serde_json::Map::new();
+    for slot in [1, 2] {
+        let card = cards.join(format!("Tekken 3_{slot}.mcd"));
+        fs::write(&card, b"card").expect("card");
+        old.insert(
+            format!("duckstation - Tekken 3 {slot}"),
+            serde_json::json!({"paths": [card], "emulator": "duckstation"}),
+        );
+    }
+    let file = fixture.config().join("game_save_profiles.json");
+    let old = serde_json::Value::Object(old).to_string();
+    fs::write(&file, &old).expect("profiles");
+    let service = fixture.open();
+    let again = pick_again(&service, &emulators, &exe);
+    assert_eq!(
+        (again.added.len(), again.joined.len(), again.skipped),
+        (0, 0, 1)
+    );
+    assert_eq!(fs::read_to_string(&file).expect("read"), old);
 }
 
 /// Xenia Canary portable: one profile per game with its saves and the

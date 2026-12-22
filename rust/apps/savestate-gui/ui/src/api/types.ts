@@ -85,6 +85,16 @@ export interface RestorePlanView {
   bytes: number;
   targets: TargetView[];
   otherProfile: string | null;
+  /** It writes into an xemu disk: xemu must stay closed. */
+  xemu: boolean;
+}
+
+/** The disk of an xemu profile, for the Restore window. */
+export interface RestoreDiskView {
+  path: string;
+  state: "ready" | "missing" | "xemuRunning" | "unusable";
+  /** The exact problem, when there is one. */
+  message: string | null;
 }
 
 export interface RestorePreview {
@@ -154,6 +164,8 @@ export interface ShortcutBackupView {
 export type Notice =
   | { kind: "message"; ok: boolean | null; title: string; message: string }
   | { kind: "autoBackup"; profile: string; error: Problem | null; kept: number | null; maxBackups: number | null }
+  /** Save folders that disappeared, all found together. */
+  | { kind: "savesMissing"; driveAway: boolean; profiles: { name: string; partly: boolean }[] }
   | { kind: "uploadFailed"; profile: string; provider: string; error: Problem }
   /** A sync at start or a periodic one; `uploaded` = how many backups. */
   | { kind: "sync"; provider: string; uploaded: number; error: Problem | null }
@@ -187,6 +199,11 @@ export type RunnerState =
 export type SchedulerEvent =
   | { type: "backupDone"; profile: string; archive: string }
   | { type: "backupNotDone"; profile: string; code: string; message: string; retryInSeconds: number | null }
+  | {
+      type: "savesMissing";
+      kind: "gone" | "driveAway";
+      profiles: { profile: string; paths: string[]; partly: boolean }[];
+    }
   | { type: "uploadNotDone"; folders: string[]; code: string; message: string; retryInSeconds: number | null }
   | { type: "processListFailed"; message: string }
   | { type: "watching" | "gameStarted" | "gameClosed" | "unchanged" | "inUse" }
@@ -335,7 +352,9 @@ export interface EmulatorProfiles {
 export interface EmulatorProfilesAdded {
   /** Ids of the new profiles. */
   added: string[];
-  /** Games skipped: a profile with that name exists. */
+  /** Profiles made earlier that got more saves of the same game. */
+  joined: { id: string; name: string }[];
+  /** Games skipped: a profile has their saves or that name. */
   skipped: number;
 }
 

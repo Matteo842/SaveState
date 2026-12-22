@@ -78,6 +78,19 @@
   white-space: pre-line;
 }
 
+/* The disk of an xemu profile, in the Restore window. */
+.restore-disk {
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+
+.restore-disk.problem {
+  padding: 6px 8px;
+  border: 1px solid var(--path-warning-border);
+  border-radius: 4px;
+  background: var(--path-warning-bg);
+}
+
 .dialog-row,
 .dialog-buttons {
   display: flex;

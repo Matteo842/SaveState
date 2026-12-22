@@ -449,6 +449,7 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             commands::set_theme,
             commands::run_backup,
             commands::preview_restore,
+            commands::restore_disk,
             commands::run_restore,
             commands::cancel_job,
             commands::open_backup_folder,

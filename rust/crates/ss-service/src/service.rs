@@ -2,6 +2,7 @@
 //! store, builds an engine context for each job, runs one job at a time,
 //! and keeps every write inside the sandbox when there is one.
 
+use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -10,11 +11,13 @@ use jiff::ZonedDateTime;
 use serde_json::Value;
 use ss_archive::{UnreadablePolicy, list_backups, same_file};
 use ss_engine::{
-    AppContext, BackupOptions, JobOutcome, MissingPaths, ProfileError, ProfileRestore, Rotation,
-    SaveHandler, Skipped, Trigger, list_profile_backups, plan_backup, plan_latest_restore,
-    plan_loose_restore, plan_profile_restore, run_backup, run_restore,
+    AppContext, BackupOptions, JobOutcome, MissingPaths, ProfileError, ProfileRestore, Programs,
+    RestoreJob, Rotation, SaveHandler, Skipped, Trigger, XemuError, list_profile_backups,
+    plan_backup, plan_latest_restore, plan_loose_restore, plan_profile_restore, run_backup,
+    run_restore, xemu_disk,
 };
 use ss_model::{Profile, ProfileId, ProfileKind};
+use ss_platform::process::{ProcessList, SystemProcesses};
 use ss_store::{ConfigLocation, ConfigStore, Env, FileStatus, LocationKind};
 
 use crate::auto_backup::ConfigStamps;
@@ -28,7 +31,7 @@ use crate::library::{
 };
 use crate::views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,
-    ProfileRow, RestorePlanView, RestorePreview, TargetView,
+    ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview, TargetView,
 };
 
 /// How the GUI starts the service.
@@ -62,6 +65,27 @@ pub enum RestoreRequest {
     Loose { archive: PathBuf },
 }
 
+/// The running programs as the engine asks for them.
+struct RunningPrograms(Box<dyn ProcessList>);
+
+impl fmt::Debug for RunningPrograms {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RunningPrograms").finish_non_exhaustive()
+    }
+}
+
+impl Programs for RunningPrograms {
+    fn any_running(&self, names: &[&str]) -> bool {
+        match self.0.running_names() {
+            Ok(running) => names.iter().any(|name| running.contains(*name)),
+            Err(error) => {
+                tracing::debug!("The running programs are not known: {error}");
+                false
+            }
+        }
+    }
+}
+
 pub struct AppService {
     store: Mutex<ConfigStore>,
     sandbox: Option<Sandbox>,
@@ -75,6 +99,9 @@ pub struct AppService {
     /// Google endpoints and client; `None` = the real Google with the
     /// client of this build (see [`AppService::with_google_setup`]).
     pub(crate) google: Mutex<Option<ss_cloud::google::GoogleSetup>>,
+    /// Tells the engine whether xemu runs (see
+    /// [`AppService::with_process_list`]).
+    programs: Arc<RunningPrograms>,
     /// The computer as the configuration sees it: used when the place or
     /// the content of the configuration is decided again.
     pub(crate) env: Env,
@@ -123,9 +150,17 @@ impl AppService {
             cancel: Arc::new(AtomicBool::new(false)),
             secrets: Mutex::new(None),
             google: Mutex::new(None),
+            programs: Arc::new(RunningPrograms(Box::new(SystemProcesses::new()))),
             env,
             config_stamps: Mutex::new(stamps),
         })
+    }
+
+    /// Uses another list of running programs (tests).
+    #[must_use]
+    pub fn with_process_list(mut self, processes: impl ProcessList + 'static) -> Self {
+        self.programs = Arc::new(RunningPrograms(Box::new(processes)));
+        self
     }
 
     /// Reads `settings.json` and `game_save_profiles.json` again when
@@ -190,7 +225,7 @@ impl AppService {
 
     /// A copy of everything a job reads: later changes do not affect it.
     pub(crate) fn context(&self) -> AppContext {
-        AppContext::from_store(&self.store())
+        AppContext::from_store(&self.store()).with_programs(self.programs.clone())
     }
 
     pub(crate) fn sandbox(&self) -> Option<&Sandbox> {
@@ -621,6 +656,27 @@ impl AppService {
         })
     }
 
+    /// The disk image a restore of this profile writes into, for the
+    /// Restore window: which one, and whether it can be used now. `None`
+    /// for every profile that is not of xemu. Writes nothing.
+    ///
+    /// # Errors
+    /// The profile does not exist.
+    pub fn restore_disk(&self, profile: &str) -> Result<Option<RestoreDiskView>, ServiceError> {
+        let ctx = self.context();
+        let id = profile_id(&ctx, profile)?;
+        Ok(xemu_disk(&ctx, id).map(|disk| RestoreDiskView {
+            path: disk.path.display().to_string(),
+            state: match &disk.problem {
+                None => RestoreDiskState::Ready,
+                Some(ProfileError::PathsMissing(_)) => RestoreDiskState::Missing,
+                Some(ProfileError::Xemu(XemuError::Running)) => RestoreDiskState::XemuRunning,
+                Some(_) => RestoreDiskState::Unusable,
+            },
+            message: disk.problem.map(|problem| problem.to_string()),
+        }))
+    }
+
     /// Runs a restore. Every destination must be inside the sandbox, when
     /// there is one; otherwise nothing is restored.
     ///
@@ -929,6 +985,7 @@ fn plan_view(restore: &ProfileRestore) -> RestorePlanView {
                 replaced: destination.replaced,
             })
             .collect(),
+        xemu: matches!(restore.plan, RestoreJob::Xemu(_)),
         other_profile: restore
             .warnings
             .iter()

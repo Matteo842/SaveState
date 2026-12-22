@@ -17,6 +17,8 @@
 //! - [`sfo`]: `PlayStation` `PARAM.SFO` (game title of PSP, PS3, Vita saves);
 //! - [`yaml`]: YAML files written by yaml-cpp (RPCS3, `Vita3K` settings);
 //! - [`toml`]: TOML files (shadPS4 `config.toml`, xemu `xemu.toml`);
+//! - [`users`]: the same game saved by two users of a console (RPCS3,
+//!   shadPS4);
 //! - [`names`]: cleaning names before they are shown;
 //! - [`rom_saves`]: one save file per game named after the ROM (mGBA,
 //!   `SameBoy`, Snes9x);
@@ -37,6 +39,7 @@ pub mod saves;
 pub mod sfo;
 pub mod titles;
 pub mod toml;
+pub mod users;
 pub mod vmu;
 pub mod win_registry;
 pub mod xml;

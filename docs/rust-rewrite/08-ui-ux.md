@@ -394,6 +394,7 @@ Altri: [tema chiaro](ui-3.4/restore-light.png) ·
   icona nota per i backup con nota (passando sopra si legge la nota).
 - "Load from ZIP…" (bordo blu), "Restore Selected" (verde), Cancel.
 - Gruppo: "Restore from Group: <nome>" con l'elenco dei membri da scegliere.
+- 4.0, solo profili xemu: una riga con il disco usato (decisione 12 in §20).
 
 ## 11. Gestione backup
 
@@ -686,6 +687,17 @@ alla 3.4.
 | 6 | Log nel tema scuro | **Sfondo `#2D2D2D`, testo `#F0F0F0`**, come voleva il codice. Nel tema chiaro resta bianco |
 | 7 | Ricerca | Si aggiunge **`Ctrl+F`** (apre la ricerca) ed `Esc` (la chiude). Scrivere direttamente funziona come oggi; la Home non cambia |
 | 8 | Rosso dei titoli | **Resta `#A10808`**: la Home resta identica |
+
+Risposte del 2026-12-22, su punti rimasti aperti nel README della GUI
+("Rifiniture"):
+
+| # | Domanda | Decisione |
+|---|---|---|
+| 9 | Backup automatico, cartella dei salvataggi sparita | **Una notifica sola**, con il nome del profilo. Non si ripete a ogni controllo né a ogni avvio; può tornare solo se la cartella torna e poi sparisce di nuovo |
+| 10 | DuckStation, due memory card dello stesso gioco | **Stesso profilo.** Un profilo già fatto con una sola card tiene nome, impostazioni e backup |
+| 11 | shadPS4 e RPCS3, due utenti con lo stesso gioco | **Si distinguono** con il nome dell'utente, se è scritto in chiaro, altrimenti "utente 1", "utente 2". Con un utente solo i nomi non cambiano |
+| 12 | xemu, ripristino | **Finestra Ripristina normale** (niente finestra speciale, niente disegni) con una riga: quale disco si usa e di tenere xemu chiuso. Se il disco manca o non si può usare, lo dice prima |
+| 13 | Nomi dei profili degli emulatori | **Restano come sono** nella 4.0 ("yuzu - Zelda (Cartella Yuzu)") |
 
 ## 21. Cose a cui stare attenti in React
 
