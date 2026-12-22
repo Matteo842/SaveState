@@ -9,6 +9,16 @@ repository.workspace = true
 publish.workspace = true
 default-run = "savestate-gui"
 
+[features]
+# `pnpm sandbox` only: the window may ask the fake GitHub named by the
+# sandbox (`update-test.json`). A release build with it does not compile.
+local-test-server = ["ss-service/local-test-server", "dep:ss-updater"]
+
+[[bin]]
+name = "update-server"
+path = "src/bin/update-server.rs"
+required-features = ["local-test-server"]
+
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
 
@@ -31,6 +41,9 @@ tauri-plugin-dialog = "2"
 # Opens the Google sign-in page in the browser of the user (as savestate-cli;
 # Tauri already brings this crate).
 open = "5"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+# The fake GitHub of the update-server tool (feature local-test-server).
+ss-updater = { path = "../../crates/ss-updater", optional = true }
 
 # Windows: the paths of dropped files from WebView2 (same versions as Tauri
 # 2.13 uses, so the types match).

@@ -104,6 +104,16 @@
   --log-button-pressed: #404040;
   --log-bg: #2d2d2d; /* decision 6: as the 3.x code meant */
   --log-text: #f0f0f0;
+  --log-debug: #a0a0a0;
+  --log-warning: #ffa500;
+  --log-error: #ff6b6b; /* 3.x #FF0000 is hard to read on #2D2D2D */
+
+  --notes-bg: #151515;
+  --notes-border: #333333;
+  --notes-code-bg: #2a2a2a;
+  --notes-link: #6bb8f5;
+  --update-problem: #ffb74d;
+  --found-text: #4caf50;
 
   --empty-title: #e0e0e0;
   --empty-text: #a0a0a0;
@@ -280,6 +290,16 @@
   --log-button-pressed: #c9ccd3;
   --log-bg: #ffffff;
   --log-text: #1f2024;
+  --log-debug: #6b6e77;
+  --log-warning: #b45f00;
+  --log-error: #d00000;
+
+  --notes-bg: #ffffff;
+  --notes-border: #c9ccd3;
+  --notes-code-bg: #eceef2;
+  --notes-link: #1565c0;
+  --update-problem: #b45f00;
+  --found-text: #2e7d32;
 
   --empty-title: #1f2024;
   --empty-text: #5a5d66;

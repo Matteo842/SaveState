@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 jiff.workspace = true
 serde_json.workspace = true
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 # Reads a password from the terminal without showing it.
 rpassword = "7"
 # Opens the Google sign-in page in the system browser.
@@ -21,6 +22,7 @@ ctrlc = "3"
 ss-archive = { path = "../../crates/ss-archive" }
 ss-cloud = { path = "../../crates/ss-cloud" }
 ss-engine = { path = "../../crates/ss-engine" }
+ss-log = { path = "../../crates/ss-log" }
 ss-model = { path = "../../crates/ss-model" }
 ss-service = { path = "../../crates/ss-service" }
 # The drop payload of `detect` (the same type the window builds).

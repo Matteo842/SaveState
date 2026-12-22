@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Service } from "./api/service";
 import type {
   AppInfo,
+  ConfigProblem,
   DropArgs,
   ErrorView,
   JobReport,
@@ -16,19 +17,23 @@ import type {
   ServiceEvent,
   SettingsView,
   Theme,
+  UpdateState,
 } from "./api/types";
 import { asErrorView } from "./api/types";
 import { CloudPanel } from "./cloud_utils/CloudPanel";
 import { useCloud } from "./cloud_utils/useCloud";
 import { baseName, escapeHtml } from "./common/format";
 import { tr } from "./common/i18n";
+import { notesKey, problemText } from "./common/startup";
 import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
 import { GroupDialog, GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
 import { ScriptDialog } from "./dialogs/ScriptDialog";
 import { SettingsPanel } from "./dialogs/SettingsDialog";
 import { ManageBackupsDialog } from "./dialogs/ManageBackupsDialog";
 import { RestoreDialog } from "./dialogs/RestoreDialog";
+import { UpdateDialog } from "./dialogs/UpdateDialog";
 import { CenteredIconButton } from "./gui_components/CenteredIconButton";
+import { ConsoleLog, LogButton } from "./gui_components/ConsoleLog";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
 import { type DropDeps, handleDrop, handleNewProfile, handleSteam } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
@@ -37,6 +42,7 @@ import { NOTE_HIDE_DELAY, type NoteAnchor, NotePopupWidget } from "./gui_compone
 import { ProfileEditor } from "./gui_components/ProfileEditor";
 import { RowIcon } from "./gui_components/ProfileIcon";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
+import { UpdateIndicator } from "./gui_components/UpdateIndicator";
 import {
   CloseGlyph,
   Icon,
@@ -78,11 +84,12 @@ interface Props {
   service: Service;
   info: AppInfo;
   firstTheme: Theme;
+  /** Small problems of the configuration, told once. */
+  notes?: ConfigProblem[];
 }
 
-function now(): string {
-  return new Date().toLocaleTimeString();
-}
+/** localStorage: the small problems already told (`notesKey`). */
+const NOTES_TOLD = "savestate.configurationNotes";
 
 /** "• name (2026-12-12 09:20)" as the 3.x batch restore list. */
 function batchLine(row: ProfileRow | undefined, name: string): string {
@@ -95,7 +102,7 @@ function outcomeLine(outcome: ProfileOutcome): string {
   return `${outcome.profile}: ${detail}`;
 }
 
-export function MainWindow({ service, info, firstTheme }: Props) {
+export function MainWindow({ service, info, firstTheme, notes }: Props) {
   const [theme, setTheme] = useState<Theme>(firstTheme);
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -114,15 +121,37 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   const [showIcons, setShowIcons] = useState(info.showProfileIcons);
   const [search, setSearch] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
-  const [log, setLog] = useState<string[]>(() => [
-    `SaveState ${info.version} — ${info.configDir}`,
-    ...info.problems,
-  ]);
+  const [update, setUpdate] = useState<UpdateState>({ state: "idle", release: null });
+  const [updateOpen, setUpdateOpen] = useState(false);
   const [messageBox, ask] = useMessageBox();
   const searchBox = useRef<HTMLInputElement>(null);
   const notPorted = tr(NOT_PORTED);
 
-  const addLog = useCallback((line: string) => setLog((lines) => [...lines.slice(-499), `${now()}  ${line}`]), []);
+  // What the page did, for developer mode: the engine writes its own lines.
+  const addLog = useCallback((line: string) => void service.logMessage("debug", line).catch(() => {}), [service]);
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let live = true;
+    void service.onUpdateState(setUpdate).then(async (unlisten) => {
+      if (live) stop = unlisten;
+      else unlisten();
+      const now = await service.updateState().catch(() => null);
+      if (live && now) setUpdate(now);
+    });
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [service]);
+
+  // Small problems of the configuration: told once, until they change.
+  useEffect(() => {
+    if (!notes?.length || localStorage.getItem(NOTES_TOLD) === notesKey(notes)) return;
+    void ask({ title: tr("Application Settings"), text: notes.map(problemText).join("\n\n"), icon: "warning" }).then(() =>
+      localStorage.setItem(NOTES_TOLD, notesKey(notes)),
+    );
+  }, [notes, ask]);
 
   const reload = useCallback(async () => {
     try {
@@ -261,7 +290,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
   // Ctrl+F opens the search, Esc closes it (decision 8).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (modal || messageBox || panel || note?.editing) return;
+      if (modal || messageBox || panel || updateOpen || note?.editing) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setSearch((current) => current ?? "");
@@ -272,7 +301,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modal, messageBox, panel, note, search]);
+  }, [modal, messageBox, panel, updateOpen, note, search]);
 
   const visibleRows = useMemo(() => {
     const term = (search ?? "").trim().toLowerCase();
@@ -880,6 +909,7 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         <span className="title-label" onMouseDown={(event) => event.button === 0 && void service.startDragging()}>
           SaveState - 4.0
         </span>
+        <UpdateIndicator update={update} onClick={() => setUpdateOpen(true)} />
         <span className="title-spacer" onMouseDown={(event) => event.button === 0 && void service.startDragging()} />
         <span className="title-slot" title={`${tr("Controller Settings")}\n${notPorted}`}>
           <button type="button" className="title-button" disabled>
@@ -927,6 +957,12 @@ export function MainWindow({ service, info, firstTheme }: Props) {
             notPorted={notPorted}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
+            onCheckUpdates={() => {
+              setUpdateOpen(true);
+              if (["idle", "upToDate", "available", "failed"].includes(update.state)) {
+                service.checkForUpdate().catch((error) => addLog(`updates: ${asErrorView(error).message}`));
+              }
+            }}
             onDone={settingsDone}
           />
         )}
@@ -1069,16 +1105,10 @@ export function MainWindow({ service, info, firstTheme }: Props) {
             />
           )}
           <span className="bottom-spacer" />
-          <button type="button" className="log-button" onClick={() => setLogOpen(!logOpen)}>
-            <Icon name="terminal" size={20} />
-          </button>
+          <LogButton service={service} open={logOpen} onToggle={() => setLogOpen(!logOpen)} />
         </div>
 
-        {logOpen && (
-          <pre className="log-panel" aria-label="log">
-            {log.join("\n")}
-          </pre>
-        )}
+        {logOpen && !panel && <ConsoleLog service={service} onClose={() => setLogOpen(false)} />}
       </div>
 
       <div className="status-bar">
@@ -1138,8 +1168,9 @@ export function MainWindow({ service, info, firstTheme }: Props) {
         />
       )}
       {modal?.kind === "element" && modal.element}
+      {updateOpen && <UpdateDialog service={service} update={update} onClose={() => setUpdateOpen(false)} />}
       {messageBox}
-      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox && !panel && !searching} onDrop={onDropped} />
+      <DragDropOverlay service={service} enabled={!busy && !modal && !messageBox && !panel && !searching && !updateOpen} onDrop={onDropped} />
       {searching && (
         <div className="drop-overlay visible blocking" role="status">
           <span className="drop-overlay-text">{searching}</span>

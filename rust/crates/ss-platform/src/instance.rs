@@ -31,6 +31,7 @@ use std::fmt::Write as _;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -123,7 +124,12 @@ pub fn acquire(name: &InstanceName) -> io::Result<Acquired> {
             .name(name.socket_name()?)
             .create_sync()
         {
-            Ok(listener) => return Ok(Acquired::Primary(InstanceListener { listener })),
+            Ok(listener) => {
+                return Ok(Acquired::Primary(InstanceListener {
+                    listener,
+                    name: name.clone(),
+                }));
+            }
             Err(error) => last = error,
         }
         // Taken: is somebody answering?
@@ -206,19 +212,32 @@ fn no_instance(error: &io::Error) -> bool {
 /// The channel of the running instance.
 pub struct InstanceListener {
     listener: LocalSocketListener,
+    name: InstanceName,
+}
+
+/// The channel while messages are received (see [`InstanceListener::serve`]).
+pub struct InstanceServer {
+    name: InstanceName,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
 }
 
 impl InstanceListener {
-    /// Receives messages on a thread of its own for as long as the process
-    /// runs; `handler` is called once per message, from short-lived
-    /// threads (one per connection, so a client that never writes blocks
-    /// nobody).
-    pub fn serve(self, handler: impl Fn(String) + Send + Sync + 'static) -> JoinHandle<()> {
+    /// Receives messages on a thread of its own, until the process ends or
+    /// [`InstanceServer::release`]; `handler` is called once per message,
+    /// from short-lived threads (one per connection, so a client that never
+    /// writes blocks nobody).
+    pub fn serve(self, handler: impl Fn(String) + Send + Sync + 'static) -> InstanceServer {
         let handler: Arc<dyn Fn(String) + Send + Sync> = Arc::new(handler);
-        std::thread::Builder::new()
+        let stop = Arc::new(AtomicBool::new(false));
+        let (name, stopped) = (self.name.clone(), Arc::clone(&stop));
+        let thread = std::thread::Builder::new()
             .name("savestate-instance".into())
             .spawn(move || {
                 for connection in self.listener.incoming() {
+                    if stopped.load(Ordering::SeqCst) {
+                        return;
+                    }
                     match connection {
                         Ok(stream) => {
                             let handler = Arc::clone(&handler);
@@ -232,7 +251,30 @@ impl InstanceListener {
                     }
                 }
             })
-            .unwrap_or_else(|_| std::thread::spawn(|| {}))
+            .ok();
+        InstanceServer { name, stop, thread }
+    }
+}
+
+impl InstanceServer {
+    /// Gives the name up, so that a program about to be started becomes the
+    /// instance (an update, a restart). Returns when the channel is closed.
+    pub fn release(mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        let Some(thread) = self.thread.take() else {
+            return;
+        };
+        // The thread waits for a connection: this one wakes it up.
+        let since = std::time::Instant::now();
+        while !thread.is_finished() && since.elapsed() < TIMEOUT {
+            if let Ok(name) = self.name.socket_name() {
+                let _ = LocalSocketStream::connect(name);
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if thread.is_finished() {
+            let _ = thread.join();
+        }
     }
 }
 
@@ -366,6 +408,23 @@ mod tests {
             acquire(&name).expect("again"),
             Acquired::Primary(_)
         ));
+    }
+
+    #[test]
+    fn a_released_name_can_be_taken_and_taken_back() {
+        let name = test_name("release");
+        let mut servers = Vec::new();
+        for round in 0..3 {
+            let Acquired::Primary(listener) = acquire(&name).expect("acquire") else {
+                panic!("round {round}: the name must be free");
+            };
+            let server = listener.serve(|_| {});
+            assert!(send(&name, "hello").expect("sent"));
+            server.release();
+            assert!(!send(&name, "hello").expect("nobody"), "round {round}");
+            servers.push(round);
+        }
+        assert_eq!(servers, [0, 1, 2]);
     }
 
     #[test]

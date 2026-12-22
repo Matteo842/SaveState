@@ -2,7 +2,7 @@
 //! (download + verify + stage), install (swap + optional restart).
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::apply::{self, Restart, Staged, Swapped};
 use crate::error::UpdateError;
@@ -102,6 +102,10 @@ pub struct CheckOutcome {
 pub struct Prepared {
     staged: Staged,
     tag: String,
+    /// What the signature was checked with, for [`Updater::check_again`].
+    signature: String,
+    file: PathBuf,
+    file_name: String,
     _download: tempfile::TempDir,
 }
 
@@ -112,6 +116,11 @@ impl Prepared {
 
     pub fn staged_path(&self) -> &Path {
         self.staged.path()
+    }
+
+    /// The program it will replace.
+    pub fn program(&self) -> &Path {
+        &self.staged.target().program
     }
 }
 
@@ -216,8 +225,34 @@ impl Updater {
         Ok(Prepared {
             staged,
             tag: release.tag_name.clone(),
+            signature,
+            file: file_path,
+            file_name: pair.file.name.clone(),
             _download: download,
         })
+    }
+
+    /// For an update that waited on the disk between the download and the
+    /// installation: checks the downloaded file again, writes the new
+    /// program from it again and checks that too, so what is installed is
+    /// what was signed, whatever happened to the files meanwhile.
+    ///
+    /// # Errors
+    /// Bad signature, bad zip, not signed for Windows, or a file cannot be
+    /// read or written.
+    pub fn check_again(&self, prepared: &Prepared) -> Result<(), UpdateError> {
+        let key = self.config.trusted_key()?;
+        verify_file(
+            &key,
+            &prepared.file,
+            &prepared.signature,
+            &prepared.file_name,
+        )?;
+        let staged = apply::stage(prepared.staged.target(), &prepared.file)?;
+        let checked = self.check_program(staged.path());
+        // The same file as `prepared.staged`, which goes on owning it.
+        std::mem::forget(staged);
+        checked
     }
 
     #[cfg(windows)]

@@ -40,7 +40,9 @@ mod updater;
 pub mod verify;
 pub mod version;
 
-pub use apply::{CONFIRM_ENV, Restart, Swapped, cleanup_after_update, confirm_started};
+pub use apply::{
+    CONFIRM_ENV, Restart, Swapped, cleanup_after_update, confirm_started, started_by_update,
+};
 pub use error::UpdateError;
 pub use http::{CancelToken, MAX_DOWNLOAD_BYTES, Progress};
 pub use install::{InstallTarget, Manager, NotInstallable, SystemView};

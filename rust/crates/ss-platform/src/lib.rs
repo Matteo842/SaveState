@@ -38,3 +38,5 @@ pub mod scripts;
 pub mod shortcut;
 pub mod steam;
 pub mod tray;
+
+pub use fsx::write_hidden;

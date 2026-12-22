@@ -1,18 +1,18 @@
 // SettingsDialog.tsx — "Application Settings", shown in place of the profile
 // list (3.x SaveState_gui.py `settings_panel_group`, filled by
 // `show_settings_panel`, saved by gui_handlers.py `handle_settings_save`).
-// The first-launch dialog of 3.x (dialogs/settings_dialog.py) has the same
-// settings and comes with the first-launch step.
+// The first launch (FirstLaunchDialog.tsx) shows the same boxes
+// (`SettingsBoxes`).
 //
-// 4.0 saves what its engine uses: backup folder, limits, compression, space
-// check, shortened paths, game icons, language, tray and start at login
-// (the real entry of the system, not a value of settings.json). Portable
-// mode, update check and global drag effect are shown as they are in
-// settings.json but cannot be changed yet ("Not Implemented").
+// 4.0 saves what its engine uses. Start at login is the real entry of the
+// system, not a value of settings.json. Portable mode moves the
+// configuration to the backup folder or back, so SaveState starts again
+// after it. The global drag effect is shown as it is in settings.json but
+// cannot be changed yet ("Not Implemented").
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Service } from "../api/service";
-import type { AutostartState, SettingsView } from "../api/types";
+import type { AutostartState, SettingsEdit, SettingsView } from "../api/types";
 import { asErrorView } from "../api/types";
 import { escapeHtml } from "../common/format";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
@@ -21,12 +21,15 @@ import { sizeOptions } from "../gui_components/ProfileEditor";
 import { SpinBox } from "../gui_components/SpinBox";
 import { Icon } from "../gui_components/svg_icons";
 import { type MessageOptions, yesNo } from "./Dialog";
+import { editOf, saveWithQuestions } from "./settingsSave";
 
 interface Props {
   service: Service;
   notPorted: string;
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
+  /** "Check for updates": also when the check at startup is off. */
+  onCheckUpdates: () => void;
   /** The saved values, or null for Exit. */
   onDone: (saved: SettingsView | null) => void;
 }
@@ -45,9 +48,150 @@ function FrozenCheck({ checked, label, tooltip }: { checked: boolean; label: str
   );
 }
 
-export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props) {
+/** The boxes the settings panel and the first launch share. */
+export function SettingsBoxes({
+  view,
+  change,
+  browse,
+  notPorted,
+  locked = false,
+  children,
+}: {
+  view: SettingsView;
+  change: (patch: Partial<SettingsView>) => void;
+  browse: () => void;
+  /** The tooltip of the choices that are not in 4.0 yet; without it they are left out. */
+  notPorted?: string;
+  /** The first launch found a configuration: only the folder can change. */
+  locked?: boolean;
+  children?: ReactNode;
+}) {
+  const box = `group sub-group ${locked ? "dimmed" : ""}`;
+  const compressions = [
+    { label: tr("Standard (Recommended)"), value: "standard" },
+    { label: tr("Maximum (Slower)"), value: "maximum" },
+    { label: tr("None (Faster)"), value: "stored" },
+  ];
+  if (!compressions.some((option) => option.value === view.compression)) {
+    compressions.push({ label: view.compression, value: view.compression });
+  }
+  return (
+    <div className="settings-grid">
+      <fieldset className="group sub-group settings-wide">
+        <legend>{tr("Backup Base Path")}</legend>
+        <div className="settings-box settings-row">
+          <input
+            className="text-input"
+            value={view.backupBaseDir}
+            onChange={(event) => change({ backupBaseDir: event.target.value })}
+          />
+          <button type="button" className="panel-button browse-wide" onClick={browse}>
+            <Icon name="openFolder" size={16} />
+            {tr("Browse...")}
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset className={box} disabled={locked}>
+        <legend>{tr("Portable Mode")}</legend>
+        <div className="settings-box">
+          <label className="check-row" title={tr("Settings and profiles are kept in the backup folder, not on this computer.")}>
+            <input
+              type="checkbox"
+              checked={view.portable}
+              disabled={!view.portableAvailable || locked}
+              onChange={(event) => change({ portable: event.target.checked })}
+            />
+            {tr("Use only JSONs in backup folder (.savestate)")}
+          </label>
+        </div>
+      </fieldset>
+      <fieldset className={box} disabled={locked}>
+        <legend>{tr("Maximum Source Size for Backup")}</legend>
+        <div className="settings-box">
+          <select
+            className="combo"
+            value={view.maxSourceSizeMb}
+            onChange={(event) => change({ maxSourceSizeMb: Number(event.target.value) })}
+          >
+            {sizeOptions(view.maxSourceSizeMb).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset className={box} disabled={locked}>
+        <legend>{tr("Maximum Number of Backups per Profile")}</legend>
+        <div className="settings-box settings-row">
+          <SpinBox
+            className="settings-spin"
+            value={view.maxBackups}
+            min={1}
+            max={99}
+            onChange={(maxBackups) => change({ maxBackups })}
+          />
+          <span className="field-label">{tr("backups per profile (.zip)")}</span>
+        </div>
+      </fieldset>
+      <fieldset className={box} disabled={locked}>
+        <legend>{tr("Backup Compression (.zip)")}</legend>
+        <div className="settings-box">
+          <select className="combo" value={view.compression} onChange={(event) => change({ compression: event.target.value })}>
+            {compressions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset className={box} disabled={locked}>
+        <legend>{tr("Space check/update")}</legend>
+        <div className="settings-box">
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={view.checkFreeSpace}
+              onChange={(event) => change({ checkFreeSpace: event.target.checked })}
+            />
+            {tr("Enable space check before backup (2gb)")}
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={view.checkUpdates}
+              onChange={(event) => change({ checkUpdates: event.target.checked })}
+            />
+            {tr("Check for updates on startup (via GitHub Releases)")}
+          </label>
+        </div>
+      </fieldset>
+      <fieldset className={box} disabled={locked}>
+        <legend>{tr("UI Settings")}</legend>
+        <div className="settings-box">
+          {notPorted && (
+            <FrozenCheck checked={view.globalDrag} label={tr("Enable global mouse drag-to-show effect")} tooltip={notPorted} />
+          )}
+          <label className="check-row">
+            <input type="checkbox" checked={view.shortenPaths} onChange={(event) => change({ shortenPaths: event.target.checked })} />
+            {tr("Shorten save paths in selection dialogs")}
+          </label>
+        </div>
+      </fieldset>
+      {children}
+    </div>
+  );
+}
+
+export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates, onDone }: Props) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [selector, setSelector] = useState(false);
+  /** As it is saved now. */
+  const [saved, setSaved] = useState<SettingsView | null>(null);
   const [saving, setSaving] = useState(false);
   const [autostart, setAutostart] = useState<AutostartState | null>(null);
   /** The check box, when the user changed it. */
@@ -63,7 +207,11 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
     let live = true;
     service
       .settingsForEdit()
-      .then((loaded) => live && setView(loaded))
+      .then((loaded) => {
+        if (!live) return;
+        setView(loaded);
+        setSaved(loaded);
+      })
       .catch((error) => {
         callbacks.current.addLog(`settings: ${asErrorView(error).message}`);
         if (live) callbacks.current.onDone(null);
@@ -77,10 +225,10 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
     };
   }, [service]);
 
-  if (!view) return <fieldset className="group panel-group" />;
+  if (!view || !saved) return <fieldset className="group panel-group" />;
   const change = (patch: Partial<SettingsView>) => setView({ ...view, ...patch });
 
-  const browse = async () => {
+  const pickBase = async () => {
     const picked = await service.pickFolder(tr("Select Base Folder for Backups"), view.backupBaseDir.trim() || null).catch(() => null);
     if (picked) change({ backupBaseDir: picked });
   };
@@ -155,72 +303,42 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
   };
 
   const save = async () => {
+    const portable = view.portable === saved.portable ? null : view.portable;
+    // Portable: the configuration lives in the backup folder and goes with it.
+    const moves = portable !== null || (view.portable && view.backupBaseDir.trim() !== saved.backupBaseDir);
+    if (moves) {
+      const text = view.portable
+        ? tr("Settings and profiles move to the backup folder:\n{0}\n\nThen SaveState starts again. Continue?", view.backupBaseDir)
+        : tr("Settings and profiles move back to this computer. The files in the backup folder stay as a copy.\n\nThen SaveState starts again. Continue?");
+      const answer = await ask({ title: tr("Portable Mode"), text, icon: "question", buttons: yesNo(true) });
+      if (answer !== "yes") return;
+    }
     setSaving(true);
-    const edit = {
-      backupBaseDir: view.backupBaseDir,
-      createDir: false,
-      maxBackups: view.maxBackups,
-      maxSourceSizeMb: view.maxSourceSizeMb,
-      compression: view.compression,
-      checkFreeSpace: view.checkFreeSpace,
-      shortenPaths: view.shortenPaths,
-      showProfileIcons: view.showProfileIcons,
-      minimizeToTray: tray,
-      disableAutoBackup,
-    };
     try {
-      for (;;) {
-        try {
-          await service.updateSettings(edit);
-          await saveAutostart();
-          onDone(view);
-          return;
-        } catch (error) {
-          const problem = asErrorView(error);
-          const detail = problem.details[0] ?? view.backupBaseDir;
-          if (problem.code === "pathNotFound" && !edit.createDir) {
-            const answer = await ask({
-              title: tr("Create Directory?"),
-              text: tr("The path '{0}' does not exist.\nDo you want to create it?", detail),
-              icon: "question",
-              buttons: yesNo(true),
-            });
-            if (answer !== "yes") return;
-            edit.createDir = true;
-            continue;
-          }
-          switch (problem.code) {
-            case "pathEmpty":
-              await ask({ title: tr("Path Error"), text: tr("The path cannot be empty."), icon: "warning" });
-              break;
-            case "pathIsRoot":
-              await ask({
-                title: tr("Path Error"),
-                text: tr(
-                  "Cannot use a drive root ('{0}') as the save folder for '{1}'.\nPlease choose or create a specific subfolder.",
-                  detail,
-                  "Settings",
-                ),
-                icon: "warning",
-              });
-              break;
-            case "pathNotFound":
-              await ask({ title: tr("Path Error"), text: tr("The specified path does not exist:\n'{0}'", detail), icon: "warning" });
-              break;
-            case "io":
-              await ask({
-                title: tr("Creation Failed"),
-                text: tr("Failed to create directory '{0}'.\n\nError: {1}", detail, problem.message),
-                icon: "critical",
-              });
-              break;
-            default:
-              addLog(`settings: ${problem.message}`);
-              await ask({ title: tr("Save Error"), text: tr("Failed to save settings to file."), icon: "warning" });
-          }
-          return;
-        }
+      const edit = { ...editOf(view), minimizeToTray: tray, disableAutoBackup };
+      const failure = tr("Failed to save settings to file.");
+      let restart = false;
+      const first = async (wanted: SettingsEdit) => {
+        restart = await service.updateSettings(wanted);
+      };
+      if (!(await saveWithQuestions(edit, first, ask, failure))) return;
+      await saveAutostart();
+      if (portable !== null) {
+        if (!(await saveWithQuestions(edit, () => service.switchPortable(portable), ask, failure))) return;
+        restart = true;
       }
+      setSaved(view);
+      if (restart) {
+        // This window goes away when it works.
+        await service.restart().catch((error) =>
+          ask({
+            title: tr("Portable Mode"),
+            text: `${tr("SaveState could not start again by itself. Close it and open it again.")}\n\n${asErrorView(error).message}`,
+            icon: "warning",
+          }),
+        );
+      }
+      onDone(view);
     } finally {
       setSaving(false);
     }
@@ -249,114 +367,11 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
     }
   };
 
-  const compressions = [
-    { label: tr("Standard (Recommended)"), value: "standard" },
-    { label: tr("Maximum (Slower)"), value: "maximum" },
-    { label: tr("None (Faster)"), value: "stored" },
-  ];
-  if (!compressions.some((option) => option.value === view.compression)) {
-    compressions.push({ label: view.compression, value: view.compression });
-  }
-  const tooltip = (text?: string) => (text ? `${text}\n${notPorted}` : notPorted);
-
   return (
     <fieldset className="group panel-group settings-group">
       <legend>{tr("Application Settings")}</legend>
       <div className="panel-body settings-body">
-        <div className="settings-grid">
-          <fieldset className="group sub-group settings-wide">
-            <legend>{tr("Backup Base Path")}</legend>
-            <div className="settings-box settings-row">
-              <input
-                className="text-input"
-                value={view.backupBaseDir}
-                onChange={(event) => change({ backupBaseDir: event.target.value })}
-              />
-              <button type="button" className="panel-button browse-wide" onClick={() => void browse()}>
-                <Icon name="openFolder" size={16} />
-                {tr("Browse...")}
-              </button>
-            </div>
-          </fieldset>
-
-          <fieldset className="group sub-group">
-            <legend>{tr("Portable Mode")}</legend>
-            <div className="settings-box">
-              <FrozenCheck checked={view.portable} label={tr("Use only JSONs in backup folder (.savestate)")} tooltip={tooltip()} />
-            </div>
-          </fieldset>
-          <fieldset className="group sub-group">
-            <legend>{tr("Maximum Source Size for Backup")}</legend>
-            <div className="settings-box">
-              <select
-                className="combo"
-                value={view.maxSourceSizeMb}
-                onChange={(event) => change({ maxSourceSizeMb: Number(event.target.value) })}
-              >
-                {sizeOptions(view.maxSourceSizeMb).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </fieldset>
-
-          <fieldset className="group sub-group">
-            <legend>{tr("Maximum Number of Backups per Profile")}</legend>
-            <div className="settings-box settings-row">
-              <SpinBox
-                className="settings-spin"
-                value={view.maxBackups}
-                min={1}
-                max={99}
-                onChange={(maxBackups) => change({ maxBackups })}
-              />
-              <span className="field-label">{tr("backups per profile (.zip)")}</span>
-            </div>
-          </fieldset>
-          <fieldset className="group sub-group">
-            <legend>{tr("Backup Compression (.zip)")}</legend>
-            <div className="settings-box">
-              <select className="combo" value={view.compression} onChange={(event) => change({ compression: event.target.value })}>
-                {compressions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </fieldset>
-
-          <fieldset className="group sub-group">
-            <legend>{tr("Space check/update")}</legend>
-            <div className="settings-box">
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  checked={view.checkFreeSpace}
-                  onChange={(event) => change({ checkFreeSpace: event.target.checked })}
-                />
-                {tr("Enable space check before backup (2gb)")}
-              </label>
-              <FrozenCheck
-                checked={view.checkUpdates}
-                label={tr("Check for updates on startup (via GitHub Releases)")}
-                tooltip={tooltip()}
-              />
-            </div>
-          </fieldset>
-          <fieldset className="group sub-group">
-            <legend>{tr("UI Settings")}</legend>
-            <div className="settings-box">
-              <FrozenCheck checked={view.globalDrag} label={tr("Enable global mouse drag-to-show effect")} tooltip={tooltip()} />
-              <label className="check-row">
-                <input type="checkbox" checked={view.shortenPaths} onChange={(event) => change({ shortenPaths: event.target.checked })} />
-                {tr("Shorten save paths in selection dialogs")}
-              </label>
-            </div>
-          </fieldset>
-
+        <SettingsBoxes view={view} change={change} browse={() => void pickBase()} notPorted={notPorted}>
           <fieldset className="group sub-group">
             <legend>{tr("System Tray")}</legend>
             <div className="settings-box">
@@ -395,10 +410,13 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onDone }: Props
               </label>
             </div>
           </fieldset>
-        </div>
+        </SettingsBoxes>
 
         <div className="panel-buttons">
           <LanguageButton language={currentLanguage()} onClick={() => setSelector(true)} />
+          <button type="button" className="panel-button wide-button" onClick={onCheckUpdates}>
+            {tr("Check for updates")}
+          </button>
           <span className="panel-stretch" />
           <button type="button" className="panel-button" onClick={() => onDone(null)}>
             {tr("Exit")}

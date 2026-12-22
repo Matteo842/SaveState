@@ -16,14 +16,17 @@ use keyring_core::{CredentialStore, Entry};
 /// Service name of every SaveState entry in the keychain.
 pub const KEYCHAIN_SERVICE: &str = "SaveState";
 
-/// A password. `Debug` never shows it, so it cannot end up in a log by
-/// accident.
+/// A password. `Debug` never shows it, and the filter of the log knows its
+/// text from the moment it exists (`ss_log::redact`): it cannot end up in a
+/// log by accident, not even inside the error text of a server.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Secret(String);
 
 impl Secret {
     pub fn new(value: impl Into<String>) -> Self {
-        Self(value.into())
+        let value = value.into();
+        ss_log::redact::remember(&value);
+        Self(value)
     }
 
     /// The password itself: only for the provider that sends it.

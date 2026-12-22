@@ -38,7 +38,9 @@ import type {
   GroupEditView,
   IconFilterNames,
   JobReport,
+  LogLevel,
   LoginPages,
+  LogView,
   MinecraftSourceView,
   NewGroup,
   NewProfile,
@@ -58,10 +60,13 @@ import type {
   SettingsEdit,
   SettingsView,
   ShortcutBackupView,
+  StartupAnswer,
+  StartupView,
   SteamAccountView,
   SteamCloudStep,
   SteamGameRow,
   ToastArgs,
+  UpdateState,
 } from "./types";
 import { asErrorView } from "./types";
 
@@ -136,7 +141,8 @@ export interface Service {
    *  <img>. `automatic` = the icon it has without its custom one. */
   iconUrl(profile: string, key: string, size: number, automatic?: boolean): string;
   settingsForEdit(): Promise<SettingsView>;
-  updateSettings(edit: SettingsEdit): Promise<void>;
+  /** true = SaveState has to start again (portable mode, another backup folder). */
+  updateSettings(edit: SettingsEdit): Promise<boolean>;
   /** Saved at once; used at the next start. */
   setLanguage(code: string): Promise<void>;
   /** Saved at once (the question of the profile editor). */
@@ -186,6 +192,35 @@ export interface Service {
   onHiddenToTray(listener: (why: BackgroundView) => void): Promise<() => void>;
   /** A `--backup` run (desktop shortcut, launcher script) ended. */
   onShortcutBackup(listener: (result: ShortcutBackupView) => void): Promise<() => void>;
+  /** The questions before the Home; `problemsSeen` = go on with the broken files. */
+  startup(problemsSeen: boolean): Promise<StartupView>;
+  /** The page asks `startup` again after it. */
+  answerStartup(answer: StartupAnswer): Promise<void>;
+  /** "Existing configuration found!" in this backup folder. */
+  hasConfiguration(folder: string): Promise<boolean>;
+  /** Nothing left to ask: automatic backup and the check for updates start. */
+  startupDone(): Promise<void>;
+  /** Ends SaveState (`close` may only hide it). */
+  quit(): Promise<void>;
+  /** Starts SaveState again; an error leaves this one as it is. */
+  restart(): Promise<void>;
+  /** Moves the configuration; `restart` follows. */
+  switchPortable(on: boolean): Promise<void>;
+  updateState(): Promise<UpdateState>;
+  onUpdateState(listener: (state: UpdateState) => void): Promise<() => void>;
+  /** The results of these come through `onUpdateState`. */
+  checkForUpdate(): Promise<void>;
+  downloadUpdate(): Promise<void>;
+  cancelUpdate(): Promise<void>;
+  /** `busy` = a backup, restore or transfer runs: nothing changed. */
+  installUpdate(): Promise<void>;
+  skipUpdate(skip: boolean): Promise<void>;
+  /** Only `https`, in the browser. */
+  openWebPage(url: string): Promise<void>;
+  /** The lines after this number (0 = all in memory). */
+  logLines(after: number): Promise<LogView>;
+  logMessage(level: LogLevel, text: string): Promise<void>;
+  setDeveloperMode(on: boolean): Promise<void>;
   minimize(): Promise<void>;
   close(): Promise<void>;
   startDragging(): Promise<void>;
@@ -344,6 +379,24 @@ async function tauriService(): Promise<Service> {
     onHiddenToTray: (listener) => listen<BackgroundView>("hidden-to-tray", (event) => listener(event.payload)),
     onShortcutBackup: (listener) =>
       listen<ShortcutBackupView>("shortcut-backup-finished", (event) => listener(event.payload)),
+    startup: (problemsSeen) => call("startup_state", { problemsSeen }),
+    answerStartup: (answer) => call("startup_answer", { answer }),
+    hasConfiguration: (folder) => call("has_configuration", { folder }),
+    startupDone: () => call("startup_done"),
+    quit: () => call("quit_app"),
+    restart: () => call("restart_app"),
+    switchPortable: (on) => call("switch_portable", { on }),
+    updateState: () => call("update_state"),
+    onUpdateState: (listener) => listen<UpdateState>("update-state", (event) => listener(event.payload)),
+    checkForUpdate: () => call("update_check"),
+    downloadUpdate: () => call("update_download"),
+    cancelUpdate: () => call("update_cancel"),
+    installUpdate: () => call("update_install"),
+    skipUpdate: (skip) => call("update_skip", { skip }),
+    openWebPage: (url) => call("open_web_page", { url }),
+    logLines: (after) => call("log_lines", { after }),
+    logMessage: (level, text) => call("log_message", { level, text }),
+    setDeveloperMode: (on) => call("set_developer_mode", { on }),
     minimize: () => window.minimize(),
     close: () => window.close(),
     startDragging: () => window.startDragging(),

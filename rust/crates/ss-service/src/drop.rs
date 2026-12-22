@@ -261,6 +261,7 @@ impl AppService {
             id = profile.id.to_string();
             profiles.profiles.push(profile);
         })?;
+        tracing::info!("Profile '{name}' saved");
         Ok(id)
     }
 }

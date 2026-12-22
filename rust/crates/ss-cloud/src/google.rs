@@ -230,7 +230,9 @@ fn random_u32() -> u32 {
 
 /// 32 random bytes as base64url: a PKCE verifier or a `state`.
 pub(crate) fn random_token() -> String {
-    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes::<32>())
+    let token = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes::<32>());
+    ss_log::redact::remember(&token);
+    token
 }
 
 /// Tries IPv4 addresses before IPv6 ones. 3.x does the same

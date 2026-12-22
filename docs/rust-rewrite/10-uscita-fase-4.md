@@ -60,7 +60,7 @@ build normale chiamerebbe il GitHub vero).
 | Apri cartella (backup, salvataggi) | `open-folder [<profilo>] [--saves] [--print]` | fatto |
 | Istanza singola | `--backup` manda il risultato al SaveState aperto (`ss-platform`) | fatto; la finestra la usa nella fase 5 |
 | Aggiornamenti | `update check [--json]`, `update install [--yes]` | fatto (firma minisign; chiave vera nella fase 6/7) |
-| Diagnostica | `doctor` | fatto; mancano provider cloud e ultimi errori (02 §8), arrivano con il log (fase 5) |
+| Diagnostica | `doctor` | fatto; provider cloud e ultimi errori del log aggiunti nella fase 5, pezzo 5 |
 | Migrazione dalla 3.x | automatica: stessi file, copia in `backup-v3/` prima della prima modifica, password nel portachiavi | fatto; nessun comando `migrate` serve |
 | Tema, lingua, notifiche, controller, overlay, console log | solo GUI (fase 5) | giustificato |
 | Effetto drag globale (pynput), `tools/game_saver_cli.py`, `.spec`, macOS | tagliati (§4) | tagliato |
@@ -119,8 +119,8 @@ Chiuso dopo il controllo (sessione "lacune della CLI"; tolto anche `winreg` dal 
 
 Resta:
 
-- Il puntatore portable non viene nascosto su Windows (la 3.x lo
-  nascondeva): serve una chiamata di sistema in `ss-platform`.
+- (Fatto nella fase 5, pezzo 5) Il puntatore portable viene nascosto su
+  Windows, come nella 3.x (`write_hidden` in `ss-platform`).
 - `detect` da CLI non fa la scelta gioco per gioco di un emulatore né
   chiede la cartella delle ROM: `--add` prende quello che la finestra
   propone per primo.

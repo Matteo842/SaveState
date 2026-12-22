@@ -11,10 +11,12 @@
 //   ?steam=... ?minecraft=...   the games to add: mockGames.ts
 //   ?tray=off          "Minimize to tray" starts off
 //   ?auto=other|failed another SaveState holds the scheduler, or it broke
-//   ?start=sandbox|unsupported|taskmanager|copy   the startup entry
+//   ?autostart=sandbox|unsupported|taskmanager|copy   the startup entry
+//   ?start=... ?update=... ?log   the start, the updates, the log: mockSetup.ts
 
 import { mockCloud } from "./mockCloud";
 import { mockGames, mockGamesDrop } from "./mockGames";
+import { mockSetup } from "./mockSetup";
 import { mockToasts } from "./mockToasts";
 import type { Service } from "./service";
 import type {
@@ -35,6 +37,7 @@ import type {
   RunnerState,
   SchedulerEvent,
   ServiceEvent,
+  SettingsEdit,
   SettingsView,
 } from "./types";
 
@@ -152,6 +155,7 @@ export function mockService(): Service {
   let settings: SettingsView = {
     backupBaseDir: "C:\\Mock\\Backups",
     portable: false,
+    portableAvailable: true,
     maxSourceSizeMb: 500,
     maxBackups: 5,
     compression: "standard",
@@ -285,7 +289,7 @@ export function mockService(): Service {
         ? { state: "failed", error: { code: "io", message: "cannot write auto_backup.lock", details: [] } }
         : { state: "running" };
 
-  const start = choice.get("start");
+  const start = choice.get("autostart");
   let autostart: AutostartState = {
     view:
       start === "unsupported"
@@ -337,6 +341,16 @@ export function mockService(): Service {
     bytes: 200_000,
   });
 
+  const updateSettings = async (edit: SettingsEdit) => {
+    if (!edit.backupBaseDir.trim()) throw { code: "pathEmpty", message: "empty", details: [] };
+    if (edit.backupBaseDir.includes("new") && !edit.createDir) {
+      throw { code: "pathNotFound", message: "missing", details: [edit.backupBaseDir] };
+    }
+    settings = { ...settings, ...edit };
+    if (edit.disableAutoBackup) for (const profile of PROFILES) if (profile.auto) profile.auto.enabled = false;
+    return false;
+  };
+
   return {
     real: false,
     windowReady: async () => {
@@ -350,7 +364,7 @@ export function mockService(): Service {
       sandboxRoot: "C:\\Mock",
       backupDir: "C:\\Mock\\Backups",
       theme,
-      language: new URLSearchParams(location.search).get("lang") ?? "en",
+      language: settings.language,
       showProfileIcons: true,
       problems: ["Browser preview: fake profiles, nothing is saved."],
     }),
@@ -419,6 +433,15 @@ export function mockService(): Service {
         backups.set(name, [makeBackup(name, BASE)]);
       },
       emit,
+    }),
+    ...mockSetup(choice, {
+      settings: updateSettings,
+      language: (code) => {
+        settings = { ...settings, language: code };
+      },
+      portable: (on) => {
+        settings = { ...settings, portable: on };
+      },
     }),
     ...mockGames(choice, {
       rows: () => PROFILES.map(rowOf),
@@ -577,14 +600,7 @@ export function mockService(): Service {
       return name;
     },
     settingsForEdit: async () => ({ ...settings, autoBackupProfiles: autoProfiles() }),
-    updateSettings: async (edit) => {
-      if (!edit.backupBaseDir.trim()) throw { code: "pathEmpty", message: "empty", details: [] };
-      if (edit.backupBaseDir.includes("new") && !edit.createDir) {
-        throw { code: "pathNotFound", message: "missing", details: [edit.backupBaseDir] };
-      }
-      settings = { ...settings, ...edit };
-      if (edit.disableAutoBackup) for (const profile of PROFILES) if (profile.auto) profile.auto.enabled = false;
-    },
+    updateSettings,
     setLanguage: async (code) => {
       settings = { ...settings, language: code };
     },

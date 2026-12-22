@@ -198,7 +198,17 @@ impl ServiceError {
         }
     }
 
+    /// For the user; also writes the error in the log, so every failure the
+    /// window or the command line shows is there too.
     pub fn view(&self) -> ErrorView {
+        let view = self.quiet_view();
+        crate::log::error(view.code, &view.message, &view.details);
+        view
+    }
+
+    /// The same for something that is no failure, such as a choice this
+    /// system does not have: not in the log.
+    pub fn quiet_view(&self) -> ErrorView {
         let details = match self {
             Self::Profile(problem) => profile_details(problem),
             Self::CloudLink(error) => error.details(),

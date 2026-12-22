@@ -399,7 +399,7 @@
   justify-content: center;
   gap: 6px;
   min-height: 38px;
-  padding: 4px 13px 10px;
+  padding: 4px 8px 10px 13px;
 }
 
 .settings-row {
@@ -419,7 +419,7 @@
 }
 
 .settings-box .check-row {
-  white-space: nowrap;
+  line-height: 1.15;
 }
 
 .settings-box .combo {
@@ -432,7 +432,7 @@
 }
 
 .browse-wide {
-  width: 106px;
+  min-width: 106px;
   height: 32px;
 }
 

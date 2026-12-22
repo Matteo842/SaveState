@@ -249,6 +249,7 @@ impl AppService {
         sink.emit(ServiceEvent::JobFinished {
             kind: JobKind::Cloud,
         });
+        crate::log::cloud_deleted(&view);
         Ok(view)
     }
 

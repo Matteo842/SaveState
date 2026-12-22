@@ -358,6 +358,47 @@ fn doctor_reports_what_a_crash_left_behind() {
 }
 
 #[test]
+fn doctor_shows_the_cloud_and_the_last_errors_without_secrets() {
+    let sandbox = Sandbox::new();
+    sandbox.profiles(&json!({ "Gone": { "paths": [sandbox.root().join("saves/none")] } }));
+    let config = sandbox.root().join("config");
+    assert!(
+        config.join("settings.json").is_file(),
+        "the folder of the fixture"
+    );
+    fs::write(
+        config.join("cloud_settings.json"),
+        json!({
+            "active_provider": "webdav", "webdav_url": "https://nas.example/dav",
+            "webdav_username": "matteo", "webdav_password": "hunter2Secret",
+            "auto_sync_enabled": true, "auto_sync_interval_hours": 12
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let printed = sandbox.ok(&["doctor"], 0);
+    assert!(
+        printed.contains("Cloud: webdav, periodic sync every 12 h"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("Last errors in the log: none"),
+        "{printed}"
+    );
+
+    // A failure of any command is found there afterwards.
+    sandbox.ok(&["backup", "Nobody"], 1);
+    let printed = sandbox.ok(&["doctor"], 0);
+    assert!(printed.contains(" - ERROR - [cli "), "{printed}");
+    assert!(printed.contains("Nobody"), "{printed}");
+    for secret in ["hunter2Secret", "nas.example", "matteo"] {
+        assert!(!printed.contains(secret), "{printed}");
+    }
+    let log = fs::read_to_string(config.join("logs/savestate.log")).unwrap();
+    assert!(log.contains("Nobody"));
+}
+
+#[test]
 fn reading_commands_change_nothing() {
     let sandbox = Sandbox::new();
     let save = sandbox.save("Game/save.dat", "x");

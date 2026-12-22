@@ -11,9 +11,40 @@ use std::path::{Path, PathBuf};
 /// # Errors
 /// The temporary file cannot be written or renamed (it is removed then).
 pub fn write_replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_with(
+        path,
+        bytes,
+        fs::File::options().write(true).create(true).truncate(true),
+    )
+}
+
+/// [`write_replace`] for a file that Explorer should not show (the pointer
+/// of portable mode, as 3.x). On Linux the dot in its name hides it.
+///
+/// The temporary file is made hidden and keeps that when it is renamed, so
+/// the file is never seen, and a hidden file already there is replaced
+/// (Windows refuses to open one for writing from the start).
+///
+/// # Errors
+/// See [`write_replace`].
+pub fn write_hidden(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut options = fs::File::options();
+    options.write(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+        options.attributes(FILE_ATTRIBUTE_HIDDEN);
+        // A leftover of a crash is hidden too: it cannot be truncated.
+        let _ = fs::remove_file(temporary_name(path));
+    }
+    write_with(path, bytes, options.create(true).truncate(true))
+}
+
+fn write_with(path: &Path, bytes: &[u8], options: &fs::OpenOptions) -> io::Result<()> {
     let tmp = temporary_name(path);
     let written = (|| {
-        let mut file = fs::File::create(&tmp)?;
+        let mut file = options.open(&tmp)?;
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
@@ -64,6 +95,23 @@ mod tests {
         write_replace(&path, b"two").expect("replace");
         assert_eq!(fs::read(&path).expect("read"), b"two");
         assert_eq!(fs::read_dir(dir.path()).expect("list").count(), 1);
+    }
+
+    #[test]
+    fn a_hidden_file_is_written_and_replaced() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join(".pointer.json");
+        write_hidden(&path, b"one").expect("write");
+        write_hidden(&path, b"two").expect("replace");
+        assert_eq!(fs::read(&path).expect("read"), b"two");
+        assert_eq!(fs::read_dir(dir.path()).expect("list").count(), 1);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            let attributes = fs::metadata(&path).expect("meta").file_attributes();
+            assert_ne!(attributes & 0x2, 0, "hidden");
+        }
+        fs::remove_file(&path).expect("portable mode off removes it");
     }
 
     #[test]

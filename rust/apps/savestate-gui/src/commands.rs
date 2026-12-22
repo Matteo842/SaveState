@@ -61,22 +61,41 @@ impl EventSink for PageEvents {
 
 /// The page has painted its first frame: show the window (with
 /// `--minimized` it stays in the tray, or minimized when the desktop has no
-/// tray) and start automatic backup. Returns the milliseconds since the
-/// program started (written to the log).
+/// tray). A question of the start always shows it: an invisible program
+/// that waits for an answer would look dead.
+///
+/// Here an update is confirmed (`confirm_started`): the program runs, read
+/// the configuration, and its page works. A new version that cannot get
+/// this far is replaced with the old one. Returns the milliseconds since
+/// the program started (written to the log).
 #[tauri::command]
 pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> Answer<u64> {
-    if !state.start_minimized.swap(false, Ordering::SeqCst) {
+    let asks = match &state.service {
+        Ok(service) => {
+            let service = Arc::clone(service);
+            blocking(move || Ok(service.startup(false).question.is_some())).await?
+        }
+        Err(_) if ss_service::started_by_update() => {
+            // The old version could read this configuration: it comes back.
+            tracing::error!("This new version cannot open the configuration: it ends");
+            ss_service::ss_log::flush(Duration::from_secs(2));
+            window.app_handle().exit(1);
+            return Err(failure("internal", &"the update is taken back"));
+        }
+        Err(_) => true,
+    };
+    if !state.start_minimized.swap(false, Ordering::SeqCst) || asks {
         window.show().map_err(|error| failure("internal", &error))?;
         let _ = window.set_focus();
     } else if !state.tray.is_usable() {
         let _ = window.minimize();
         window.show().map_err(|error| failure("internal", &error))?;
     }
-    if let Ok(service) = &state.service {
-        state.background.start(window.app_handle(), service);
+    if ss_service::confirm_started() {
+        tracing::info!("Updated: this is the new version");
     }
     let millis = u64::try_from(state.started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    println!("window ready after {millis} ms");
+    tracing::info!("Window ready after {millis} ms");
     if state.exit_when_ready {
         let app = window.app_handle().clone();
         std::thread::spawn(move || {
@@ -626,12 +645,18 @@ pub async fn settings_for_edit(state: State<'_, AppState>) -> Answer<SettingsVie
     Ok(service(&state)?.settings_for_edit())
 }
 
-/// The settings panel > Save.
+/// The settings panel > Save. `true`: the configuration moved with the
+/// backup folder (portable mode) and SaveState has to start again.
 #[tauri::command]
-pub async fn update_settings(edit: SettingsEdit, state: State<'_, AppState>) -> Answer<()> {
+pub async fn update_settings(edit: SettingsEdit, state: State<'_, AppState>) -> Answer<bool> {
     let service = service(&state)?;
-    let answer =
-        blocking(move || service.update_settings(&edit).map_err(|error| error.view())).await;
+    let answer = blocking(move || {
+        service
+            .update_settings(&edit)
+            .map_err(|error| error.view())?;
+        Ok(service.restart_needed())
+    })
+    .await;
     state.background.reload();
     answer
 }
@@ -709,13 +734,13 @@ pub async fn autostart_state(state: State<'_, AppState>) -> Answer<AutostartStat
         Ok(match read() {
             Ok((view, problem)) => AutostartState {
                 view: Some(view),
-                problem: problem.map(|error| error.view()),
+                problem: problem.map(|error| error.quiet_view()),
             },
             Err(error) => {
                 let error: ServiceError = error;
                 AutostartState {
                     view: None,
-                    problem: Some(error.view()),
+                    problem: Some(error.quiet_view()),
                 }
             }
         })

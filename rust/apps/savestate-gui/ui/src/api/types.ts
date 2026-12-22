@@ -521,6 +521,8 @@ export interface ProfileEdit {
 export interface SettingsView {
   backupBaseDir: string;
   portable: boolean;
+  /** false: started with `--config-dir`, which would win at the next start. */
+  portableAvailable: boolean;
   maxSourceSizeMb: number;
   maxBackups: number;
   compression: string;
@@ -545,6 +547,7 @@ export interface SettingsEdit {
   maxSourceSizeMb: number;
   compression: string;
   checkFreeSpace: boolean;
+  checkUpdates: boolean;
   shortenPaths: boolean;
   showProfileIcons: boolean;
   minimizeToTray: boolean;
@@ -810,4 +813,104 @@ export function asErrorView(error: unknown): ErrorView {
     return { code: String(view.code), message: String(view.message), details: view.details ?? [] };
   }
   return { code: "internal", message: String(error), details: [] };
+}
+
+// ---- The start (ss-service `startup`) --------------------------------------
+
+/** One thing wrong in the configuration: the page has the words. */
+export interface ConfigProblem {
+  file: string;
+  code:
+    | "broken"
+    | "brokenNotCopied"
+    | "unreadable"
+    | "tooNew"
+    | "profilesUnreadable"
+    | "valuesIgnored"
+    | "pointerUnreadable";
+  /** The copy kept of a broken file. */
+  copy: string | null;
+  /** English. */
+  detail: string;
+  items: string[];
+  serious: boolean;
+}
+
+/** What has to be asked before the Home. */
+export type StartupQuestion =
+  | { kind: "settingsMissing"; file: string }
+  | { kind: "portableFound"; folder: string; perUser: boolean }
+  | { kind: "firstLaunch" }
+  | { kind: "problems"; problems: ConfigProblem[]; canRestore: boolean }
+  | { kind: "backupFolderMissing"; folder: string; elsewhere: string[] };
+
+export interface StartupView {
+  question: StartupQuestion | null;
+  /** Small problems, told once while everything works. */
+  notes: ConfigProblem[];
+  /** The configuration is in another folder now. */
+  restartNeeded: boolean;
+}
+
+export interface FirstSetup {
+  settings: SettingsEdit;
+  /** null = as it is. */
+  language: string | null;
+  portable: boolean;
+  /** Take the configuration found in the backup folder. */
+  restore: boolean;
+}
+
+/** src/startup.rs `StartupAnswer`. */
+export type StartupAnswer =
+  | { kind: "retry" | "setUpAgain" | "usePortable" | "refusePortable" | "defaults" }
+  | { kind: "save"; setup: FirstSetup }
+  | { kind: "restore"; folder: string | null }
+  | { kind: "backupFolder"; folder: string; create: boolean };
+
+// ---- Updates (src/updates.rs) ------------------------------------------------
+
+/** The newest release (ss-service `UpdateView`). */
+export interface UpdateView {
+  current: string;
+  latest: string;
+  newer: boolean;
+  skipped: boolean;
+  releaseName: string | null;
+  releaseUrl: string | null;
+  /** Markdown from outside: only for common/markdown.ts. */
+  notes: string | null;
+  publishedAt: string | null;
+  install: {
+    canInstall: boolean;
+    program: string | null;
+    problemCode: string | null;
+    problem: string | null;
+    /** Flatpak, Snap, WinGet: the command that updates SaveState. */
+    managerCommand: string | null;
+  };
+}
+
+export type UpdateState = { release: UpdateView | null } & (
+  | { state: "idle" | "checking" | "upToDate" | "available" | "downloaded" | "installing" }
+  | { state: "downloading"; done: number; total: number }
+  | { state: "failed"; error: ErrorView }
+);
+
+// ---- The log (ss-log) ----------------------------------------------------------
+
+export type LogLevel = "debug" | "info" | "warning" | "error";
+
+export interface LogLine {
+  number: number;
+  /** "2026-12-12 23:24:05,718" */
+  time: string;
+  level: LogLevel;
+  text: string;
+}
+
+export interface LogView {
+  lines: LogLine[];
+  /** Developer mode. */
+  detailed: boolean;
 }

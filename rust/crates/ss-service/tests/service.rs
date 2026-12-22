@@ -711,6 +711,7 @@ fn the_tray_setting_is_saved_and_can_turn_automatic_backup_off() {
         check_free_space: view.check_free_space,
         shorten_paths: view.shorten_paths,
         show_profile_icons: view.show_profile_icons,
+        check_updates: true,
         minimize_to_tray: false,
         disable_auto_backup: false,
     };
@@ -846,6 +847,7 @@ fn settings_are_shown_with_3x_defaults_and_saved() {
         check_free_space: true,
         shorten_paths: false,
         show_profile_icons: false,
+        check_updates: true,
         minimize_to_tray: false,
         disable_auto_backup: false,
     };
@@ -887,6 +889,7 @@ fn settings_refuse_empty_and_outside_sandbox_folders() {
         check_free_space: true,
         shorten_paths: true,
         show_profile_icons: true,
+        check_updates: true,
         minimize_to_tray: false,
         disable_auto_backup: false,
     };

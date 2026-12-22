@@ -2,11 +2,12 @@
 // found, best first, plus "[Enter Manually...]" (3.x
 // gui_components/save_path_selection_dialog.py, 08-ui-ux.md §14). The shown
 // path is shortened with its first part in bold; the pill on the right
-// says whether the folder seems to hold saves. Scores are shown only in
-// developer mode in 3.x, which 4.0 does not have yet.
+// says whether the folder seems to hold saves. Developer mode adds the
+// score of each folder.
 
 import { useEffect, useRef, useState } from "react";
 import type { FoundPath } from "../api/types";
+import { developerMode } from "../common/developer";
 import { tr } from "../common/i18n";
 import { Dialog } from "../dialogs/Dialog";
 
@@ -24,6 +25,7 @@ function PathText({ entry }: { entry: FoundPath }) {
     <>
       {entry.prefix && <b>{entry.prefix}</b>}
       {entry.rest}
+      {developerMode() && <span className="path-score">{tr(" (Score: {0})", entry.score)}</span>}
     </>
   );
 }

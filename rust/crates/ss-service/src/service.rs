@@ -75,8 +75,14 @@ pub struct AppService {
     /// Google endpoints and client; `None` = the real Google with the
     /// client of this build (see [`AppService::with_google_setup`]).
     pub(crate) google: Mutex<Option<ss_cloud::google::GoogleSetup>>,
-    /// Used when the configuration is read again ([`AppService::reload_if_changed`]).
-    default_backup_dir: PathBuf,
+    /// The computer as the configuration sees it: used when the place or
+    /// the content of the configuration is decided again.
+    pub(crate) env: Env,
+    /// The configuration folder of this run: another one needs a restart
+    /// (the instance channel, the log and the window place depend on it).
+    pub(crate) started_dir: PathBuf,
+    /// "Set Up Again" was chosen and not finished yet.
+    pub(crate) setting_up: AtomicBool,
     /// Size and time of the configuration files when they were read.
     config_stamps: Mutex<ConfigStamps>,
 }
@@ -89,24 +95,35 @@ impl AppService {
     /// No configuration folder, or with a sandbox: the sandbox folder does
     /// not exist, or the configuration folder is outside it.
     pub fn open(config: ServiceConfig) -> Result<Self, ServiceError> {
-        let sandbox = config
-            .sandbox_root
-            .as_deref()
-            .map(Sandbox::new)
-            .transpose()?;
-        let env = Env::from_system(config.config_dir);
+        Self::open_in(
+            Env::from_system(config.config_dir),
+            config.sandbox_root.as_deref(),
+        )
+    }
+
+    /// [`AppService::open`] for a given computer: the window passes the
+    /// pretended one of its sandbox (see [`crate::sandbox_env`]).
+    ///
+    /// # Errors
+    /// See [`AppService::open`].
+    pub fn open_in(env: Env, sandbox_root: Option<&Path>) -> Result<Self, ServiceError> {
+        let sandbox = sandbox_root.map(Sandbox::new).transpose()?;
         let location = ConfigLocation::resolve(&env)?;
         check(sandbox.as_ref(), &location.dir)?;
         let stamps = ConfigStamps::read(&location.dir);
         let store = ConfigStore::open(location, &env.default_backup_dir);
+        ss_log::set_dir(log_dir(sandbox.as_ref(), &store));
+        log_problems(&store);
         Ok(Self {
+            started_dir: store.location().dir.clone(),
+            setting_up: AtomicBool::new(false),
             store: Mutex::new(store),
             sandbox,
             busy: AtomicBool::new(false),
             cancel: Arc::new(AtomicBool::new(false)),
             secrets: Mutex::new(None),
             google: Mutex::new(None),
-            default_backup_dir: env.default_backup_dir,
+            env,
             config_stamps: Mutex::new(stamps),
         })
     }
@@ -129,9 +146,35 @@ impl AppService {
             return false;
         }
         let location = store.location().clone();
-        *store = ConfigStore::open(location, &self.default_backup_dir);
+        *store = ConfigStore::open(location, &self.env.default_backup_dir);
         *last = stamps;
+        tracing::debug!("The configuration files changed: read again");
         true
+    }
+
+    /// Reads the configuration in `location` and uses it from now on (the
+    /// answers to the questions at the start).
+    pub(crate) fn use_location(&self, location: ConfigLocation) -> Result<(), ServiceError> {
+        check(self.sandbox(), &location.dir)?;
+        let mut store = self.store();
+        let stamps = ConfigStamps::read(&location.dir);
+        *store = ConfigStore::open(location, &self.env.default_backup_dir);
+        *self
+            .config_stamps
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = stamps;
+        ss_log::set_dir(log_dir(self.sandbox(), &store));
+        log_problems(&store);
+        Ok(())
+    }
+
+    /// Lets no backup, restore or cloud transfer start until the guard is
+    /// dropped (an update or a restart is about to end this program).
+    ///
+    /// # Errors
+    /// [`ServiceError::Busy`]: one runs now.
+    pub fn hold_jobs(&self) -> Result<impl Drop + '_, ServiceError> {
+        self.start_job()
     }
 
     /// A read-only look at the configuration as it was read: what the
@@ -152,6 +195,11 @@ impl AppService {
 
     pub(crate) fn sandbox(&self) -> Option<&Sandbox> {
         self.sandbox.as_ref()
+    }
+
+    /// The folder of the configuration in use.
+    pub fn config_folder(&self) -> PathBuf {
+        self.config_dir()
     }
 
     pub(crate) fn config_dir(&self) -> PathBuf {
@@ -342,6 +390,7 @@ impl AppService {
                     .push((path.display().to_string(), error.to_string())),
             }
         }
+        crate::log::backups_deleted(profile, &report);
         Ok(report)
     }
 
@@ -550,7 +599,9 @@ impl AppService {
         sink.emit(ServiceEvent::JobFinished {
             kind: JobKind::Backup,
         });
-        Ok(JobReport { results, cancelled })
+        let report = JobReport { results, cancelled };
+        crate::log::job_done("Backup", &report);
+        Ok(report)
     }
 
     /// Checks a restore and tells what it would replace. Writes nothing.
@@ -635,7 +686,47 @@ impl AppService {
         sink.emit(ServiceEvent::JobFinished {
             kind: JobKind::Restore,
         });
-        Ok(JobReport { results, cancelled })
+        let report = JobReport { results, cancelled };
+        crate::log::job_done("Restore", &report);
+        Ok(report)
+    }
+}
+
+/// Where this configuration keeps its log. The 3.x folder without a pointer
+/// is only read, so it gets none.
+fn log_dir(sandbox: Option<&Sandbox>, store: &ConfigStore) -> Option<PathBuf> {
+    let location = store.location();
+    (!location.kind.is_read_only())
+        .then(|| crate::log::log_dir(sandbox, &location.dir))
+        .flatten()
+}
+
+/// What was wrong in the configuration just read.
+fn log_problems(store: &ConfigStore) {
+    for (name, status) in [
+        ("settings.json", store.settings_status()),
+        ("game_save_profiles.json", store.profiles_status()),
+    ] {
+        match status {
+            FileStatus::Read | FileStatus::Missing => {}
+            status => tracing::error!("{name} cannot be used: {status:?}"),
+        }
+    }
+    for invalid in store.invalid_settings() {
+        tracing::warn!(
+            "settings.json: {} has an unusable value, the default is used",
+            invalid.field
+        );
+    }
+    for issue in store.profile_issues() {
+        if issue.severity() == ss_model::Severity::Info {
+            tracing::debug!("game_save_profiles.json: {issue:?}");
+        } else {
+            tracing::warn!("game_save_profiles.json: {issue:?}");
+        }
+    }
+    for note in &store.location().notes {
+        tracing::warn!("Configuration folder: {note:?}");
     }
 }
 

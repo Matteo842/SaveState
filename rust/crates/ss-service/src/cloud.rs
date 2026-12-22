@@ -639,7 +639,9 @@ impl AppService {
             kind: JobKind::Cloud,
         });
 
-        Ok(sync_view(&planned, &report))
+        let view = sync_view(&planned, &report);
+        crate::log::cloud_done(&view);
+        Ok(view)
     }
 
     /// Deletes a profile folder from the cloud with all its backups.
@@ -654,6 +656,7 @@ impl AppService {
         let mut provider = self.connect_cloud(&opened.settings)?;
         provider.delete_folder(&name)?;
         provider.finish(&format!("SaveState: remove {folder}"))?;
+        tracing::info!("Deleted from the cloud: {folder}");
         Ok(())
     }
 

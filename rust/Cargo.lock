@@ -4054,12 +4054,14 @@ dependencies = [
  "ss-cloud",
  "ss-cloud-testkit",
  "ss-engine",
+ "ss-log",
  "ss-model",
  "ss-service",
  "ss-sources",
  "ss-store",
  "ss-updater",
  "tempfile",
+ "tracing",
 ]
 
 [[package]]
@@ -4075,10 +4077,12 @@ dependencies = [
  "ss-service",
  "ss-sources",
  "ss-store",
+ "ss-updater",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "tempfile",
+ "tracing",
  "webview2-com",
  "windows",
 ]
@@ -4539,6 +4543,7 @@ dependencies = [
  "sha2",
  "ss-archive",
  "ss-cloud-testkit",
+ "ss-log",
  "ss-model",
  "ss-store",
  "suppaftp",
@@ -4618,6 +4623,17 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "zip",
+]
+
+[[package]]
+name = "ss-log"
+version = "4.0.0-alpha.0"
+dependencies = [
+ "jiff",
+ "regex",
+ "serde",
+ "tempfile",
+ "tracing",
 ]
 
 [[package]]
@@ -4702,16 +4718,19 @@ dependencies = [
  "ss-detect",
  "ss-emulators",
  "ss-engine",
+ "ss-log",
  "ss-model",
  "ss-platform",
  "ss-saturn-bup",
  "ss-scheduler",
+ "ss-service",
  "ss-sources",
  "ss-store",
  "ss-updater",
  "ss-xemu",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
  "ureq",
 ]
 

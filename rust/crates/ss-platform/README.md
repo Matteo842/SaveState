@@ -51,7 +51,10 @@ quello che il sistema si aspetta.
   disturba il SaveState vero. Il primo avvio ascolta; gli altri mandano un
   messaggio (una riga JSON) e ricevono `ok`. Solo lo stesso utente può
   parlare (Windows: niente client remoti; Linux: controllo dell'utente
-  dall'altra parte del socket).
+  dall'altra parte del socket). Il canale si può lasciare
+  (`InstanceServer::release`) prima di avviare il programma aggiornato.
+- **File nascosto** (`write_hidden` in `src/fsx.rs`): il puntatore della
+  modalità portatile su Windows ha l'attributo "nascosto", come nella 3.x.
 - **Aprire una cartella** (`src/open.rs`): Windows con Esplora risorse;
   Linux come la 3.x (D-Bus `FileManager1`, poi `xdg-open`, `gio` e i file
   manager più comuni), pulendo prima l'ambiente dell'AppImage.

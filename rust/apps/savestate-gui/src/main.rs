@@ -21,21 +21,24 @@ mod cloud;
 mod commands;
 mod drop_payload;
 mod games;
+mod handover;
 mod icon_protocol;
+mod startup;
 mod toast;
 mod tray;
+mod updates;
 #[cfg(windows)]
 mod webview2_files;
 mod window_state;
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Instant;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use ss_service::{
-    AppService, ErrorView, InstanceListener, InstanceMessage, InstanceStart, Sandbox,
-    ServiceConfig, ShortcutBackupView,
+    AppService, Env, ErrorView, InstanceListener, InstanceMessage, InstanceServer, InstanceStart,
+    Sandbox, ShortcutBackupView, sandbox_env, ss_log,
 };
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, WebviewUrl, WebviewWindowBuilder, Window, WindowEvent,
@@ -57,6 +60,13 @@ pub const FIRST_Y: f64 = 250.0;
 pub struct AppState {
     /// The service, or why it could not start (shown by the page).
     pub service: Result<Arc<AppService>, ErrorView>,
+    /// The computer as the configuration sees it (the pretended one of the
+    /// sandbox).
+    pub env: Env,
+    /// The channel other starts of SaveState talk to.
+    pub instance: Mutex<Option<InstanceServer>>,
+    /// No question of the start is open any more.
+    pub ready: AtomicBool,
     /// WebView2 data folder: every window must use the same one.
     pub webview_data_dir: PathBuf,
     /// Where the window position and size are remembered.
@@ -71,6 +81,7 @@ pub struct AppState {
     pub tray: Tray,
     pub google_sign_in: cloud::GoogleSignIn,
     pub searches: games::Searches,
+    pub updates: updates::Updates,
     /// A `--backup` process: end with this code after the notification.
     pub exit_after_toasts: Option<i32>,
     quitting: AtomicBool,
@@ -84,11 +95,13 @@ impl AppState {
         };
         Self {
             webview_data_dir: root.unwrap_or_else(exe_dir).join("webview-data"),
-            window_state_file: args
-                .config_dir
+            window_state_file: service
                 .as_ref()
-                .filter(|_| service.is_ok())
-                .map(|dir| dir.join(window_state::FILE_NAME)),
+                .ok()
+                .map(|service| service.config_folder().join(window_state::FILE_NAME)),
+            env: environment(args),
+            instance: Mutex::new(None),
+            ready: AtomicBool::new(false),
             service,
             started: Instant::now(),
             exit_when_ready: args.exit_when_ready,
@@ -98,9 +111,24 @@ impl AppState {
             tray: Tray::default(),
             google_sign_in: cloud::GoogleSignIn::default(),
             searches: games::Searches::default(),
+            updates: updates::Updates::default(),
             exit_after_toasts: None,
             quitting: AtomicBool::new(false),
         }
+    }
+}
+
+/// Where the configuration is looked for: the pretended computer of the
+/// sandbox, so the first launch and portable mode work without the real
+/// one. Without a sandbox nothing is opened, and nothing is looked for.
+fn environment(args: &args::Args) -> Env {
+    let config_dir = args.config_dir.clone().unwrap_or_else(exe_dir);
+    match Sandbox::find_for(&config_dir) {
+        Some(root) => sandbox_env(&root, &config_dir),
+        None => Env {
+            config_dir_arg: Some(config_dir),
+            ..Env::default()
+        },
     }
 }
 
@@ -126,11 +154,18 @@ fn open_service(args: &args::Args) -> Result<(AppService, PathBuf), ErrorView> {
             ),
         ));
     };
-    let service = AppService::open(ServiceConfig {
-        config_dir: Some(config_dir.clone()),
-        sandbox_root: Some(root.clone()),
-    })
-    .map_err(|error| error.view())?;
+    let service =
+        AppService::open_in(environment(args), Some(&root)).map_err(|error| error.view())?;
+    let info = service.info();
+    tracing::info!(
+        "SaveState {} on {} {}, configuration {} ({}), sandbox {}",
+        info.version,
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        info.config_dir,
+        info.config_location,
+        root.display()
+    );
     Ok((service, root))
 }
 
@@ -238,7 +273,10 @@ pub fn quit(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
+        state.updates.forget_download();
         state.background.stop(state.service.as_deref().ok());
+        tracing::info!("SaveState ends");
+        ss_log::flush(Duration::from_secs(2));
         app.exit(0);
     });
 }
@@ -254,6 +292,16 @@ fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
         window_state::save(window, file);
     }
     api.prevent_close();
+    if state.updates.is_installing() {
+        // The new program is starting; this one ends by itself, or stays
+        // when that fails.
+        return;
+    }
+    if !state.ready.load(Ordering::SeqCst) {
+        // A question is open: hidden in the tray it could not be answered.
+        quit(app);
+        return;
+    }
     let background = state
         .service
         .as_ref()
@@ -288,8 +336,9 @@ fn show_backup_result(args: &args::Args, view: &ShortcutBackupView, code: i32) -
         Ok(app) => {
             app.run_return(|_, _| {});
         }
-        Err(error) => eprintln!("The notification could not open: {error}"),
+        Err(error) => tracing::error!("The notification could not open: {error}"),
     }
+    ss_log::flush(Duration::from_secs(2));
     std::process::exit(code);
 }
 
@@ -297,11 +346,19 @@ fn main() {
     let started = Instant::now();
     let args = args::parse(std::env::args_os().skip(1));
     let launch = ss_service::launch_args(std::env::args_os().skip(1));
+    // The first thing: from here on a panic is in the log too.
+    ss_log::start(if launch.backup.is_some() {
+        "backup"
+    } else {
+        "window"
+    });
+    let env = environment(&args);
     if let Some(profile) = &launch.backup {
         // No window: back up, tell the open SaveState, exit 0 or 1.
         let service = open_service(&args).map(|(service, _)| service);
-        let run = ss_service::run_shortcut_backup(service, args.config_dir.as_deref(), profile);
+        let run = ss_service::run_shortcut_backup(service, &env, profile);
         if run.delivered {
+            ss_log::flush(Duration::from_secs(2));
             std::process::exit(run.exit_code());
         }
         for line in ss_service::shortcut_summary(&run.view) {
@@ -313,12 +370,12 @@ fn main() {
         .skip(1)
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
-    let instance = match ss_service::start_instance(args.config_dir.as_deref(), &forwarded) {
+    let instance = match ss_service::start_instance(&env, &forwarded) {
         // The open SaveState comes to the front instead.
         InstanceStart::Forwarded => return,
         InstanceStart::First(listener) => Some(listener),
         InstanceStart::Failed(error) => {
-            eprintln!("SaveState runs without the single-instance channel: {error}");
+            tracing::warn!("SaveState runs without the single-instance channel: {error}");
             None
         }
     };
@@ -332,19 +389,20 @@ fn main() {
         })
         .run(tauri::generate_context!());
     if let Err(error) = result {
+        tracing::error!("SaveState could not start: {error}");
         eprintln!("SaveState could not start: {error}");
+        ss_log::flush(Duration::from_secs(2));
         std::process::exit(1);
     }
 }
 
 fn start_window(app: &AppHandle, instance: Option<InstanceListener>) -> tauri::Result<()> {
     if let Err(error) = tray::create(app) {
-        eprintln!("SaveState runs without the tray icon: {error}");
+        tracing::warn!("SaveState runs without the tray icon: {error}");
     }
     create_main_window(app)?;
     if let Some(listener) = instance {
-        let handle = app.clone();
-        listener.serve(move |line| on_instance_message(&handle, &line));
+        handover::serve(app, listener);
     }
     Ok(())
 }
@@ -359,6 +417,23 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
         .invoke_handler(tauri::generate_handler![
             commands::window_ready,
             commands::app_info,
+            startup::startup_state,
+            startup::startup_answer,
+            startup::has_configuration,
+            startup::startup_done,
+            startup::quit_app,
+            startup::restart_app,
+            startup::switch_portable,
+            startup::log_lines,
+            startup::log_message,
+            startup::set_developer_mode,
+            updates::update_state,
+            updates::update_check,
+            updates::update_download,
+            updates::update_cancel,
+            updates::update_install,
+            updates::update_skip,
+            updates::open_web_page,
             commands::list_profiles,
             commands::list_backups,
             commands::set_favorite,

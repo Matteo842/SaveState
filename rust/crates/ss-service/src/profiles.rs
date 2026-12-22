@@ -175,6 +175,7 @@ impl AppService {
         store.update_profiles(&ZonedDateTime::now(), |profiles| {
             gone_group = remove_entry(profiles, id);
         })?;
+        tracing::info!("Profile '{}' deleted", target.name);
         if let Some(group) = &gone_group {
             icons.extend(
                 ctx.profiles
@@ -330,6 +331,7 @@ impl AppService {
                 extra,
             });
         })?;
+        tracing::info!("Group '{name}' created");
         Ok(id.to_string())
     }
 
@@ -401,6 +403,7 @@ impl AppService {
             remove_custom_icon(&config_dir, store.profiles(), &old_icon);
         }
         drop(store);
+        tracing::info!("Group '{old_name}' changed, now '{name}'");
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
         }

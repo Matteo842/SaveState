@@ -397,6 +397,11 @@ impl AppService {
                 profiles.profiles.push(profile);
             }
         })?;
+        tracing::info!(
+            "Several games: {} profile(s) added, {} changed",
+            saved.added.len(),
+            saved.updated.len()
+        );
         Ok(saved)
     }
 }

@@ -4,9 +4,9 @@
 //!
 //! Each screen has two calls: one gives the page the values to show, one
 //! checks and saves what the user changed. Only what the 4.0 engine
-//! already uses is saved; the rest (updates, portable mode, ...) is shown
-//! as it is in the file and never changed here, so 3.x keeps working with
-//! it.
+//! already uses is saved; the rest is shown as it is in the file and never
+//! changed here, so 3.x keeps working with it. Portable mode moves files:
+//! it has its own call, `switch_portable`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -135,6 +135,8 @@ pub struct ProfileEdit {
 pub struct SettingsView {
     pub backup_base_dir: String,
     pub portable: bool,
+    /// The check box can be used (see [`AppService::portable_available`]).
+    pub portable_available: bool,
     pub max_source_size_mb: i64,
     pub max_backups: u32,
     pub compression: String,
@@ -170,6 +172,7 @@ pub struct SettingsEdit {
     pub check_free_space: bool,
     pub shorten_paths: bool,
     pub show_profile_icons: bool,
+    pub check_updates: bool,
     pub minimize_to_tray: bool,
     /// The user answered Yes to "Disable automatic backup?": without the
     /// tray it cannot work, so it is turned off on every profile.
@@ -330,6 +333,7 @@ impl AppService {
         if let Some(old_icon) = old_icon {
             remove_custom_icon(&config_dir, store.profiles(), &old_icon);
         }
+        tracing::info!("Profile '{old_name}' changed, now '{name}'");
         if old_name != name {
             rename_profile_entries(&config_dir, &old_name, &name)?;
         }
@@ -340,6 +344,7 @@ impl AppService {
     /// the same defaults for keys missing from the file).
     pub fn settings_for_edit(&self) -> SettingsView {
         let background = self.background();
+        let portable_available = self.portable_available();
         let store = self.store();
         let settings = store.settings();
         let flag = |key: &str, default: bool| {
@@ -358,6 +363,7 @@ impl AppService {
         SettingsView {
             backup_base_dir: settings.backup_base_dir.display().to_string(),
             portable: settings.portable_config_only,
+            portable_available,
             max_source_size_mb: settings.max_source_size.to_3x(),
             max_backups: settings.max_backups,
             compression: settings.compression.as_str().to_string(),
@@ -375,11 +381,13 @@ impl AppService {
 
     /// "Save" in the settings panel (3.x `handle_settings_save`): backup
     /// folder, limits, compression, space check, shortened paths, game
-    /// icons, the tray.
+    /// icons, the check for updates, the tray.
     ///
     /// A missing backup folder is an error (`pathNotFound`) unless
     /// `create_dir` says the user agreed to create it. An empty folder is
     /// refused: 3.x turned it into `.` (the folder SaveState started from).
+    /// In portable mode the configuration follows the backup folder, and
+    /// [`AppService::restart_needed`] is true after it.
     ///
     /// # Errors
     /// Invalid folder or values, outside the sandbox, the folder cannot be
@@ -426,11 +434,15 @@ impl AppService {
             settings
                 .extra
                 .insert(SHOW_ICONS.to_string(), Value::Bool(edit.show_profile_icons));
+            settings
+                .extra
+                .insert(CHECK_UPDATES.to_string(), Value::Bool(edit.check_updates));
             settings.extra.insert(
                 MINIMIZE_TO_TRAY.to_string(),
                 Value::Bool(edit.minimize_to_tray),
             );
         })?;
+        tracing::info!("Settings saved");
         if edit.disable_auto_backup && !edit.minimize_to_tray {
             store.update_profiles(&ZonedDateTime::now(), |profiles| {
                 for profile in &mut profiles.profiles {
@@ -442,7 +454,8 @@ impl AppService {
                 }
             })?;
         }
-        Ok(())
+        drop(store);
+        self.follow_backup_folder()
     }
 
     /// "Minimize to tray on close", as it is in the file.

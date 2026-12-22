@@ -13,12 +13,15 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use jiff::ZonedDateTime;
 use serde::Serialize;
 use serde_json::Value;
 use ss_model::Settings;
 use ss_platform::exe::current_app_exe;
 use ss_updater::install::{SystemView, detect};
-use ss_updater::{CancelToken, NotInstallable, Progress, Restart, Updater};
+use ss_updater::{
+    CancelToken, NotInstallable, Prepared, Progress, Restart, UpdateError, Updater, UpdaterConfig,
+};
 
 use crate::error::ServiceError;
 use crate::guard::check;
@@ -30,6 +33,12 @@ pub const CHECK_UPDATES_KEY: &str = "check_updates_on_startup";
 pub const SKIP_UPDATE_TAG_KEY: &str = "skip_update_tag";
 /// The automatic check when the key is missing (see the module text).
 pub const CHECK_UPDATES_DEFAULT: bool = true;
+
+/// In the root of a sandbox: the fake GitHub the window may ask, for builds
+/// with the feature `local-test-server` (never a release build):
+/// `{"api": "http://127.0.0.1:<port>", "publicKey": "...", "version": "4.0.0"}`.
+/// Without it a sandbox never looks for updates.
+pub const SANDBOX_UPDATE_FILE_NAME: &str = "update-test.json";
 
 /// What the check found, for the page and the command line.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -88,7 +97,20 @@ fn program_path(program: Option<&Path>) -> Result<PathBuf, ServiceError> {
     }
 }
 
-fn install_view(program: Option<&Path>) -> InstallView {
+/// A downloaded and checked update, waiting next to the program for "Install
+/// and restart". Dropping it removes what was downloaded.
+#[derive(Debug)]
+pub struct DownloadedUpdate {
+    prepared: Prepared,
+}
+
+impl DownloadedUpdate {
+    pub fn tag(&self) -> &str {
+        self.prepared.tag()
+    }
+}
+
+fn install_view(updater: &Updater, program: Option<&Path>) -> InstallView {
     let path = match program_path(program) {
         Ok(path) => path,
         Err(error) => {
@@ -103,13 +125,21 @@ fn install_view(program: Option<&Path>) -> InstallView {
     };
     let shown = Some(path.display().to_string());
     match detect(&path, &SystemView::real()) {
-        Ok(_) => InstallView {
-            can_install: true,
-            program: shown,
-            problem_code: None,
-            problem: None,
-            manager_command: None,
-        },
+        Ok(_) => {
+            // Said before the download, not after it.
+            let problem = updater
+                .config()
+                .public_key
+                .is_none()
+                .then_some(UpdateError::NoPublicKey);
+            InstallView {
+                can_install: problem.is_none(),
+                program: shown,
+                problem_code: problem.as_ref().map(UpdateError::code),
+                problem: problem.as_ref().map(ToString::to_string),
+                manager_command: None,
+            }
+        }
         Err(problem) => {
             let manager_command = match &problem {
                 NotInstallable::Managed { manager } => Some(manager.update_command()),
@@ -169,8 +199,111 @@ impl AppService {
             notes: outcome.latest.body.clone(),
             published_at: outcome.latest.published_at.clone(),
             latest: outcome.latest.tag_name,
-            install: install_view(program),
+            install: install_view(updater, program),
         })
+    }
+
+    /// The updater of this build; with a sandbox only the fake GitHub of
+    /// [`SANDBOX_UPDATE_FILE_NAME`], never the real one.
+    ///
+    /// # Errors
+    /// [`ServiceError::NotWithSandbox`]: a sandbox without a fake GitHub.
+    pub fn updater(&self) -> Result<Updater, ServiceError> {
+        match self.sandbox() {
+            None => Ok(Updater::new(UpdaterConfig::release())),
+            Some(sandbox) => sandbox_config(sandbox.root())
+                .map(Updater::new)
+                .ok_or(ServiceError::NotWithSandbox("updates")),
+        }
+    }
+
+    /// "Skip this version": the automatic check no longer shows `tag`;
+    /// `None` shows every release again.
+    ///
+    /// # Errors
+    /// Outside the sandbox, or `settings.json` cannot be saved.
+    pub fn skip_update(&self, tag: Option<&str>) -> Result<(), ServiceError> {
+        let mut store = self.store();
+        check(self.sandbox(), &store.location().dir)?;
+        check(self.sandbox(), &store.settings().backup_base_dir)?;
+        store.update_settings(&ZonedDateTime::now(), |settings| {
+            // 3.x keeps the key, empty.
+            settings.extra.insert(
+                SKIP_UPDATE_TAG_KEY.to_owned(),
+                Value::String(tag.unwrap_or_default().to_owned()),
+            );
+        })?;
+        tracing::info!("Skipped release: {}", tag.unwrap_or("none"));
+        Ok(())
+    }
+
+    /// The first of the two steps of the window: downloads the newest
+    /// release and checks it exactly as [`AppService::install_update`].
+    /// Nothing is replaced. `None`: nothing newer.
+    ///
+    /// # Errors
+    /// See [`AppService::install_update`].
+    pub fn download_update(
+        &self,
+        updater: &Updater,
+        program: Option<&Path>,
+        progress: &mut dyn FnMut(Progress),
+        cancel: &CancelToken,
+    ) -> Result<Option<DownloadedUpdate>, ServiceError> {
+        let path = program_path(program)?;
+        check(self.sandbox(), &path)?;
+        let target = detect(&path, &SystemView::real()).map_err(UpdateError::from)?;
+        let outcome = updater.check()?;
+        if !outcome.newer {
+            return Ok(None);
+        }
+        let tag = &outcome.latest.tag_name;
+        tracing::info!("Update {tag}: downloading for {}", path.display());
+        let prepared = updater.prepare(&outcome.latest, &target, progress, cancel)?;
+        tracing::info!("Update {tag}: downloaded, signature valid");
+        Ok(Some(DownloadedUpdate { prepared }))
+    }
+
+    /// The second step: checks the downloaded files once more (they waited
+    /// on the disk), puts the new program in place and starts it.
+    ///
+    /// # Errors
+    /// See [`AppService::install_update`]; the caller holds
+    /// [`AppService::hold_jobs`].
+    pub fn install_downloaded(
+        &self,
+        updater: &Updater,
+        update: DownloadedUpdate,
+        restart: &Restart,
+    ) -> Result<UpdateInstalledView, ServiceError> {
+        let program = update.prepared.program().to_path_buf();
+        check(self.sandbox(), &program)?;
+        detect(&program, &SystemView::real()).map_err(UpdateError::from)?;
+        let tag = update.tag().to_owned();
+        updater.check_again(&update.prepared)?;
+        tracing::info!("Update {tag}: replacing {}", program.display());
+        let swapped = updater.install(update.prepared, restart)?;
+        tracing::info!("Update {tag}: installed");
+        Ok(UpdateInstalledView {
+            updated: true,
+            tag,
+            program: swapped.program.display().to_string(),
+            previous: Some(swapped.backup.display().to_string()),
+        })
+    }
+
+    /// [`finish_update`] for this program, unless a sandbox does not hold
+    /// it (a development build).
+    pub fn finish_update(&self, wait: Duration) {
+        let Ok(program) = program_path(None) else {
+            return;
+        };
+        if check(self.sandbox(), &program).is_err() {
+            return;
+        }
+        for left in finish_update(Some(&program), wait) {
+            tracing::warn!("Still there after the update: {}", left.display());
+        }
     }
 
     /// Checks, downloads, verifies and puts the newer release in place of
@@ -210,6 +343,35 @@ impl AppService {
             previous: Some(swapped.backup.display().to_string()),
         })
     }
+}
+
+#[cfg(feature = "local-test-server")]
+fn sandbox_config(root: &Path) -> Option<UpdaterConfig> {
+    let text = std::fs::read_to_string(root.join(SANDBOX_UPDATE_FILE_NAME)).ok()?;
+    let value: Value = serde_json::from_str(&text).ok()?;
+    let text = |key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
+    let mut config = UpdaterConfig::release();
+    // The feature makes ss-updater refuse any address but this computer.
+    config.api_base = text("api")?;
+    config.public_key = text("publicKey");
+    config.check_authenticode = false;
+    if let Some(version) = text("version") {
+        config.current_version = version;
+    }
+    Some(config)
+}
+
+#[cfg(not(feature = "local-test-server"))]
+fn sandbox_config(_root: &Path) -> Option<UpdaterConfig> {
+    None
+}
+
+/// The program a restart starts: this SaveState (`$APPIMAGE` on Linux).
+///
+/// # Errors
+/// It cannot be found.
+pub fn program_to_start() -> Result<PathBuf, ServiceError> {
+    program_path(None)
 }
 
 /// Call once the (new) program runs, in the background: removes the

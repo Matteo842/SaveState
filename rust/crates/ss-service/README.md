@@ -40,9 +40,12 @@ Fase 5, quarto pezzo: account Steam (`steam_accounts`) e ricerca dei
 salvataggi con l'account scelto, stato Steam Cloud un gioco alla volta con
 annullamento, più giochi insieme (`analyze_games`, `create_profiles`:
 file, librerie di Playnite e Heroic, Steam), computer finto della sandbox.
+Fase 5, quinto pezzo: domande all'avvio e primo avvio, modalità portatile
+dalla finestra, aggiornamenti in due passi, righe del log.
 
 **Dipende da:** `ss-model`, `ss-store`, `ss-engine`, `ss-archive`,
-`ss-sources`, `ss-detect`, `ss-emulators`, `ss-platform`, più
+`ss-sources`, `ss-detect`, `ss-emulators`, `ss-platform`, `ss-updater`,
+`ss-log`, più `tracing` (le macro del log),
 `jiff` (date locali), `serde`, `serde_json`, `thiserror`. `ureq` e
 `rustls` (con *ring*) per lo store Steam: la stessa pila HTTPS di
 `ss-cloud` e `ss-updater`, quindi nessun crate nuovo nell'albero. `sha2`
@@ -93,9 +96,14 @@ in lettura.
 | `src/profiles.rs` | cancellazione di profili e gruppi; gruppi: crea, rinomina, membri, impostazioni (3.x `handle_delete_profile`, `create_group_profile`, `update_group_profile`) |
 | `src/icons.rs` | da dove viene l'icona di un profilo, icona scelta dall'utente (`custom_icons`), cache (`icon_cache`), icone dei collegamenti (`shortcut_icons`) |
 | `src/config_files.rs` | importazione della configurazione dallo specchio `.savestate` e modalità portable sì/no (3.x `handle_import_config_from_backup`, `save_settings`) |
+| `src/startup.rs` | le domande prima della Home: primo avvio, modalità portatile senza file, file rotti, cartella dei backup che manca (3.x `main.py`, `backup_dir_validator.py`) |
+| `src/update.rs` | aggiornamenti: controllo, scaricamento, installazione, versione saltata |
+| `src/log.rs` | cosa si scrive nel log: esito dei lavori, backup automatici, errori mostrati all'utente |
 | `src/steam.rs` | cartella di Steam, giochi installati, account, profilo che un gioco ha già, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
 | `tests/games.rs` | Steam (account, stato cloud), Minecraft, più giochi insieme, computer finto della sandbox, pagine di RetroArch e ares |
+| `tests/startup.rs` | le domande all'avvio e la modalità portatile, con dischi finti |
+| `tests/update.rs` | aggiornamenti contro un GitHub finto |
 | `tests/icons.rs` | icone, note, finestra dei gruppi e collegamento su una sandbox |
 | `tests/profiles.rs` | cancellazione, gruppi, zip senza profilo, importazione, portable, Steam Cloud (con uno store finto locale), Minecraft |
 
@@ -174,8 +182,27 @@ motore per ora sono in inglese.
   uno (un file rotto ferma tutto); le impostazioni importate tengono il
   segno "portable" del posto in cui vanno. **Portable**: sposta anche le
   note dei profili e dei backup; un file già presente con un contenuto
-  diverso resta come `.bak-<data>`. Il puntatore accanto al programma non
-  viene ancora nascosto su Windows (la 3.x lo nascondeva).
+  diverso resta come `.bak-<data>`. I file nella cartella per utente
+  restano: SaveState non li cancella e non lo propone (la 3.x lo proponeva).
+  Il puntatore accanto al programma è nascosto su Windows. Se in modalità
+  portatile si cambia la cartella dei backup, la configurazione la segue e
+  il puntatore viene riscritto. Da una cartella che era portatile tornano
+  anche note e blocchi, ma solo dove non ce ne sono già.
+- **Domande all'avvio** (`src/startup.rs`, test `differs_from_3x_*` in
+  `tests/startup.rs`): una cartella dei backup che manca non viene mai creata
+  senza chiedere (la 3.x, con il disco staccato, ne faceva una vuota); negli
+  altri dischi si cerca il percorso intero, non solo la cartella in cima; i
+  file rotti si dicono (la 3.x partiva come se fossero vuoti); una
+  configurazione portatile rimasta senza puntatore si può riprendere. Se
+  l'utente non vuole la configurazione trovata nella cartella dei backup, ne
+  resta una copia `.bak-<data>`: i salvataggi dopo la sostituiscono. Un file che non si riesce a leggere, o scritto da una versione più nuova, non
+  viene mai sovrascritto.
+- **Aggiornamenti** (`src/update.rs`): in una sandbox si controlla solo il
+  GitHub finto scritto in `update-test.json`, e solo in un programma
+  compilato con `local-test-server`; altrimenti `notWithSandbox`.
+- **Errori nel log**: ogni errore che arriva all'utente passa da
+  `ServiceError::view`, che lo scrive anche nel log. Gli sbagli di chi usa il
+  programma (nome vuoto, percorso che non esiste) sono righe `DEBUG`.
 - **Backup automatico nell'editor**: "alla chiusura del gioco" senza un
   programma viene rifiutato (`noGameProcess`; la 3.x lo salvava e non
   partiva mai). I programmi di sistema si nascondono per nome intero (la

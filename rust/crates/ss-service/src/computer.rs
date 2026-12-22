@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use ss_emulators::{EmuContext, Emulators};
 use ss_sources::py::{Environ, Os};
+use ss_store::Env;
 
 use crate::service::AppService;
 use crate::steam::{SteamStore, steam_folder};
@@ -33,6 +34,25 @@ use crate::steam::{SteamStore, steam_folder};
 pub const SANDBOX_COMPUTER_DIR: &str = "pc";
 /// The address of a pretended Steam store, in the root of a sandbox.
 pub const SANDBOX_STEAM_FILE_NAME: &str = "steam-test.json";
+
+/// The folder where a sandbox pretends the program is installed: the
+/// pointer of portable mode goes there.
+pub const SANDBOX_PROGRAM_DIR: &str = "app";
+
+/// The computer as the window sees it in a sandbox: `config_dir` is the
+/// per-user folder and `<sandbox>/app` the folder of the program, so the
+/// first launch, portable mode and their restarts work as on a real
+/// computer without looking at it.
+pub fn sandbox_env(root: &Path, config_dir: &Path) -> Env {
+    let root = plain(root);
+    Env {
+        config_dir_arg: None,
+        exe_dir: Some(root.join(SANDBOX_PROGRAM_DIR)),
+        appimage: None,
+        app_data_dir: Some(config_dir.to_path_buf()),
+        default_backup_dir: root.join("backups"),
+    }
+}
 
 impl AppService {
     /// `<sandbox>/pc`, when there is one.
@@ -105,7 +125,7 @@ fn pretended(computer: &Path) -> Environ {
 
 /// `\\?\D:\x` as `D:\x`: a resolved Windows path has the prefix, and the
 /// searches compare and show paths without it.
-fn plain(path: &Path) -> PathBuf {
+pub(crate) fn plain(path: &Path) -> PathBuf {
     let text = path.display().to_string();
     match text.strip_prefix(r"\\?\") {
         Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),

@@ -12,6 +12,7 @@ publish.workspace = true
 jiff.workspace = true
 serde_json.workspace = true
 ss-archive = { path = "../ss-archive" }
+ss-log = { path = "../ss-log" }
 ss-model = { path = "../ss-model" }
 ss-store = { path = "../ss-store" }
 thiserror.workspace = true

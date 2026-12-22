@@ -261,7 +261,7 @@ fn open_window(app: &AppHandle, label: &str) {
         .data_directory(data_dir)
         .build();
     if let Err(error) = built {
-        eprintln!("The notification window could not open: {error}");
+        tracing::warn!("The notification window could not open: {error}");
         closed(app, label);
         return;
     }
@@ -276,7 +276,7 @@ fn open_window(app: &AppHandle, label: &str) {
             .iter()
             .any(|open| open.label == label && open.height.is_none());
         if silent {
-            eprintln!("The notification page did not answer");
+            tracing::warn!("The notification page did not answer");
             close(&app, &label);
         }
     });
@@ -309,7 +309,7 @@ pub fn show_native(app: &AppHandle, label: &str, title: String, body: String, ti
         timeout_ms,
     };
     if !send_native(&note) {
-        eprintln!("{}: {}", note.title, note.body);
+        tracing::warn!("Notification not shown: {}: {}", note.title, note.body);
     }
     close(app, label);
 }

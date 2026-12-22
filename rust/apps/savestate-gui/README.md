@@ -12,8 +12,9 @@ I nomi dei file della pagina seguono quelli della 3.x
 `profile_list_manager.py`, ...), così si trova subito il pezzo
 corrispondente.
 
-**Stato:** passi 1–7 e primi quattro pezzi della fase 5 (menu del profilo,
-backup automatico, cloud, Steam e più giochi insieme).
+**Stato:** passi 1–7 e primi cinque pezzi della fase 5 (menu del profilo,
+backup automatico, cloud, Steam e più giochi insieme, aggiornamenti con
+primo avvio e log).
 
 - La Home è uguale alla 3.4: misure, barra del titolo, tabella dei
   profili, Azioni, Generale, Cloud Sync, pulsante del log, tema scuro e
@@ -28,9 +29,8 @@ backup automatico, cloud, Steam e più giochi insieme).
   una cartella sulla finestra. Overlay "Drop Here", messaggi della 3.x,
   per un gioco la ricerca dei salvataggi (`ss-detect`): un percorso da
   confermare, più percorsi da scegliere, o il percorso a mano; poi il
-  nuovo profilo. I punteggi e la casella "Mostra punteggi" non ci sono
-  (nella 3.x si vedono solo in modalità sviluppatore, che la 4.0 non ha
-  ancora).
+  nuovo profilo. I punteggi accanto ai percorsi si vedono solo in modalità
+  sviluppatore, come nella 3.x.
 - Più giochi insieme, "Gestisci profili": una finestra sola per più file
   trascinati, per la libreria di Playnite o Heroic (trascinando il
   programma) e per più giochi Steam. Schede con il cestino, ricerca, barra
@@ -129,8 +129,30 @@ backup automatico, cloud, Steam e più giochi insieme).
   icona alla chiusura" e "Avvia con Windows". L'ultima è la voce vera del
   sistema, letta e scritta da `ss-platform`; in una sandbox si vede ma non
   si cambia. La bandiera apre la scelta della lingua (vale dal prossimo
-  avvio). Modalità portatile, aggiornamenti ed effetto di trascinamento si
-  vedono ma sono disattivati.
+  avvio). "Cerca aggiornamenti" controlla subito. L'effetto di trascinamento
+  si vede ma è disattivato.
+- Modalità portatile (nelle impostazioni): dopo una conferma sposta
+  configurazione e profili in `<cartella backup>/.savestate`, o li riporta
+  sul computer, e riavvia SaveState. I file vecchi restano come copia.
+  Con `--config-dir` fuori da una sandbox non si può usare.
+- Aggiornamenti: il pallino accanto al titolo (disponibile, in
+  scaricamento, pronto, errore) apre "Aggiornamento di SaveState" con le
+  note, l'avanzamento, Annulla, "Salta questa versione" e "Vedi su GitHub".
+  Il controllo automatico parte dopo che la finestra è pronta e tace se non
+  c'è rete. "Installa e riavvia" si rifiuta, dicendolo, durante un backup, un
+  ripristino o un trasferimento. Se la versione nuova non parte, torna
+  quella di prima. Flatpak, Snap e WinGet mostrano il loro comando.
+- Primo avvio: cartella dei backup, lingua e impostazioni; se nella cartella
+  c'è già una configurazione propone di riprenderla. Una configurazione della
+  3.x non è un primo avvio.
+- Domande prima della Home: modalità portatile con il disco non pronto
+  (Riprova, Riconfigura, Esci), cartella dei backup che manca, file di
+  configurazione danneggiati. Quando il disco torna, la domanda si chiude da
+  sola. Con `--minimized` e una domanda aperta la finestra si mostra.
+- Log: il pulsante in basso a destra apre "Log console"; premuto per 1,5
+  secondi accende la modalità sviluppatore (righe `DEBUG` e punteggi). I
+  file sono in `<configurazione>/logs/`, senza password né token (vedi
+  `ss-log`).
 - Cloud: "Sync cloud" apre il pannello al posto di tutta l'area sotto la
   barra del titolo. Google Drive, cartella di rete, FTP, WebDAV e Git:
   collega e scollega, tabella con stato locale e nel cloud, ordine per
@@ -247,6 +269,41 @@ sono accettati solo indirizzi `127.0.0.1`. Con le stesse regole avvia anche
 uno store Steam finto (`steam-test.json`): risponde in poco più di mezzo
 secondo per gioco, e metà dei giochi ha il cloud.
 
+### Provare gli aggiornamenti senza GitHub
+
+In una sandbox la finestra non chiede mai niente a GitHub vero. Con la
+finestra di `pnpm sandbox` si provano il controllo, le note e "Salta questa
+versione": non può installare, perché l'aggiornamento sostituisce il programma
+in uso e una build di sviluppo si rifiuta. In un altro terminale, dalla
+cartella `rust/apps/savestate-gui`:
+
+```powershell
+pnpm sandbox:updates --broken
+```
+
+Pubblica una versione finta, scrive `update-test.json` nella sandbox e lo
+toglie con Invio. Per provare anche scaricamento, installazione e riavvio
+serve un programma completo, copiato nella sandbox:
+
+```powershell
+pnpm sandbox:build
+```
+
+```powershell
+pnpm sandbox:updates --install ../../target/gui/debug/SaveState.exe
+```
+
+```powershell
+& "../../target/gui-sandbox/app/SaveState.exe" --config-dir ../../target/gui-sandbox/config
+```
+
+`--broken` pubblica una versione che non parte (deve tornare quella di
+prima), `--slow` rallenta lo scaricamento. La firma è fatta con le chiavi di
+prova pubbliche. Una build di rilascio con `local-test-server` non compila.
+
+Con `pnpm sandbox` "riavvia" chiude soltanto (la pagina viene dal server di
+sviluppo): si rilancia a mano.
+
 ## Controlli
 
 Dalla cartella `rust/apps/savestate-gui`:
@@ -271,8 +328,11 @@ servizio finto (`ui/src/api/mock.ts`) con i profili della foto della 3.4:
 serve per controllare la grafica senza Rust. `?theme=light` e `?lang=it`
 cambiano tema e lingua. Per il backup automatico: `?notify` (una notifica
 per tipo), `?tray=off`, `?auto=other` o `failed`,
-`?start=sandbox`, `unsupported`, `taskmanager` o `copy` (vedi l'inizio di
-`mock.ts`). Un backup automatico attivato e salvato ne fa partire uno finto
+`?autostart=sandbox`, `unsupported`, `taskmanager` o `copy` (vedi l'inizio
+di `mock.ts`). Per il primo avvio e le domande: `?start=first`,
+`first-found`, `portable`, `broken`, `folder`, ...; per gli aggiornamenti
+`?update=available`, `downloaded`, `failed`, `flatpak`, `busy`, ...; `?log`
+riempie il log (l'elenco è all'inizio di `mockSetup.ts`). Un backup automatico attivato e salvato ne fa partire uno finto
 dopo 4 secondi. Per il cloud: `?cloud=ready` (collegato), `saved` (servizi
 già configurati), `error`, `password` (rifiutata), `slow`, `nogoogle`,
 `nobrowser`, `full` (limite di spazio) e `damaged` (file delle impostazioni
@@ -295,13 +355,25 @@ giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 | `src/background.rs` | i backup automatici mentre la finestra è aperta o nel tray |
 | `src/cloud.rs` | i comandi del cloud: collegamento, trasferimenti, accesso a Google nel browser |
 | `src/games.rs` | i comandi di Steam, Minecraft e più giochi insieme; le ricerche lunghe con il loro annullamento |
+| `src/updates.rs` | aggiornamenti: controllo silenzioso, scaricamento, installazione |
+| `src/startup.rs` | le domande prima della Home, riavvio, righe del log per il pannello |
+| `src/handover.rs` | lasciare il posto a un altro SaveState (dopo un aggiornamento o un riavvio) e riprenderlo se non parte |
 | `src/tray.rs` | icona e menu del tray |
 | `src/window_state.rs` | la finestra si riapre dove era stata chiusa |
 | `src/bin/make-sandbox.rs` | crea la sandbox (`--demo`, `--from-real`, `--computer`) |
 | `src/bin/make-sandbox/computer.rs` | il computer finto `pc/` |
+| `src/bin/update-server.rs` | il GitHub finto per provare gli aggiornamenti (solo con `local-test-server`) |
 | `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
 | `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
 | `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
+| `ui/src/Startup.tsx` | prima della Home: quale domanda mostrare |
+| `ui/src/dialogs/FirstLaunchDialog.tsx`, `StartupDialog.tsx` | il primo avvio; le altre domande (3.x `main.py`, `backup_dir_validator.py`) |
+| `ui/src/dialogs/UpdateDialog.tsx`, `ReleaseNotes.tsx` | "Aggiornamento di SaveState" e le note (3.x `update_dialog.py`) |
+| `ui/src/gui_components/UpdateIndicator.tsx` | il pallino accanto al titolo (3.x `update_indicator.py`) |
+| `ui/src/gui_components/ConsoleLog.tsx` | il pannello del log e il suo pulsante |
+| `ui/src/Setup.css` | misure e colori di queste finestre |
+| `ui/src/common/markdown.ts` | le note di una versione: da Markdown a testo sicuro, mai HTML |
+| `ui/src/common/updates.ts`, `startup.ts`, `developer.ts` | testi e stati di aggiornamenti, domande e modalità sviluppatore |
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
 | `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop, Gestisci Steam o Nuovo profilo: messaggi, percorso dei salvataggi, nuovo profilo |
@@ -317,6 +389,7 @@ giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 | `ui/src/gui_components/ProfileEditor.tsx` | "Modifica profilo" al posto della lista (3.x `show_profile_editor`, `handle_profile_edit_save`) |
 | `ui/src/gui_components/AutoBackupBox.tsx` | il riquadro "Backup automatico" dell'editor (3.x `auto_backup_group`) |
 | `ui/src/gui_components/SpinBox.tsx` | la casella numerica |
+| `ui/src/dialogs/settingsSave.ts` | il salvataggio delle impostazioni con le sue domande, comune al primo avvio |
 | `ui/src/dialogs/SettingsDialog.tsx` | "Impostazioni applicazione" al posto della lista (3.x `show_settings_panel`, `handle_settings_save`) |
 | `ui/src/gui_components/LanguageSelector.tsx` | pulsante con la bandiera e scelta della lingua (3.x `language_selector.py`) |
 | `ui/src/Panels.css` | misure e colori dei pannelli, del menu e della scelta della lingua |
@@ -345,6 +418,7 @@ giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
 | `ui/src/api/mockCloud.ts` | il cloud finto dell'anteprima |
 | `ui/src/api/mockGames.ts` | Steam, Minecraft, librerie, RetroArch e ares finti dell'anteprima |
+| `ui/src/api/mockSetup.ts` | aggiornamenti, primo avvio, portatile e log finti dell'anteprima |
 | `ui/src/api/mockToasts.tsx` | le notifiche dell'anteprima, dentro la pagina |
 | `ui/src/gui_components/NotificationPopup.tsx` | la scheda di una notifica |
 | `ui/src/toast.tsx` | la pagina di una finestra di notifica |
@@ -364,7 +438,8 @@ Linux. `ss-cloud-testkit`, che non viene mai distribuito, usa anche
 La cartella si apre con `ss-platform`, quindi `tauri-plugin-opener` non
 c'è più. Le icone si leggono in `ss-platform` (`image` e `resvg`, spiegate
 nel suo README). `ss-platform` serve qui solo a `make-sandbox`, per creare
-i programmi finti con un'icona.
+i programmi finti con un'icona. `ss-updater` serve solo a `update-server`,
+con la feature `local-test-server`. `tracing` (MIT) sono le macro del log.
 
 ## Differenze volute dalla 3.x (backup automatico)
 
@@ -430,6 +505,39 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
 - Un mondo Minecraft con un nome già usato diventa "Nome (2)": la 3.x si
   fermava con un errore.
 - Il Nuovo profilo resta aperto sotto l'elenco dei mondi: Annulla torna lì.
+
+## Quando un aggiornamento è "riuscito"
+
+Il vecchio programma aspetta che il nuovo confermi, al massimo 90 secondi;
+poi rimette sé stesso. La conferma parte da `window_ready`: la pagina è
+disegnata, la finestra è sullo schermo (o nel tray, se era voluto) e la
+configurazione si è aperta. All'inizio di `main` sarebbe troppo presto: un
+programma che non riesce ad aprire la finestra avrebbe già confermato e la
+versione buona sarebbe persa. Se il nuovo programma non riesce ad aprire la
+configurazione, si chiude da solo e torna il vecchio.
+
+Prima di avviare il nuovo, il vecchio ferma i lavori, lascia
+`auto_backup.lock` e il canale "un solo SaveState" (`src/handover.rs`); se il
+nuovo non parte, li riprende e continua.
+
+## Differenze volute dalla 3.x (aggiornamenti, avvio, log)
+
+Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
+
+- "Salta questa versione" vale subito; nella 3.x serviva premere "Scarica".
+- "Cerca aggiornamenti" nelle impostazioni: nella 3.x, con il controllo
+  spento o una versione saltata, non c'era modo di controllare.
+- Le note di una versione sono testo e Markdown semplice, senza HTML né
+  immagini; i link si aprono solo nel browser e solo se `https`.
+- Nel primo avvio "Annulla" permette anche di tornare indietro; la lingua
+  scelta si vede subito; c'è la casella del controllo aggiornamenti.
+- I file danneggiati si dicono, con la copia tenuta, e si possono riprendere
+  dalla cartella dei backup. I problemi piccoli si dicono una volta sola.
+- Dopo la modalità portatile SaveState non propone di cancellare i file
+  rimasti sul computer.
+- Il log resta su disco. Nella 3.x si perdeva alla chiusura.
+- Il gruppo "Ripristina backup configurazione" della 3.x non c'è: nella 3.4
+  non si raggiunge; il ripristino è nel primo avvio e nelle domande.
 
 ## Traduzioni
 
@@ -552,8 +660,8 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   miglioria: una notifica, una volta sola.
 - "Un altro SaveState sta già facendo i backup automatici" si vede nella
   barra in basso solo quando non c'è un altro messaggio.
-- Impostazioni in russo: "Проверять обновления..." e "Глобальный
-  эффект..." escono di poco dal riquadro (come nella 3.4).
+- "Installa e riavvia" durante un backup: il messaggio "Aspetta che
+  finisca" resta anche quando il backup è finito, fino al clic dopo.
 - Xenia: lo stesso gioco salvato da due profili Xbox mostra come
   "cartella" il codice del profilo (`B13EBABEBABEBABE`), non il gamertag
   (scritto nel file `Account` del profilo, cifrato). Il profilo Xbox

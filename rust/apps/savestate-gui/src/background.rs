@@ -40,7 +40,8 @@ pub enum RunnerState {
 }
 
 pub struct Background {
-    signal: Signal,
+    /// A new one after each end: a stopped signal stays stopped.
+    signal: Mutex<Signal>,
     thread: Mutex<Option<JoinHandle<()>>>,
     state: Mutex<RunnerState>,
 }
@@ -48,7 +49,7 @@ pub struct Background {
 impl Default for Background {
     fn default() -> Self {
         Self {
-            signal: Signal::new(),
+            signal: Mutex::new(Signal::new()),
             thread: Mutex::new(None),
             state: Mutex::new(RunnerState::Waiting),
         }
@@ -60,33 +61,59 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Background {
-    /// Starts the scheduler, once.
+    fn signal(&self) -> Signal {
+        locked(&self.signal).clone()
+    }
+
+    fn is_stopped(&self) -> bool {
+        locked(&self.signal).is_stopped()
+    }
+
+    /// Starts the scheduler, once (again after [`Background::stop_scheduler`]).
     pub fn start(&self, app: &AppHandle, service: &Arc<AppService>) {
         let mut thread = locked(&self.thread);
-        if thread.is_some() || self.signal.is_stopped() {
+        if thread.is_some() || self.is_stopped() {
             return;
         }
-        let (app, service, signal) = (app.clone(), Arc::clone(service), self.signal.clone());
+        let (app, service, signal) = (app.clone(), Arc::clone(service), self.signal());
         *thread = std::thread::Builder::new()
             .name("auto-backup".into())
             .spawn(move || run(&app, &service, &signal))
-            .map_err(|error| eprintln!("Automatic backup could not start: {error}"))
+            .map_err(|error| tracing::error!("Automatic backup could not start: {error}"))
             .ok();
     }
 
     /// The user saved profiles or settings: use them now.
     pub fn reload(&self) {
-        self.signal.reload();
+        self.signal().reload();
     }
 
     pub fn state(&self) -> RunnerState {
         locked(&self.state).clone()
     }
 
+    /// Ends the scheduler, which releases `auto_backup.lock`; it can start
+    /// again. The caller holds the jobs, so none is interrupted.
+    pub fn stop_scheduler(&self) {
+        self.signal().stop();
+        let thread = locked(&self.thread).take();
+        if let Some(thread) = thread {
+            let since = Instant::now();
+            while !thread.is_finished() && since.elapsed() < STOP_WITHIN {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            if !thread.is_finished() {
+                tracing::warn!("Automatic backup is slow to stop");
+            }
+        }
+        *locked(&self.signal) = Signal::new();
+        *locked(&self.state) = RunnerState::Waiting;
+    }
+
     /// Ends the scheduler and any running job, waiting a few seconds for
     /// it to leave its files in order. Not from the main thread.
     pub fn stop(&self, service: Option<&AppService>) {
-        self.signal.stop();
+        self.signal().stop();
         let since = Instant::now();
         while since.elapsed() < STOP_WITHIN {
             let busy = service.is_some_and(AppService::is_busy);
@@ -127,7 +154,6 @@ fn run(app: &AppHandle, service: &AppService, signal: &Signal) {
             Ok(()) => return,
             Err(ServiceError::AutoBackupRunning(_)) => set_state(app, RunnerState::OtherProgram),
             Err(error) => {
-                eprintln!("Automatic backup does not run: {error}");
                 let error = error.view();
                 set_state(app, RunnerState::Failed { error });
             }
@@ -173,7 +199,7 @@ impl Reporter {
     fn problem(&self, profile: &str, code: &'static str, message: &str, upload: bool) {
         let state = self.app.state::<AppState>();
         // Stopped by the end of the program: nothing went wrong.
-        if state.background.signal.is_stopped() {
+        if state.background.is_stopped() {
             return;
         }
         if locked(&self.told).insert((profile.to_owned(), upload), code) == Some(code) {
@@ -217,7 +243,7 @@ impl Reporter {
     /// sync that found nothing new says nothing (3.x told it every time).
     fn synced(&self, uploaded: usize, error: Option<(&'static str, &str)>) {
         let state = self.app.state::<AppState>();
-        if state.background.signal.is_stopped() {
+        if state.background.is_stopped() {
             return;
         }
         // One name for every profile: the sync is not about one of them.

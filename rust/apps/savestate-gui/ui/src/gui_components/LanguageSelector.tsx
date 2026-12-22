@@ -174,10 +174,13 @@ interface Tile {
 /** Covers the whole window. `onChoose` gets a language code or "auto". */
 export function LanguageSelector({
   savedChoice,
+  atOnce = false,
   onChoose,
   onClose,
 }: {
   savedChoice: string;
+  /** The first launch uses the language at once. */
+  atOnce?: boolean;
   onChoose: (code: string) => void;
   onClose: () => void;
 }) {
@@ -252,7 +255,7 @@ export function LanguageSelector({
         </div>
       </div>
       {visible.length === 0 && <div className="language-hint">{tr("No language found.")}</div>}
-      <div className="language-hint">{tr("The new language is used the next time SaveState starts.")}</div>
+      {!atOnce && <div className="language-hint">{tr("The new language is used the next time SaveState starts.")}</div>}
     </div>
   );
 }

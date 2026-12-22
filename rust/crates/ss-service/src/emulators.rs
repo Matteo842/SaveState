@@ -480,6 +480,7 @@ impl AppService {
                 }
             })?;
         }
+        tracing::info!("Emulator: {} profile(s) added", added.len());
         Ok(EmulatorProfilesAdded { added, skipped })
     }
 }

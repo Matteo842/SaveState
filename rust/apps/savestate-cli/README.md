@@ -84,7 +84,8 @@ Codici di uscita: `0` tutto fatto, `1` qualcosa è fallito o è stato saltato,
 - `list`, `export-json`, `doctor` e `restore` senza `--yes` non scrivono
   niente (un test lo controlla confrontando tutti i file prima e dopo).
 - Un nome di profilo sbagliato in `backup` ferma tutto prima di cominciare.
-- `doctor` non stampa segreti (nella fase 1 non ce ne sono ancora).
+- `doctor` non stampa segreti: del cloud dice il servizio e se è
+  configurato, degli errori mostra le righe del log, già ripulite.
 
 ## export-json
 
@@ -107,6 +108,8 @@ Stampa:
 - cartella dei backup e spazio libero;
 - quanti profili, gruppi, profili non usabili e profili che aspettano un
   gestore di emulatore;
+- il servizio cloud scelto e se è configurato (mai password o token);
+- gli ultimi errori scritti nel log (`<configurazione>/logs/savestate.log`);
 - avanzi di un crash: cartelle `.savestate-pending-...` e
   `.savestate-previous-...` accanto ai salvataggi, file `.zip.tmp` nelle
   cartelle dei backup.

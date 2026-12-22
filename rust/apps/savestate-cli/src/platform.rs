@@ -5,8 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use ss_service::{
-    AppService, AutostartView, ServiceConfig, ServiceError, ShortcutRequest, run_shortcut_backup,
-    shortcut_summary, system_autostart,
+    AppService, AutostartView, Env, ServiceConfig, ServiceError, ShortcutRequest,
+    run_shortcut_backup, shortcut_summary, system_autostart,
 };
 
 use crate::args::{AutostartAction, PlatformCommand};
@@ -28,8 +28,9 @@ pub fn open(
 /// `--backup <profile>`: backs up, tells a running SaveState, prints.
 /// Returns `false` when the profile was not backed up.
 pub fn shortcut_backup(config_dir: Option<&Path>, sandbox: Option<PathBuf>, profile: &str) -> bool {
+    let env = Env::from_system(config_dir.map(Path::to_path_buf));
     let service = open(config_dir.map(Path::to_path_buf), sandbox).map_err(|error| error.view());
-    let run = run_shortcut_backup(service, config_dir, profile);
+    let run = run_shortcut_backup(service, &env, profile);
     for line in shortcut_summary(&run.view) {
         println!("{line}");
     }

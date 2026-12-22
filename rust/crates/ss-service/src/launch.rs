@@ -17,7 +17,6 @@
 
 use std::ffi::OsString;
 use std::io;
-use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -27,7 +26,7 @@ use ss_platform::instance::{Acquired, InstanceName, acquire, send};
 use ss_sources::names::sanitize_profile_name;
 use ss_store::{ConfigLocation, Env};
 
-pub use ss_platform::instance::InstanceListener;
+pub use ss_platform::instance::{InstanceListener, InstanceServer};
 
 use crate::error::{ErrorView, ServiceError};
 use crate::events::EventSink;
@@ -68,10 +67,9 @@ pub fn launch_args(args: impl IntoIterator<Item = OsString>) -> LaunchArgs {
 /// The instance channel of a configuration: the same folder the service
 /// opens (`--config-dir`, portable pointer or `AppData`), so the window and
 /// the `--backup` process agree.
-pub fn instance_name(config_dir: Option<&Path>) -> InstanceName {
-    let env = Env::from_system(config_dir.map(Path::to_path_buf));
-    let dir = ConfigLocation::resolve(&env).map_or_else(
-        |_| config_dir.map_or_else(PathBuf::new, Path::to_path_buf),
+pub fn instance_name(env: &Env) -> InstanceName {
+    let dir = ConfigLocation::resolve(env).map_or_else(
+        |_| env.config_dir_arg.clone().unwrap_or_default(),
         |location| location.dir,
     );
     InstanceName::for_config(&dir)
@@ -89,8 +87,8 @@ pub enum InstanceStart {
 
 /// Becomes the instance of the configuration, or forwards `args` to the
 /// running one (3.x sent `show`).
-pub fn start_instance(config_dir: Option<&Path>, args: &[String]) -> InstanceStart {
-    let name = instance_name(config_dir);
+pub fn start_instance(env: &Env, args: &[String]) -> InstanceStart {
+    let name = instance_name(env);
     match acquire(&name) {
         Ok(Acquired::Primary(listener)) => InstanceStart::First(listener),
         Ok(Acquired::Running) => {
@@ -244,11 +242,11 @@ impl ShortcutRun {
 }
 
 /// The whole `--backup` start: back up with `service` (or report why it
-/// could not open), then send the result to the running SaveState of
-/// `config_dir`'s configuration.
+/// could not open), then send the result to the running SaveState of the
+/// configuration `env` leads to.
 pub fn run_shortcut_backup(
     service: Result<AppService, ErrorView>,
-    config_dir: Option<&Path>,
+    env: &Env,
     requested: &str,
 ) -> ShortcutRun {
     let mut view = ShortcutBackupView {
@@ -272,7 +270,7 @@ pub fn run_shortcut_backup(
         }
         Err(error) => view.error = Some(error),
     }
-    let name = instance_name(config_dir);
+    let name = instance_name(env);
     let (delivered, send_error) = match send(
         &name,
         &outgoing_line(&Outgoing::BackupFinished { result: &view }),

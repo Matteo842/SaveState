@@ -34,6 +34,14 @@ nessuna firma (analisi 01, Sicurezza 3).
 5. **Pulizia** (`cleanup_after_update`): il nuovo programma, una volta
    partito, cancella `.old`, `.new` e `.failed` rimasti accanto a sé.
 
+La finestra (fase 5) usa due passi separati, come la 3.x: prima scarica,
+poi "Installa e riavvia". Il programma scaricato resta accanto a quello
+vecchio e al momento di installare viene controllato di nuovo
+(`Updater::check_again`): in mezzo può passare molto tempo. La conferma
+(`confirm_started`) arriva quando la finestra nuova è disegnata e la
+configurazione si è aperta, non all'inizio di `main`: vedi il README della
+GUI.
+
 Il programma a riga di comando: `savestate-cli update check [--json]` e
 `savestate-cli update install [--yes] [--exe <programma>]` (senza `--yes`
 mostra solo cosa farebbe).
@@ -125,7 +133,8 @@ pre-release.
   Il programma finto `ss-updater-fake-app` fa la parte del nuovo
   SaveState nei test di riavvio.
 - **Mai GitHub vero nei test**: con la feature `local-test-server` (accesa
-  solo dai test di questo crate, di `ss-service` e di `savestate-cli`) ogni
+  solo dai test di questo crate, di `ss-service` e di `savestate-cli`, e
+  dalle prove a mano della finestra su una sandbox) ogni
   indirizzo che non è di questo computer viene rifiutato prima ancora di
   cercarlo nel DNS, anche dopo un redirect. Una build release con quella
   feature non compila (`compile_error!` in `lib.rs`).
@@ -145,12 +154,6 @@ pre-release.
 
 ## Da fare dopo
 
-- GUI (fase 5): finestra aggiornamenti, controllo all'avvio se
-  `check_updates_on_startup`, "Salta questa versione" (`skip_update_tag`),
-  `Restart::AndConfirm` con gli argomenti di avvio, e in `main` della GUI
-  `ss_service::confirm_started()` subito e `finish_update` in background.
-  **Senza la conferma nella GUI, un aggiornamento con riavvio verrebbe
-  sempre annullato dopo il tempo limite.**
 - Release (fase 6/7): chiave vera, firma `.minisig` nel workflow,
   `SAVESTATE_MINISIGN_PUBLIC_KEY` in compilazione.
 - Authenticode controlla che la firma sia valida, non chi ha firmato:

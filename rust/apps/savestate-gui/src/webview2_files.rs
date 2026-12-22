@@ -56,7 +56,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             })
         };
         if let Err(error) = result {
-            eprintln!("WebView2 file bridge not installed: {error}");
+            tracing::warn!("WebView2 file bridge not installed: {error}");
         }
     })
 }
@@ -83,7 +83,7 @@ fn handle_message(args: &ICoreWebView2WebMessageReceivedEventArgs, target: &Webv
         error,
     };
     if let Err(error) = target.emit_to(target.label(), PATHS_EVENT, payload) {
-        eprintln!("cannot send the dropped paths to the page: {error}");
+        tracing::warn!("cannot send the dropped paths to the page: {error}");
     }
 }
 

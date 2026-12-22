@@ -8,8 +8,8 @@
 //!    renaming a running program), the new one takes its name. If the
 //!    second rename fails, the first is undone.
 //! 3. **Restart** (optional): the new program is started with
-//!    `SAVESTATE_UPDATE_CONFIRM=<file>`; it calls [`confirm_started`] early
-//!    in `main`, which writes that file. If it exits first or nothing
+//!    `SAVESTATE_UPDATE_CONFIRM=<file>`; it calls [`confirm_started`] once it
+//!    works, which writes that file. If it exits first or nothing
 //!    comes within the time limit, the swap is undone and the old program
 //!    keeps running.
 //! 4. **Clean up**: the new program calls [`cleanup_after_update`] once
@@ -309,22 +309,33 @@ fn wait_for_confirm(
     }
 }
 
-/// Call early in `main` of every SaveState program: when the updater
-/// started this process, tell it that the new version runs. Returns true
-/// when it did.
-pub fn confirm_started() -> bool {
-    let Some(path) = std::env::var_os(CONFIRM_ENV).map(PathBuf::from) else {
-        return false;
-    };
+/// Where to confirm, when the updater started this process.
+fn confirm_file() -> Option<PathBuf> {
+    let path = std::env::var_os(CONFIRM_ENV).map(PathBuf::from)?;
     // Only into the folder the updater made (a temporary one).
     let in_temp = path
         .parent()
         .and_then(Path::file_name)
         .and_then(OsStr::to_str)
         .is_some_and(|name| name.starts_with("savestate-update-confirm"));
-    if !in_temp {
+    // Removed as soon as the updater has its answer: a program started
+    // later by this one inherits the variable, but is no update.
+    (in_temp && path.parent().is_some_and(Path::is_dir)).then_some(path)
+}
+
+/// The updater started this process and waits for [`confirm_started`].
+pub fn started_by_update() -> bool {
+    confirm_file().is_some()
+}
+
+/// Call when this SaveState works well enough to stay (the window program:
+/// its page is on screen; a program without a window: early in `main`).
+/// When the updater started this process, tells it that the new version
+/// runs. Returns true when it did.
+pub fn confirm_started() -> bool {
+    let Some(path) = confirm_file() else {
         return false;
-    }
+    };
     let tmp = path.with_extension("tmp");
     fs::write(&tmp, CONFIRM_TEXT).is_ok() && fs::rename(&tmp, &path).is_ok()
 }

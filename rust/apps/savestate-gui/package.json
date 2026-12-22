@@ -13,7 +13,9 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "tauri": "tauri",
     "sandbox:create": "cargo run --manifest-path ../../Cargo.toml --target-dir ../../target/gui -p savestate-gui --bin make-sandbox --",
-    "sandbox": "tauri dev -- --target-dir ../../target/gui -- --config-dir ../../target/gui-sandbox/config"
+    "sandbox:build": "tauri build --debug --no-bundle --features local-test-server -- --target-dir ../../target/gui",
+    "sandbox:updates": "cargo run --manifest-path ../../Cargo.toml --target-dir ../../target/gui -p savestate-gui --features local-test-server --bin update-server --",
+    "sandbox": "tauri dev --features local-test-server -- --target-dir ../../target/gui -- --config-dir ../../target/gui-sandbox/config"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",

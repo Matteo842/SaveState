@@ -1,16 +1,21 @@
 //! `doctor`: version, folders in use and problems found, to attach to an
-//! issue. Reads only; prints no secrets (phase 1 has none).
+//! issue. Reads only, also the cloud settings: the service would move the
+//! passwords of a 3.x file to the keychain. Prints no secrets.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use ss_archive::{PENDING_PREFIX, PREVIOUS_PREFIX, is_temporary_file_name};
+use ss_cloud::{CLOUD_SETTINGS_FILE_NAME, read_cloud_settings};
 use ss_engine::{AppContext, SaveHandler};
 use ss_model::Severity;
 use ss_store::{ConfigStore, FileStatus, LocationKind, LockedBackups};
 
 use crate::text::size;
+
+/// How many lines of the log are shown.
+const LAST_ERRORS: usize = 10;
 
 pub fn run(store: &ConfigStore) {
     let ctx = AppContext::from_store(store);
@@ -96,6 +101,8 @@ pub fn run(store: &ConfigStore) {
         ctx.profiles.unreadable.len()
     );
 
+    println!("Cloud: {}", cloud(&location.dir));
+
     let leftovers = leftovers(&ctx);
     if leftovers.is_empty() {
         println!("Leftovers of a crash: none");
@@ -104,6 +111,50 @@ pub fn run(store: &ConfigStore) {
         for path in leftovers {
             println!("  {}", path.display());
         }
+    }
+
+    print_errors(&location.dir);
+}
+
+fn print_errors(config_dir: &Path) {
+    let logs = config_dir.join(ss_log::LOG_DIR_NAME);
+    let errors = ss_log::last_errors(&logs, LAST_ERRORS);
+    if errors.is_empty() {
+        println!("Last errors in the log: none");
+    } else {
+        println!(
+            "Last errors in the log ({}):",
+            ss_log::current_file(&logs).display()
+        );
+        for error in errors {
+            println!("  {error}");
+        }
+    }
+}
+
+/// Which provider is used, never where it is nor who signs in.
+fn cloud(config_dir: &Path) -> String {
+    let text = match fs::read_to_string(config_dir.join(CLOUD_SETTINGS_FILE_NAME)) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return "not set up".to_owned();
+        }
+        Err(error) => return format!("cloud_settings.json cannot be read ({error})"),
+    };
+    match read_cloud_settings(&text) {
+        Ok(loaded) => {
+            let settings = loaded.settings;
+            let periodic = if settings.auto_sync_enabled {
+                format!("every {} h", settings.auto_sync_interval_hours)
+            } else {
+                "off".to_owned()
+            };
+            let provider = settings
+                .provider()
+                .map_or("no provider", ss_cloud::ProviderKind::as_str);
+            format!("{provider}, periodic sync {periodic}")
+        }
+        Err(_) => "cloud_settings.json is broken".to_owned(),
     }
 }
 

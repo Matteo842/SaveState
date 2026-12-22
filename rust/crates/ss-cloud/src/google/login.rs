@@ -360,6 +360,7 @@ impl GoogleLogin {
     }
 
     fn exchange(&self, code: &str) -> Result<LoginTokens, CloudError> {
+        ss_log::redact::remember(code);
         let client = self.setup.client()?;
         let body = form(&[
             ("grant_type", "authorization_code"),

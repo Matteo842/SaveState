@@ -339,7 +339,12 @@ impl AppService {
             Tuning::default(),
         );
         let host = ServiceHost::new(self, jobs);
-        ss_scheduler::run(&mut scheduler, &host, events, signal);
+        ss_scheduler::run(
+            &mut scheduler,
+            &host,
+            &crate::log::LoggedScheduler(events),
+            signal,
+        );
         Ok(())
     }
 }

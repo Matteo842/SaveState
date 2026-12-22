@@ -32,9 +32,11 @@ mod guard;
 mod icons;
 mod launch;
 mod library;
+mod log;
 mod platform;
 mod profiles;
 mod service;
+mod startup;
 mod steam;
 mod update;
 mod views;
@@ -58,7 +60,9 @@ pub use cloud_setup::{
     CloudSetupView, CloudStorageView, CloudSyncSettings, FtpSetup, GitSetup, ProviderSetup,
     SmbSetup, WebDavSetup,
 };
-pub use computer::{SANDBOX_COMPUTER_DIR, SANDBOX_STEAM_FILE_NAME};
+pub use computer::{
+    SANDBOX_COMPUTER_DIR, SANDBOX_PROGRAM_DIR, SANDBOX_STEAM_FILE_NAME, sandbox_env,
+};
 pub use config_files::ConfigMoveReport;
 pub use detect::{Detection, FoundPath};
 pub use drop::{DropView, GameRequest, NewProfile};
@@ -75,8 +79,9 @@ pub use game_process::pickable_programs;
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
 pub use icons::IconChange;
 pub use launch::{
-    InstanceListener, InstanceMessage, InstanceStart, LaunchArgs, ShortcutBackupView, ShortcutRun,
-    instance_name, launch_args, run_shortcut_backup, shortcut_summary, start_instance,
+    InstanceListener, InstanceMessage, InstanceServer, InstanceStart, LaunchArgs,
+    ShortcutBackupView, ShortcutRun, instance_name, launch_args, run_shortcut_backup,
+    shortcut_summary, start_instance,
 };
 pub use library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
 pub use platform::{AutostartView, ShortcutRequest};
@@ -89,6 +94,8 @@ pub use ss_cloud::{
     ProviderKind,
     google::login::{LoginPages, PageText, PasteError, PasteHandle},
 };
+/// The log of the program.
+pub use ss_log;
 /// The start-with-the-system entries (the real one for the command line
 /// and the window, fakes for tests).
 pub use ss_platform::autostart::{
@@ -100,17 +107,22 @@ pub use ss_platform::process::{ProcessList, SystemProcesses};
 pub use ss_scheduler::{
     NextRun, ProfileStatus, SchedulerEvent, SchedulerSink, Signal, StatusView, SyncKind, Trigger,
 };
+/// The computer as the configuration sees it.
+pub use ss_store::Env;
 /// The updater types the GUI and the command line need.
 pub use ss_updater::{
-    CancelToken, Progress, Restart, UpdateError, Updater, UpdaterConfig, confirm_started,
+    CONFIRM_ENV as UPDATE_CONFIRM_ENV, CancelToken, Progress, Restart, UpdateError, Updater,
+    UpdaterConfig, confirm_started, started_by_update,
 };
+pub use startup::{ConfigProblem, FirstSetup, StartupQuestion, StartupView};
 pub use steam::{
     ExistingProfile, MinecraftSourceView, MinecraftWorldView, SteamAccountView, SteamCloudRow,
     SteamCloudStep, SteamGameRow, SteamStore, minecraft_worlds_with, steam_folder,
 };
 pub use update::{
-    CHECK_UPDATES_DEFAULT, CHECK_UPDATES_KEY, InstallView, SKIP_UPDATE_TAG_KEY,
-    UpdateInstalledView, UpdateView, finish_update,
+    CHECK_UPDATES_DEFAULT, CHECK_UPDATES_KEY, DownloadedUpdate, InstallView,
+    SANDBOX_UPDATE_FILE_NAME, SKIP_UPDATE_TAG_KEY, UpdateInstalledView, UpdateView, finish_update,
+    program_to_start,
 };
 pub use views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, OutcomeStatus, ProfileOutcome,

@@ -12,7 +12,7 @@ use std::time::Duration;
 use serde_json::json;
 use ss_platform::instance::{Acquired, acquire};
 use ss_service::{
-    AppService, InstanceMessage, MemoryRegistry, NoEvents, RunKey, SANDBOX_MARKER_FILE_NAME,
+    AppService, Env, InstanceMessage, MemoryRegistry, NoEvents, RunKey, SANDBOX_MARKER_FILE_NAME,
     ServiceConfig, ServiceError, ShortcutRequest, XdgAutostart, instance_name, run_shortcut_backup,
     shortcut_summary,
 };
@@ -64,6 +64,10 @@ impl Fixture {
 
     fn config(&self) -> PathBuf {
         self.root.join("config")
+    }
+
+    fn env(&self) -> Env {
+        Env::from_system(Some(self.config()))
     }
 
     fn open(&self) -> AppService {
@@ -179,7 +183,7 @@ fn differs_from_3x_shortcut_backup_needs_the_backup_folder() {
 #[test]
 fn run_without_a_running_window_prints_the_result() {
     let fixture = Fixture::new();
-    let run = run_shortcut_backup(Ok(fixture.open()), Some(&fixture.config()), "Celeste");
+    let run = run_shortcut_backup(Ok(fixture.open()), &fixture.env(), "Celeste");
     assert!(run.view.ok);
     assert!(!run.delivered);
     assert_eq!(run.exit_code(), 0);
@@ -187,7 +191,7 @@ fn run_without_a_running_window_prints_the_result() {
     assert!(lines[0].starts_with("OK Celeste: "), "{lines:?}");
     assert!(lines[0].ends_with("(1 of 3 backups kept)"), "{lines:?}");
 
-    let run = run_shortcut_backup(Ok(fixture.open()), Some(&fixture.config()), "Nope");
+    let run = run_shortcut_backup(Ok(fixture.open()), &fixture.env(), "Nope");
     assert!(!run.view.ok);
     assert_eq!(run.exit_code(), 1);
     assert_eq!(
@@ -200,8 +204,7 @@ fn run_without_a_running_window_prints_the_result() {
 fn run_sends_the_result_to_the_running_window_of_the_same_configuration() {
     let fixture = Fixture::new();
     // The "window": the instance of this sandbox's configuration.
-    let Acquired::Primary(listener) =
-        acquire(&instance_name(Some(&fixture.config()))).expect("instance")
+    let Acquired::Primary(listener) = acquire(&instance_name(&fixture.env())).expect("instance")
     else {
         panic!("the test instance must be the first");
     };
@@ -209,7 +212,7 @@ fn run_sends_the_result_to_the_running_window_of_the_same_configuration() {
     let _thread = listener.serve(move |line| {
         let _ = tx.send(line);
     });
-    let run = run_shortcut_backup(Ok(fixture.open()), Some(&fixture.config()), "Zelda BotW");
+    let run = run_shortcut_backup(Ok(fixture.open()), &fixture.env(), "Zelda BotW");
     assert!(run.delivered, "{:?}", run.send_error);
     let line = rx.recv_timeout(Duration::from_secs(5)).expect("message");
     let Some(InstanceMessage::BackupFinished(result)) = InstanceMessage::parse(&line) else {
@@ -228,7 +231,7 @@ fn run_reports_a_service_that_could_not_open() {
         message: "no sandbox".to_owned(),
         details: Vec::new(),
     };
-    let run = run_shortcut_backup(Err(error), Some(&fixture.config()), "Celeste");
+    let run = run_shortcut_backup(Err(error), &fixture.env(), "Celeste");
     assert_eq!(run.exit_code(), 1);
     assert_eq!(run.view.error.as_ref().map(|e| e.code), Some("noSandbox"));
 }

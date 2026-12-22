@@ -19,6 +19,7 @@ mod text;
 mod update;
 
 use std::process::ExitCode;
+use std::time::Duration;
 
 use args::Command;
 
@@ -42,7 +43,7 @@ Commands:
   delete-backup <profile> <zip>...  delete backups of the profile (locked ones are kept)
       --yes                  really delete; without it nothing is changed
   export-json                what was read from the configuration, as JSON
-  doctor                     version, folders in use, problems found
+  doctor                     version, folders in use, cloud, last errors, problems found
   detect <folder|program|shortcut>  what dropping it on the window finds: the game
                              and its save folders, or the emulator and its games
       --add                  also create the profile(s) the window offers first
@@ -119,6 +120,15 @@ Options:
 Put -- before a profile name that starts with -.";
 
 fn main() -> ExitCode {
+    let code = run();
+    // The last lines reach `<config>/logs` before the end.
+    ss_log::flush(Duration::from_secs(2));
+    code
+}
+
+fn run() -> ExitCode {
+    // Together with the window: each line says which program wrote it.
+    ss_log::start("cli");
     let args = match args::parse(std::env::args_os().skip(1)) {
         Ok(mut args) => {
             if let Err(message) = args::make_absolute(&mut args) {
@@ -191,6 +201,7 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(message) => {
+            tracing::error!("{message}");
             eprintln!("{message}");
             ExitCode::FAILURE
         }

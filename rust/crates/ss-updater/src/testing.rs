@@ -254,6 +254,13 @@ impl FakeGitHub {
         )
     }
 
+    /// Every file published until now is sent slowly.
+    pub fn slow_down(&self) {
+        for (path, reply) in &mut self.lock().routes {
+            reply.slow = path.starts_with("/download/");
+        }
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -311,7 +318,7 @@ fn answer(stream: TcpStream, state: &Mutex<State>) -> io::Result<()> {
         Some(cut) => &reply.body[..cut.min(reply.body.len())],
         None => &reply.body[..],
     };
-    for piece in body.chunks(4096) {
+    for piece in body.chunks((body.len() / 400).max(4096)) {
         out.write_all(piece)?;
         out.flush()?;
         if reply.slow {

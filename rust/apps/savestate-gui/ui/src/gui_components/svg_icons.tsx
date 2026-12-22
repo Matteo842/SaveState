@@ -33,6 +33,7 @@ import steamCloudNo from "@icons/steam-cloud-no.svg";
 import steamCloudYes from "@icons/steam-cloud-yes.svg";
 import sun from "@icons/sun.svg";
 import terminal from "@icons/terminal.svg";
+import terminalDev from "@icons/terminalDev.svg";
 import trash from "@icons/trash.svg";
 
 export const ICONS = {
@@ -65,6 +66,7 @@ export const ICONS = {
   steamCloudYes,
   sun,
   terminal,
+  terminalDev,
   trash,
 } as const;
 
