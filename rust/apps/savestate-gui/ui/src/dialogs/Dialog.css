@@ -139,20 +139,6 @@
   background: var(--danger-hover-bg);
 }
 
-/* "Load from ZIP...": blue border, bold (restore_dialog.py). */
-.dialog-body button.zip-button {
-  height: 36px;
-  padding: 0 16px;
-  border: 2px solid #2196f3;
-  font-weight: 700;
-}
-
-.dialog-body button.zip-button:hover {
-  background: #2196f3;
-  border-color: #2196f3;
-  color: #ffffff;
-}
-
 /* ---- Lists (QListWidget) ---- */
 .list-box {
   flex: 1;
@@ -358,6 +344,8 @@
 
 .message-icon-warning {
   background: #f9a825;
+  /* White on this yellow is hard to read. */
+  color: #1e1e1e;
 }
 
 .message-icon-critical {
@@ -412,13 +400,13 @@
   overflow-wrap: anywhere;
 }
 
-.save-path-dialog .dialog-body button {
-  min-width: 104px;
-}
-
 /* ---- New Profile (3.x NewProfileDialog) ---- */
 .new-profile-dialog .dialog-body {
   gap: 12px;
+}
+
+.new-profile-dialog .dialog-body .text-input {
+  flex: none;
 }
 
 .or-separator {
@@ -429,11 +417,11 @@
 .or-line {
   flex: 1;
   height: 1px;
-  background: #555;
+  background: var(--separator-line);
 }
 
 .or-text {
-  color: #888;
+  color: var(--separator-text);
   font-style: italic;
   white-space: pre;
 }
@@ -445,8 +433,6 @@
 .dialog-body .minecraft-button {
   flex: 1;
   justify-content: flex-start;
-  padding: 8px 16px;
-  white-space: pre;
 }
 
 .new-profile-buttons {
@@ -547,20 +533,6 @@
   user-select: text;
 }
 
-.auto-path-buttons {
-  display: flex;
-  gap: 10px;
-}
-
-.auto-path-buttons .bottom-spacer {
-  flex: 1;
-}
-
-.dialog-body .auto-path-buttons button {
-  width: 112px;
-  min-height: 34px;
-}
-
 /* ---- Emulator game list (3.x EmulatorGameSelectionDialog) ---- */
 .emulator-dialog .dialog-body {
   min-height: 330px;
@@ -643,17 +615,28 @@
 
 .group-name {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
-.dialog-body .group-name .text-input {
+.group-list-title {
+  display: flex;
   flex: none;
-  height: 27px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.group-override {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .group-dialog .group-members {
-  min-height: 60px;
+  min-height: 120px;
 }
 
 .group-empty {
@@ -678,7 +661,7 @@
 
 .group-settings {
   flex: none;
-  padding: 2px 14px 10px;
+  padding: 0 14px 10px;
 }
 
 .group-form {
@@ -697,11 +680,6 @@
   color: var(--dimmed-text);
 }
 
-.group-defaults {
-  display: flex;
-  justify-content: flex-end;
-}
-
 /* ---- Playnite and Heroic scripts ---- */
 .script-dialog .dialog-body {
   gap: 7px;
@@ -710,6 +688,9 @@
 }
 
 .script-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: var(--font-size-title);
   font-weight: 700;
   white-space: pre-wrap;
@@ -721,6 +702,9 @@
 }
 
 .script-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: #388e3c;
   font-weight: 700;
   white-space: pre-wrap;
@@ -799,26 +783,6 @@
   white-space: pre-wrap;
 }
 
-.dialog-body button.script-copy {
-  min-width: 170px;
-  background: #8b0000;
-  border-color: #8b0000;
-  color: #ffffff;
-  font-weight: 700;
-  white-space: pre;
-}
-
-.dialog-body button.script-copy:hover:enabled {
-  background: #a00000;
-}
-
-.dialog-body button.script-open {
-  background: #4a3800;
-  border-color: #e5a00d;
-  color: #e5a00d;
-  white-space: pre;
-}
-
-.dialog-body button.script-open:hover:enabled {
-  background: #5a4800;
+.copy-problem {
+  color: var(--update-problem);
 }

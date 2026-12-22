@@ -45,10 +45,11 @@ export function GroupMemberSelectionDialog({ group, onDone }: Props) {
       <div className="dialog-buttons">
         <button
           type="button"
+          className="save-button"
           disabled={checked.length === 0}
           onClick={() => onDone(group.members.map((member) => member.id).filter((id) => checked.includes(id)))}
         >
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(null)}>
           {tr("Cancel")}
@@ -171,8 +172,10 @@ export function GroupDialog({ service, view, preselected, showIcon, ask, onDone 
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <hr />
-        <div className="field-label">{tr("Select profiles to include in this group:")}</div>
+        <div className="group-list-title">
+          <span className="field-label">{tr("Select profiles to include in this group:")}</span>
+          <span className={`group-count ${state}`}>{message}</span>
+        </div>
         <div className="list-box check-list group-members">
           {profiles.length === 0 && <div className="check-item group-empty">{tr("(No available profiles)")}</div>}
           {profiles.map((profile) => (
@@ -188,11 +191,11 @@ export function GroupDialog({ service, view, preselected, showIcon, ask, onDone 
             </label>
           ))}
         </div>
-        <div className={`group-count ${state}`}>{message}</div>
 
         {editing && (
           <fieldset className="group sub-group group-settings">
             <legend>{tr("Group Settings (Override)")}</legend>
+            <div className="group-override">
             <label
               className="check-row"
               title={tr(
@@ -206,6 +209,15 @@ export function GroupDialog({ service, view, preselected, showIcon, ask, onDone 
               />
               {tr("Enable group-level settings override")}
             </label>
+            <button
+              type="button"
+              disabled={!settings.enabled}
+              title={tr("Reset settings to global defaults")}
+              onClick={() => setSettings({ ...view.defaults, enabled: settings.enabled })}
+            >
+              {tr("Reset to Defaults")}
+            </button>
+            </div>
             <fieldset className={`group-form ${settings.enabled ? "" : "dimmed"}`} disabled={!settings.enabled}>
               <span className="field-label">{tr("Max backups:")}</span>
               <SpinBox
@@ -238,22 +250,13 @@ export function GroupDialog({ service, view, preselected, showIcon, ask, onDone 
                   </option>
                 ))}
               </select>
-              <div className="form-span group-defaults">
-                <button
-                  type="button"
-                  title={tr("Reset settings to global defaults")}
-                  onClick={() => setSettings({ ...view.defaults, enabled: settings.enabled })}
-                >
-                  {tr("Reset to Defaults")}
-                </button>
-              </div>
             </fieldset>
           </fieldset>
         )}
       </div>
       <div className="dialog-buttons">
         <button type="button" className="save-button" disabled={saving || !trimmed || taken || count === 0} onClick={() => void save()}>
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(null)}>
           {tr("Cancel")}

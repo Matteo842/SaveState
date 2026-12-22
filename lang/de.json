@@ -1580,5 +1580,22 @@
   "Continue Without Them": "Ohne sie fortfahren",
   "The drive may not be connected. If you connect it now, this message closes by itself.": "Das Laufwerk ist möglicherweise nicht angeschlossen. Wenn du es jetzt anschließt, schließt sich diese Meldung von selbst.",
   "Installing the update...": "Update wird installiert...",
-  "The new version is starting. This window closes by itself.": "Die neue Version startet. Dieses Fenster schließt sich von selbst."
+  "The new version is starting. This window closes by itself.": "Die neue Version startet. Dieses Fenster schließt sich von selbst.",
+  "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.": "Möchten Sie das Profil '{0}' wirklich löschen?<br><br>Bereits erstellte Backup-Dateien werden <b>nicht gelöscht</b>.",
+  "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.": "Möchten Sie die Gruppe '{0}' wirklich löschen?<br><br>Ihre {1} Profile werden <b>nicht gelöscht</b>: Sie werden wieder sichtbar.",
+  "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.": "Möchten Sie wirklich <b>{0}</b> Profile löschen?<br><br>{1}{2}<br><br>Bereits erstellte Backup-Dateien werden <b>nicht gelöscht</b>.",
+  "These profiles have automatic backup on:<br><br>{0}<br><br>Turn off \"Minimize to tray on close\" and <b>disable automatic backup</b> on all of them?": "Bei diesen Profilen ist das automatische Backup aktiv:<br><br>{0}<br><br>\"Beim Schließen in den Infobereich minimieren\" ausschalten und bei allen <b>das automatische Backup deaktivieren</b>?",
+  "Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>\"Minimize to tray on close\" is <b>off</b>. Turn it on, so automatic backup can work?": "Für das automatische Backup muss SaveState nach dem Schließen des Fensters im Hintergrund weiterlaufen.<br><br>\"Beim Schließen in den Infobereich minimieren\" ist <b>ausgeschaltet</b>. Einschalten, damit das automatische Backup funktioniert?",
+  "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?": "Die Online-Synchronisierung lädt jedes automatische Backup in die Cloud hoch.<br><br>Damit darf das Intervall nicht kürzer als <b>{0} Minuten</b> sein.<br><br>Ihr aktuelles Intervall beträgt {1} Minute(n). Auf {0} Minuten erhöhen?",
+  "The Steam game with AppID {0} is <b>not installed</b>, or its details could not be read from the Steam library.<br><br>Make sure that the game is installed and that SaveState found the right Steam folder.": "Das Steam-Spiel mit der AppID {0} ist <b>nicht installiert</b>, oder seine Daten konnten nicht aus der Steam-Bibliothek gelesen werden.<br><br>Prüfen Sie, ob das Spiel installiert ist und SaveState den richtigen Steam-Ordner gefunden hat.",
+  "The dropped folder does not contain any <b>executable or shortcut</b>.<br><br>To add a profile, drop the program of the game or emulator (.exe) or its shortcut, not a save folder.<br><br>Folder:<br>{0}": "Der abgelegte Ordner enthält <b>kein Programm und keine Verknüpfung</b>.<br><br>Um ein Profil hinzuzufügen, legen Sie das Programm des Spiels oder Emulators (.exe) oder seine Verknüpfung ab, keinen Spielstandordner.<br><br>Ordner:<br>{0}",
+  "{0} file": "{0} Datei",
+  "{0} ({1} save)": "{0} ({1} Spielstand)",
+  "{0} file detected": "{0} Datei erkannt",
+  "{0} item": "{0} Element",
+  "{0} Steam game selected": "{0} Steam-Spiel ausgewählt",
+  "Could not copy. The text is selected: press Ctrl+C.": "Kopieren fehlgeschlagen. Der Text ist markiert: Drücken Sie Strg+C.",
+  "Same buttons as shortcut {0}: only that one works.": "Gleiche Tasten wie Kurzbefehl {0}: Nur dieser funktioniert.",
+  "Password saved": "Passwort gespeichert",
+  "Choose the file or folder": "Datei oder Ordner wählen"
 }

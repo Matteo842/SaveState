@@ -7,7 +7,7 @@ import type { Service } from "../api/service";
 import type { BackupRow, ErrorView, ProfileRow } from "../api/types";
 import { backupLabel, baseName } from "../common/format";
 import { tr } from "../common/i18n";
-import { Icon } from "../gui_components/svg_icons";
+import { Icon, TrashIcon } from "../gui_components/svg_icons";
 import { Dialog, type MessageOptions, yesNo } from "./Dialog";
 
 interface Props {
@@ -177,11 +177,11 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
       </div>
       <div className="dialog-buttons">
         <button type="button" className="danger-button" disabled={working || empty} onClick={deleteAll}>
-          <Icon name="trash" size={16} />
+          <TrashIcon size={16} />
           {tr("Delete All")}
         </button>
         <button type="button" className="danger-button" data-pad-key="View/Select" disabled={working || !selected} onClick={deleteSelected}>
-          <Icon name="trash" size={16} />
+          <TrashIcon size={16} />
           {tr("Delete Selected")}
         </button>
         <button type="button" onClick={onClose}>

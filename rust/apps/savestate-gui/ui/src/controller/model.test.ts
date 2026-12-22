@@ -55,3 +55,13 @@ test("four buttons start the choice again after a release", () => {
   capture = nextCapture(nextCapture(capture, ["B"]), []);
   expect(capture).toMatchObject({ buttons: ["B"], done: true });
 });
+
+test("differs_from_3x_a_button_inside_another_one_is_to_its_right", () => {
+  const backup = { left: 0, top: 0, right: 200, bottom: 44 };
+  const plus = { left: 172, top: 13, right: 194, bottom: 31 };
+  const restore = { left: 220, top: 0, right: 420, bottom: 44 };
+  expect(nextIn("right", backup, [restore, plus])).toBe(1);
+  expect(nextIn("right", plus, [backup, restore])).toBe(1);
+  expect(nextIn("left", plus, [backup, restore])).toBe(0);
+  expect(nextIn("left", restore, [plus, backup])).toBe(1);
+});

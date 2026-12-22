@@ -15,6 +15,7 @@
 //   ?autostart=sandbox|unsupported|taskmanager|copy   the startup entry
 //   ?start=... ?update=... ?log   the start, the updates, the log: mockSetup.ts
 
+import { tr } from "../common/i18n";
 import { mockCloud } from "./mockCloud";
 import { mockController } from "./mockController";
 import { mockGames, mockGamesDrop } from "./mockGames";
@@ -139,6 +140,8 @@ function makeBackup(name: string, time: number): BackupRow {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function mockService(): Service {
+  // For tools/cut-texts.mjs, which looks for buttons by their English text.
+  Object.assign(window, { tr });
   const backups = new Map<string, BackupRow[]>();
   const favorites = new Map<string, boolean>();
   for (const profile of PROFILES) {

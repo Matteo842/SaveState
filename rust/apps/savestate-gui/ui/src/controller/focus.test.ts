@@ -492,3 +492,40 @@ test("nothing happens while the window is covered by a search", () => {
   expect(clicks).toEqual([]);
   expect(home.move).not.toHaveBeenCalled();
 });
+
+test("differs_from_3x_the_star_of_the_selected_row_can_be_reached", () => {
+  // In 3.x the star was only for the mouse.
+  const table = document.querySelector("[data-pad-list]");
+  if (!table) throw new Error("no list");
+  table.innerHTML = `
+    <div role="row" aria-selected="true"><div id="star1" data-pad-star data-at="0 60 34 36"></div></div>
+    <div role="row" aria-selected="false"><div id="star2" data-pad-star data-at="0 96 34 36"></div></div>`;
+  const stars: string[] = [];
+  table.addEventListener("mousedown", (event) => stars.push((event.target as HTMLElement).id));
+  wake();
+  go("left");
+  expect(focused()).toEqual(["star1"]);
+  // A is for the star now, the other buttons do as before.
+  expect(badges()).toEqual({ X: "restore" });
+  press("A");
+  expect(stars).toEqual(["star1"]);
+  expect(clicks).not.toContain("backup");
+  // Up and down stay on the stars.
+  const [first, second] = table.querySelectorAll("[role=row]");
+  first.setAttribute("aria-selected", "false");
+  second.setAttribute("aria-selected", "true");
+  go("down");
+  expect(home.move).toHaveBeenCalledWith(1);
+  expect(focused()).toEqual(["star2"]);
+  go("right");
+  expect(focused()).toEqual([]);
+  press("A");
+  expect(clicks).toContain("backup");
+  go("left");
+  press("B");
+  expect(focused()).toEqual([]);
+  // Several rows: no star of its own, the arrow goes to the buttons.
+  first.setAttribute("aria-selected", "true");
+  go("left");
+  expect(focused()).toEqual(["backup"]);
+});

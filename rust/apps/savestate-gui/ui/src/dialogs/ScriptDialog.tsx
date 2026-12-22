@@ -5,7 +5,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { tr } from "../common/i18n";
+import { CopyGlyph, Icon } from "../gui_components/svg_icons";
 import { Dialog } from "./Dialog";
+
+/** The texts of 3.x start with an emoji: here our own icons take its place. */
+const withoutEmoji = (text: string) => text.replace(/^(?:ℹ|[^\p{L}])+/u, "");
 
 interface Props {
   kind: "playnite" | "heroic";
@@ -18,6 +22,7 @@ interface Props {
 
 export function ScriptDialog({ kind, profile, text, onOpenFolder, onClose }: Props) {
   const [copied, setCopied] = useState(false);
+  const [refused, setRefused] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (!copied) return;
@@ -26,12 +31,16 @@ export function ScriptDialog({ kind, profile, text, onOpenFolder, onClose }: Pro
   }, [copied]);
 
   const copy = async () => {
+    setRefused(false);
     try {
       await navigator.clipboard.writeText(text);
     } catch {
       // No clipboard access for the page: the old way, from the selection.
       area.current?.select();
-      if (!document.execCommand("copy")) return;
+      if (!document.execCommand("copy")) {
+        setRefused(true);
+        return;
+      }
     }
     setCopied(true);
   };
@@ -60,11 +69,19 @@ export function ScriptDialog({ kind, profile, text, onOpenFolder, onClose }: Pro
       width={600}
       className={`script-dialog ${kind}`}
     >
-      <div className="script-title">{playnite ? tr("🎮  Playnite — Auto Backup") : tr("🎮  Heroic Games Launcher — Auto Backup")}</div>
+      <div className="script-title">
+        <Icon name={kind} size={24} />
+        {withoutEmoji(playnite ? tr("🎮  Playnite — Auto Backup") : tr("🎮  Heroic Games Launcher — Auto Backup"))}
+      </div>
       <div className="script-profile">{tr("Profile: {0}", profile)}</div>
       <hr />
-      {!playnite && <div className="script-done">{tr("✅  Script file created successfully!")}</div>}
-      <div className="script-heading">{tr("📋  How to use:")}</div>
+      {!playnite && (
+        <div className="script-done">
+          <Icon name="notifySuccess" size={16} />
+          {withoutEmoji(tr("✅  Script file created successfully!"))}
+        </div>
+      )}
+      <div className="script-heading">{withoutEmoji(tr("📋  How to use:"))}</div>
       <ol className="script-steps">
         {steps.map((step) => (
           // <b> of our own translations, no user text.
@@ -76,17 +93,24 @@ export function ScriptDialog({ kind, profile, text, onOpenFolder, onClose }: Pro
       <hr />
       <div className="script-heading">{playnite ? tr("PowerShell Script:") : tr("Script file path:")}</div>
       <textarea ref={area} className="script-text" readOnly value={text} spellCheck={false} />
+      {refused && (
+        <div className="copy-problem" role="alert">
+          {tr("Could not copy. The text is selected: press Ctrl+C.")}
+        </div>
+      )}
       <div className="script-note">
-        {tr("ℹ️  The backup will run silently when you close the game. A notification popup will confirm the result.")}
+        {withoutEmoji(tr("ℹ️  The backup will run silently when you close the game. A notification popup will confirm the result."))}
       </div>
       <div className="dialog-buttons">
         {!playnite && (
-          <button type="button" className="script-open" onClick={onOpenFolder}>
-            {tr("📂  Open Folder")}
+          <button type="button" onClick={onOpenFolder}>
+            <Icon name="openFolder" size={16} />
+            {withoutEmoji(tr("📂  Open Folder"))}
           </button>
         )}
-        <button type="button" className="script-copy" onClick={() => void copy()}>
-          {copied ? tr("✅  Copied!") : playnite ? tr("📋  Copy to Clipboard") : tr("📋  Copy Path")}
+        <button type="button" className="save-button" onClick={() => void copy()}>
+          <CopyGlyph size={16} />
+          {copied ? tr("Copied!") : withoutEmoji(playnite ? tr("📋  Copy to Clipboard") : tr("📋  Copy Path"))}
         </button>
         <button type="button" onClick={onClose}>
           {tr("Close")}

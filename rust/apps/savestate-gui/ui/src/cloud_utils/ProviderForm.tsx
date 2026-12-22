@@ -158,6 +158,7 @@ export function PasswordInput({
       autoComplete="new-password"
       value={value}
       placeholder={placeholder}
+      title={placeholder === tr("Password saved") ? tr("Saved password will be used if left blank") : undefined}
       onChange={(event) => onChange(event.target.value)}
     />
   );
@@ -166,5 +167,5 @@ export function PasswordInput({
 /** The saved password belongs to the saved server and user: with others the
  *  service asks for it again, so the form does not promise it. */
 export function passwordHint(saved: boolean, sameServer: boolean, otherwise: string): string {
-  return saved && sameServer ? tr("Saved password will be used if left blank") : otherwise;
+  return saved && sameServer ? tr("Password saved") : otherwise;
 }

@@ -313,8 +313,28 @@ button:disabled .inline-svg {
   border-color: #ff6666;
 }
 
+/* A long word ("Backup selezionati") is never under the "+": the button takes
+   the room it needs from the other two. English keeps the 3.4 sizes. */
+.actions-group .button-slot {
+  min-width: auto;
+}
+
+.backup-button.with-toggle {
+  padding-right: 30px;
+  padding-left: 30px;
+}
+
+.backup-button.long-text {
+  gap: 6px;
+  padding-left: 10px;
+  font-size: var(--font-size-manage);
+}
+
 /* The "+" in the Backup button (22 x 18, 6 px from its right edge). */
 .backup-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: absolute;
   top: 13px;
   right: 6px;
@@ -325,9 +345,6 @@ button:disabled .inline-svg {
   border-radius: 3px;
   background: transparent;
   color: var(--toggle-text);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 18px;
 }
 
 .backup-toggle:hover {
@@ -542,6 +559,7 @@ button:disabled .inline-svg {
   background: transparent;
   border: 2px solid transparent;
   border-radius: 4px;
+  color: inherit;
 }
 
 .delete-profile:hover {
@@ -551,6 +569,7 @@ button:disabled .inline-svg {
 
 .delete-profile:active {
   background: var(--titlebar-close-hover);
+  color: var(--titlebar-close-hover-glyph);
 }
 
 .game-icon {
@@ -582,37 +601,21 @@ button:disabled .inline-svg {
   height: auto;
 }
 
-/* Scrollbar: 14 px, handle with 2 px accent border, margin 2, radius 4. */
-.profile-table::-webkit-scrollbar,
-.list-box::-webkit-scrollbar,
-.steam-list::-webkit-scrollbar,
-.games-list::-webkit-scrollbar,
-.backup-table::-webkit-scrollbar,
-.update-notes::-webkit-scrollbar,
-.message-text::-webkit-scrollbar,
-.log-lines::-webkit-scrollbar {
+/* Every scrollbar: 14 px, handle with 2 px accent border, margin 2, radius 4. */
+::-webkit-scrollbar {
   width: 14px;
+  height: 14px;
 }
 
-.profile-table::-webkit-scrollbar-track,
-.list-box::-webkit-scrollbar-track,
-.steam-list::-webkit-scrollbar-track,
-.games-list::-webkit-scrollbar-track,
-.backup-table::-webkit-scrollbar-track,
-.update-notes::-webkit-scrollbar-track,
-.message-text::-webkit-scrollbar-track,
-.log-lines::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
   background: var(--scroll-track);
 }
 
-.profile-table::-webkit-scrollbar-thumb,
-.list-box::-webkit-scrollbar-thumb,
-.steam-list::-webkit-scrollbar-thumb,
-.games-list::-webkit-scrollbar-thumb,
-.backup-table::-webkit-scrollbar-thumb,
-.update-notes::-webkit-scrollbar-thumb,
-.message-text::-webkit-scrollbar-thumb,
-.log-lines::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
   min-height: 20px;
   background: var(--scroll-handle) padding-box;
   border: 2px solid transparent;
@@ -620,14 +623,7 @@ button:disabled .inline-svg {
   box-shadow: inset 0 0 0 2px var(--scroll-handle-border);
 }
 
-.profile-table::-webkit-scrollbar-thumb:hover,
-.list-box::-webkit-scrollbar-thumb:hover,
-.steam-list::-webkit-scrollbar-thumb:hover,
-.games-list::-webkit-scrollbar-thumb:hover,
-.backup-table::-webkit-scrollbar-thumb:hover,
-.update-notes::-webkit-scrollbar-thumb:hover,
-.message-text::-webkit-scrollbar-thumb:hover,
-.log-lines::-webkit-scrollbar-thumb:hover {
+::-webkit-scrollbar-thumb:hover {
   background-color: var(--scroll-handle-hover);
   box-shadow: inset 0 0 0 2px var(--scroll-handle-hover-border);
 }

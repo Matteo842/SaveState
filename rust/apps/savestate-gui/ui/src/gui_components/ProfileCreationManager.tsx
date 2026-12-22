@@ -39,8 +39,7 @@ import { MinecraftDialog } from "../dialogs/MinecraftDialog";
 import { SteamAccountDialog, SteamDialog } from "../dialogs/SteamDialog";
 import { type GameWithFolder, type ListedGame, MultiProfileDialog } from "./MultiProfileDialog";
 import { type PathChoice, samePath, SavePathSelectionDialog } from "./SavePathSelectionDialog";
-import minecraftIcon from "@icons/minecraft.png";
-import { Icon } from "./svg_icons";
+import { GrassBlockGlyph, Icon } from "./svg_icons";
 
 /** Our own rich texts get user values (paths, names): escape them. */
 function escapeHtml(text: string): string {
@@ -91,13 +90,14 @@ export function SavePathDialog({
             }
           }}
         />
-        <button type="button" className="browse-button" onClick={() => void browse()}>
+        <button type="button" onClick={() => void browse()}>
           <Icon name="openFolder" size={16} />
+          {tr("Browse...")}
         </button>
       </div>
       <div className="dialog-buttons">
         <button type="button" className="save-button" onClick={() => onDone(path)}>
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(null)}>
           {tr("Cancel")}
@@ -129,16 +129,15 @@ export function AutomaticPathConfirmationDialog({
           <div>{tr("Do you want to use it for the profile '{0}'?", profileName)}</div>
         </div>
       </div>
-      <div className="auto-path-buttons">
-        <button type="button" className="danger-button" onClick={() => onDone(null)}>
-          {tr("Cancel")}
+      <div className="dialog-buttons">
+        <button type="button" ref={yes} className="save-button" onClick={() => onDone("yes")}>
+          {tr("Yes")}
         </button>
-        <span className="bottom-spacer" />
         <button type="button" onClick={() => onDone("no")}>
           {tr("No")}
         </button>
-        <button type="button" ref={yes} className="save-button" onClick={() => onDone("yes")}>
-          {tr("Yes")}
+        <button type="button" onClick={() => onDone(null)}>
+          {tr("Cancel")}
         </button>
       </div>
     </Dialog>
@@ -227,13 +226,13 @@ export function NewProfileDialog({
       </div>
       <span className="minecraft-slot" title={tr("Browse your Minecraft worlds and auto-fill the profile name and save path")}>
         <button type="button" className="minecraft-button" onClick={() => void chooseWorld()}>
-          <img src={minecraftIcon} alt="" width={16} height={16} />
-          {tr("  Select from Minecraft World...")}
+          <GrassBlockGlyph size={16} />
+          {tr("  Select from Minecraft World...").trim()}
         </button>
       </span>
       <div className="dialog-buttons new-profile-buttons">
         <button type="button" className="save-button" onClick={() => void accept()}>
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(null)}>
           {tr("Cancel")}
@@ -283,10 +282,8 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
       await ask({
         title: tr("Steam Game Not Found"),
         text: tr(
-          "<b>The Steam game with AppID {0} does not appear to be installed</b>, " +
-            "or its details could not be retrieved from your Steam library.<br><br>" +
-            "Please ensure the game is installed and that SaveState has correctly " +
-            "identified your Steam installation.",
+          "The Steam game with AppID {0} is <b>not installed</b>, or its details could not be read from the Steam library.<br><br>" +
+            "Make sure that the game is installed and that SaveState found the right Steam folder.",
           escapeHtml(a),
         ),
         rich: true,
@@ -345,9 +342,8 @@ async function showDropMessage(code: string, values: string[], deps: DropDeps) {
       await ask({
         title: tr("No Executable Found"),
         text: tr(
-          "The dropped folder does not contain any executable or shortcut.<br><br>" +
-            "<b>To add a profile, drag and drop the game's or emulator's executable " +
-            "(.exe) or its shortcut — not a save folder or other data directory.</b><br><br>" +
+          "The dropped folder does not contain any <b>executable or shortcut</b>.<br><br>" +
+            "To add a profile, drop the program of the game or emulator (.exe) or its shortcut, not a save folder.<br><br>" +
             "Folder:<br>{0}",
           escapeHtml(a),
         ),

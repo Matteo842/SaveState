@@ -11,9 +11,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { ExistingProfile, GameAnalyzed, GameSource } from "../api/types";
 import { asErrorView } from "../api/types";
-import { tr } from "../common/i18n";
+import { tr, trn } from "../common/i18n";
 import { Dialog, type MessageOptions } from "../dialogs/Dialog";
-import { Icon } from "./svg_icons";
+import { TrashIcon } from "./svg_icons";
 
 /** One line of the list. */
 export interface ListedGame {
@@ -51,12 +51,15 @@ export function progressText(done: number, total: number): string {
   return tr("%v/%m file processed (%p%)").replace("%v", String(done)).replace("%m", String(total)).replace("%p", String(percent));
 }
 
-/** The bold line above the list. */
+/** The line above the list. The 3.x texts are all bold: here only their number is. */
 function headline(phase: Phase, source: GameSource, launcher: string | null, count: number): string {
-  if (phase === "searching") return tr("<b>Analysis in progress...</b>");
-  if (phase === "done") return tr("<b>Analysis complete</b>");
-  if (source.kind === "steam") return tr("<b>{0} Steam games selected</b>", count);
-  return launcher ? tr("<b>{0} items</b>", count) : tr("<b>{0} files detected</b>", count);
+  let text: string;
+  if (phase === "searching") return tr("<b>Analysis in progress...</b>").replace(/<\/?b>/g, "");
+  if (phase === "done") return tr("<b>Analysis complete</b>").replace(/<\/?b>/g, "");
+  if (source.kind === "steam") text = trn("{0} Steam game selected", "<b>{0} Steam games selected</b>", count);
+  else if (launcher) text = trn("{0} item", "<b>{0} items</b>", count);
+  else text = trn("{0} file detected", "<b>{0} files detected</b>", count);
+  return text.replace(/<\/?b>/g, "").replace(String(count), `<b>${count}</b>`);
 }
 
 function explanation(phase: Phase, source: GameSource): string {
@@ -100,7 +103,7 @@ const Card = memo(function Card({
         {!result && searching && <div className="game-card-path waiting">{tr("Analyzing...")}</div>}
       </div>
       <button type="button" className="game-card-bin" title={tr("Remove this profile")} aria-label={tr("Remove this profile")} onClick={() => remove(game.id)}>
-        <Icon name="trash" size={22} />
+        <TrashIcon size={22} />
       </button>
     </div>
   );
@@ -257,20 +260,19 @@ export function MultiProfileDialog({
           <Card key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && game.id === now} remove={remove} />
         ))}
       </div>
-      <div className="dialog-buttons games-buttons">
-        <button type="button" className="danger-button" disabled={saving} onClick={cancel}>
-          {tr("Cancel")}
-        </button>
-        <span className="bottom-spacer" />
+      <div className="dialog-buttons">
         <button
           type="button"
-          className={phase === "done" ? "save-button" : undefined}
+          className="save-button"
           data-pad-key="Start"
           data-pad-first
           disabled={!main.enabled}
           onClick={() => void (phase === "done" ? add() : start())}
         >
           {main.text}
+        </button>
+        <button type="button" disabled={saving} onClick={cancel}>
+          {tr("Cancel")}
         </button>
       </div>
     </Dialog>

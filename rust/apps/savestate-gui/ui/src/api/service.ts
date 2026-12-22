@@ -218,6 +218,8 @@ export interface Service {
   /** `busy` = a backup, restore or transfer runs: nothing changed. */
   installUpdate(): Promise<void>;
   skipUpdate(skip: boolean): Promise<void>;
+  /** A backup, a restore or a transfer runs now. */
+  isBusy(): Promise<boolean>;
   /** Only `https`, in the browser. */
   openWebPage(url: string): Promise<void>;
   /** The lines after this number (0 = all in memory). */
@@ -402,6 +404,7 @@ async function tauriService(): Promise<Service> {
     downloadUpdate: () => call("update_download"),
     cancelUpdate: () => call("update_cancel"),
     installUpdate: () => call("update_install"),
+    isBusy: () => call("is_busy"),
     skipUpdate: (skip) => call("update_skip", { skip }),
     openWebPage: (url) => call("open_web_page", { url }),
     logLines: (after) => call("log_lines", { after }),

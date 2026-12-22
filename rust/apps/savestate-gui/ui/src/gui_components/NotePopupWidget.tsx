@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tr } from "../common/i18n";
 import { useLayer } from "../controller/layers";
+import { Icon } from "./svg_icons";
 
 /** The preview goes away this long after the mouse leaves (3.x). */
 export const NOTE_HIDE_DELAY = 350;
@@ -93,7 +94,8 @@ export function NotePopupWidget({ anchor, editing, onSave, onClose }: Props) {
   return (
     <div ref={box} className={`note-popup ${editing ? "editing" : ""}`} style={place} role={editing ? "dialog" : "tooltip"}>
       <div className="note-title">
-        <span aria-hidden="true">📝</span> <span className="note-name">{anchor.name}</span>
+        <Icon name="note" size={14} />
+        <span className="note-name">{anchor.name}</span>
       </div>
       {editing ? (
         <>
@@ -106,10 +108,10 @@ export function NotePopupWidget({ anchor, editing, onSave, onClose }: Props) {
           />
           <div className="note-buttons">
             <button type="button" className="note-cancel" onClick={onClose}>
-              {tr("Cancel ✗")}
+              {tr("Cancel")}
             </button>
             <button type="button" className="note-save" onClick={save}>
-              {tr("Save ✓")}
+              {tr("Save")}
             </button>
           </div>
         </>

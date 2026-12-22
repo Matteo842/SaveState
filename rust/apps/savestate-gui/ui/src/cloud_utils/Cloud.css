@@ -236,31 +236,11 @@
   opacity: 0.5;
 }
 
-.cloud-table::-webkit-scrollbar {
-  width: 14px;
-}
-
-.cloud-table::-webkit-scrollbar-track {
-  background: var(--scroll-track);
-}
-
-.cloud-table::-webkit-scrollbar-thumb {
-  min-height: 20px;
-  background: var(--scroll-handle) padding-box;
-  border: 2px solid transparent;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 2px var(--scroll-handle-border);
-}
-
 /* ---- Buttons under the table ---- */
 .cloud-buttons {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.cloud-buttons .panel-button {
-  height: 32px;
 }
 
 .cloud-buttons .panel-button:first-child {
@@ -270,7 +250,7 @@
 .cloud-buttons .cloud-search {
   flex: none;
   width: 114px;
-  height: 32px;
+  height: 30px;
 }
 
 .panel-button.danger-button {
@@ -458,7 +438,6 @@
 
 .cloud-dialog .cloud-path button {
   flex: none;
-  height: 28px;
   min-width: 0;
 }
 

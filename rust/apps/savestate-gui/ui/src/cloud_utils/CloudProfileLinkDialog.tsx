@@ -8,7 +8,7 @@ import type { Service } from "../api/service";
 import { asErrorView, type CloudLinkInfo } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions } from "../dialogs/Dialog";
-import { Icon } from "../gui_components/svg_icons";
+import { FileGlyph, Icon } from "../gui_components/svg_icons";
 import { linkError } from "./cloudMessages";
 
 interface Props {
@@ -106,7 +106,7 @@ export function CloudProfileLinkDialog({ service, info, ask, onDone }: Props) {
                 <input
                   className="text-input"
                   value={paths[index]}
-                  placeholder={tr("Choose the game's local save file or folder")}
+                  placeholder={tr("Choose the file or folder")}
                   onChange={(event) => setPath(index, event.target.value)}
                 />
                 <button type="button" onClick={() => void browse(index, "folder")}>
@@ -114,6 +114,7 @@ export function CloudProfileLinkDialog({ service, info, ask, onDone }: Props) {
                   {tr("Folder...")}
                 </button>
                 <button type="button" onClick={() => void browse(index, "file")}>
+                  <FileGlyph size={16} />
                   {tr("File...")}
                 </button>
               </span>
@@ -123,7 +124,7 @@ export function CloudProfileLinkDialog({ service, info, ask, onDone }: Props) {
       )}
       <div className="dialog-buttons">
         <button type="button" className="save-button" disabled={saving} onClick={() => void accept()}>
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(false)}>
           {tr("Cancel")}

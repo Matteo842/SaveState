@@ -34,7 +34,7 @@ import steamCloudYes from "@icons/steam-cloud-yes.svg";
 import sun from "@icons/sun.svg";
 import terminal from "@icons/terminal.svg";
 import terminalDev from "@icons/terminalDev.svg";
-import trash from "@icons/trash.svg";
+import trashRaw from "@icons/trash.svg?raw";
 
 export const ICONS = {
   backup,
@@ -67,7 +67,6 @@ export const ICONS = {
   sun,
   terminal,
   terminalDev,
-  trash,
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -103,6 +102,53 @@ function InlineSvg({ markup, size, className }: { markup: string; size: number; 
 
 export function ManageBackupsIcon({ size }: { size: number }) {
   return <InlineSvg markup={manageBackupsRaw} size={size} />;
+}
+
+const TRASH = trashRaw.replace("#FFFFFF", "currentColor");
+
+/** The trash can of 3.x (icons/trash.svg is white), in the color of the text
+ *  around it: white on a light row nobody could see it. */
+export function TrashIcon({ size }: { size: number }) {
+  return <InlineSvg markup={TRASH} size={size} />;
+}
+
+/** "+": one more, or all of them. */
+export function PlusGlyph({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function MinusGlyph({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M1.5 6 H10.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Two sheets: "Copy". */
+export function CopyGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.5 4.5 V2.5 a1 1 0 0 0 -1 -1 h-6 a1 1 0 0 0 -1 1 v7 a1 1 0 0 0 1 1 h2" />
+      <rect x="5.5" y="4.5" width="8" height="10" rx="1" />
+    </svg>
+  );
+}
+
+/** A block of grass, for "Select from Minecraft World...". */
+export function GrassBlockGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
+      <rect x="1" y="1" width="14" height="14" fill="#8A5A36" />
+      <path d="M3 9 h2 v2 h-2 z M9 8 h2 v2 h-2 z M6 12 h2 v2 h-2 z M12 11 h2 v2 h-2 z" fill="#6E4527" />
+      <path d="M1 1 h14 v5 h-2 v2 h-2 v-2 h-3 v1 h-2 v-1 h-2 v2 h-2 v-2 h-1 z" fill="#5FA83A" />
+      <path d="M3 2 h3 v1 h-3 z M9 3 h3 v1 h-3 z" fill="#7CC653" />
+    </svg>
+  );
 }
 
 /** Title bar "minimize" (Qt SP_TitleBarMinButton). */

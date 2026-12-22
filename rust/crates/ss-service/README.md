@@ -218,6 +218,9 @@ motore per ora sono in inglese.
 - **Rilettura dei file cambiati**: avviene con il lucchetto dell'archivio
   preso, così la finestra e i backup automatici non si cancellano le
   modifiche a vicenda.
+- **Prova del cloud**: un server che non risponde ferma la prova dopo 15
+  secondi, non dopo un minuto; Git non ha questo limite (test
+  `differs_from_3x_a_test_does_not_wait_a_minute_for_a_silent_server`).
 - **Steam Cloud**: una domanda fallita resta "sconosciuta" e si richiede la
   volta dopo (la 3.x la scriveva come `null` per sempre); una risposta
   HTTP 429 ferma le domande.

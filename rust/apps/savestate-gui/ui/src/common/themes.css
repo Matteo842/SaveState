@@ -98,7 +98,6 @@
   --toggle-text: rgba(255, 255, 255, 0.5);
   --toggle-hover-text: #3498db;
   --toggle-hover-bg: rgba(0, 0, 0, 0.2);
-  --toggle-disabled-text: rgba(255, 255, 255, 0.2);
 
   --log-button-hover: #5a5a5a;
   --log-button-pressed: #404040;
@@ -113,6 +112,8 @@
   --notes-code-bg: #2a2a2a;
   --notes-link: #6bb8f5;
   --update-problem: #ffb74d;
+  --update-bar: #2e7d32;
+  --update-bar-text: #f2f2f2;
   --found-text: #4caf50;
 
   --empty-title: #e0e0e0;
@@ -190,9 +191,6 @@
   --pad-hint: #888888;
   --pad-tab-bg: #1a1a1a;
   --pad-card-bg: #1e1e1e;
-  --pad-reset: #e08040;
-  --pad-reset-bg: #2a2a2a;
-  --pad-reset-hover-bg: #3a2a1a;
 }
 
 /* Language selector: dark in both themes, as 3.x. */
@@ -291,10 +289,10 @@
   --backup-hover-border: #1565c0;
   --restore-hover-border: #2e7d32;
   --manage-hover-border: #607d8b;
-  --toggle-text: rgba(255, 255, 255, 0.5);
-  --toggle-hover-text: #3498db;
-  --toggle-hover-bg: rgba(0, 0, 0, 0.2);
-  --toggle-disabled-text: rgba(255, 255, 255, 0.2);
+  /* 3.x kept the white of the dark theme: nobody saw it. */
+  --toggle-text: #5a5d66;
+  --toggle-hover-text: #1565c0;
+  --toggle-hover-bg: rgba(0, 0, 0, 0.08);
   --overlay-bg: rgba(0, 0, 0, 0.784);
 
   --log-button-hover: #e1e3e8;
@@ -310,6 +308,8 @@
   --notes-code-bg: #eceef2;
   --notes-link: #1565c0;
   --update-problem: #b45f00;
+  --update-bar: #a5d6a7;
+  --update-bar-text: #1f2024;
   --found-text: #2e7d32;
 
   --empty-title: #1f2024;
@@ -378,7 +378,4 @@
   --pad-hint: #666666;
   --pad-tab-bg: #dcdcdc;
   --pad-card-bg: #ffffff;
-  --pad-reset: #b35412;
-  --pad-reset-bg: #ffffff;
-  --pad-reset-hover-bg: #fdeedd;
 }

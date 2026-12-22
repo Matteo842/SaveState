@@ -3,22 +3,23 @@
 // where a move goes. No page here, so everything can be tested alone.
 
 import type { ControllerDirection } from "../api/types";
+import { tr } from "../common/i18n";
 
 /** The buttons that can have an action, in the order of the panel. */
 export const PAD_BUTTONS = ["A", "B", "X", "Y", "Start", "View/Select", "LB", "RB", "LT+RT"] as const;
 
 /** `CTRL_ACTION_LABELS` of 3.x: value in settings.json, English text. */
-export const PAD_ACTIONS: { value: string; label: string }[] = [
-  { value: "", label: "(None — disabled)" },
-  { value: "backup", label: "Backup" },
-  { value: "restore", label: "Restore" },
-  { value: "manage_backups", label: "Manage Backups" },
-  { value: "backup_all", label: "Backup all profiles" },
-  { value: "context_menu", label: "Open context menu" },
-  { value: "back", label: "Back / Close panel" },
-  { value: "delete", label: "Delete profile" },
-  { value: "page_up", label: "Page up" },
-  { value: "page_down", label: "Page down" },
+export const PAD_ACTIONS: { value: string; label: () => string }[] = [
+  { value: "", label: () => tr("(None — disabled)") },
+  { value: "backup", label: () => tr("Backup") },
+  { value: "restore", label: () => tr("Restore") },
+  { value: "manage_backups", label: () => tr("Manage Backups") },
+  { value: "backup_all", label: () => tr("Backup all profiles") },
+  { value: "context_menu", label: () => tr("Open context menu") },
+  { value: "back", label: () => tr("Back / Close panel") },
+  { value: "delete", label: () => tr("Delete profile") },
+  { value: "page_up", label: () => tr("Page up") },
+  { value: "page_down", label: () => tr("Page down") },
 ];
 
 /** What a shortcut can do, and the ones that can have a profile. */
@@ -79,11 +80,16 @@ const OVERLAP = 3;
 
 /** The one of `others` a move goes to, or -1. The nearest in that direction;
  *  for one that is not in the same column the way aside counts half (more, and a
- *  row with one button at its end would be skipped). */
+ *  row with one button at its end would be skipped). A button drawn inside
+ *  another one (the "+" of "Backup") is to the right of it. */
 export function nextIn(to: ControllerDirection, from: Rect, others: Rect[]): number {
   const vertical = to === "up" || to === "down";
   let best = -1;
   let bestScore = Infinity;
+  const inside = (inner: Rect, outer: Rect) =>
+    inner.left > outer.left && inner.right < outer.right && inner.top > outer.top && inner.bottom < outer.bottom;
+  const nested = others.findIndex((other) => (to === "right" && inside(other, from)) || (to === "left" && inside(from, other)));
+  if (nested >= 0) return nested;
   others.forEach((other, index) => {
     const ahead =
       to === "down"

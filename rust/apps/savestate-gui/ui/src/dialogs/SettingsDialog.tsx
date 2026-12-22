@@ -249,7 +249,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
       text:
         `${tr("Automatic backup needs SaveState to keep running in the system tray after you close the window.")}<br><br>` +
         tr(
-          '<b>The following profile(s) have automatic backup enabled:</b><br><br>{0}<br><br>Turn off "Minimize to tray on close" and <b>disable automatic backup on all listed profiles?</b>',
+          'These profiles have automatic backup on:<br><br>{0}<br><br>Turn off "Minimize to tray on close" and <b>disable automatic backup</b> on all of them?',
           list,
         ),
       rich: true,

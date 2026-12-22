@@ -6,7 +6,9 @@
 //! whether one is stored.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
+use std::thread;
+use std::time::Duration;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use ss_cloud::google::{GoogleClient, GoogleEndpoints, GoogleSetup};
@@ -19,6 +21,10 @@ use ss_cloud::{
 use crate::error::ServiceError;
 use crate::guard::check;
 use crate::service::AppService;
+
+/// How long "Test Connection" waits. A transfer waits up to a minute or two
+/// for a slow server; a test only has to say that nobody answers.
+const TEST_WITHIN: Duration = Duration::from_secs(15);
 
 /// The settings of the sync (3.x `cloud_settings_panel.py`), under the same
 /// names as in `cloud_settings.json`.
@@ -487,18 +493,44 @@ impl AppService {
     /// # Errors
     /// What is missing in the form, or why the server cannot be used.
     pub fn cloud_test(&self, setup: &ProviderSetup) -> Result<(), ServiceError> {
+        self.cloud_test_within(setup, TEST_WITHIN)
+    }
+
+    /// [`AppService::cloud_test`] with its own limit (tests).
+    ///
+    /// # Errors
+    /// As [`AppService::cloud_test`].
+    pub fn cloud_test_within(
+        &self,
+        setup: &ProviderSetup,
+        limit: Duration,
+    ) -> Result<(), ServiceError> {
         let (settings, secrets) = self.with_setup(setup)?;
         let config = provider_config_with(&settings, setup.kind(), &secrets, &self.google_setup())?;
         if let Some(folder) = config.local_folder() {
             check(self.sandbox(), &folder)?;
         }
         // Git works in a folder of this computer that a sync may be using.
-        let _job = match setup {
-            ProviderSetup::Git(_) => Some(self.start_job()?),
-            _ => None,
-        };
-        open_provider(config).connect()?;
-        Ok(())
+        if matches!(setup, ProviderSetup::Git(_)) {
+            let _job = self.start_job()?;
+            open_provider(config).connect()?;
+            return Ok(());
+        }
+        // After the limit the attempt goes on alone until its own timeouts:
+        // it only connects, and nobody listens to it any more.
+        let target = setup.kind().to_string();
+        let (tell, answer) = mpsc::channel();
+        thread::spawn(move || {
+            let _ = tell.send(open_provider(config).connect());
+        });
+        match answer.recv_timeout(limit) {
+            Ok(connected) => Ok(connected?),
+            Err(_) => Err(CloudError::Connect {
+                target,
+                detail: format!("no answer within {} seconds", limit.as_secs()),
+            }
+            .into()),
+        }
     }
 
     /// Saves a form: the values in `cloud_settings.json`, the typed

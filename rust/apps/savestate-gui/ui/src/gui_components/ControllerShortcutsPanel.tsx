@@ -15,6 +15,7 @@ import {
   PROFILE_ACTIONS,
   SHORTCUT_ACTIONS,
 } from "../controller/model";
+import { PlusGlyph, TrashIcon } from "./svg_icons";
 import { type Capture, newCapture, nextCapture } from "../controller/capture";
 
 /** Nobody pressed anything: the buttons work again. */
@@ -51,7 +52,7 @@ export function ControllerShortcutsPanel({ shortcuts, onChange, profiles, select
           disabled={shortcuts.length >= MAX_SHORTCUTS}
           onClick={add}
         >
-          +
+          <PlusGlyph size={14} />
         </button>
       </div>
       <div ref={list} className="pad-shortcut-list">
@@ -64,6 +65,7 @@ export function ControllerShortcutsPanel({ shortcuts, onChange, profiles, select
             profiles={profiles}
             connected={connected}
             staysInTray={staysInTray}
+            sameAs={sameButtons(shortcuts, index)}
             onChange={(patch) => onChange(shortcuts.map((one, at) => (at === index ? { ...one, ...patch } : one)))}
             onRemove={() => onChange(shortcuts.filter((_, at) => at !== index))}
           />
@@ -73,16 +75,27 @@ export function ControllerShortcutsPanel({ shortcuts, onChange, profiles, select
   );
 }
 
+/** Which shortcut before `index` (from 1) has the same buttons, in any order.
+ *  The first one that matches is the only one that runs (ss-controller). */
+export function sameButtons(shortcuts: ControllerShortcut[], index: number): number | null {
+  const key = (one: ControllerShortcut) => [...one.buttons].sort().join("+");
+  if (shortcuts[index].buttons.length === 0) return null;
+  const first = shortcuts.findIndex((one) => key(one) === key(shortcuts[index]));
+  return first < index ? first + 1 : null;
+}
+
 interface RowProps {
   shortcut: ControllerShortcut;
   profiles: string[];
   connected: boolean;
   staysInTray: boolean;
+  /** The number of the shortcut above with the same buttons: that one wins. */
+  sameAs: number | null;
   onChange: (patch: Partial<ControllerShortcut>) => void;
   onRemove: () => void;
 }
 
-function ShortcutRow({ shortcut, profiles, connected, staysInTray, onChange, onRemove }: RowProps) {
+function ShortcutRow({ shortcut, profiles, connected, staysInTray, sameAs, onChange, onRemove }: RowProps) {
   const [capture, setCapture] = useState<Capture | null>(null);
   const capturing = capture !== null;
 
@@ -149,12 +162,12 @@ function ShortcutRow({ shortcut, profiles, connected, staysInTray, onChange, onR
         >
           {actions.map((value) => (
             <option key={value} value={value}>
-              {value === "" ? tr("(None — choose action)") : tr(labels.get(value) ?? value)}
+              {value === "" ? tr("(None — choose action)") : (labels.get(value)?.() ?? value)}
             </option>
           ))}
         </select>
         <button type="button" className="pad-remove" title={tr("Remove this shortcut")} aria-label={tr("Remove this shortcut")} onClick={onRemove}>
-          ✕
+          <TrashIcon size={16} />
         </button>
       </div>
       <div className="pad-shortcut-row">
@@ -184,6 +197,11 @@ function ShortcutRow({ shortcut, profiles, connected, staysInTray, onChange, onR
           {tr("Active when app is closed (system tray)")}
         </label>
       </div>
+      {sameAs !== null && (
+        <div className="pad-same" role="alert">
+          {tr("Same buttons as shortcut {0}: only that one works.", sameAs)}
+        </div>
+      )}
     </div>
   );
 }

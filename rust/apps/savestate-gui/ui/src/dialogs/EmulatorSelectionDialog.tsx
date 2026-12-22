@@ -207,7 +207,7 @@ function PageListDialog({
             onClick={() => onRow(index)}
             onDoubleClick={onNext}
           >
-            <span className="item-text">{tr("{0} ({1} saves)", pageName(page), page.saves)}</span>
+            <span className="item-text">{page.saves === 1 ? tr("{0} ({1} save)", pageName(page), 1) : tr("{0} ({1} saves)", pageName(page), page.saves)}</span>
           </div>
         ))}
       </div>

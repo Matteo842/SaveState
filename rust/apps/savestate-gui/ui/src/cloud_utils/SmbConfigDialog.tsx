@@ -44,7 +44,7 @@ export function SmbConfigDialog({ service, initial, ask, onSaved, onClose }: Con
               className="text-input"
               autoFocus
               value={form.path}
-              placeholder={tr("smb://server/share/folder, \\\\server\\share\\folder, or /mnt/nas/folder")}
+              placeholder={"\\\\server\\share\\folder"}
               onChange={(event) => change({ path: event.target.value })}
             />
             <button type="button" onClick={() => void browse()}>

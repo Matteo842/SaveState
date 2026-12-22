@@ -1580,5 +1580,22 @@
   "Continue Without Them": "Continua senza",
   "The drive may not be connected. If you connect it now, this message closes by itself.": "Forse il disco non è collegato. Se lo colleghi adesso, questo messaggio si chiude da solo.",
   "Installing the update...": "Installazione dell'aggiornamento...",
-  "The new version is starting. This window closes by itself.": "La nuova versione si sta avviando. Questa finestra si chiude da sola."
+  "The new version is starting. This window closes by itself.": "La nuova versione si sta avviando. Questa finestra si chiude da sola.",
+  "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.": "Vuoi davvero eliminare il profilo '{0}'?<br><br>I file di backup già creati <b>non vengono eliminati</b>.",
+  "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.": "Vuoi davvero eliminare il gruppo '{0}'?<br><br>I suoi {1} profili <b>non vengono eliminati</b>: tornano visibili.",
+  "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.": "Vuoi davvero eliminare <b>{0}</b> profili?<br><br>{1}{2}<br><br>I file di backup già creati <b>non vengono eliminati</b>.",
+  "These profiles have automatic backup on:<br><br>{0}<br><br>Turn off \"Minimize to tray on close\" and <b>disable automatic backup</b> on all of them?": "Questi profili hanno il backup automatico attivo:<br><br>{0}<br><br>Disattivare \"Riduci a icona alla chiusura\" e <b>spegnere il backup automatico</b> su tutti?",
+  "Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>\"Minimize to tray on close\" is <b>off</b>. Turn it on, so automatic backup can work?": "Il backup automatico richiede che SaveState resti in esecuzione in background dopo la chiusura della finestra.<br><br>\"Riduci a icona alla chiusura\" è <b>disattivata</b>. Attivarla, così il backup automatico può funzionare?",
+  "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?": "La sincronizzazione online carica ogni backup automatico sul cloud.<br><br>Con la sincronizzazione online l'intervallo non può essere più breve di <b>{0} minuti</b>.<br><br>L'intervallo attuale è di {1} minuti. Portarlo a {0} minuti?",
+  "The Steam game with AppID {0} is <b>not installed</b>, or its details could not be read from the Steam library.<br><br>Make sure that the game is installed and that SaveState found the right Steam folder.": "Il gioco Steam con AppID {0} <b>non è installato</b>, oppure non è stato possibile leggere i suoi dati dalla libreria di Steam.<br><br>Controlla che il gioco sia installato e che SaveState abbia trovato la cartella di Steam giusta.",
+  "The dropped folder does not contain any <b>executable or shortcut</b>.<br><br>To add a profile, drop the program of the game or emulator (.exe) or its shortcut, not a save folder.<br><br>Folder:<br>{0}": "La cartella trascinata non contiene <b>nessun programma o collegamento</b>.<br><br>Per aggiungere un profilo trascina il programma del gioco o dell'emulatore (.exe) o il suo collegamento, non una cartella di salvataggi.<br><br>Cartella:<br>{0}",
+  "{0} file": "{0} file",
+  "{0} ({1} save)": "{0} ({1} salvataggio)",
+  "{0} file detected": "{0} file rilevato",
+  "{0} item": "{0} elemento",
+  "{0} Steam game selected": "{0} gioco Steam selezionato",
+  "Could not copy. The text is selected: press Ctrl+C.": "Copia non riuscita. Il testo è selezionato: premi Ctrl+C.",
+  "Same buttons as shortcut {0}: only that one works.": "Stessi pulsanti della scorciatoia {0}: funziona solo quella.",
+  "Password saved": "Password salvata",
+  "Choose the file or folder": "Scegli il file o la cartella"
 }

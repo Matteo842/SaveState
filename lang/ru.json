@@ -1580,5 +1580,22 @@
   "Continue Without Them": "Продолжить без них",
   "The drive may not be connected. If you connect it now, this message closes by itself.": "Возможно, диск не подключён. Если подключить его сейчас, это сообщение закроется само.",
   "Installing the update...": "Установка обновления...",
-  "The new version is starting. This window closes by itself.": "Новая версия запускается. Это окно закроется само."
+  "The new version is starting. This window closes by itself.": "Новая версия запускается. Это окно закроется само.",
+  "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.": "Удалить профиль '{0}'?<br><br>Уже созданные файлы бэкапов <b>не удаляются</b>.",
+  "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.": "Удалить группу '{0}'?<br><br>Её профили ({1}) <b>не удаляются</b>: они снова станут видны.",
+  "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.": "Удалить профили (<b>{0}</b>)?<br><br>{1}{2}<br><br>Уже созданные файлы бэкапов <b>не удаляются</b>.",
+  "These profiles have automatic backup on:<br><br>{0}<br><br>Turn off \"Minimize to tray on close\" and <b>disable automatic backup</b> on all of them?": "У этих профилей включён автоматический бэкап:<br><br>{0}<br><br>Выключить «Сворачивать в трей при закрытии» и <b>отключить автоматический бэкап</b> у всех?",
+  "Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>\"Minimize to tray on close\" is <b>off</b>. Turn it on, so automatic backup can work?": "Для автоматического бэкапа SaveState должен работать в фоне после закрытия окна.<br><br>«Сворачивать в трей при закрытии» <b>выключено</b>. Включить, чтобы автоматический бэкап работал?",
+  "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?": "Онлайн-синхронизация загружает каждый автоматический бэкап в облако.<br><br>С ней интервал не может быть меньше <b>{0} минут</b>.<br><br>Текущий интервал: {1} мин. Увеличить до {0} минут?",
+  "The Steam game with AppID {0} is <b>not installed</b>, or its details could not be read from the Steam library.<br><br>Make sure that the game is installed and that SaveState found the right Steam folder.": "Игра Steam с AppID {0} <b>не установлена</b>, или её данные не удалось прочитать из библиотеки Steam.<br><br>Проверьте, что игра установлена и что SaveState нашёл правильную папку Steam.",
+  "The dropped folder does not contain any <b>executable or shortcut</b>.<br><br>To add a profile, drop the program of the game or emulator (.exe) or its shortcut, not a save folder.<br><br>Folder:<br>{0}": "В перетащенной папке <b>нет программ и ярлыков</b>.<br><br>Чтобы добавить профиль, перетащите программу игры или эмулятора (.exe) или её ярлык, а не папку с сохранениями.<br><br>Папка:<br>{0}",
+  "{0} file": "Файлов: {0}",
+  "{0} ({1} save)": "{0} (сохранений: {1})",
+  "{0} file detected": "Найден файл: {0}",
+  "{0} item": "Элементов: {0}",
+  "{0} Steam game selected": "Выбрано игр Steam: {0}",
+  "Could not copy. The text is selected: press Ctrl+C.": "Не удалось скопировать. Текст выделен: нажмите Ctrl+C.",
+  "Same buttons as shortcut {0}: only that one works.": "Те же кнопки, что у сочетания {0}: работает только оно.",
+  "Password saved": "Пароль сохранён",
+  "Choose the file or folder": "Выберите файл или папку"
 }

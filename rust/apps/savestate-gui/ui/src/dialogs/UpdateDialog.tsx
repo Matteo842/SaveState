@@ -8,7 +8,7 @@
 // version, with the command or the reason; a wrong download is said in
 // plain words.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ErrorView, type UpdateState } from "../api/types";
 import { tr } from "../common/i18n";
@@ -17,6 +17,9 @@ import { Dialog } from "./Dialog";
 import { ReleaseNotes } from "./ReleaseNotes";
 
 const RELEASES = "https://github.com/Matteo842/SaveState/releases/latest";
+
+/** How often to look if the backup that stopped the installation has ended. */
+const BUSY_CHECK_MS = 1000;
 
 interface Props {
   service: Service;
@@ -48,6 +51,18 @@ export function UpdateDialog({ service, update, onClose }: Props) {
       setProblem(asErrorView(error));
     }
   };
+  // "Wait until it ends": the message goes when it has ended.
+  const waiting = problem?.code === "busy";
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => {
+      service.isBusy().then(
+        (busy) => busy || setProblem((now) => (now?.code === "busy" ? null : now)),
+        () => {},
+      );
+    }, BUSY_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [waiting, service]);
   const openPage = () => service.openWebPage(release?.releaseUrl || RELEASES);
 
   const look = (): Look => {

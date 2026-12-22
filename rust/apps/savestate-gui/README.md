@@ -369,6 +369,19 @@ controller: `?pad=on` (collegato, con due scorciatoie) o `off`; dalla console
 `pad.press("Down", 3)`, `pad.hold("LT")`, `pad.release()`, `pad.unplug()`,
 `pad.shortcut(0, true)` (dal tray).
 
+I testi tagliati si cercano con uno strumento, senza avviare altro (serve
+Chrome o Edge):
+
+```powershell
+pnpm cut-texts
+```
+
+Apre ogni pannello e finestra in inglese e nelle 8 lingue e segnala i testi
+tagliati, che escono dal loro spazio o che finiscono sotto un pulsante (circa
+un minuto per tema). `--theme light` prova il tema chiaro, `--lang it,de` e
+`--only settings,playnite` riducono la prova, `--shots <cartella>` salva le
+foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
+
 ## File
 
 | File | Contenuto |
@@ -393,6 +406,7 @@ controller: `?pad=on` (collegato, con due scorciatoie) o `off`; dalla console
 | `src/bin/make-sandbox/computer.rs` | il computer finto `pc/` |
 | `src/bin/update-server.rs` | il GitHub finto per provare gli aggiornamenti (solo con `local-test-server`) |
 | `tools/controller-press.mjs` | preme i pulsanti del controller finto |
+| `tools/cut-texts.mjs`, `cut-texts-scenes.mjs` | cerca i testi tagliati nell'anteprima; l'elenco delle finestre da aprire |
 | `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
 | `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
 | `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
@@ -485,8 +499,10 @@ che leggono il controller sono spiegate in `ss-controller`.
 
 - **Home.** Croce o levetta scorrono la lista; ogni pulsante fa l'azione
   scelta nel pannello, premendo lo stesso pulsante che si vede sullo schermo.
-  Con LT tenuto valgono i pulsanti di "Generale". Sinistra o destra portano
-  sui pulsanti, Su dalla prima riga porta sull'ingranaggio della barra del
+  Con LT tenuto valgono i pulsanti di "Generale". Destra porta sui pulsanti;
+  Sinistra porta sulla stella della riga scelta (A la accende o la spegne,
+  Destra o B tornano alla lista), o sui pulsanti se non c'è una riga sola
+  scelta. Il "+" di "Backup" è a destra del suo pulsante. Su dalla prima riga porta sull'ingranaggio della barra del
   titolo; B torna alla lista.
 - **Pannelli e finestre: una regola sola.** Le frecce vanno al controllo più
   vicino, A lo usa, B torna indietro, Start preme il pulsante verde, LB e RB
@@ -551,6 +567,10 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
 - "Elimina" è spento quando non c'è niente da eliminare. Nel tema chiaro i
   colori degli stati sono più scuri, per leggerli.
 - Lo stato dello spazio porta il nome del servizio attivo.
+- "Prova connessione" aspetta al massimo 15 secondi un server che non
+  risponde (`differs_from_3x_a_test_does_not_wait_a_minute_for_a_silent_server`);
+  prima un minuto. Git non ha questo limite: lavora in una cartella di
+  questo computer e non si può lasciare a metà.
 
 ## Differenze volute dalla 3.x (Steam e più giochi insieme)
 
@@ -619,6 +639,10 @@ Con un test `differs_from_3x_*` in `ui/src/controller/`, `ss-controller` e
 - Si raggiunge tutto: barra del titolo, riga in basso, ogni finestra.
 - Una scorciatoia si sceglie premendo i suoi pulsanti insieme; nella 3.x uno
   alla volta.
+- La stella dei preferiti e il "+" di "Backup" si usano anche col
+  controller; nella 3.x solo col mouse.
+- Due scorciatoie con gli stessi pulsanti danno un avviso: vale solo la
+  prima. La 3.x non lo diceva.
 - Le altre (ripetizione della croce, primo pulsante di una scorciatoia,
   scorciatoie di un profilo rinominato) sono nei README dei due crate.
 
@@ -638,23 +662,12 @@ uniti con `+`, o `cond ? "a" : "b"`) e tradotto in tutti i `lang/*.json`.
 
 ## Rifiniture da fare a lavori finiti
 
-Decise da Matteo, da fare alla fine della GUI (non prima):
+Quelle che non chiedevano una scelta sono fatte (pezzo 7a). Restano queste:
+prima di farle decide Matteo.
 
-- Controller, idee non ancora decise da Matteo: una tastiera sullo schermo
-  per i campi di testo (sullo Steam Deck c'è già quella di Steam); la stella
-  dei preferiti e il "+" di "Backup" si usano solo col mouse; due scorciatoie
-  con gli stessi pulsanti non danno un avviso (vale la prima).
-- Tema chiaro: il "+" dentro "Backup" è bianco su bianco, non si vede.
-- Cloud, idee non ancora decise da Matteo: "1 files" in inglese (singolare,
-  come nella 3.4); nella Home, l'icona dei profili non allineati al cloud;
-  un server che non risponde fa aspettare un minuto intero la prova.
-- Cestino nel tema chiaro: bianco su lilla, quasi invisibile (è così anche
-  nella 3.4).
-- "Modifica gruppo": la finestra è alta 600 px, quindi si vedono circa 3
-  profili alla volta (nella 3.4 circa 7, in una finestra più alta).
-- "Copia negli appunti": se la copia non riesce la finestra non lo dice
-  (il testo resta selezionato, si copia con Ctrl+C).
-
+- Controller: una tastiera sullo schermo per i campi di testo (sullo Steam
+  Deck c'è già quella di Steam).
+- Cloud: nella Home, l'icona dei profili non allineati al cloud.
 - **xemu, finestra di ripristino speciale** (3.x
   `dialogs/xemu_restore_dialog.py`), da decidere con Matteo. Oggi un
   profilo xemu usa la finestra Ripristina normale, che funziona: rimette
@@ -671,12 +684,6 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   secondi per 256 giochi finti nella versione ottimizzata), quasi tutto
   nella ricerca dei salvataggi portata uguale dalla 3.x. La finestra resta
   fluida. Possibile miglioria: cercare più giochi insieme.
-- "1 saves" in inglese (singolare) negli elenchi degli emulatori, come "1
-  files" del cloud.
-- Il pulsante cartella di "Percorso salvataggi manuale" deve essere come
-  gli altri pulsanti, con l'icona SVG giusta.
-- Grassetto nei messaggi: solo le poche parole che dicono qual è il
-  problema, non tre righe.
 - Le due illustrazioni dell'editor (`overrides_illustration.png`,
   `auto_backup_illustration.png`) sono ancora i PNG della 3.x: da rifare
   come SVG nostri. Anche "Edit Group" nel menu usa ancora una cartella
@@ -684,8 +691,6 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
 - Caselle di spunta: nella 3.4 sono quadrati bianchi con la spunta scura,
   qui prendono il colore d'accento (rosso / indaco) come nel resto della
   4.0. Da decidere.
-- Le frecce delle caselle numeriche (numero di backup) si vedono solo
-  passando sopra col mouse.
 - "Seleziona gioco ...": "←  Indietro" è un testo con la freccia dentro
   la traduzione, come nella 3.x; da decidere se diventa un pulsante con
   la freccia SVG nostra. Il titolo usa il nome interno dell'emulatore in
@@ -751,10 +756,6 @@ Decise da Matteo, da fare alla fine della GUI (non prima):
   esiste più: lo scheduler la tratta come "niente di cambiato" e non
   avvisa nessuno (come la 3.x, che lo scriveva solo nel log). Possibile
   miglioria: una notifica, una volta sola.
-- "Un altro SaveState sta già facendo i backup automatici" si vede nella
-  barra in basso solo quando non c'è un altro messaggio.
-- "Installa e riavvia" durante un backup: il messaggio "Aspetta che
-  finisca" resta anche quando il backup è finito, fino al clic dopo.
 - Xenia: lo stesso gioco salvato da due profili Xbox mostra come
   "cartella" il codice del profilo (`B13EBABEBABEBABE`), non il gamertag
   (scritto nel file `Account` del profilo, cifrato). Il profilo Xbox

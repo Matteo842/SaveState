@@ -6,10 +6,10 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ErrorView, type ProviderId } from "../api/types";
-import { tr } from "../common/i18n";
+import { tr, trn } from "../common/i18n";
 import { providerName } from "../common/notices";
 import { type MessageOptions, yesNo } from "../dialogs/Dialog";
-import { Icon } from "../gui_components/svg_icons";
+import { Icon, TrashIcon } from "../gui_components/svg_icons";
 import { cloudError, connectionLost } from "./cloudMessages";
 import { CloudSettingsPanel } from "./CloudSettingsPanel";
 import {
@@ -403,7 +403,7 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
             disabled={inCloud.length === 0}
             onClick={() => void start("delete", inCloud)}
           >
-            <Icon name="trash" size={16} />
+            <TrashIcon size={16} />
             {tr("Delete Selected from Cloud")}
           </button>
         )}
@@ -463,8 +463,8 @@ function Row({ row, checked, waiting, disabled, onToggle, onSetUp }: RowProps) {
           {row.needsSetup && tr(" (Needs setup)")}
         </span>
       </td>
-      <td className="cloud-col-local">{row.hasLocal ? tr("{0} files", row.localFiles) : tr("Not local")}</td>
-      <td className="cloud-col-cloud">{waiting ? "…" : row.hasCloud ? tr("{0} files", row.cloudFiles) : tr("Not synced")}</td>
+      <td className="cloud-col-local">{row.hasLocal ? trn("{0} file", "{0} files", row.localFiles) : tr("Not local")}</td>
+      <td className="cloud-col-cloud">{waiting ? "…" : row.hasCloud ? trn("{0} file", "{0} files", row.cloudFiles) : tr("Not synced")}</td>
     </tr>
   );
 }

@@ -116,6 +116,8 @@ export class PadFocus {
   private general = false;
   /** On the Home: out of the list, on one of the other controls. */
   private away = false;
+  /** On the Home: in the list, on the star of the selected row. */
+  private onStar = false;
   /** Something opened while a button was down. */
   private mustRelease = false;
   private down: string[] = [];
@@ -271,6 +273,7 @@ export class PadFocus {
     if (!this.active) return;
     this.active = false;
     this.away = false;
+    this.onStar = false;
     this.observer?.disconnect();
     this.observer = null;
     this.focused = null;
@@ -407,7 +410,7 @@ export class PadFocus {
   }
 
   private backButton(root: HTMLElement): HTMLElement | null {
-    const names = new Set([tr("Cancel"), tr("Close"), tr("Exit"), tr("Cancel ✗")]);
+    const names = new Set([tr("Cancel"), tr("Close"), tr("Exit")]);
     const all = [...root.querySelectorAll<HTMLElement>(".dialog-buttons button, .panel-buttons button, .note-cancel")];
     return all.find((element) => names.has(element.textContent.trim()) && !element.matches(":disabled")) ?? null;
   }
@@ -462,10 +465,17 @@ export class PadFocus {
       return;
     }
     html.dataset.padSection = this.general ? "general" : "actions";
+    const star = this.onStar && !this.general ? starOf(root) : null;
+    if (star) {
+      this.markFocus(star);
+      // The list puts the favorites first: the row may be somewhere else now.
+      star.scrollIntoView?.({ block: "nearest" });
+    }
     const attribute = this.general ? "data-pad-general" : "data-pad-action";
     for (const button of PAD_BUTTONS) {
       const action = this.mappings[button];
-      if (action) this.badge(root.querySelector<HTMLElement>(`[${attribute}="${action}"]:not(:disabled)`), button);
+      // On the star A is for the star.
+      if (action && !(star && button === "A")) this.badge(root.querySelector<HTMLElement>(`[${attribute}="${action}"]:not(:disabled)`), button);
     }
   }
 
@@ -520,6 +530,14 @@ export class PadFocus {
   private goHome(root: HTMLElement, to: ControllerDirection, repeat: boolean) {
     if (!this.away) {
       let next: HTMLElement | null = null;
+      if (!this.general && (to === "left" || (to === "right" && this.onStar)) && starOf(root)) {
+        // To the left of the row is its star, and to the right of the star
+        // the row again.
+        if (this.onStar && to === "left") return;
+        this.onStar = !this.onStar;
+        this.refresh();
+        return;
+      }
       if (to === "down" || to === "up") {
         // Above the first row is the title bar (not while the arrow is held).
         const moved = this.home?.move(to === "down" ? 1 : -1);
@@ -530,6 +548,7 @@ export class PadFocus {
       }
       if (!next || this.general) return;
       this.away = true;
+      this.onStar = false;
       this.focused = next;
       this.refresh();
       return;
@@ -686,6 +705,13 @@ export class PadFocus {
         return;
       }
     }
+    const star = this.onStar && !this.away && !this.general ? starOf(root) : null;
+    if (star && (button === "A" || button === "B")) {
+      if (button === "A") press(star);
+      else this.onStar = false;
+      this.refresh();
+      return;
+    }
     const action = this.mappings[button];
     if (!action) return;
     if (action === "page_up" || action === "page_down") {
@@ -706,6 +732,12 @@ export class PadFocus {
     }
     this.home?.run(action);
   }
+}
+
+/** The star of the selected row of the Home; none with no row, or several. */
+function starOf(root: HTMLElement): HTMLElement | null {
+  const rows = root.querySelectorAll('[data-pad-list] [role=row][aria-selected="true"]');
+  return rows.length === 1 ? rows[0].querySelector<HTMLElement>("[data-pad-star]") : null;
 }
 
 /** One choice further (down, as in an open list), or one more (up). */

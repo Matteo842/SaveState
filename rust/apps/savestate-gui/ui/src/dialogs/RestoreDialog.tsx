@@ -7,7 +7,7 @@ import type { Service } from "../api/service";
 import type { BackupRow, ProfileRow } from "../api/types";
 import { backupLabel, baseName } from "../common/format";
 import { tr } from "../common/i18n";
-import { FolderGlyph, Icon } from "../gui_components/svg_icons";
+import { Icon } from "../gui_components/svg_icons";
 import { Dialog } from "./Dialog";
 
 interface Props {
@@ -101,8 +101,8 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
         )}
       </div>
       <div className="dialog-row">
-        <button type="button" className="zip-button" onClick={loadZip}>
-          <FolderGlyph size={16} />
+        <button type="button" onClick={loadZip}>
+          <Icon name="openFolder" size={16} />
           <span>{tr("  Load from ZIP...").trim()}</span>
         </button>
         {zip && (

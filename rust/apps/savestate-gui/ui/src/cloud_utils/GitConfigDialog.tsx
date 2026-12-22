@@ -57,7 +57,7 @@ export function GitConfigDialog({ service, initial, ask, onSaved, onClose }: Con
           <input
             className="text-input"
             value={form.remoteUrl}
-            placeholder={tr("https://github.com/user/repo.git or git@github.com:user/repo.git")}
+            placeholder="https://github.com/user/repo.git"
             onChange={(event) => change({ remoteUrl: event.target.value })}
           />
           <span />

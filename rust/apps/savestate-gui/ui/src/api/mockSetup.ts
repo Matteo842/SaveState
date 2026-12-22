@@ -85,6 +85,7 @@ type Setup = Pick<
   | "downloadUpdate"
   | "cancelUpdate"
   | "installUpdate"
+  | "isBusy"
   | "skipUpdate"
   | "openWebPage"
   | "logLines"
@@ -145,6 +146,8 @@ export function mockSetup(
   };
   const listeners = new Set<(state: UpdateState) => void>();
   let update: UpdateState = { state: "idle", release: null };
+  /** `?update=busy`: the backup in the way ends after some seconds. */
+  let busyUntil = 0;
   const set = (state: UpdateState) => {
     update = state;
     listeners.forEach((listener) => listener(state));
@@ -228,8 +231,10 @@ export function mockSetup(
     cancelUpdate: async () => {
       cancelled = true;
     },
+    isBusy: async () => performance.now() < busyUntil,
     installUpdate: async () => {
-      if (wanted === "busy") throw { code: "busy", message: "another operation is running", details: [] };
+      if (wanted === "busy" && busyUntil === 0) busyUntil = performance.now() + 6000;
+      if (performance.now() < busyUntil) throw { code: "busy", message: "another operation is running", details: [] };
       set({ state: "installing", release: update.release });
       await sleep(2500);
       set({

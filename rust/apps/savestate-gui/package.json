@@ -12,6 +12,7 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "tauri": "tauri",
+    "cut-texts": "node tools/cut-texts.mjs",
     "sandbox:create": "cargo run --manifest-path ../../Cargo.toml --target-dir ../../target/gui -p savestate-gui --bin make-sandbox --",
     "sandbox:build": "tauri build --debug --no-bundle --features local-test-server -- --target-dir ../../target/gui",
     "sandbox:press": "node tools/controller-press.mjs",

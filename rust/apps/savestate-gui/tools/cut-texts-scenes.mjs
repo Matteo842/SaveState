@@ -1,0 +1,323 @@
+// What cut-texts.mjs looks at. `steps`, `helpers` and `scan` run in the page
+// (they are sent as text), so they use nothing from outside themselves.
+
+const DROP = (names) => `async (h) => { await h.home(); h.drop(${JSON.stringify(names)}); await h.shown(".dialog"); }`;
+const MENU = (row, label, then = "") =>
+  `async (h) => { await h.home(); await h.menu(${JSON.stringify(row)}); await h.press(${JSON.stringify(label)}); ${then} }`;
+const HOME = (label, then = "") => `async (h) => { await h.home(); await h.press(${JSON.stringify(label)}); ${then} }`;
+/** The cloud panel with a service chosen. */
+const CLOUD = (provider, then) =>
+  `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${JSON.stringify(provider)}); await h.sleep(100); ${then} }`;
+const CONFIG = (provider) => CLOUD(provider, `h.click(await h.shown(".cloud-configure:enabled")); await h.shown(".cloud-dialog");`);
+const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
+const START = `async (h) => { await h.shown(".dialog"); }`;
+
+export const SCENES = [
+  // ---- Home
+  { name: "home", steps: `async (h) => { await h.home(); }` },
+  { name: "home-one", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); }` },
+  { name: "home-several", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Lunar Farm", true); }` },
+  { name: "home-all", steps: `async (h) => { await h.home(); h.click(document.querySelector(".backup-toggle")); }` },
+  { name: "home-search", steps: `async (h) => { await h.home(); h.key("f", { ctrlKey: true }); await h.shown(".search-box"); }` },
+  { name: "home-other-program", query: "auto=other", steps: `async (h) => { await h.home(); await h.sleep(300); }` },
+  { name: "home-log", query: "log", steps: `async (h) => { await h.home(); h.click(document.querySelector(".log-button")); await h.shown(".log-panel"); }` },
+  { name: "home-backup-running", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); h.click(await h.shown(".backup-button:enabled")); await h.shown(".cancel-mode"); }`, settle: 0 },
+  { name: "home-toasts", query: "notify", steps: `async (h) => { await h.home(); await h.sleep(600); }` },
+  { name: "home-controller", query: "pad=on", steps: `async (h) => { await h.home(); pad.press("Down"); pad.press("Down"); }` },
+  { name: "menu-profile", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.sleep(2200); await h.menu("Hollow Lantern"); }` },
+  { name: "menu-group", steps: `async (h) => { await h.home(); await h.menu("Weekend Pack"); }` },
+  { name: "menu-several", steps: `async (h) => { await h.home(); await h.row("Neon Drift"); await h.row("Lunar Farm", true); await h.menu("Lunar Farm"); }` },
+  { name: "note", steps: MENU("Hollow Lantern", "Edit Note", `await h.shown(".note-popup.editing");`) },
+  // ---- Questions
+  { name: "ask-delete", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); h.click(await h.shown(".delete-profile")); await h.shown(".message-box"); }` },
+  { name: "ask-delete-group", steps: `async (h) => { await h.home(); await h.row("Weekend Pack"); h.click(await h.shown(".delete-profile")); await h.shown(".message-box"); }` },
+  { name: "ask-delete-several", steps: `async (h) => { await h.home(); await h.row("Neon Drift"); await h.row("Weekend Pack", true); h.click(await h.shown(".delete-profile")); await h.shown(".message-box"); }` },
+  { name: "ask-backup-all", steps: `async (h) => { await h.home(); h.click(document.querySelector(".backup-toggle")); await h.press("Backup All"); await h.shown(".message-box"); }` },
+  { name: "ask-restore-several", steps: `async (h) => { await h.home(); await h.row("Neon Drift"); await h.row("Lunar Farm", true); await h.press("Restore"); await h.shown(".message-box"); }` },
+  { name: "ask-empty-name", steps: HOME("New Profile...", `await h.press("OK"); await h.sleep(100);`) },
+  { name: "ask-wrong-name", steps: HOME("New Profile...", `h.type(".text-input", "???"); await h.press("OK"); await h.sleep(100);`) },
+  { name: "ask-library-empty", steps: DROP(["heroic.exe"]) },
+  { name: "ask-exists", steps: DROP(["Neon Drift.exe"]) },
+  { name: "ask-nothing", query: "steam=none", steps: HOME("Manage Steam", `await h.shown(".message-box");`) },
+  { name: "ask-minecraft-none", query: "minecraft=none", steps: HOME("New Profile...", `h.click(await h.shown(".minecraft-button")); await h.shown(".message-box");`) },
+  { name: "ask-tray", steps: `async (h) => { await h.home(); await h.menu("Clockwork Garden"); await h.press("Edit Profile"); await h.shown(".auto-backup-group, .sub-group"); }` },
+  // ---- Backups
+  { name: "restore", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Restore"); await h.shown(".list-item"); }` },
+  { name: "restore-group", steps: `async (h) => { await h.home(); await h.row("Weekend Pack"); await h.press("Restore"); await h.shown(".check-item"); }` },
+  { name: "manage", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Manage Backups"); h.click(await h.shown(".backup-row[role=option]")); }` },
+  { name: "manage-empty", steps: `async (h) => { await h.home(); await h.row("Quiet Meadow"); await h.press("Manage Backups"); await h.shown(".backup-row"); }` },
+  { name: "ask-delete-backup", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Manage Backups"); h.click(await h.shown(".backup-row[role=option]")); await h.press("Delete Selected"); await h.shown(".message-box"); }` },
+  { name: "ask-delete-backups", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Manage Backups"); await h.shown(".backup-row[role=option]"); await h.press("Delete All"); await h.shown(".message-box"); }` },
+  // ---- New profiles
+  { name: "new-profile", steps: HOME("New Profile...", `await h.shown(".dialog");`) },
+  { name: "new-profile-path", steps: HOME("New Profile...", `h.type(".text-input", "Beta"); await h.press("OK"); await h.shown(".save-path-dialog, .path-choice-dialog");`) },
+  { name: "minecraft", steps: HOME("New Profile...", `h.click(await h.shown(".minecraft-button")); await h.shown(".dialog-backdrop:nth-of-type(2), .combo-dialog, .combo-row");`) },
+  { name: "drop-one", steps: `async (h) => { await h.home(); h.drop(["Beta.exe"]); await h.shown(".path-choice-dialog"); }` },
+  { name: "drop-one-list", steps: `async (h) => { await h.home(); h.drop(["Beta.exe"]); h.click(await h.shown(".path-combo")); await h.shown(".path-combo-list"); }` },
+  { name: "drop-manual", steps: `async (h) => { await h.home(); h.drop(["Beta.exe"]); h.click(await h.shown(".path-combo")); h.click([...(await h.shown(".path-combo-list")).children].at(-1)); await h.press("OK"); await h.shown(".save-path-dialog"); }` },
+  { name: "games", steps: DROP(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]) },
+  { name: "games-running", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]); await h.shown(".games-dialog"); await h.press("Start Analysis"); await h.sleep(300); }`, settle: 0 },
+  { name: "games-done", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe"]); await h.shown(".games-dialog"); await h.press("Start Analysis"); await h.shown(".games-dialog .save-button:enabled", 5000); }` },
+  { name: "games-library", steps: DROP(["playnite.exe"]) },
+  { name: "emulator", steps: DROP(["yuzu.exe"]) },
+  { name: "emulator-folder", steps: `async (h) => { await h.home(); h.drop(["yuzu.exe"]); await h.shown(".emu-list"); h.click(document.querySelector(".emu-select-row input")); await h.press("Next"); await h.shown(".emu-back-row"); }` },
+  { name: "emulator-cores", steps: DROP(["retroarch.exe"]) },
+  { name: "emulator-core-games", steps: `async (h) => { await h.home(); h.drop(["retroarch.exe"]); await h.shown(".emu-list"); await h.press("Next"); await h.shown(".emu-back-row"); }` },
+  { name: "emulator-ares", steps: DROP(["ares.exe"]) },
+  { name: "emulator-roms", steps: DROP(["melonDS.exe"]) },
+  { name: "emulator-roms-none", steps: `async (h) => { await h.home(); h.drop(["melonDS.exe"]); await h.press("Choose ROM Folder..."); await h.sleep(700); }` },
+  { name: "steam", steps: HOME("Manage Steam", `await h.shown(".steam-row"); await h.sleep(400); h.click(document.querySelector(".steam-row"));`) },
+  { name: "steam-several", steps: HOME("Manage Steam", `await h.shown(".steam-row"); for (const box of [...document.querySelectorAll(".steam-check input")].slice(0, 3)) box.click();`) },
+  { name: "steam-account", steps: HOME("Manage Steam", `h.click(await h.shown(".steam-row")); h.click(await h.shown(".steam-dialog .save-button:enabled")); await h.sleep(300);`) },
+  // ---- Editor, groups, scripts
+  { name: "editor", steps: MENU("Quiet Meadow", "Edit Profile", `await h.shown(".editor-row");`) },
+  { name: "editor-all", steps: MENU("Clockwork Garden", "Edit Profile", `await h.shown(".process-field");`) },
+  { name: "editor-interval", steps: MENU("Clockwork Garden", "Edit Profile", `const field = await h.shown(".process-field"); const trigger = field.closest(".sub-body").querySelector("select"); h.choose(trigger, trigger.options[2].value); await h.shown(".interval-row"); for (const box of document.querySelectorAll(".sub-body input[type=checkbox]")) if (!box.checked) box.click();`) },
+  { name: "group-new", steps: `async (h) => { await h.home(); await h.row("Neon Drift"); await h.row("Lunar Farm", true); await h.menu("Lunar Farm"); await h.press("Create Group ({0} profiles)", 2); await h.shown(".group-dialog"); }` },
+  { name: "group-edit", steps: MENU("Weekend Pack", "Edit Group", `await h.shown(".group-dialog"); document.querySelector(".group-settings input").click();`) },
+  { name: "playnite", steps: MENU("Hollow Lantern", "Playnite Script", `await h.shown(".script-dialog");`) },
+  { name: "heroic", steps: MENU("Hollow Lantern", "Heroic Script", `await h.shown(".script-dialog");`) },
+  // ---- Settings
+  { name: "settings", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".settings-grid"); }` },
+  { name: "settings-portable", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); (await h.shown(".settings-grid")).querySelector("input[type=checkbox]").click(); await h.press("Save"); await h.sleep(100); }` },
+  { name: "settings-languages", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); h.click(await h.shown(".language-button")); await h.shown(".language-selector"); }` },
+  { name: "controller", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".controller-button")); await h.shown(".pad-grid"); }` },
+  { name: "controller-none", steps: `async (h) => { await h.home(); h.click(document.querySelector(".controller-button")); await h.shown(".pad-grid"); }` },
+  { name: "controller-shortcuts", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".controller-button")); h.click([...(await h.shown(".pad-tabs")).children].at(-1)); h.click(await h.shown(".pad-add")); }` },
+  // ---- Updates and the start
+  ...["available", "downloaded", "failed", "flatpak", "nokey", "uptodate", "skipped", "installing"].map((state) => ({ name: `update-${state}`, query: `update=${state}`, steps: UPDATE })),
+  { name: "update-busy", query: "update=busy", steps: UPDATE.replace(/}$/, `await h.press("Install and restart"); await h.sleep(100); }`) },
+  ...["first", "first-found", "portable", "pointer", "pointer-new", "broken", "locked", "folder", "folder-other", "notes"].map((state) => ({ name: `start-${state}`, query: `start=${state}`, steps: START })),
+  // ---- Cloud
+  { name: "cloud", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); }` },
+  { name: "cloud-off", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); }` },
+  { name: "cloud-damaged", query: "cloud=damaged", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-note"); }` },
+  { name: "cloud-nogoogle", query: "cloud=nogoogle", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-note"); }` },
+  ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-${provider}`, query: "cloud=saved", steps: CLOUD(provider, "") })),
+  ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-config-${provider}`, query: "cloud=saved", steps: CONFIG(provider) })),
+  { name: "cloud-test-failed", query: "cloud=error", steps: CONFIG("ftp").replace(/ }$/, ` await h.press("Test Connection"); await h.shown(".cloud-test-text.failed"); }`) },
+  { name: "cloud-google", query: "cloud=nobrowser", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.press("Connect to Google Drive"); await h.shown(".google-dialog"); }` },
+  { name: "cloud-settings", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.shown(".cloud-columns"); await h.sleep(1100); }` },
+  { name: "cloud-link", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); (await h.shown(".setup-row")).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); await h.shown(".link-paths"); }` },
+];
+
+/** What `steps` gets: words in the language of the page, waits, clicks. */
+export function helpers() {
+  // The preview leaves it there (ui/src/api/mock.ts).
+  const { tr } = window;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const until = async (look, what, ms = 4000) => {
+    for (const end = performance.now() + ms; performance.now() < end; await sleep(20)) {
+      const now = look();
+      if (now) return now;
+    }
+    throw new Error(`never shown: ${what}`);
+  };
+  const shown = (selector, ms) =>
+    until(() => [...document.querySelectorAll(selector)].findLast((one) => one.getBoundingClientRect().width > 0), selector, ms);
+  const click = (element, init = {}) => {
+    for (const type of ["mousedown", "mouseup", "click"]) {
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
+    }
+  };
+  const set = (field, value) => {
+    const kind = field instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(field, value);
+    field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+  };
+  const rowOf = (name) => document.querySelector(`.profile-row[data-id="${name}"]`);
+  return {
+    sleep,
+    shown,
+    click,
+    home: () => shown(".profile-row"),
+    /** Presses the button (or menu line) with this English text. */
+    press: async (label, ...values) => {
+      const text = tr(label, ...values).trim();
+      const root = () => [...document.querySelectorAll(".dialog, .context-menu, .panel-group")].at(-1) ?? document;
+      click(await until(() => [...root().querySelectorAll("button:enabled")].find((one) => one.textContent.trim() === text), `button "${label}"`));
+      await sleep(30);
+    },
+    row: (name, ctrlKey = false) => {
+      click(rowOf(name), { ctrlKey });
+      return sleep(20);
+    },
+    menu: (name) => {
+      rowOf(name).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
+      return sleep(20);
+    },
+    key: (key, init) => window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init })),
+    type: (selector, text) => set([...document.querySelectorAll(`.dialog ${selector}`)].at(-1), text),
+    choose: (target, value) => set(typeof target === "string" ? document.querySelector(target) : target, value),
+    drop: (names) => {
+      const dataTransfer = new DataTransfer();
+      for (const name of names) dataTransfer.items.add(new File(["x"], name));
+      for (const type of ["dragenter", "dragover", "drop"]) {
+        document.body.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+      }
+    },
+  };
+}
+
+/** Every text on screen: is it whole, alone in its place, and readable? */
+export function scan() {
+  // Names, paths and notes of the user can be longer than any window: dots.
+  const USER_TEXT = ".profile-name, .cloud-name, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
+  // A text must stay inside these, also when nothing cuts it.
+  const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .settings-box, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
+  // Matteo's choice: the red titles stay as in 3.4 (08-ui-ux.md, decision 8).
+  const PALE_ON_PURPOSE = "legend, .cloud-heading";
+  const TOLERANCE = 1.5;
+  const problems = [];
+  const pathOf = (element) => {
+    const names = [];
+    for (let at = element; at && at.id !== "root" && names.length < 3; at = at.parentElement) {
+      names.unshift(at.tagName.toLowerCase() + [...at.classList].slice(0, 2).map((one) => `.${one}`).join(""));
+    }
+    return names.join(" > ");
+  };
+  const report = (kind, element, text, detail) => problems.push({ kind, element: pathOf(element), text: text.trim().replace(/\s+/g, " ").slice(0, 90), detail });
+
+  // ---- Text drawn by the page
+  const layerOf = (element) => element.closest(".dialog-backdrop, .context-menu, .language-selector, .note-popup, .drop-overlay, .path-combo-list, .process-list, .notification-card") ?? document.body;
+  const rgb = (value) => {
+    const [r, g, b, a = 1] = (value.match(/[\d.]+/g) ?? [0, 0, 0, 0]).map(Number);
+    return { r, g, b, a };
+  };
+  const over = (top, below) => ({
+    r: top.r * top.a + below.r * (1 - top.a),
+    g: top.g * top.a + below.g * (1 - top.a),
+    b: top.b * top.a + below.b * (1 - top.a),
+    a: 1,
+  });
+  const light = ({ r, g, b }) => {
+    const part = (value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+  };
+  const backgroundOf = (element) => {
+    const layers = [];
+    for (let at = element; at; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.backgroundImage !== "none" && !at.matches("select, input")) return null;
+      const color = rgb(style.backgroundColor);
+      if (color.a > 0) layers.push(color);
+      if (color.a === 1) break;
+    }
+    return layers.reverse().reduce((below, top) => over(top, below), { r: 255, g: 255, b: 255, a: 1 });
+  };
+  const placed = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.data;
+    const element = node.parentElement;
+    if (!text.trim() || !element || element.closest("option, script, style, textarea")) continue;
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+    if (rects.length === 0) continue;
+    const box = {
+      left: Math.min(...rects.map((rect) => rect.left)),
+      right: Math.max(...rects.map((rect) => rect.right)),
+      top: Math.min(...rects.map((rect) => rect.top)),
+      bottom: Math.max(...rects.map((rect) => rect.bottom)),
+    };
+    let [horizontal, vertical, scrolled, hidden] = [true, true, false, false];
+    for (let at = element; at && at !== document.documentElement && (horizontal || vertical); at = at.parentElement) {
+      const style = getComputedStyle(at);
+      const outer = at.getBoundingClientRect();
+      // Over the whole window: what is around it in the page does not matter.
+      const loose = style.position === "fixed" || at.matches(".path-combo-list, .process-list");
+      const frame = at.matches(FRAMES);
+      const wide = Math.max(outer.left - box.left, box.right - outer.right);
+      const high = Math.max(outer.top - box.top, box.bottom - outer.bottom);
+      const user = Boolean(element.closest(USER_TEXT));
+      if (horizontal && wide > TOLERANCE && style.display !== "inline") {
+        if (["auto", "scroll"].includes(style.overflowX)) {
+          if (!user) report("sideways", element, text, `${Math.round(wide)} px to scroll to`);
+          horizontal = false;
+        } else if (style.overflowX !== "visible") {
+          if (!user) report("cut", element, text, `${Math.round(wide)} px too long`);
+          horizontal = false;
+        } else if (frame) {
+          report("outside", element, text, `${Math.round(wide)} px out of ${pathOf(at)}`);
+          horizontal = false;
+        }
+      }
+      if (vertical && high > TOLERANCE + 2 && style.display !== "inline") {
+        if (["auto", "scroll"].includes(style.overflowY)) {
+          scrolled = true;
+          vertical = false;
+          if (box.top >= outer.bottom || box.bottom <= outer.top) hidden = true;
+        } else if (style.overflowY !== "visible") {
+          report("cut", element, text, `${Math.round(high)} px too high`);
+          vertical = false;
+        } else if (frame) {
+          report("outside", element, text, `${Math.round(high)} px out of ${pathOf(at)}`);
+          vertical = false;
+        }
+      }
+      if (loose) break;
+    }
+    if (hidden) continue;
+    if (box.right > innerWidth + TOLERANCE || box.left < -TOLERANCE || (!scrolled && (box.bottom > innerHeight + TOLERANCE || box.top < -TOLERANCE))) {
+      report("outside", element, text, "out of the window");
+    }
+    const layer = layerOf(element);
+    // The rows of a list pass under its header.
+    if (!scrolled && !element.closest(".profile-header, .backup-header, th")) placed.push({ element, text, rects, layer, whole: !element.closest(USER_TEXT) });
+
+    // ---- Readable
+    const off = element.closest(":disabled, .disabled, .dimmed, [data-pad-section]") || element.closest("label:has(:disabled)");
+    if (!off && !element.matches(PALE_ON_PURPOSE)) {
+      const behind = backgroundOf(element);
+      if (behind) {
+        const [a, b] = [light(over(rgb(getComputedStyle(element).color), behind)), light(behind)];
+        const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (contrast < 2.5) report("pale", element, text, `contrast ${contrast.toFixed(2)}`);
+      }
+    }
+  }
+
+  // ---- One text over another
+  // Line by line: two bold words of one paragraph have boxes that cross.
+  const cross = (some, others) =>
+    some.some((a) =>
+      others.some((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4),
+    );
+  const inList = (element) => {
+    for (let at = element.parentElement; at; at = at.parentElement) {
+      if (["auto", "scroll"].includes(getComputedStyle(at).overflowY)) return true;
+    }
+    return false;
+  };
+  const buttons = [...document.querySelectorAll("button")].filter((button) => button.checkVisibility() && !inList(button));
+  placed.forEach((one, index) => {
+    if (!one.whole) return;
+    for (const other of placed.slice(index + 1)) {
+      if (one.layer !== other.layer || !other.whole || one.element === other.element) continue;
+      if (one.element.contains(other.element) || other.element.contains(one.element)) continue;
+      if (cross(one.rects, other.rects)) report("over", one.element, one.text, `over "${other.text.trim().slice(0, 40)}"`);
+    }
+    // The "+" of "Backup" is a button drawn over another one.
+    for (const button of buttons) {
+      if (button.contains(one.element) || layerOf(button) !== one.layer) continue;
+      if (cross(one.rects, [button.getBoundingClientRect()])) report("over", one.element, one.text, `under ${pathOf(button)}`);
+    }
+  });
+
+  // ---- Fields: their text is drawn by the browser
+  const pen = document.createElement("canvas").getContext("2d");
+  for (const field of document.querySelectorAll("select, input[placeholder]")) {
+    if (!field.checkVisibility()) continue;
+    const style = getComputedStyle(field);
+    pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const texts = field instanceof HTMLSelectElement ? [...field.options].map((one) => one.textContent) : [field.placeholder];
+    for (const text of new Set(texts)) {
+      const width = pen.measureText(text).width;
+      if (width > room + 1) report("field", field, text, `${Math.round(width - room)} px too long`);
+    }
+  }
+  return problems;
+}

@@ -107,7 +107,9 @@ export interface MessageOptions {
   rich?: boolean;
 }
 
-export const OK_BUTTONS: MessageButton[] = [{ id: "ok", label: "OK", reject: true, isDefault: true }];
+function okButtons(): MessageButton[] {
+  return [{ id: "ok", label: tr("OK"), reject: true, isDefault: true }];
+}
 
 export function yesNo(defaultYes: boolean): MessageButton[] {
   return [
@@ -133,7 +135,7 @@ function buttonClass(button: MessageButton): string | undefined {
 }
 
 function MessageBox({ options, answer }: { options: MessageOptions; answer: (id: string | null) => void }) {
-  const buttons = options.buttons ?? OK_BUTTONS;
+  const buttons = options.buttons ?? okButtons();
   const reject = buttons.find((button) => button.reject)?.id ?? null;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {

@@ -438,6 +438,7 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             updates::update_download,
             updates::update_cancel,
             updates::update_install,
+            updates::is_busy,
             updates::update_skip,
             updates::open_web_page,
             commands::list_profiles,

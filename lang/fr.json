@@ -1580,5 +1580,22 @@
   "Continue Without Them": "Continuer sans",
   "The drive may not be connected. If you connect it now, this message closes by itself.": "Le disque n'est peut-être pas connecté. Si vous le connectez maintenant, ce message se ferme tout seul.",
   "Installing the update...": "Installation de la mise à jour...",
-  "The new version is starting. This window closes by itself.": "La nouvelle version démarre. Cette fenêtre se ferme toute seule."
+  "The new version is starting. This window closes by itself.": "La nouvelle version démarre. Cette fenêtre se ferme toute seule.",
+  "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.": "Voulez-vous vraiment supprimer le profil '{0}' ?<br><br>Les fichiers de sauvegarde déjà créés <b>ne sont pas supprimés</b>.",
+  "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.": "Voulez-vous vraiment supprimer le groupe '{0}' ?<br><br>Ses {1} profils <b>ne sont pas supprimés</b> : ils redeviennent visibles.",
+  "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.": "Voulez-vous vraiment supprimer <b>{0}</b> profils ?<br><br>{1}{2}<br><br>Les fichiers de sauvegarde déjà créés <b>ne sont pas supprimés</b>.",
+  "These profiles have automatic backup on:<br><br>{0}<br><br>Turn off \"Minimize to tray on close\" and <b>disable automatic backup</b> on all of them?": "La sauvegarde automatique est active pour ces profils :<br><br>{0}<br><br>Désactiver « Réduire à la fermeture » et <b>la sauvegarde automatique</b> pour tous ?",
+  "Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>\"Minimize to tray on close\" is <b>off</b>. Turn it on, so automatic backup can work?": "Pour la sauvegarde automatique, SaveState doit rester actif en arrière-plan après la fermeture de la fenêtre.<br><br>« Réduire à la fermeture » est <b>désactivé</b>. L'activer pour que la sauvegarde automatique fonctionne ?",
+  "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?": "La synchronisation en ligne envoie chaque sauvegarde automatique dans le cloud.<br><br>L'intervalle ne peut alors pas être inférieur à <b>{0} minutes</b>.<br><br>Votre intervalle actuel est de {1} minute(s). Le porter à {0} minutes ?",
+  "The Steam game with AppID {0} is <b>not installed</b>, or its details could not be read from the Steam library.<br><br>Make sure that the game is installed and that SaveState found the right Steam folder.": "Le jeu Steam avec l'AppID {0} <b>n'est pas installé</b>, ou ses informations n'ont pas pu être lues dans la bibliothèque Steam.<br><br>Vérifiez que le jeu est installé et que SaveState a trouvé le bon dossier Steam.",
+  "The dropped folder does not contain any <b>executable or shortcut</b>.<br><br>To add a profile, drop the program of the game or emulator (.exe) or its shortcut, not a save folder.<br><br>Folder:<br>{0}": "Le dossier déposé ne contient <b>aucun programme ni raccourci</b>.<br><br>Pour ajouter un profil, déposez le programme du jeu ou de l'émulateur (.exe) ou son raccourci, pas un dossier de sauvegardes.<br><br>Dossier :<br>{0}",
+  "{0} file": "{0} fichier",
+  "{0} ({1} save)": "{0} ({1} sauvegarde)",
+  "{0} file detected": "{0} fichier détecté",
+  "{0} item": "{0} élément",
+  "{0} Steam game selected": "{0} jeu Steam sélectionné",
+  "Could not copy. The text is selected: press Ctrl+C.": "Copie impossible. Le texte est sélectionné : appuyez sur Ctrl+C.",
+  "Same buttons as shortcut {0}: only that one works.": "Mêmes boutons que le raccourci {0} : seul celui-là fonctionne.",
+  "Password saved": "Mot de passe enregistré",
+  "Choose the file or folder": "Choisissez le fichier ou dossier"
 }

@@ -8,7 +8,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, type KeyboardEv
 import type { ProfileRow } from "../api/types";
 import { backupInfo } from "../common/format";
 import { tr } from "../common/i18n";
-import { Icon } from "./svg_icons";
+import { Icon, TrashIcon } from "./svg_icons";
 
 export interface Selection {
   /** Selected profile ids, in table order. */
@@ -171,6 +171,7 @@ export function ProfileListManager({
             >
               <div
                 className="cell col-star"
+                data-pad-star
                 title={row.favorite ? tr("Remove from favorites") : tr("Add to favorites")}
                 onMouseDown={(event) => {
                   event.stopPropagation();
@@ -211,7 +212,7 @@ export function ProfileListManager({
                     onDoubleClick={(event) => event.stopPropagation()}
                     onClick={onDelete}
                   >
-                    <Icon name="trash" size={16} />
+                    <TrashIcon size={16} />
                   </button>
                 )}
               </div>

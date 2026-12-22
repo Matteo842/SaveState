@@ -72,7 +72,7 @@ export function MinecraftDialog({
       </div>
       <div className="dialog-buttons">
         <button type="button" className="save-button" disabled={row === null} onClick={accept}>
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(null)}>
           {tr("Cancel")}

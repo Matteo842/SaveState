@@ -229,7 +229,7 @@
 .update-progress-bar {
   position: absolute;
   inset: 0 auto 0 0;
-  background: #2e7d32;
+  background: var(--update-bar);
 }
 
 .update-progress.unknown .update-progress-bar {
@@ -248,15 +248,10 @@
 .update-progress-text {
   position: absolute;
   inset: 0;
-  color: #f2f2f2;
+  color: var(--update-bar-text);
   line-height: 20px;
   text-align: center;
   white-space: nowrap;
-}
-
-[data-theme="light"] .update-progress-text {
-  color: #ffffff;
-  text-shadow: 0 0 3px #1b3d1d;
 }
 
 .update-stretch {

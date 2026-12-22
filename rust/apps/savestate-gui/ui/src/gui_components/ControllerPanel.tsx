@@ -182,7 +182,7 @@ function ActionRow({ name, action, onChange }: { name: string; action: string; o
       <select className="combo" aria-label={name} value={action} onChange={(event) => onChange(event.target.value)}>
         {PAD_ACTIONS.map((one) => (
           <option key={one.value} value={one.value}>
-            {tr(one.label)}
+            {one.label()}
           </option>
         ))}
         {/* Written by another version: shown as it is, and kept. */}

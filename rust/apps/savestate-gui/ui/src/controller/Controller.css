@@ -224,15 +224,6 @@
 
 .pad-reset.panel-button {
   width: auto;
-  background: var(--pad-reset-bg);
-  border-color: var(--pad-reset);
-  border-radius: 6px;
-  color: var(--pad-reset);
-}
-
-.pad-reset.panel-button:hover:enabled {
-  background: var(--pad-reset-hover-bg);
-  border-color: var(--pad-reset);
 }
 
 /* ---- Shortcuts ---- */
@@ -251,15 +242,16 @@
 }
 
 .pad-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 30px;
-  border: none;
-  border-radius: 10px;
-  background: var(--save-border);
+  padding: 0;
+  background: var(--save-bg);
+  border: 1px solid var(--save-border);
+  border-radius: 4px;
   color: #ffffff;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .pad-add:hover:enabled {
@@ -267,6 +259,7 @@
 }
 
 .pad-add:disabled {
+  border-color: var(--button-disabled-border);
   background: var(--button-disabled-bg);
   color: var(--button-disabled-text);
 }
@@ -379,17 +372,24 @@
 }
 
 .pad-remove {
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--titlebar-close-hover);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--titlebar-close-hover);
-  font-weight: 700;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
+  border-radius: 4px;
+  color: var(--text);
 }
 
 .pad-remove:hover {
-  background: var(--titlebar-close-hover);
-  color: #ffffff;
+  background: var(--danger-hover-bg);
+  border-color: var(--danger-hover-bg);
+  color: var(--danger-text);
+}
+
+.pad-same {
+  color: var(--cloud-warning);
 }

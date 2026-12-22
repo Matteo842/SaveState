@@ -86,10 +86,28 @@
   width: 100%;
 }
 
-:is(.panel-group, .cloud-dialog) .spin-input::-webkit-inner-spin-button,
-.group-dialog .spin-input::-webkit-inner-spin-button {
+/* The arrows, always there and in the colors of the theme (the browser shows
+   its own white ones, and in some versions only under the mouse). */
+.spin-input::-webkit-inner-spin-button {
+  appearance: none;
+  align-self: stretch;
+  width: 18px;
+  height: auto;
+  min-height: 18px;
+  margin: 0 -5px 0 2px;
   opacity: 1;
-  height: 22px;
+  pointer-events: auto;
+  background:
+    linear-gradient(135deg, transparent 50%, var(--text) 50%) 5px 28% / 4px 4px,
+    linear-gradient(45deg, var(--text) 50%, transparent 50%) 9px 28% / 4px 4px,
+    linear-gradient(45deg, transparent 50%, var(--text) 50%) 5px 72% / 4px 4px,
+    linear-gradient(135deg, var(--text) 50%, transparent 50%) 9px 72% / 4px 4px;
+  background-repeat: no-repeat;
+  border-left: 1px solid var(--input-border);
+}
+
+.spin-input:disabled::-webkit-inner-spin-button {
+  opacity: 0.4;
 }
 
 :is(.panel-group, .cloud-dialog) .text-input.path-insideBackup {
@@ -210,12 +228,10 @@
 .icon-row .icon-button {
   min-width: 106px;
   padding: 0 10px;
-  height: 32px;
 }
 
 .editor-row .browse-button {
   width: 105px;
-  height: 28px;
 }
 
 /* Overrides / Automatic Backup: a form on the left, the illustration on the right. */
@@ -334,7 +350,6 @@
 
 .process-row .panel-button {
   width: 106px;
-  height: 28px;
 }
 
 .interval-row .interval-input {
@@ -433,7 +448,6 @@
 
 .browse-wide {
   min-width: 106px;
-  height: 32px;
 }
 
 .language-button.panel-button {
@@ -629,6 +643,7 @@
 
 .note-title {
   display: flex;
+  align-items: center;
   gap: 5px;
   font-size: 12px;
   font-weight: 700;
@@ -676,30 +691,29 @@ textarea.note-text {
 }
 
 .note-buttons button {
-  height: 25px;
+  min-width: 80px;
+  height: 30px;
   padding: 0 12px;
-  border: none;
+  background: var(--button-bg);
+  border: 1px solid var(--button-border);
   border-radius: 4px;
-  font-size: 12px;
+  color: var(--text);
 }
 
-.note-cancel {
-  background: #444444;
-  color: #dddddd;
+.note-buttons button:hover {
+  background: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
 }
 
-.note-cancel:hover {
-  background: #555555;
-}
-
-.note-save {
-  background: #c4a000;
-  color: #1a1a1a;
+.note-buttons button.note-save {
+  background: var(--save-bg);
+  border-color: var(--save-border);
+  color: #ffffff;
   font-weight: 700;
 }
 
-.note-save:hover {
-  background: #d4b400;
+.note-buttons button.note-save:hover {
+  background: var(--save-hover-bg);
 }
 
 [data-theme="light"] .note-popup {
@@ -717,22 +731,4 @@ textarea.note-text {
   background: #fafafa;
   border-color: #cccccc;
   color: #1a1a1a;
-}
-
-[data-theme="light"] .note-cancel {
-  background: #cccccc;
-  color: #333333;
-}
-
-[data-theme="light"] .note-cancel:hover {
-  background: #bbbbbb;
-}
-
-[data-theme="light"] .note-save {
-  background: #4f46e5;
-  color: #ffffff;
-}
-
-[data-theme="light"] .note-save:hover {
-  background: #4338ca;
 }

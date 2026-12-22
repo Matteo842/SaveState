@@ -1580,5 +1580,22 @@
   "Continue Without Them": "不恢复并继续",
   "The drive may not be connected. If you connect it now, this message closes by itself.": "驱动器可能未连接。如果现在连接，此消息会自动关闭。",
   "Installing the update...": "正在安装更新...",
-  "The new version is starting. This window closes by itself.": "新版本正在启动。此窗口会自动关闭。"
+  "The new version is starting. This window closes by itself.": "新版本正在启动。此窗口会自动关闭。",
+  "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.": "确定要删除配置“{0}”吗？<br><br>已创建的备份文件<b>不会被删除</b>。",
+  "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.": "确定要删除分组“{0}”吗？<br><br>其中的 {1} 个配置<b>不会被删除</b>，会重新显示。",
+  "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.": "确定要删除 <b>{0}</b> 个配置吗？<br><br>{1}{2}<br><br>已创建的备份文件<b>不会被删除</b>。",
+  "These profiles have automatic backup on:<br><br>{0}<br><br>Turn off \"Minimize to tray on close\" and <b>disable automatic backup</b> on all of them?": "以下配置已启用自动备份：<br><br>{0}<br><br>要关闭“关闭时最小化到托盘”并<b>停用自动备份</b>（全部配置）吗？",
+  "Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>\"Minimize to tray on close\" is <b>off</b>. Turn it on, so automatic backup can work?": "自动备份需要 SaveState 在关闭窗口后继续在后台运行。<br><br>“关闭时最小化到托盘”目前<b>已关闭</b>。要打开它，让自动备份正常工作吗？",
+  "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?": "在线同步会把每次自动备份上传到云端。<br><br>启用后，备份间隔不能短于 <b>{0} 分钟</b>。<br><br>当前间隔为 {1} 分钟。要改为 {0} 分钟吗？",
+  "The Steam game with AppID {0} is <b>not installed</b>, or its details could not be read from the Steam library.<br><br>Make sure that the game is installed and that SaveState found the right Steam folder.": "AppID 为 {0} 的 Steam 游戏<b>未安装</b>，或无法从 Steam 库读取其信息。<br><br>请确认游戏已安装，并且 SaveState 找到了正确的 Steam 文件夹。",
+  "The dropped folder does not contain any <b>executable or shortcut</b>.<br><br>To add a profile, drop the program of the game or emulator (.exe) or its shortcut, not a save folder.<br><br>Folder:<br>{0}": "拖入的文件夹中<b>没有可执行文件或快捷方式</b>。<br><br>要添加配置，请拖入游戏或模拟器的程序（.exe）或其快捷方式，而不是存档文件夹。<br><br>文件夹：<br>{0}",
+  "{0} file": "{0} 个文件",
+  "{0} ({1} save)": "{0}（{1} 个存档）",
+  "{0} file detected": "检测到 {0} 个文件",
+  "{0} item": "{0} 个项目",
+  "{0} Steam game selected": "已选择 {0} 个 Steam 游戏",
+  "Could not copy. The text is selected: press Ctrl+C.": "无法复制。文本已选中，请按 Ctrl+C。",
+  "Same buttons as shortcut {0}: only that one works.": "与快捷操作 {0} 的按键相同：只有那一个有效。",
+  "Password saved": "密码已保存",
+  "Choose the file or folder": "选择文件或文件夹"
 }

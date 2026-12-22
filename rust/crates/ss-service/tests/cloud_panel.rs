@@ -8,7 +8,7 @@ mod cloud_fixture;
 use std::fs;
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cloud_fixture::{Fixture, alpha_id, back_up_alpha, fake_google, zips};
 use serde_json::json;
@@ -190,6 +190,25 @@ fn ftp_says_what_is_wrong() {
     let closed = free.local_addr().expect("address").port();
     drop(free);
     assert_eq!(code(&ftp(closed, "", "", false, true)), "cloudConnect");
+}
+
+#[test]
+fn differs_from_3x_a_test_does_not_wait_a_minute_for_a_silent_server() {
+    let fixture = Fixture::new(&json!({}));
+    let service = fixture.open();
+    // Takes the connection and never says a word: the FTP client itself
+    // waits 60 seconds for the greeting.
+    let silent = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = silent.local_addr().expect("address").port();
+    let start = Instant::now();
+    let error = service
+        .cloud_test_within(
+            &ftp(port, "bob", "pw", false, true),
+            Duration::from_millis(300),
+        )
+        .unwrap_err();
+    assert_eq!(error.code(), "cloudConnect");
+    assert!(start.elapsed() < Duration::from_secs(10));
 }
 
 #[test]

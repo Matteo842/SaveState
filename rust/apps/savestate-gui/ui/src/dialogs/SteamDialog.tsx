@@ -270,7 +270,7 @@ export function SteamDialog({
       <div className="steam-status" role="status" title={status}>
         {status}
       </div>
-      <div className="dialog-buttons steam-buttons">
+      <div className="dialog-buttons">
         <button type="button" className="save-button" disabled={picked.length === 0} onClick={() => onDone(picked)}>
           {configureText(checked.size)}
         </button>
@@ -337,7 +337,7 @@ export function SteamAccountDialog({
       </select>
       <div className="dialog-buttons">
         <button type="button" className="save-button" onClick={() => onDone(account)}>
-          OK
+          {tr("OK")}
         </button>
         <button type="button" onClick={() => onDone(null)}>
           {tr("Cancel")}

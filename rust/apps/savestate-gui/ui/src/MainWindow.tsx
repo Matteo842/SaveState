@@ -53,10 +53,16 @@ import {
   Icon,
   ManageBackupsIcon,
   MinimizeGlyph,
+  MinusGlyph,
+  PlusGlyph,
 } from "./gui_components/svg_icons";
 
 /** How long the note "still open in the tray" stays (3.x balloon: 2-3 s). */
 const HIDDEN_HINT_MS = 3000;
+/** A passing message in the status bar, over one that must stay. */
+const STATUS_OVER_NOTICE_MS = 8000;
+/** "Backup Selected": longer texts get smaller letters, to leave room for the "+". */
+const LONG_BACKUP_TEXT = 15;
 
 /** 3.x connects half a second after the window is up. */
 const CLOUD_CONNECT_DELAY_MS = 500;
@@ -628,7 +634,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       if (targets.length > 5) list += tr("<br>• ... and {0} more", targets.length - 5);
       title = tr("Confirm Multiple Deletion");
       text = tr(
-        "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br><b>This does not delete already created backup files.</b>",
+        "Are you sure you want to delete <b>{0}</b> profiles?<br><br>{1}{2}<br><br>Backup files already created are <b>not deleted</b>.",
         targets.length,
         list,
         groups ? tr("<br><br><b>Note:</b> {0} group(s) will be ungrouped (members become visible).", groups) : "",
@@ -636,14 +642,14 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     } else if (first.isGroup) {
       title = tr("Confirm Group Deletion");
       text = tr(
-        "Are you sure you want to delete the group '{0}'?<br><br><b>This group contains {1} profile(s).</b><br><br>The member profiles will NOT be deleted - they will become visible again.",
+        "Are you sure you want to delete the group '{0}'?<br><br>Its {1} profile(s) are <b>not deleted</b>: they become visible again.",
         escapeHtml(first.name),
         first.members.length,
       );
     } else {
       title = tr("Confirm Deletion");
       text = tr(
-        "Are you sure you want to delete the profile '{0}'?<br><br><b>This does not delete already created backup files.</b>",
+        "Are you sure you want to delete the profile '{0}'?<br><br>Backup files already created are <b>not deleted</b>.",
         escapeHtml(first.name),
       );
     }
@@ -1011,6 +1017,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       : selectedRows.length > 1
         ? tr("Backup Selected")
         : tr("Backup");
+  const hasToggle = profiles.length >= 3 && !busy;
   const backupEnabled = busy ? job?.kind === "backup" : backupMode === "all" ? hasProfiles : hasSelection;
   const backupTooltip = backupMode === "all" ? tr("Back up ALL profiles sequentially") : tr("Back up the selected profile");
   // Nothing else to say: who makes the automatic backups, if not this window.
@@ -1020,6 +1027,13 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
       : runner.state === "failed"
         ? tr("Automatic backup is not running: {0}", runner.error.message)
         : "";
+  // A message that must stay is hidden by the ones that come and go only for
+  // a while.
+  useEffect(() => {
+    if (!runnerText || !status) return;
+    const timer = setTimeout(() => setStatus(""), STATUS_OVER_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [runnerText, status]);
   const transfer = cloud.transfer;
   const statusText = job
     ? `${job.label} ${job.percent}%`
@@ -1165,7 +1179,7 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
           <legend>{tr("Actions")}</legend>
           <div className="group-body">
             <CenteredIconButton
-              className={`action-button backup-button ${busy ? "cancel-mode" : ""}`}
+              className={`action-button backup-button ${busy ? "cancel-mode" : ""} ${hasToggle ? "with-toggle" : ""} ${hasToggle && backupText.length > LONG_BACKUP_TEXT ? "long-text" : ""}`}
               icon={busy ? undefined : <Icon name="backup" size={26} />}
               text={backupText}
               disabled={!backupEnabled || cloudBusy}
@@ -1173,14 +1187,14 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
               onClick={onBackup}
               padAction="backup"
             >
-              {profiles.length >= 3 && !busy && (
+              {hasToggle && (
                 <button
                   type="button"
                   className="backup-toggle"
                   title={backupMode === "all" ? tr("Switch to 'Backup Single' mode") : tr("Switch to 'Backup All' mode - Click to toggle")}
                   onClick={() => setBackupMode(backupMode === "all" ? "single" : "all")}
                 >
-                  {backupMode === "all" ? "-" : "+"}
+                  {backupMode === "all" ? <MinusGlyph size={11} /> : <PlusGlyph size={11} />}
                 </button>
               )}
             </CenteredIconButton>

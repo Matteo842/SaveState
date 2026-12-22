@@ -123,10 +123,6 @@
   white-space: nowrap;
 }
 
-.steam-buttons {
-  justify-content: center;
-}
-
 /* ---- Small windows with a combo box ---- */
 .combo-row {
   display: flex;
@@ -254,20 +250,12 @@
   padding: 0;
   background: transparent;
   border-color: transparent;
+  color: inherit;
 }
 
 .dialog-body button.game-card-bin:hover:enabled {
   background: var(--button-hover-bg);
   border-color: var(--button-hover-border);
-}
-
-.games-buttons .bottom-spacer {
-  flex: 1;
-}
-
-.dialog-body .games-buttons button {
-  min-width: 120px;
-  height: 34px;
 }
 
 /* ---- RetroArch and ares: first the core or the console ---- */

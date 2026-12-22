@@ -54,7 +54,7 @@ export function WebdavConfigDialog({ service, initial, ask, onSaved, onClose }: 
             className="text-input"
             autoFocus
             value={form.url}
-            placeholder="https://your-server.com/remote.php/dav/files/username/"
+            placeholder="https://server.com/remote.php/dav/files/username/"
             onChange={(event) => change({ url: event.target.value })}
           />
           <span />

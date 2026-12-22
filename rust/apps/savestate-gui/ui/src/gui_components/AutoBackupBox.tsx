@@ -212,7 +212,7 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
       const answer = await ask({
         title: tr("Minimize to tray required"),
         text: tr(
-          'Automatic backup needs SaveState to keep running in the background after you close the window.<br><br><b>The "Minimize to tray on close" setting is currently off. Enable it now</b> so automatic backup can work?',
+          'Automatic backup needs SaveState to keep running in the background after you close the window.<br><br>"Minimize to tray on close" is <b>off</b>. Turn it on, so automatic backup can work?',
         ),
         rich: true,
         icon: "question",
@@ -249,7 +249,7 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
     const answer = await ask({
       title: tr("Backup interval too short"),
       text: tr(
-        "Online sync uploads each automatic backup to the cloud.<br><br><b>With online sync enabled, the backup interval cannot be shorter than {0} minutes.</b><br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?",
+        "Online sync uploads each automatic backup to the cloud.<br><br>With online sync the interval cannot be shorter than <b>{0} minutes</b>.<br><br>Your current interval is {1} minute(s). Increase it to {0} minutes?",
         MIN_INTERVAL_WITH_SYNC,
         minutes,
       ),

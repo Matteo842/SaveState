@@ -319,6 +319,13 @@ pub async fn update_install(app: AppHandle, state: State<'_, AppState>) -> Answe
     .await
 }
 
+/// Whether a backup, a restore or a transfer runs now: the dialog takes its
+/// "wait until it ends" away by itself.
+#[tauri::command]
+pub async fn is_busy(state: State<'_, AppState>) -> Answer<bool> {
+    Ok(service(&state)?.is_busy())
+}
+
 /// "Skip this version" (`skip`), or no longer.
 #[tauri::command]
 pub async fn update_skip(skip: bool, app: AppHandle, state: State<'_, AppState>) -> Answer<()> {

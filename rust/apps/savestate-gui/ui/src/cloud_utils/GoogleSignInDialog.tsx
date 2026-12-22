@@ -7,6 +7,7 @@ import type { Service } from "../api/service";
 import { asErrorView, type GoogleAddress } from "../api/types";
 import { tr } from "../common/i18n";
 import { Dialog } from "../dialogs/Dialog";
+import { CopyGlyph } from "../gui_components/svg_icons";
 import { pasteError } from "./cloudMessages";
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 
 export function GoogleSignInDialog({ service, address, onCancel }: Props) {
   const [copied, setCopied] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [pasted, setPasted] = useState("");
   const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -27,11 +29,15 @@ export function GoogleSignInDialog({ service, address, onCancel }: Props) {
   }, [copied]);
 
   const copy = async () => {
+    setRefused(false);
     try {
       await navigator.clipboard.writeText(address.url);
     } catch {
       area.current?.select();
-      if (!document.execCommand("copy")) return;
+      if (!document.execCommand("copy")) {
+        setRefused(true);
+        return;
+      }
     }
     setCopied(true);
   };
@@ -58,8 +64,14 @@ export function GoogleSignInDialog({ service, address, onCancel }: Props) {
       <textarea ref={area} className="google-url" readOnly spellCheck={false} value={address.url} />
       <div className="dialog-row google-row">
         <button type="button" disabled={!address.url} onClick={() => void copy()}>
+          <CopyGlyph size={16} />
           {copied ? tr("Copied!") : tr("Copy URL")}
         </button>
+        {refused && (
+          <span className="copy-problem" role="alert">
+            {tr("Could not copy. The text is selected: press Ctrl+C.")}
+          </span>
+        )}
       </div>
       <input
         className="text-input"
