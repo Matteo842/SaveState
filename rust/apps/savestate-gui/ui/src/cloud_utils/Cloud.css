@@ -243,6 +243,11 @@
   gap: 12px;
 }
 
+/* The letters of the controller take room of their own. */
+[data-pad="on"] .cloud-buttons {
+  gap: 8px;
+}
+
 .cloud-buttons .panel-button:first-child {
   min-width: 114px;
 }

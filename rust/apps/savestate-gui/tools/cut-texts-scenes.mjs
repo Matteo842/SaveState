@@ -105,6 +105,7 @@ export const SCENES = [
   { name: "update-busy", query: "update=busy", steps: UPDATE.replace(/}$/, `await h.press("Install and restart"); await h.sleep(100); }`) },
   ...["first", "first-found", "portable", "pointer", "pointer-new", "broken", "locked", "folder", "folder-other", "copy-failed", "old", "old-running", "old-open", "notes"].map((state) => ({ name: `start-${state}`, query: `start=${state}`, steps: START })),
   // ---- Cloud
+  { name: "cloud-pad", query: "cloud=ready&pad=on", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); for (const box of document.querySelectorAll(".cloud-table tbody input")) h.click(box); await h.sleep(700); pad.press("Down", 1); await h.sleep(300); }` },
   { name: "cloud", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); }` },
   { name: "cloud-off", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); }` },
   { name: "cloud-damaged", query: "cloud=damaged", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-note"); }` },

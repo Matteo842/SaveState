@@ -395,10 +395,10 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
             {tr("Cancel Operation")}
           </button>
         ) : (
+          // No letter of the controller: View/Select is the gear, always.
           <button
             type="button"
             className="panel-button danger-button"
-            data-pad-key="View/Select"
             disabled={inCloud.length === 0}
             onClick={() => void start("delete", inCloud)}
           >
