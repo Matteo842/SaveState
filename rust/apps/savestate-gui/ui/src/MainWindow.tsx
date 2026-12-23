@@ -936,15 +936,12 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
     setStatus(tr("Controller settings saved."));
   };
 
-  /** Where the arrows go; false: there is no row. */
+  /** The arrows and LB/RB: at the first and the last row it stays, as in 3.x. */
   const moveSelection = (step: number) => {
-    if (visibleRows.length === 0) return false;
-    if (busy) return true;
+    if (visibleRows.length === 0 || busy) return;
     const at = visibleRows.findIndex((row) => row.id === selection.anchor);
-    const next = at < 0 ? 0 : Math.min(visibleRows.length - 1, Math.max(0, at + step));
-    const { id } = visibleRows[next];
+    const { id } = visibleRows[at < 0 ? 0 : Math.min(visibleRows.length - 1, Math.max(0, at + step))];
     setSelection({ ids: [id], anchor: id });
-    return next !== at;
   };
 
   /** The menu of the row, as a right click in its middle. */
@@ -1145,7 +1142,6 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
           <button
             type="button"
             className="title-button"
-            data-pad-above
             data-pad-key={cloudPanel ? "View/Select" : undefined}
             disabled={busy || cloudBusy || inStep}
             title={cloudPanel ? tr("Cloud Settings") : undefined}

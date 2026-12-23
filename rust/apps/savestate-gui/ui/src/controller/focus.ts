@@ -8,8 +8,13 @@
 // arrows move, and there A presses the green button. What has a button of
 // its own says so with `data-pad-key`.
 //
-// On the Home the buttons do what the user chose in the settings, by
-// pressing the same button on screen that the mouse would press.
+// A list is one thing: up and down go from row to row, out of it only from
+// its first or last row, and back in to the row left before. Everywhere the
+// opposite arrow takes back the last move.
+//
+// On the Home the arrows only move the selected profile, as in 3.x. The
+// buttons do what the user chose in the settings, by pressing the same button
+// on screen that the mouse would press; nothing there takes the focus.
 //
 // The focus of the controller is an attribute (`data-pad-focus`), never the
 // focus of the browser: Tab and the text fields go on as they are.
@@ -28,8 +33,8 @@ const SCROLL_STEP = 60;
 
 /** What the Home does by itself, without a button on screen. */
 export interface HomeActions {
-  /** Moves the selected row; false: it is already the first (or the last). */
-  move: (step: number) => boolean;
+  /** Moves the selected row; at the first and the last one it stays. */
+  move: (step: number) => void;
   /** `backup_all`, `context_menu`, `delete` and `back`. */
   run: (action: string) => void;
   /** `free`: no dialog and no panel is open. */
@@ -44,11 +49,16 @@ const CONTROLS = [
   "[role=option]",
   "[data-pad-scroll]",
   "[data-pad-popup] li",
-  "[data-pad-list]",
 ].join(",");
-/** Not controls of their own: B, X or the list around them does it. */
-const INSIDE = "[role=option], [data-pad-scroll], [data-pad-list]";
+/** Not controls of their own: B, X or the row around them does it. */
+const INSIDE = "[role=option], [data-pad-scroll]";
 const NOT_CONTROLS = ".dialog-close, .language-close, [data-pad-skip], input[type=hidden]";
+
+/** The lists: games, backups, the members of a group, shortcuts, the cloud. */
+const LISTS = "[role=listbox], [role=list], .check-list, .pad-shortcut-list, tbody";
+/** What takes back a move. */
+const BACK = { up: "down", down: "up", left: "right", right: "left" } as const;
+const listOf = (element: Element) => element.closest<HTMLElement>(LISTS);
 
 type Place = { kind: "layer" | "popup" | "panel" | "home"; root: HTMLElement };
 
@@ -62,6 +72,24 @@ function rectOf(element: Element): Rect {
   return { left, top, right, bottom };
 }
 
+/** The part of a list that is on screen: the rows scrolled away are not. */
+function shownRect(list: HTMLElement): Rect {
+  const rect = rectOf(list);
+  for (let area = list.parentElement; area; area = area.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(area).overflowY)) continue;
+    const { top, bottom } = rectOf(area);
+    rect.top = Math.max(rect.top, top);
+    rect.bottom = Math.min(rect.bottom, bottom);
+  }
+  return rect;
+}
+
+/** The one of `others` a move goes to. */
+function nearest(to: ControllerDirection, from: Rect, others: HTMLElement[]): HTMLElement | null {
+  const rects = others.map((other) => (other.matches(LISTS) ? shownRect(other) : rectOf(markOf(other))));
+  return others[nextIn(to, from, rects)] ?? null;
+}
+
 function controlsOf(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(CONTROLS)].filter(
     (element) =>
@@ -72,6 +100,7 @@ function controlsOf(root: HTMLElement): HTMLElement[] {
   );
 }
 
+const rowsOf = (list: HTMLElement, controls: HTMLElement[]) => controls.filter((element) => listOf(element) === list);
 const isOption = (element: Element) => element.matches("[role=option]") && !element.closest("[data-pad-popup]");
 const isTyped = (element: Element) =>
   element.matches("textarea, input:not([type=checkbox], [type=radio], [type=button], [type=number])");
@@ -108,16 +137,14 @@ export class PadFocus {
   private active = false;
   private focused: HTMLElement | null = null;
   private place: Place | null = null;
-  /** Where the focus was in each place, to come back to it. */
+  /** Where the focus was in each place and in each list, to come back to it. */
   private readonly before = new WeakMap<HTMLElement, { element: HTMLElement; index: number }>();
+  /** The last move, and the arrow that takes it back. */
+  private last: { from: HTMLElement; at: HTMLElement; back: ControllerDirection } | null = null;
   /** The user moved since the place opened: the first choice is over. */
   private moved = false;
   /** On the Home: LT is down, so the buttons are for General. */
   private general = false;
-  /** On the Home: out of the list, on one of the other controls. */
-  private away = false;
-  /** On the Home: in the list, on the star of the selected row. */
-  private onStar = false;
   /** Something opened while a button was down. */
   private mustRelease = false;
   private down: string[] = [];
@@ -272,8 +299,6 @@ export class PadFocus {
   private sleep() {
     if (!this.active) return;
     this.active = false;
-    this.away = false;
-    this.onStar = false;
     this.observer?.disconnect();
     this.observer = null;
     this.focused = null;
@@ -376,16 +401,25 @@ export class PadFocus {
   }
 
   private remember(controls: HTMLElement[]) {
-    if (!this.focused || !this.place) return;
-    this.before.set(this.place.root, { element: this.focused, index: controls.indexOf(this.focused) });
+    const element = this.focused;
+    if (!element || !this.place) return;
+    this.before.set(this.place.root, { element, index: controls.indexOf(element) });
+    const list = listOf(element);
+    if (list) this.before.set(list, { element, index: rowsOf(list, controls).indexOf(element) });
+  }
+
+  /** Where the focus was in `root`, or what took the place of a row that is gone. */
+  private lastIn(root: HTMLElement, controls: HTMLElement[]): HTMLElement | null {
+    const before = this.before.get(root);
+    if (!before) return null;
+    return controls.includes(before.element) ? before.element : (controls[Math.min(before.index, controls.length - 1)] ?? null);
   }
 
   private firstChoice({ root }: Place, controls: HTMLElement[]): HTMLElement | null {
     // Back from a dialog, or the row that was here is gone.
-    const before = this.before.get(root);
-    if (before) {
+    if (this.before.has(root)) {
       this.moved = true;
-      return controls.includes(before.element) ? before.element : (controls[Math.min(before.index, controls.length - 1)] ?? null);
+      return this.lastIn(root, controls);
     }
     const chosen = controls.find((element) => element.matches("[data-pad-first]"));
     if (chosen) return chosen;
@@ -441,39 +475,11 @@ export class PadFocus {
   }
 
   private showHome(root: HTMLElement) {
-    const html = document.documentElement;
-    const list = root.querySelector<HTMLElement>("[data-pad-list]");
-    if (!list && !this.away) this.away = true;
-    if (this.away && !this.general) {
-      const controls = controlsOf(root);
-      if (!this.focused || !controls.includes(this.focused)) {
-        const before = this.before.get(root)?.element;
-        this.focused =
-          (before && controls.includes(before) ? before : null) ??
-          controls.find((element) => element.closest(".general-group")) ??
-          controls[0] ??
-          null;
-      }
-      this.remember(controls);
-      html.dataset.padSection = "away";
-      if (this.focused) {
-        this.markFocus(this.focused);
-        if (this.focused.matches(".centered-icon-button")) this.badge(this.focused, "A");
-      }
-      return;
-    }
-    html.dataset.padSection = this.general ? "general" : "actions";
-    const star = this.onStar && !this.general ? starOf(root) : null;
-    if (star) {
-      this.markFocus(star);
-      // The list puts the favorites first: the row may be somewhere else now.
-      star.scrollIntoView?.({ block: "nearest" });
-    }
+    document.documentElement.dataset.padSection = this.general ? "general" : "actions";
     const attribute = this.general ? "data-pad-general" : "data-pad-action";
     for (const button of PAD_BUTTONS) {
       const action = this.mappings[button];
-      // On the star A is for the star.
-      if (action && !(star && button === "A")) this.badge(root.querySelector<HTMLElement>(`[${attribute}="${action}"]:not(:disabled)`), button);
+      if (action) this.badge(root.querySelector<HTMLElement>(`[${attribute}="${action}"]:not(:disabled)`), button);
     }
   }
 
@@ -486,28 +492,59 @@ export class PadFocus {
       changeValue(this.changing.element, to);
       return;
     }
+    const vertical = to === "up" || to === "down";
     if (place.kind === "home") {
-      this.goHome(place.root, to, repeat);
+      // The arrows are for the list only, as in 3.x: the buttons have their
+      // letters, and to the side there is nothing.
+      if (vertical) this.home?.move(to === "down" ? 1 : -1);
       return;
     }
     const focused = this.focused;
-    const vertical = to === "up" || to === "down";
     this.stopTyping();
     if (focused?.matches("[data-pad-scroll]") && vertical && scrollBy(focused, to === "down" ? SCROLL_STEP : -SCROLL_STEP)) return;
     const controls = controlsOf(place.root);
-    const next = focused ? this.neighbour(to, focused, controls) : controls[0];
-    if (next) this.focus(next, controls);
-    else if (vertical) scrollPage(place.root, focused, to === "down" ? SCROLL_STEP : -SCROLL_STEP);
+    const next = focused ? this.neighbour(to, focused, controls, repeat) : controls[0];
+    if (next) {
+      this.last = focused && { from: focused, at: next, back: BACK[to] };
+      this.focus(next, controls);
+    } else if (vertical) scrollPage(place.root, focused, to === "down" ? SCROLL_STEP : -SCROLL_STEP);
   }
 
-  private neighbour(to: ControllerDirection, from: HTMLElement, controls: HTMLElement[]): HTMLElement | null {
-    const others = controls.filter((element) => element !== from);
-    const next = nextIn(
-      to,
-      rectOf(markOf(from)),
-      others.map((element) => rectOf(markOf(element))),
-    );
-    return others[next] ?? null;
+  private neighbour(to: ControllerDirection, from: HTMLElement, controls: HTMLElement[], repeat: boolean): HTMLElement | null {
+    const vertical = to === "up" || to === "down";
+    const list = listOf(from);
+    const rect = rectOf(markOf(from));
+    const undone = this.last?.at === from && this.last.back === to && controls.includes(this.last.from) ? this.last.from : null;
+    // Into a list from outside it is not a step of the list: there the rows come first.
+    if (undone && listOf(undone) === list) return undone;
+    if (list) {
+      const row = nearest(to, rect, rowsOf(list, controls).filter((other) => other !== from));
+      // An arrow held down stops at the end of the list.
+      if (row || (vertical && repeat)) return row;
+      if (vertical) {
+        const { top, bottom } = shownRect(list);
+        Object.assign(rect, { top, bottom });
+      }
+    }
+    if (undone) return undone;
+    // From outside a list is one thing, as big as what is seen of it.
+    const others = new Set(controls.map((element) => listOf(element) ?? element));
+    others.delete(list ?? from);
+    const next = nearest(to, rect, [...others]);
+    return next?.matches(LISTS) ? this.rowToEnter(to, next, rowsOf(next, controls)) : next;
+  }
+
+  /** The selected row, or the one left before, or the first one on the way. */
+  private rowToEnter(to: ControllerDirection, list: HTMLElement, rows: HTMLElement[]): HTMLElement | null {
+    const selected = this.choosing ? undefined : rows.find((row) => row.getAttribute("aria-selected") === "true");
+    const before = selected ?? this.lastIn(list, rows);
+    if (before) return before;
+    const { top, bottom } = shownRect(list);
+    const seen = rows.filter((row) => {
+      const rect = rectOf(markOf(row));
+      return rect.bottom > top && rect.top < bottom;
+    });
+    return (to === "up" ? seen.at(-1) : seen[0]) ?? rows[0] ?? null;
   }
 
   private focus(element: HTMLElement, controls: HTMLElement[]) {
@@ -525,58 +562,14 @@ export class PadFocus {
     press(element);
   }
 
-  private goHome(root: HTMLElement, to: ControllerDirection, repeat: boolean) {
-    if (!this.away) {
-      let next: HTMLElement | null = null;
-      if (!this.general && (to === "left" || (to === "right" && this.onStar)) && starOf(root)) {
-        // To the left of the row is its star, and to the right of the star
-        // the row again.
-        if (this.onStar && to === "left") return;
-        this.onStar = !this.onStar;
-        this.refresh();
-        return;
-      }
-      if (to === "down" || to === "up") {
-        // Above the first row is the title bar (not while the arrow is held).
-        const moved = this.home?.move(to === "down" ? 1 : -1);
-        if (!moved && to === "up" && !repeat) next = root.querySelector<HTMLElement>("[data-pad-above]:not(:disabled)");
-      } else {
-        // To the side there is no row: the buttons, then everything else.
-        next = root.querySelector<HTMLElement>(".actions-group button:not(:disabled), .general-group button:not(:disabled)");
-      }
-      if (!next || this.general) return;
-      this.away = true;
-      this.onStar = false;
-      this.focused = next;
-      this.refresh();
-      return;
-    }
-    const controls = controlsOf(root);
-    const next = this.focused && this.neighbour(to, this.focused, controls);
-    if (!next) return;
-    if (next.matches("[data-pad-list]")) {
-      this.backToList();
-      return;
-    }
-    this.focused = next;
-    next.scrollIntoView?.({ block: "nearest" });
-    this.refresh();
-  }
-
-  private backToList() {
-    this.away = false;
-    this.focused = null;
-    if (this.place) this.before.delete(this.place.root);
-    this.refresh();
-  }
-
   /** LB and RB: a page of a list, or of a long text. */
   private page(place: Place, step: number) {
     let next = this.focused;
     if (next && isOption(next)) {
-      const rows = controlsOf(place.root).filter(isOption);
+      const controls = controlsOf(place.root);
+      const rows = controls.filter(isOption);
       next = rows[Math.min(rows.length - 1, Math.max(0, rows.indexOf(next) + step * PAGE_ROWS))];
-      this.focus(next, controlsOf(place.root));
+      this.focus(next, controls);
       return;
     }
     const area = place.root.querySelector<HTMLElement>("[data-pad-scroll]") ?? next;
@@ -693,23 +686,6 @@ export class PadFocus {
   }
 
   private homeButton(root: HTMLElement, button: string) {
-    if (this.away && !this.general) {
-      if (button === "A" && this.focused) {
-        this.use(this.focused);
-        return;
-      }
-      if (button === "B") {
-        if (!this.stopTyping() && root.querySelector("[data-pad-list]")) this.backToList();
-        return;
-      }
-    }
-    const star = this.onStar && !this.away && !this.general ? starOf(root) : null;
-    if (star && (button === "A" || button === "B")) {
-      if (button === "A") press(star);
-      else this.onStar = false;
-      this.refresh();
-      return;
-    }
     const action = this.mappings[button];
     if (!action) return;
     if (action === "page_up" || action === "page_down") {
@@ -730,12 +706,6 @@ export class PadFocus {
     }
     this.home?.run(action);
   }
-}
-
-/** The star of the selected row of the Home; none with no row, or several. */
-function starOf(root: HTMLElement): HTMLElement | null {
-  const rows = root.querySelectorAll('[data-pad-list] [role=row][aria-selected="true"]');
-  return rows.length === 1 ? rows[0].querySelector<HTMLElement>("[data-pad-star]") : null;
 }
 
 /** One choice further (down, as in an open list), or one more (up). */

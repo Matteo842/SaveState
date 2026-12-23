@@ -56,12 +56,13 @@ test("four buttons start the choice again after a release", () => {
   expect(capture).toMatchObject({ buttons: ["B"], done: true });
 });
 
-test("differs_from_3x_a_button_inside_another_one_is_to_its_right", () => {
-  const backup = { left: 0, top: 0, right: 200, bottom: 44 };
-  const plus = { left: 172, top: 13, right: 194, bottom: 31 };
-  const restore = { left: 220, top: 0, right: 420, bottom: 44 };
-  expect(nextIn("right", backup, [restore, plus])).toBe(1);
-  expect(nextIn("right", plus, [backup, restore])).toBe(1);
-  expect(nextIn("left", plus, [backup, restore])).toBe(0);
-  expect(nextIn("left", restore, [plus, backup])).toBe(1);
+test("differs_from_3x_a_button_inside_another_control_is_to_its_right", () => {
+  // The arrow of "Game process": in 3.x only the mouse opened that list.
+  const field = { left: 0, top: 0, right: 200, bottom: 28 };
+  const arrow = { left: 179, top: 1, right: 199, bottom: 27 };
+  const next = { left: 220, top: 0, right: 420, bottom: 28 };
+  expect(nextIn("right", field, [next, arrow])).toBe(1);
+  expect(nextIn("right", arrow, [field, next])).toBe(1);
+  expect(nextIn("left", arrow, [field, next])).toBe(0);
+  expect(nextIn("left", next, [arrow, field])).toBe(1);
 });

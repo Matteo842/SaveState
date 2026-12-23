@@ -13,17 +13,23 @@ let stop: () => void;
 let closers: (() => void)[] = [];
 let clock = 0;
 const home = {
-  move: vi.fn<HomeActions["move"]>(() => true),
+  move: vi.fn<HomeActions["move"]>(moveRow),
   run: vi.fn<HomeActions["run"]>(),
   shortcut: vi.fn<HomeActions["shortcut"]>(),
 };
+/** The selected row of the Home, moved as MainWindow does. */
+let homeRow = -1;
+let rowCount = 4;
+function moveRow(step: number) {
+  if (rowCount > 0) homeRow = homeRow < 0 ? 0 : Math.min(rowCount - 1, Math.max(0, homeRow + step));
+}
 /** The buttons pressed, by id. */
 let clicks: string[] = [];
 
 const HOME = `
   <div class="main-window">
-    <button id="gear" data-pad-above data-at="600 0 28 28">gear</button>
-    <div class="profile-table" data-pad-list data-at="0 40 700 300">
+    <button id="gear" data-at="600 0 28 28">gear</button>
+    <div class="profile-table" data-at="0 40 700 300">
       <button class="delete-profile" id="bin" data-at="650 60 20 20"></button>
     </div>
     <fieldset class="actions-group">
@@ -36,6 +42,7 @@ const HOME = `
       <button id="steam" class="centered-icon-button" data-pad-general="restore" data-at="220 400 200 34">Steam</button>
       <button id="cloud" class="centered-icon-button" data-pad-general="context_menu" data-at="440 400 200 34">Cloud</button>
     </fieldset>
+    <button id="log" data-at="600 440 28 28">log</button>
   </div>`;
 
 beforeEach(() => {
@@ -49,6 +56,8 @@ beforeEach(() => {
   });
   document.body.innerHTML = HOME;
   clicks = [];
+  homeRow = -1;
+  rowCount = 4;
   document.body.addEventListener("click", clicked);
   for (const mock of Object.values(home)) mock.mockClear();
   pad = new PadFocus();
@@ -221,32 +230,54 @@ test("the button that cancels a backup is not pressed as Backup", () => {
   expect(home.run).not.toHaveBeenCalled();
 });
 
-test("differs_from_3x_the_other_controls_of_the_home_can_be_reached", () => {
-  // In 3.x the title bar and the bottom row were only for the mouse.
+test("on the Home the arrows only move the selected profile", () => {
   wake();
-  go("right");
-  expect(focused()).toEqual(["backup"]);
-  go("down");
-  expect(focused()).toEqual(["new"]);
-  press("A");
-  expect(clicks).toEqual(["new"]);
-  go("up", 2);
-  // Up from the buttons is the list again.
-  expect(focused()).toEqual([]);
-  expect(document.documentElement.dataset.padSection).toBe("actions");
-  go("left");
-  press("B");
-  expect(document.documentElement.dataset.padSection).toBe("actions");
-  expect(home.run).not.toHaveBeenCalled();
-  // Above the first row is the title bar, but not for an arrow held down.
-  home.move.mockReturnValue(false);
-  hear({ type: "move", to: "up", repeat: true });
-  expect(focused()).toEqual([]);
+  const never = () => {
+    expect(focused()).toEqual([]);
+    expect(document.documentElement.dataset.padSection).toBe("actions");
+  };
+  // Pressed again and again, not only held: it stays on the last row.
+  for (let at = 0; at < 12; at += 1) {
+    go("down");
+    never();
+  }
+  expect(homeRow).toBe(3);
   go("up");
-  expect(focused()).toEqual(["gear"]);
+  expect(homeRow).toBe(2);
+  for (const to of ["left", "right"] as const) {
+    go(to, 3);
+    never();
+    go("down");
+    go("up");
+    expect(homeRow).toBe(2);
+  }
+  for (let at = 0; at < 12; at += 1) {
+    go("up");
+    never();
+  }
+  expect(homeRow).toBe(0);
   go("down");
+  expect(homeRow).toBe(1);
+  // A is still for "Backup", wherever the arrows were pressed.
+  press("A");
+  expect(clicks).toEqual(["backup"]);
+});
+
+test("with no profile the arrows do nothing and the letters still work", () => {
+  rowCount = 0;
+  document.querySelector(".profile-table")?.remove();
+  wake();
+  for (const to of ["down", "up", "left", "right"] as const) go(to, 2);
   expect(focused()).toEqual([]);
-  home.move.mockReturnValue(true);
+  expect(badges()).toEqual({ A: "backup", X: "restore" });
+  hold("LT");
+  hear({ type: "ltHeld", on: true });
+  go("right");
+  expect(focused()).toEqual([]);
+  expect(badges()).toEqual({ A: "new", X: "steam", St: "cloud" });
+  hold("LT", "A");
+  hear({ type: "press", button: "A" });
+  expect(clicks).toEqual(["new"]);
 });
 
 test("differs_from_3x_a_dangerous_question_starts_on_the_safe_answer", () => {
@@ -312,6 +343,110 @@ test("a list selects while the arrows move and A presses the green button", () =
   press("A");
   expect(clicks).toContain("ok");
   expect(selected()).toEqual(["row2"]);
+});
+
+test("a list is left at its end and entered again on the same row", () => {
+  wake();
+  // The first two rows and the last ones are scrolled away, the last ones
+  // over the buttons.
+  const rows = Array.from({ length: 12 }, (_, at) => `<div role="option" aria-selected="false" id="row${at}" data-at="0 ${60 + at * 20} 300 20"></div>`);
+  dialog(`
+    <input id="filter" data-at="0 40 300 20">
+    <div role="listbox" data-at="0 100 300 100">${rows.join("")}</div>
+    <div class="dialog-buttons">
+      <button id="ok" class="save-button" data-at="0 210 80 30">OK</button>
+      <button id="cancel" data-at="100 210 80 30">Cancel</button>
+    </div>`);
+  go("down", 5);
+  expect(focused()).toEqual(["row5"]);
+  // Held down it stops at the last row; pressed again it goes on.
+  go("down", 20);
+  expect(focused()).toEqual(["row11"]);
+  go("down");
+  expect(focused()).toEqual(["cancel"]);
+  go("left");
+  // To the side of a button there is no row, not even a hidden one.
+  go("left");
+  expect(focused()).toEqual(["ok"]);
+  go("up");
+  expect(focused()).toEqual(["row11"]);
+  go("up", 30);
+  expect(focused()).toEqual(["row0"]);
+  go("up");
+  expect(focused()).toEqual(["filter"]);
+  expect(selected()).toEqual(["row0"]);
+  go("down");
+  expect(focused()).toEqual(["row0"]);
+});
+
+test("the table of the cloud is entered again on the row left before", () => {
+  wake();
+  const panel = document.createElement("fieldset");
+  panel.className = "panel-group";
+  const rows = Array.from({ length: 9 }, (_, at) => `<tr data-at="0 ${40 + at * 20} 600 20"><td><input type="checkbox" id="check${at}" data-at="5 ${42 + at * 20} 14 14"></td></tr>`);
+  // Five rows are seen.
+  panel.innerHTML = `
+    <button id="all" data-at="500 0 100 20"></button>
+    <div style="overflow-y: scroll" data-at="0 40 600 100"><table><tbody data-at="0 40 600 180">${rows.join("")}</tbody></table></div>
+    <button id="refresh" data-at="0 150 100 30"></button>
+    <button id="upload" data-at="200 150 100 30"></button>`;
+  document.body.append(panel);
+  settle();
+  const at = () => document.querySelector("[data-pad-focus] input")?.id ?? focused()[0];
+  pad.refresh();
+  expect(at()).toBe("all");
+  go("down");
+  expect(at()).toBe("check0");
+  go("down", 3);
+  go("right");
+  expect(at()).toBe("check3");
+  go("down", 20);
+  go("down");
+  expect(at()).toBe("upload");
+  go("up");
+  expect(at()).toBe("check8");
+  go("up", 20);
+  go("up");
+  expect(at()).toBe("all");
+  go("down");
+  expect(at()).toBe("check0");
+});
+
+test("the opposite arrow takes back the last move", () => {
+  wake();
+  // Under the two buttons on the right there is only one field, on the left.
+  dialog(`
+    <input id="path" data-at="0 0 300 20"><button id="browse" data-at="310 0 40 20"></button>
+    <label class="check-row" data-at="0 30 300 20"><input type="checkbox" id="own" data-at="0 30 20 20"></label>
+    <button id="reset" data-at="0 60 80 20"></button>`);
+  const at = () => document.querySelector("[data-pad-focus] input")?.id ?? focused()[0];
+  go("right");
+  expect(at()).toBe("browse");
+  go("down");
+  expect(at()).toBe("own");
+  go("up");
+  expect(at()).toBe("browse");
+  // Only the last one: from further down the way is the usual one.
+  go("down", 2);
+  expect(at()).toBe("reset");
+  go("up", 2);
+  expect(at()).toBe("path");
+});
+
+test("a list never entered before starts from the nearest row that is seen", () => {
+  wake();
+  const rows = Array.from({ length: 9 }, (_, at) => `<div role="listitem"><button id="bin${at}" data-at="560 ${40 + at * 20} 20 20"></button></div>`);
+  dialog(`
+    <div role="list" data-at="0 40 600 100">${rows.join("")}</div>
+    <button id="start" data-pad-first data-at="0 150 100 30"></button>`);
+  expect(focused()).toEqual(["start"]);
+  go("up");
+  expect(focused()).toEqual(["bin4"]);
+  // The row is taken away: the one that took its place.
+  document.getElementById("bin4")?.parentElement?.remove();
+  settle();
+  pad.refresh();
+  expect(focused()).toEqual(["bin5"]);
 });
 
 test("the list that arrives after the dialog gets the focus", () => {
@@ -494,41 +629,4 @@ test("while a search covers the window only its Cancel can be pressed", () => {
   close();
   expect(clicks).toEqual(["stop"]);
   expect(home.move).not.toHaveBeenCalled();
-});
-
-test("differs_from_3x_the_star_of_the_selected_row_can_be_reached", () => {
-  // In 3.x the star was only for the mouse.
-  const table = document.querySelector("[data-pad-list]");
-  if (!table) throw new Error("no list");
-  table.innerHTML = `
-    <div role="row" aria-selected="true"><div id="star1" data-pad-star data-at="0 60 34 36"></div></div>
-    <div role="row" aria-selected="false"><div id="star2" data-pad-star data-at="0 96 34 36"></div></div>`;
-  const stars: string[] = [];
-  table.addEventListener("mousedown", (event) => stars.push((event.target as HTMLElement).id));
-  wake();
-  go("left");
-  expect(focused()).toEqual(["star1"]);
-  // A is for the star now, the other buttons do as before.
-  expect(badges()).toEqual({ X: "restore" });
-  press("A");
-  expect(stars).toEqual(["star1"]);
-  expect(clicks).not.toContain("backup");
-  // Up and down stay on the stars.
-  const [first, second] = table.querySelectorAll("[role=row]");
-  first.setAttribute("aria-selected", "false");
-  second.setAttribute("aria-selected", "true");
-  go("down");
-  expect(home.move).toHaveBeenCalledWith(1);
-  expect(focused()).toEqual(["star2"]);
-  go("right");
-  expect(focused()).toEqual([]);
-  press("A");
-  expect(clicks).toContain("backup");
-  go("left");
-  press("B");
-  expect(focused()).toEqual([]);
-  // Several rows: no star of its own, the arrow goes to the buttons.
-  first.setAttribute("aria-selected", "true");
-  go("left");
-  expect(focused()).toEqual(["backup"]);
 });

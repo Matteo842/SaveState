@@ -131,7 +131,6 @@ export function ConsoleLog({ service, onClose }: { service: Service; onClose: ()
       <div
         ref={box}
         className="log-lines"
-        data-pad-scroll
         tabIndex={0}
         onScroll={(event) => {
           const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;

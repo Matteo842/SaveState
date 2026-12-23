@@ -81,7 +81,7 @@ const OVERLAP = 3;
 /** The one of `others` a move goes to, or -1. The nearest in that direction;
  *  for one that is not in the same column the way aside counts half (more, and a
  *  row with one button at its end would be skipped). A button drawn inside
- *  another one (the "+" of "Backup") is to the right of it. */
+ *  another one (the arrow of "Game process") is to the right of it. */
 export function nextIn(to: ControllerDirection, from: Rect, others: Rect[]): number {
   const vertical = to === "up" || to === "down";
   let best = -1;

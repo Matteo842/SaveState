@@ -178,7 +178,8 @@ primo avvio e log).
 - Dopo uno scaricamento, una cartella senza profilo si collega o diventa un
   profilo nuovo ("Configura il backup scaricato"). Doppio clic su una riga
   "da configurare" per riaprire la scelta.
-- Controller (pezzo 6): tutta la finestra si usa senza mouse. L'icona del
+- Controller (pezzo 6): i profili, le loro azioni, ogni finestra e ogni
+  pannello si usano senza mouse. L'icona del
   controller nella barra del titolo apre il pannello: interruttore, stato
   del collegamento, un'azione per ogni pulsante, fino a 3 scorciatoie da 1 a
   3 pulsanti per un profilo, anche con SaveState nel tray. Vedi "Come
@@ -568,16 +569,22 @@ che leggono il controller sono spiegate in `ss-controller`.
 
 - **Home.** Croce o levetta scorrono la lista; ogni pulsante fa l'azione
   scelta nel pannello, premendo lo stesso pulsante che si vede sullo schermo.
-  Con LT tenuto valgono i pulsanti di "Generale". Destra porta sui pulsanti;
-  Sinistra porta sulla stella della riga scelta (A la accende o la spegne,
-  Destra o B tornano alla lista), o sui pulsanti se non c'è una riga sola
-  scelta. Il "+" di "Backup" è a destra del suo pulsante. Su dalla prima riga porta sull'ingranaggio della barra del
-  titolo; B torna alla lista.
+  Con LT tenuto valgono i pulsanti di "Generale". Le frecce muovono solo il
+  profilo scelto, come nella 3.x: sulla prima e sull'ultima riga si fermano,
+  Sinistra e Destra non fanno niente. Pulsanti, barra del titolo, stella, "+"
+  e registro non prendono mai il focus: nella barra del titolo si usa il
+  mouse.
 - **Pannelli e finestre: una regola sola.** Le frecce vanno al controllo più
   vicino, A lo usa, B torna indietro, Start preme il pulsante verde, LB e RB
   saltano. In una lista le frecce scelgono e A preme il pulsante verde; X
   usa la casella o il lucchetto della riga. Una tendina o un numero si apre
   con A, si cambia con le frecce, si conferma con A o si annulla con B.
+- **Una lista è una cosa sola.** Su e Giù vanno da una riga all'altra; la
+  freccia tenuta premuta si ferma in fondo, e solo una pressione nuova porta
+  ai pulsanti. Tornando nella lista si è sulla riga lasciata. Ovunque la
+  freccia opposta annulla l'ultimo spostamento. Le liste sono in `LISTS` di
+  `focus.ts` (`role="listbox"`, `role="list"`, `.check-list`, ...): una lista
+  nuova usa uno di quelli.
 - **Chi scrive una finestra nuova** di solito non deve fare niente: `Dialog`
   si registra da solo. Se serve, gli attributi `data-pad-key="X"` (questo
   pulsante si preme con X), `data-pad-first` (il focus parte da qui),
@@ -742,11 +749,10 @@ Con un test `differs_from_3x_*` in `ui/src/controller/`, `ss-controller` e
   faceva subito l'azione.
 - Un pulsante "(Nessuna — disattivato)" non fa niente; nella 3.x restava
   l'azione di partenza.
-- Si raggiunge tutto: barra del titolo, riga in basso, ogni finestra.
+- In ogni finestra si raggiunge ogni controllo. Nella Home no, come nella
+  3.x: le frecce sono solo per la lista.
 - Una scorciatoia si sceglie premendo i suoi pulsanti insieme; nella 3.x uno
   alla volta.
-- La stella dei preferiti e il "+" di "Backup" si usano anche col
-  controller; nella 3.x solo col mouse.
 - Due scorciatoie con gli stessi pulsanti danno un avviso: vale solo la
   prima. La 3.x non lo diceva.
 - Le altre (ripetizione della croce, primo pulsante di una scorciatoia,

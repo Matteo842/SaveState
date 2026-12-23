@@ -138,7 +138,6 @@ export function ProfileListManager({
   return (
     <div
       className={`profile-table ${disabled ? "disabled" : ""}`}
-      data-pad-list
       ref={scroller}
       tabIndex={0}
       onKeyDown={onKeyDown}
@@ -182,7 +181,6 @@ export function ProfileListManager({
             >
               <div
                 className="cell col-star"
-                data-pad-star
                 title={row.favorite ? tr("Remove from favorites") : tr("Add to favorites")}
                 onMouseDown={(event) => {
                   event.stopPropagation();

@@ -563,7 +563,9 @@
   justify-content: flex-end;
 }
 
+/* Room for six rows (28 px each) even with one game: a list, not a strip. */
 .emu-list {
+  min-height: 176px;
   outline: none;
 }
 
