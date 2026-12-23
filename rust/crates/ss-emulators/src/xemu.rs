@@ -16,8 +16,11 @@
 //! `~/Library/Application Support/xemu/xemu`. Only the first that exists
 //! counts (xemu uses one).
 //!
-//! Names: the small table of 3.x `xemu_lab` (`ss_xemu::game_display_name`),
-//! `Unknown (<id>)` for the others: 3.x ships no full Xbox title list.
+//! Names: the one the game wrote on the disk (`TitleMeta.xbx` in its
+//! folder, a few bytes read inside the image, never written), then the small
+//! table of 3.x `xemu_lab` (`ss_xemu::game_display_name`), then `Unknown
+//! (<id>)`. A profile is recognised by its disk and title id, so a name that
+//! changes here makes no second profile.
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -185,6 +188,40 @@ mod tests {
         )
         .expect("write");
         assert_eq!(hdd_path(None, &ctx), Some(hdd));
+    }
+
+    /// 3.x showed `Unknown (<id>)` for every game out of its table of six
+    /// names, although the Xbox writes the name of each game on the disk.
+    #[test]
+    fn differs_from_3x_names_come_from_the_disk() {
+        use crate::fixture::{with_xemu_title_meta, xemu_disk_bytes};
+
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let hdd = tmp.path().join("xbox_hdd.qcow2");
+        let names = |image: &[u8]| {
+            std::fs::write(&hdd, image).expect("write");
+            let games: Vec<(String, String)> = disk_games(&hdd)
+                .into_iter()
+                .map(|game| (game.title_id, game.game_name))
+                .collect();
+            assert_eq!(std::fs::read(&hdd).expect("read"), image, "only read");
+            games
+        };
+        let basic = xemu_disk_bytes("basic").expect("disk");
+        let before = names(&basic);
+        assert!(before.contains(&("4c410015".into(), "Mercenaries".into())));
+        let name = "Mercenaries: Playground of Destruction";
+        let meta = ss_xemu::title_meta_bytes(name);
+        let written = with_xemu_title_meta(basic.clone(), "4c410015", &meta).expect("disk");
+        let after = names(&written);
+        assert!(after.contains(&("4c410015".into(), name.into())));
+        // The other games as before; a file that says nothing changes no name.
+        let ids = |games: &[(String, String)]| -> Vec<String> {
+            games.iter().map(|(id, _)| id.clone()).collect()
+        };
+        assert_eq!(ids(&before), ids(&after));
+        let broken = with_xemu_title_meta(basic, "4c410015", &[0xD8; 900]).expect("disk");
+        assert_eq!(names(&broken), before);
     }
 
     #[test]

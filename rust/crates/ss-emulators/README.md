@@ -38,16 +38,14 @@ con la cartella dei salvataggi di ognuno.
   database dei titoli nella 3.x (nessun `.pkl` da convertire). mGBA,
   SameBoy, Snes9x e DuckStation: dal nome del file, pulito come la 3.x
   (nessun `.pkl`). PS2 dall'`icon.sys` del salvataggio sulla memory card
-  (letta con `ss-ps2mc`); Xbox dalla piccola tabella della 3.x
-  (`ss-xemu`), gli altri `Unknown (<id>)`: la 3.x non ha un elenco
-  completo dei titoli Xbox. Xbox 360 dal database Xbox 360 (2.722 titoli,
+  (letta con `ss-ps2mc`); Xbox (xemu e xbased) dal `TitleMeta.xbx` che il
+  gioco scrive accanto ai suoi salvataggi, poi dalla piccola tabella della
+  3.x, poi `Unknown (<id>)` (tutto in `ss-xemu`). Xbox 360 dal database Xbox 360 (2.722 titoli,
   convertiti dalla 3.x), poi dal file di intestazione del salvataggio
   (Xenia Canary ci scrive il nome del gioco). Nintendo 64 (gopher64): il
   nome che gopher64 mette nel file (quello scritto nella ROM, in
   maiuscolo), senza il codice della ROM. Mednafen: dal nome del file della
   ROM, pulito come la 3.x, senza il codice che Mednafen aggiunge.
-  xbased: dal `TitleMeta.xbx` che il gioco scrive nella sua cartella,
-  poi la piccola tabella Xbox di xemu, poi `Unknown (<ID>)`.
   DeSmuME: dal nome del file della ROM, pulito come per mGBA e Snes9x.
   ares: dal nome del file della ROM, pulito come la 3.x. RetroArch: dal
   nome del file della ROM senza l'elenco delle lingue (come la 3.x);
@@ -443,7 +441,9 @@ come lo cerca xemu: accanto all'eseguibile (portatile), poi
 `app.xemu.xemu`, `~/.config/xemu/xemu` (dove guardava la 3.x), macOS
 `~/Library/Application Support/xemu/xemu`; vale il primo che esiste. Ogni
 titolo in `E:\UDATA` è un gioco; il profilo salva **solo quel titolo** del
-disco (`XemuTitle`, il gestore di `ss-engine`).
+disco (`XemuTitle`, il gestore di `ss-engine`). Il nome viene dal
+`TitleMeta.xbx` del disco. Un profilo si riconosce da disco e title id, mai
+dal nome: quelli creati con il nome vecchio valgono ancora.
 
 ### Dove cerca DuckStation
 
@@ -1158,7 +1158,9 @@ altra differenza ha un test `differs_from_3x_*` con il motivo.
   il profilo salva solo la cartella del gioco (decisione di Matteo,
   2026-12-19). Id della lista diversi
   (`<cartella>_<card>` invece di `pcsx2_<card>_<cartella>`).
-- **xemu:** come la 3.x (stesso disco, stessi titoli, stessi nomi).
+- **xemu:** stesso disco e stessi titoli della 3.x; i nomi vengono dal disco
+  (`TitleMeta.xbx`), non solo dalla tabella di 6 titoli (test
+  `differs_from_3x_names_come_from_the_disk`).
 - **DuckStation:** la 3.x guardava solo `Documenti\DuckStation\memcards`
   (su Linux la prima cartella trovata) e non leggeva `settings.ini`:
   DuckStation portatile, `%LOCALAPPDATA%` (versioni nuove), cartella delle

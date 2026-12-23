@@ -8,14 +8,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { FoundPath } from "../api/types";
 import { developerMode } from "../common/developer";
-import { escapeHtml } from "../common/format";
+import { escapeHtml, folderKey } from "../common/format";
 import { tr } from "../common/i18n";
 import { Dialog, Rich } from "../dialogs/Dialog";
 
 /** The same Windows folder: capital letters and the kind of slash do not count. */
 export function samePath(a: string, b: string): boolean {
-  const plain = (path: string) => path.replace(/[\\/]+/g, "/").replace(/\/$/, "").toLowerCase();
-  return plain(a) === plain(b);
+  return folderKey(a) === folderKey(b);
 }
 
 /** The answer: a folder, "manual", or null for Cancel. */

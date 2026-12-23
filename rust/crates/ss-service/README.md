@@ -87,7 +87,7 @@ in lettura.
 | `src/views.rs` | i dati che la GUI riceve (righe, backup, resoconti), in JSON |
 | `src/events.rs` | gli eventi mentre un backup o un ripristino lavora (inizio, avanzamento, fine) |
 | `src/drop.rs` | il drop: cosa è stato trascinato; nuovo profilo (anche dal pulsante "Nuovo profilo", con il controllo del nome) |
-| `src/emulators.rs` | emulatore trascinato: le righe di `ss_emulators::list` per la pagina, con il posto di ogni cartella (`PlaceView`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`); un gioco che ha già un profilo si riconosce dai percorsi, e i salvataggi nuovi (la seconda memory card) entrano in quel profilo (`joined`) |
+| `src/emulators.rs` | emulatore trascinato: le righe di `ss_emulators::list` per la pagina, con il posto di ogni cartella (`PlaceView`); profili dei giochi scelti (3.x `_add_emulator_profiles`); cartella delle ROM scelta e ricordata (`emulator_rom_folder`) o dimenticata (`forget_rom_folder`); un gioco che ha già un profilo si riconosce dai percorsi, e i salvataggi nuovi (la seconda memory card) entrano in quel profilo (`joined`) |
 | `src/edit.rs` | modifica profilo (anche il backup automatico) e impostazioni: i valori da mostrare e il salvataggio |
 | `src/missing_saves.rs` | cosa è già stato detto delle cartelle sparite (`auto_backup_state.json`, vedi sotto) |
 | `src/controller.rs` | le impostazioni del controller: supporto, azione di ogni pulsante, scorciatoie (stesse chiavi della 3.x) |
@@ -199,6 +199,10 @@ il registro. Un codice nuovo vuole il suo testo nella GUI
   `sameboy_rom_dir`, come ultima scelta, e non lo scriveva mai; le altre
   cartelle scelte le dimenticava. Una cartella senza salvataggi non si
   ricorda: la domanda torna, con il percorso dove non si è trovato niente.
+  `forget_rom_folder` toglie solo quella voce, non tocca nessun file, scrive
+  nel log quale cartella è stata dimenticata e restituisce l'elenco che si
+  vedrebbe al prossimo trascinamento (test
+  `a_remembered_rom_folder_is_forgotten_and_nothing_else_changes`).
 - **Cancellare un profilo** (come la 3.x): i backup restano; va via solo
   la cartella dei backup vuota; un gruppo rimasto senza membri va via
   anche lui; cancellare un gruppo non cancella i membri. Differenze, ognuna

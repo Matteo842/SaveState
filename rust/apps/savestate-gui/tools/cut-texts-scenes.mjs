@@ -70,6 +70,7 @@ export const SCENES = [
   { name: "backup-all-failed", query: "fail=notEnoughSpace", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Weekend Pack", true); await h.press("Backup Selected"); await h.shown(".message-box", 9000); }` },
   { name: "games-running", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.sleep(300); }`, settle: 0 },
   { name: "games-done", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.shown(".games-page .save-button:enabled", 5000); }` },
+  { name: "games-shared", steps: `async (h) => { await h.home(); h.drop(["Twin Comets.exe", "Twin Harbor.exe", "Nested Saga.exe", "Beta.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.shown(".games-page .save-button:enabled", 5000); await h.shown(".game-row-warning"); }` },
   { name: "games-library", steps: GAMES(["playnite.exe"]) },
   { name: "emulator", steps: DROP(["yuzu.exe"]) },
   { name: "emulator-folder", steps: `async (h) => { await h.home(); h.drop(["yuzu.exe"]); await h.shown(".emu-list"); h.click(document.querySelector(".emu-select-row input")); await h.press("Next"); await h.shown(".emu-back-row"); }` },
@@ -80,6 +81,10 @@ export const SCENES = [
   { name: "emulator-cores", steps: DROP(["retroarch.exe"]) },
   { name: "emulator-core-games", steps: `async (h) => { await h.home(); h.drop(["retroarch.exe"]); await h.shown(".emu-list"); await h.press("Next"); await h.shown(".emu-back-row"); }` },
   { name: "emulator-ares", steps: DROP(["ares.exe"]) },
+  { name: "emulator-rom-folder", steps: `async (h) => { await h.home(); h.drop(["sameboy roms.exe"]); await h.shown(".emu-rom-folder"); }` },
+  { name: "emulator-rom-folder-cores", steps: `async (h) => { await h.home(); h.drop(["retroarch roms.exe"]); await h.shown(".emu-rom-folder"); }` },
+  { name: "emulator-rom-folder-core-games", query: "pad=on", steps: `async (h) => { await h.home(); h.drop(["retroarch roms.exe"]); await h.shown(".emu-rom-folder"); await h.press("Next"); await h.shown(".emu-back-row"); pad.press("Down"); await h.sleep(50); }` },
+  { name: "emulator-rom-folder-forgotten", steps: `async (h) => { await h.home(); h.drop(["sameboy roms.exe"]); await h.shown(".emu-rom-folder"); await h.press("Forget"); await h.shown(".message-box"); }` },
   { name: "emulator-roms", steps: DROP(["melonDS.exe"]) },
   { name: "emulator-roms-none", steps: `async (h) => { await h.home(); h.drop(["melonDS.exe"]); await h.press("Choose ROM Folder..."); await h.sleep(700); }` },
   { name: "steam", steps: HOME("Manage Steam", `await h.shown(".steam-row"); await h.sleep(400); h.click(document.querySelector(".steam-row"));`) },
@@ -184,7 +189,7 @@ export function helpers() {
 /** Every text on screen: is it whole, alone in its place, and readable? */
 export function scan() {
   // Names, paths and notes of the user can be longer than any window: dots.
-  const USER_TEXT = ".profile-name, .cloud-name, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
+  const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
   // A text must stay inside these, also when nothing cuts it.
   const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .settings-box, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
   // Matteo's choice: the red titles stay as in 3.4 (08-ui-ux.md, decision 8).

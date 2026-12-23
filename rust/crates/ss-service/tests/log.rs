@@ -11,9 +11,9 @@ use serde_json::json;
 use ss_cloud::{ProviderKind, Secret};
 use ss_emulators::{EmuContext, Emulators};
 use ss_service::{
-    AppService, BackupChoices, DropView, EmulatorProfiles, GameRequest, GameSource, GameToAnalyze,
-    GroupEdit, NewGroup, NewProfile, NoEvents, RestoreRequest, RomFolderRequest,
-    SANDBOX_COMPUTER_DIR, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ss_log,
+    AppService, BackupChoices, DropView, EmulatorProfiles, ForgetRomFolder, GameRequest,
+    GameSource, GameToAnalyze, GroupEdit, NewGroup, NewProfile, NoEvents, RestoreRequest,
+    RomFolderRequest, SANDBOX_COMPUTER_DIR, SANDBOX_MARKER_FILE_NAME, ServiceConfig, ss_log,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
 use ss_sources::py::{Environ, Os};
@@ -247,6 +247,30 @@ fn drops_and_searches(s: &mut Session) {
     );
 }
 
+/// A ROM folder chosen for `SameBoy`, then forgotten; the second time there is
+/// nothing to forget.
+fn rom_folder(s: &Session, emulators: &Emulators) {
+    s.service
+        .emulator_rom_folder_with(
+            &RomFolderRequest {
+                key: "sameboy".into(),
+                folder: s.at("emu/roms").display().to_string(),
+                target: s.at("emu/sameboy/sameboy.exe").display().to_string(),
+            },
+            emulators,
+        )
+        .expect("ROM folder");
+    let forget = ForgetRomFolder {
+        key: "sameboy".into(),
+        target: s.at("emu/sameboy/sameboy.exe").display().to_string(),
+    };
+    for _ in 0..2 {
+        s.service
+            .forget_rom_folder_with(&forget, emulators)
+            .expect("forgotten");
+    }
+}
+
 /// shadPS4 with the tokens of shadNet in its files, and a yuzu whose games
 /// become profiles.
 fn emulators(s: &mut Session) {
@@ -258,6 +282,8 @@ fn emulators(s: &mut Session) {
             {"path": "emu/sameboy/sameboy.exe", "text": "x"},
             {"path": "emu/roms/GameCube/Moon Quest.rvz", "text": "x"},
             {"path": "emu/roms/GameCube/Another.sav", "text": "x"},
+            {"path": "emu/roms/Blue Quest.gb", "text": "x"},
+            {"path": "emu/roms/Blue Quest.sav", "text": "x"},
             {"path": "emu/Roaming/yuzu/nand/user/save/0000000000000000/\
                       97A1DAE861CD445AB9645267B3AB99BE/0100000000010000/slot.bin", "text": "x"},
         ],
@@ -305,16 +331,7 @@ fn emulators(s: &mut Session) {
             })
             .expect("profile");
     }
-    s.service
-        .emulator_rom_folder_with(
-            &RomFolderRequest {
-                key: "sameboy".into(),
-                folder: s.at("emu/roms").display().to_string(),
-                target: s.at("emu/sameboy/sameboy.exe").display().to_string(),
-            },
-            &emulators,
-        )
-        .expect("ROM folder");
+    rom_folder(s, &emulators);
     let yuzu = find("emu/yuzu/yuzu.exe");
     let DropView::Emulator { key, games, .. } = yuzu else {
         panic!("expected the games of yuzu, got {yuzu:?}");
@@ -336,6 +353,9 @@ fn emulators(s: &mut Session) {
             "the new one is called 'shadps4 - CUSA00900 (other folder)'",
             "Left out 1 save without a ROM in ",
             "a folder of GameCube: Another",
+            "The user made SaveState forget the ROM folder of SameBoy: ",
+            "roms. No file was touched",
+            "No ROM folder of SameBoy to forget",
             "Recognised as the emulator Yuzu: ",
             "Looked in ",
             "1 save",

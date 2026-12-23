@@ -101,11 +101,11 @@ export function ProviderForm({ title, width, setup, missing, service, ask, onSav
         </span>
       </div>
       <div className="dialog-buttons">
-        <button type="button" onClick={onClose}>
-          {tr("Cancel")}
-        </button>
         <button type="button" className="save-button" disabled={saving} onClick={() => void save()}>
           {tr("Save")}
+        </button>
+        <button type="button" onClick={onClose}>
+          {tr("Cancel")}
         </button>
       </div>
     </Dialog>

@@ -585,6 +585,12 @@ export function mockService(): Service {
         searched: request.folder,
       };
     },
+    // What the next drop shows: the games without the folder, or the question.
+    forgetRomFolder: async ({ key, target }) => {
+      await sleep(300);
+      const next = mockGamesDrop([target.replace(/ ?roms/i, "")], () => false);
+      return next ?? { kind: "romFolder", key, name: "SameBoy", executable: target, target, searched: null };
+    },
     createEmulatorProfiles: async (request) => {
       const added: string[] = [];
       let skipped = 0;

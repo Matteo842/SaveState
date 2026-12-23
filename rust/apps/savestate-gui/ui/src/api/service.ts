@@ -56,6 +56,7 @@ import type {
   ProviderSetup,
   RestorePreview,
   RestoreRequest,
+  ForgetRomFolder,
   RomFolderRequest,
   RestoreDiskView,
   RunnerState,
@@ -110,6 +111,8 @@ export interface Service {
   createEmulatorProfiles(request: EmulatorProfiles): Promise<EmulatorProfilesAdded>;
   /** The saves in the chosen ROM folder (remembered when some are found). */
   emulatorRomFolder(request: RomFolderRequest): Promise<DropView>;
+  /** Forgets the remembered ROM folder (only the setting): what the next drop shows. */
+  forgetRomFolder(request: ForgetRomFolder): Promise<DropView>;
   /** The installed Steam games, at once. */
   steamGames(): Promise<SteamGameRow[]>;
   /** Asks the store for the unknown ones (`refresh`: all); ends when finished or stopped. */
@@ -339,6 +342,7 @@ async function tauriService(): Promise<Service> {
     createProfile: (profile) => call("create_profile", { profile }),
     createEmulatorProfiles: (request) => call("create_emulator_profiles", { request }),
     emulatorRomFolder: (request) => call("emulator_rom_folder", { request }),
+    forgetRomFolder: (request) => call("forget_rom_folder", { request }),
     steamGames: () => call("steam_games"),
     steamCloud: (appIds, refresh, onStep) => call("steam_cloud", { appIds, refresh, onStep: steps(onStep) }),
     stopSteamCloud: () => call("stop_steam_cloud"),

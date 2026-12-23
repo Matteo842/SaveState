@@ -238,6 +238,14 @@
   white-space: nowrap;
 }
 
+/* Other games have the same folder. */
+.game-row-warning {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-right: 6px;
+}
+
 .path-head,
 .path-tail {
   overflow: hidden;
@@ -278,6 +286,23 @@
 .game-row-bin:hover {
   background: var(--button-hover-bg);
   border-color: var(--button-hover-border);
+}
+
+/* ---- The ROM folder under the list of an emulator ---- */
+.emu-rom-folder {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--label);
+  white-space: pre;
+}
+
+/* What does not fit is taken from the beginning of the path. */
+.emu-rom-path {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 10px;
 }
 
 /* ---- RetroArch and ares: first the core or the console ---- */

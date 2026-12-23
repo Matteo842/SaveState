@@ -28,7 +28,8 @@ function manyNames(first: string[], count: number): string[] {
 }
 
 function found(name: string): FoundPath {
-  const rest = `\\${name}`;
+  // "Twin ...": games found in one folder; "Nested ...": in a folder inside it.
+  const rest = /^twin/i.test(name) ? "\\Twin" : /^nested/i.test(name) ? "\\twin\\Slots" : `\\${name}`;
   return { path: `C:\\Users\\Player\\Saved Games${rest}`, prefix: "Saved Games", rest, score: 1250, hasSaves: true };
 }
 
@@ -187,6 +188,8 @@ export function mockGamesDrop(paths: string[], existing: (name: string) => boole
     return { kind: "games", launcher: "Playnite", items };
   }
   if (/heroic/i.test(name)) return { kind: "message", code: "libraryEmpty", values: ["Heroic"] };
+  // A name with "roms": it has a remembered ROM folder.
+  const romFolder = /roms/i.test(name) ? "E:\\Collezione di giochi\\Vecchie console portatili\\Nintendo\\Game Boy e Game Boy Color" : null;
   const emulator = (key: string, title: string, games: EmulatorGameGroup[]): DropView => ({
     kind: "emulator",
     key,
@@ -195,7 +198,7 @@ export function mockGamesDrop(paths: string[], existing: (name: string) => boole
     games,
     target: file,
     asksRomFolder: true,
-    romFolder: null,
+    romFolder,
   });
   if (/retroarch/i.test(name)) {
     return emulator(
@@ -203,6 +206,10 @@ export function mockGamesDrop(paths: string[], existing: (name: string) => boole
       "RetroArch",
       pagedGames({ RetroArch: ["Loose Save"], Snes9x: ["Super Garden", "Star Courier"], mGBA: ["Pocket Knights"] }),
     );
+  }
+  if (romFolder && /sameboy/i.test(name)) {
+    const games = pagedGames({ SameBoy: ["Pocket Knights", "Star Courier"] }).map((game) => ({ ...game, page: null }));
+    return emulator("sameboy", "SameBoy", games);
   }
   if (/^ares$/i.test(name)) {
     return emulator("ares", "ares", pagedGames({ "Super Famicom": ["Super Garden"], "Nintendo 64": ["Cube Racer", "Moon Base"] }));

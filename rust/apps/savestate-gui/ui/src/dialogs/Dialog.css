@@ -585,18 +585,12 @@
   overflow-wrap: anywhere;
 }
 
-/* "←  Back": a text link, as in 3.x. */
-.dialog-body button.link-button {
+/* A button in a line of text: "Forget" next to the ROM folder. */
+.dialog-body button.small-button {
+  flex: none;
   min-width: 0;
-  padding: 4px 8px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-}
-
-.dialog-body button.link-button:hover:enabled {
-  background: transparent;
-  text-decoration: underline;
+  height: 24px;
+  padding: 0 8px;
 }
 
 /* ---- Create / Edit Profile Group (group-create.png, group-edit.png) ---- */

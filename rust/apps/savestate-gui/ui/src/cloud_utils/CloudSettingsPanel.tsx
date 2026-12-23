@@ -226,11 +226,11 @@ export function CloudSettingsPanel({ service, cloud, ask, addLog, setStatus, onD
         </div>
       </div>
       <div className="panel-buttons">
-        <button type="button" className="panel-button" data-pad-key="B" onClick={onDone}>
-          {tr("Cancel")}
-        </button>
         <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>
           {tr("Save")}
+        </button>
+        <button type="button" className="panel-button" data-pad-key="B" onClick={onDone}>
+          {tr("Cancel")}
         </button>
       </div>
     </div>

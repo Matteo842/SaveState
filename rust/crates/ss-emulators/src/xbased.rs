@@ -39,16 +39,17 @@
 //! without it (3.x looked there first); macOS (3.x only) the executable's
 //! folder then `~/Library/Application Support/xbased`. Only the first
 //! with a `Partition1/UDATA` counts (xbased uses one, 3.x too). Names:
-//! `TitleName`, else the small Xbox table of xemu
-//! (`ss_xemu::game_display_name`), else `Unknown (<TITLE ID>)` as in 3.x;
+//! `TitleName` (`ss_xemu::title_name`, the same for xemu), else the small
+//! Xbox table of xemu (`ss_xemu::game_display_name`), else `Unknown (<TITLE ID>)` as in 3.x;
 //! two games with the same name get their title id after it.
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
 use ss_sources::py::Os;
+use ss_xemu::{TITLE_META, title_name};
 
-use crate::toolbox::{names, notes, places, saves};
+use crate::toolbox::{notes, places, saves};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan};
 
 /// The xbased adapter of the registry.
@@ -62,8 +63,6 @@ const SETTINGS: &str = "xbased.ini";
 const CONFIG_VAR: &str = "XBASED_CONFIG";
 /// The file that keeps the Linux build portable.
 const PORTABLE_MARK: &str = "portable.txt";
-/// The game's name file in its `UDATA` folder.
-pub const TITLE_META: &str = "TitleMeta.xbx";
 
 /// The value of `key` in an `xbased.ini` text, as `cfg_load` reads it
 /// (see the module notes). `None` when absent or empty.
@@ -183,24 +182,6 @@ fn udata_dir(exe_dir: Option<&Path>, ctx: &EmuContext) -> Option<PathBuf> {
         .find(|udata| notes::is_dir(udata))
 }
 
-/// `TitleName` of a `TitleMeta.xbx` file, as xbased reads it (see the
-/// module notes); white space cleaned. `None` when missing or empty.
-pub fn title_name(bytes: &[u8]) -> Option<String> {
-    let body = bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(bytes);
-    let units: Vec<u16> = body
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pair| u16::from_le_bytes(*pair))
-        .take_while(|unit| *unit != 0)
-        .collect();
-    let text = String::from_utf16_lossy(&units);
-    text.split(['\r', '\n'])
-        .find_map(|line| line.strip_prefix("TitleName="))
-        .map(names::clean_title)
-        .filter(|name| !name.is_empty())
-}
-
 /// The name of the game `title_id` (upper case) with its folder `dir`.
 fn game_name(title_id: &str, dir: &Path) -> String {
     if let Some(name) = std::fs::read(dir.join(TITLE_META))
@@ -272,20 +253,12 @@ impl EmulatorAdapter for Xbased {
     }
 }
 
-/// `TitleMeta.xbx` with `TitleName=name`, as the games write it (UTF-16
-/// LE with a BOM). For tests and fixtures.
-pub fn title_meta_bytes(name: &str) -> Vec<u8> {
-    let mut out = vec![0xFF, 0xFE];
-    let text = format!("TitleName={name}\r\nTitleImage=TitleImage.xbx\r\n");
-    out.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs;
 
     use ss_sources::py::Environ;
+    use ss_xemu::title_meta_bytes;
 
     use super::*;
 
@@ -321,23 +294,6 @@ mod tests {
         assert_eq!(setting("hdd=\n", "hdd"), None);
         assert_eq!(setting("HDD=x\nhdde=8\n", "hdd"), None);
         assert_eq!(setting("\u{feff}hdd=x\n", "hdd"), Some("x".to_owned()));
-    }
-
-    #[test]
-    fn title_name_as_xbased_reads_it() {
-        assert_eq!(
-            title_name(&title_meta_bytes("Halo")),
-            Some("Halo".to_owned())
-        );
-        // No BOM, a NUL ends the text, `TitleName` only at a line start.
-        let mut bytes: Vec<u8> = "XTitleName=No\nTitleName=Jet Set Radio Future\0junk"
-            .encode_utf16()
-            .flat_map(u16::to_le_bytes)
-            .collect();
-        bytes.push(0x41);
-        assert_eq!(title_name(&bytes), Some("Jet Set Radio Future".to_owned()));
-        assert_eq!(title_name(&title_meta_bytes("  ")), None);
-        assert_eq!(title_name(b""), None);
     }
 
     #[test]

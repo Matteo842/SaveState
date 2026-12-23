@@ -38,7 +38,7 @@ riceve.
 | `src/qcow2.rs` | il disco QCOW2: lettura, scrittura, nuovi cluster in fondo al file, refcount, bit "dirty", punto di ripristino |
 | `src/inflate.rs` | apre i cluster compressi del QCOW2 (deflate, come la 3.x) |
 | `src/fatx.rs` | il file system FATX: partizioni Xbox, FAT, cartelle, catene di cluster (con difesa dai giri infiniti) |
-| `src/titles.rs` | elenco dei giochi con i nomi noti |
+| `src/titles.rs` | elenco dei giochi; il nome dal `TitleMeta.xbx` del disco (letto anche da xbased di `ss-emulators`), poi dalla piccola tabella |
 | `src/xbsv.rs` | il formato del backup `.bin` (XBSV 6 e 7) e il file `.json` accanto |
 | `src/backup.rs` | backup di un gioco |
 | `src/remap.rs` | quando i cluster del backup sono già usati da altro: sposta il gioco su cluster liberi |
@@ -84,6 +84,17 @@ serve, solo nella 4.0 con un test `differs_from_3x_*`):
 
 ## Differenze volute
 
+- **Il nome del gioco viene dal disco.** Quando salva, ogni gioco Xbox
+  scrive il suo nome in `UDATA\<title id>\TitleMeta.xbx` (`TitleName=`,
+  UTF-16). La 3.x conosceva solo i 6 titoli della sua tabella, gli altri
+  erano `Unknown (4d530064)`. Ordine: disco, tabella, `Unknown`. Si leggono
+  al massimo 4 KB del file, in sola lettura. Se il file manca, è rovinato o
+  dà un nome assurdo (caratteri di controllo, più di 100 lettere), vale il
+  passo dopo: il gioco resta sempre nell'elenco. Test:
+  `differs_from_3x_the_name_is_read_from_the_disk`,
+  `a_damaged_name_file_never_loses_the_game` in `tests/fatx.rs`. Il nome
+  nel file `.json` accanto al backup resta quello della tabella, come la
+  3.x. Provato solo su dischi inventati, mai su un disco vero.
 - Nel `.json` il campo `bin_file` vale `xemu_save.bin` (la 3.x ci scriveva
   il nome di un file temporaneo).
 - **Ripristino su un altro disco (per esempio un disco nuovo).** La 3.x
@@ -110,7 +121,7 @@ serve, solo nella 4.0 con un test `differs_from_3x_*`):
 |---|---|
 | `tests/parity_3x.rs` | **uguale alla 3.x**: su 19 dischi di prova, elenco dei giochi, ogni file, 13 backup e 28 dei 30 ripristini (anche quelli che falliscono) danno gli stessi byte e gli stessi errori della 3.x; i 2 casi sul disco `empty` sono la differenza voluta sul posto in `UDATA` |
 | `tests/qcow2.rs` | QCOW2: versioni 2 e 3, cluster compressi e "zero", nuovi cluster e tabelle L2, crescita della tabella dei refcount, bit "dirty", punto di ripristino |
-| `tests/fatx.rs` | FATX: cartelle, catene (anche circolari), voci cancellate, cluster liberi, scelta tra same-guest e remap |
+| `tests/fatx.rs` | FATX: cartelle, catene (anche circolari), voci cancellate, cluster liberi, scelta tra same-guest e remap, inizio di un file, nomi dei giochi dal disco |
 | `tests/restore.rs` | backup e ripristino su dischi costruiti dal test: same-guest, remap, spazio, verifica, annullamento, backup XBSV 6, posto della voce del gioco in `UDATA` |
 | `tests/robustness.rs` | dischi e backup rovinati: nessun crash, nessun giro infinito (catene FAT circolari, cartella che contiene sé stessa, intestazioni e tabelle sbagliate, byte a caso) |
 

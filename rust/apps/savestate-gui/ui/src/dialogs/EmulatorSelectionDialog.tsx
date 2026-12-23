@@ -12,8 +12,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmulatorGameGroup, EmulatorGameView, EmulatorPlace } from "../api/types";
-import { escapeHtml } from "../common/format";
+import { escapeHtml, pathParts } from "../common/format";
 import { tr } from "../common/i18n";
+import { BackGlyph, CloseGlyph } from "../gui_components/svg_icons";
 import { Dialog } from "./Dialog";
 
 /** `datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M")`. */
@@ -124,8 +125,9 @@ interface Props {
   name: string;
   games: EmulatorGameGroup[];
   onDone: (picked: EmulatorGameView[] | null) => void;
-  /** The emulator can save next to the ROMs: a button to choose the ROM folder (`current`: the one read). */
-  romFolder?: { current: string | null; change: () => void };
+  /** The emulator can save next to the ROMs: a button to choose the ROM
+   *  folder (`current`: the one remembered and read), one to forget it. */
+  romFolder?: { current: string | null; change: () => void; forget: () => void };
 }
 
 /** A core of RetroArch or a console of ares, with its games. */
@@ -206,8 +208,40 @@ export function EmulatorGameSelectionDialog(props: Props) {
 function RomFolderButton({ romFolder }: Pick<Props, "romFolder">) {
   if (!romFolder) return null;
   return (
-    <button type="button" title={romFolder.current ? tr("ROM folder: {0}", romFolder.current) : undefined} onClick={romFolder.change}>
+    <button type="button" onClick={romFolder.change}>
       {tr("Change ROM Folder...")}
+    </button>
+  );
+}
+
+/** Under the list: the ROM folder read at every drop, and "Forget". */
+function RomFolderLine({ romFolder }: Pick<Props, "romFolder">) {
+  if (!romFolder?.current) return null;
+  // "ROM folder: " comes from the translation, the path is drawn apart: its
+  // beginning is what gets shorter.
+  const [before, after = ""] = tr("ROM folder: {0}").split("{0}");
+  const [head, tail] = pathParts(romFolder.current);
+  return (
+    <div className="emu-rom-folder">
+      <span className="emu-rom-label">{before}</span>
+      <span className="emu-rom-path" title={romFolder.current}>
+        <span className="path-head">{head}</span>
+        <span className="path-tail">{tail + after}</span>
+      </span>
+      <button type="button" className="small-button" title={tr("SaveState stops reading this folder. No file is deleted.")} onClick={romFolder.forget}>
+        <CloseGlyph size={10} />
+        {tr("Forget")}
+      </button>
+    </div>
+  );
+}
+
+/** To the page before; B of the controller too, while Esc closes the window. */
+function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" data-pad-key="B" onClick={onClick}>
+      <BackGlyph size={14} />
+      {tr("Back")}
     </button>
   );
 }
@@ -257,6 +291,7 @@ function PageListDialog({
           </div>
         ))}
       </div>
+      <RomFolderLine romFolder={romFolder} />
       <div className="dialog-buttons">
         <RomFolderButton romFolder={romFolder} />
         <button type="button" className="save-button" onClick={onNext}>
@@ -409,9 +444,7 @@ function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: Ga
         <>
           {listPage && (
             <div className="emu-back-row">
-              <button type="button" className="link-button" onClick={listPage.back}>
-                {tr("←  Back")}
-              </button>
+              <BackButton onClick={listPage.back} />
               <span className="emu-page-name">{listPage.name}</span>
             </div>
           )}
@@ -451,9 +484,7 @@ function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: Ga
       ) : (
         <>
           <div className="emu-back-row">
-            <button type="button" className="link-button" onClick={back}>
-              {tr("←  Back")}
-            </button>
+            <BackButton onClick={back} />
           </div>
           {/* 3.x rich text: our translation, the game name escaped. */}
           <div
@@ -484,6 +515,7 @@ function GameListDialog({ name, games, onDone, romFolder, chosen: listPage }: Ga
           </div>
         </>
       )}
+      <RomFolderLine romFolder={romFolder} />
       <div className="dialog-buttons">
         <RomFolderButton romFolder={romFolder} />
         <button type="button" className="save-button" disabled={!okEnabled} onClick={accept}>

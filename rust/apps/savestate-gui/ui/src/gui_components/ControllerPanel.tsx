@@ -163,11 +163,11 @@ export function ControllerPanel({ service, profiles, selected, ask, addLog, onDo
             {tr("Reset defaults")}
           </button>
           <span className="panel-stretch" />
-          <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
-            {tr("Exit")}
-          </button>
           <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>
             {tr("Save")}
+          </button>
+          <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
+            {tr("Exit")}
           </button>
         </div>
       </div>

@@ -133,6 +133,43 @@ pub fn xemu_disk_bytes(name: &str) -> Result<Vec<u8>, String> {
     Ok(disk)
 }
 
+/// The disk image `image` with the file `TitleMeta.xbx` (`meta`) added to
+/// the folder of the title `title_id`, as the game itself does.
+///
+/// # Errors
+/// The title is not there, or the image cannot be written.
+pub fn with_xemu_title_meta(
+    image: Vec<u8>,
+    title_id: &str,
+    meta: &[u8],
+) -> Result<Vec<u8>, String> {
+    let write = || -> ss_xemu::Result<Option<Vec<u8>>> {
+        let mut disk = ss_xemu::Qcow2::open_writable(image)?;
+        let volume = ss_xemu::fatx::Volume::open_partition(&mut disk, "E")?;
+        let games = volume.list_games(&mut disk, &["UDATA"])?;
+        let Some(game) = games.into_iter().find(|game| game.title_id == title_id) else {
+            return Ok(None);
+        };
+        let cluster = volume.find_free_clusters(&mut disk, 1)?[0];
+        let (slot, _) = volume.find_directory_slot(&mut disk, game.entry.first_cluster)?;
+        let mut entry = [0u8; 0x40];
+        let name = ss_xemu::TITLE_META.as_bytes();
+        entry[0] = u8::try_from(name.len()).unwrap_or_default();
+        entry[1] = 0x20;
+        entry[2..2 + name.len()].copy_from_slice(name);
+        entry[44..48].copy_from_slice(&u32::try_from(cluster).unwrap_or_default().to_le_bytes());
+        entry[48..52].copy_from_slice(&u32::try_from(meta.len()).unwrap_or_default().to_le_bytes());
+        let end = volume.encode_fat_entry(volume.header.last_cluster_marker())?;
+        disk.write_at(volume.fat_entry_offset(cluster)?, &end, true)?;
+        disk.write_at(volume.cluster_offset(cluster)?, meta, true)?;
+        disk.write_at(slot, &entry, true)?;
+        Ok(Some(disk.into_inner()))
+    };
+    write()
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("no title {title_id} on the disk"))
+}
+
 /// The Switch user folder used when a save names none.
 pub const DEFAULT_USER: &str = "97A1DAE861CD445AB9645267B3AB99BE";
 

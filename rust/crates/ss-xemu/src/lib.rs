@@ -25,5 +25,7 @@ pub use error::{Error, Result};
 pub use host::HostFile;
 pub use qcow2::{BlockDevice, Qcow2};
 pub use restore::{RestoreMode, RestoreOptions, RestoreReport, restore_to_path};
-pub use titles::{ListedGame, game_display_name, list_games};
+pub use titles::{
+    ListedGame, TITLE_META, game_display_name, list_games, title_meta_bytes, title_name,
+};
 pub use xbsv::GameBackup;

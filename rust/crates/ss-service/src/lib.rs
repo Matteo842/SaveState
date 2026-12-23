@@ -79,8 +79,8 @@ pub use edit::{
     OverridesView, ProfileEdit, ProfileEditView, SettingsEdit, SettingsView,
 };
 pub use emulators::{
-    EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, JoinedProfile,
-    RomFolderRequest,
+    EmulatorGameGroup, EmulatorGameView, EmulatorProfiles, EmulatorProfilesAdded, ForgetRomFolder,
+    JoinedProfile, RomFolderRequest,
 };
 pub use error::{ConfigRefusal, ErrorView, ServiceError};
 pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};

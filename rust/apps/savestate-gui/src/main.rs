@@ -445,6 +445,7 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             commands::create_profile,
             commands::create_emulator_profiles,
             commands::emulator_rom_folder,
+            commands::forget_rom_folder,
             commands::profile_for_edit,
             commands::update_profile,
             commands::delete_profiles,

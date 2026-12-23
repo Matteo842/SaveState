@@ -19,6 +19,21 @@ export function plainText(html: string): string {
     .replace(/&amp;/g, "&");
 }
 
+/** The two parts of a long path: only the first one is shortened, because
+ *  the last folders tell which game it is. */
+export function pathParts(path: string): [string, string] {
+  const parts = path.split(/(?<=[\\/])/);
+  const tail = parts.splice(-2).join("");
+  return [parts.join(""), tail];
+}
+
+/** A folder to compare, as Windows does: capital letters, the kind of slash
+ *  and one at the end do not count. The folders above it are its starts at
+ *  each "/". */
+export function folderKey(path: string): string {
+  return path.replace(/[\\/]+/g, "/").replace(/\/$/, "").toLowerCase();
+}
+
 /** "2026-12-12T09:20:00" → a local Date (no time zone: the service sends local times). */
 export function parseLocal(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(iso);

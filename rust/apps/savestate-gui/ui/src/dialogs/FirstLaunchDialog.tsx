@@ -131,12 +131,12 @@ export function FirstLaunchDialog({ service, ask, onLanguage, onDone }: Props) {
       <div className="dialog-buttons">
         <LanguageButton language={currentLanguage()} onClick={() => setSelector(true)} />
         <span className="update-stretch" />
-        <button type="button" onClick={() => void cancel()} disabled={saving}>
-          {tr("Cancel")}
-        </button>
         <button type="button" className="save-button" onClick={() => void save()} disabled={saving}>
           {/* "&&" is how Qt writes one "&". */}
           {restores ? tr("Restore && Continue").replace("&&", "&") : tr("Save")}
+        </button>
+        <button type="button" onClick={() => void cancel()} disabled={saving}>
+          {tr("Cancel")}
         </button>
       </div>
       {selector && (

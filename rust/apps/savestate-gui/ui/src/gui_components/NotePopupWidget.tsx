@@ -107,11 +107,11 @@ export function NotePopupWidget({ anchor, editing, onSave, onClose }: Props) {
             onChange={(event) => setText(event.target.value)}
           />
           <div className="note-buttons">
-            <button type="button" className="note-cancel" onClick={onClose}>
-              {tr("Cancel")}
-            </button>
             <button type="button" className="note-save" onClick={save}>
               {tr("Save")}
+            </button>
+            <button type="button" className="note-cancel" onClick={onClose}>
+              {tr("Cancel")}
             </button>
           </div>
         </>

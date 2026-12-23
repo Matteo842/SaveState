@@ -6,7 +6,7 @@ mod common;
 use common::{E_FAT, XboxDisk, dirent, fixture_region, synthetic_fatx, title, toy_backup};
 use ss_xemu::fatx::{MemoryDevice, Volume};
 use ss_xemu::remap::{build_remap_plan, same_guest_possible};
-use ss_xemu::{BlockDevice, Error, Qcow2, game_display_name, list_games};
+use ss_xemu::{BlockDevice, Error, Qcow2, game_display_name, list_games, title_meta_bytes};
 
 fn fixture() -> (MemoryDevice, Volume) {
     let mut device = MemoryDevice {
@@ -213,6 +213,103 @@ fn lists_titles_on_a_qcow2_xbox_disk_with_their_names() {
         [("4d530064", "Halo 2"), ("0badf00d", "Unknown (0badf00d)")]
     );
     assert_eq!(game_display_name("45410083"), "Black");
+}
+
+/// The listed names of a disk with the title `0badf00d` holding `files`,
+/// after `damage`.
+fn listed_name(files: &[(&'static str, &[u8])], damage: impl FnOnce(&mut XboxDisk)) -> String {
+    let mut disk = XboxDisk::new();
+    // Clusters: the title folder 3, its files from 4.
+    disk.add_title(&title("0badf00d", files));
+    disk.add_title(&title("4d530064", &[("SaveMeta.xbx", b"halo")]));
+    damage(&mut disk);
+    let mut device = Qcow2::open(disk.finish()).expect("disk");
+    let games = list_games(&mut device, &["UDATA"]).expect("list");
+    // Whatever happens to one game, both are in the list.
+    let ids: Vec<_> = games.iter().map(|g| g.title_id.as_str()).collect();
+    assert_eq!(ids, ["0badf00d", "4d530064"]);
+    assert_eq!(games[1].name, "Halo 2");
+    games[0].name.clone()
+}
+
+/// 3.x knew six names; the disk has the name of every game that wrote it.
+#[test]
+fn differs_from_3x_the_name_is_read_from_the_disk() {
+    let meta = title_meta_bytes("Jet Set Radio Future");
+    let none = |_: &mut XboxDisk| {};
+    let files: &[(&str, &[u8])] = &[("save.dat", b"x"), ("TitleMeta.xbx", &meta)];
+    assert_eq!(listed_name(files, none), "Jet Set Radio Future");
+    // The name of the file in any case.
+    assert_eq!(
+        listed_name(&[("TITLEMETA.XBX", &meta)], none),
+        "Jet Set Radio Future"
+    );
+    // A file much longer than what is read: the name is at its start.
+    let mut long = meta.clone();
+    long.resize(100_000, 0x41);
+    assert_eq!(
+        listed_name(&[("TitleMeta.xbx", &long)], none),
+        "Jet Set Radio Future"
+    );
+}
+
+#[test]
+fn a_damaged_name_file_never_loses_the_game() {
+    const UNKNOWN: &str = "Unknown (0badf00d)";
+    let meta = title_meta_bytes("Jet Set Radio Future");
+    let none = |_: &mut XboxDisk| {};
+    assert_eq!(listed_name(&[], none), UNKNOWN);
+    assert_eq!(listed_name(&[("TitleMeta.xbx", b"")], none), UNKNOWN);
+    assert_eq!(
+        listed_name(&[("TitleMeta.xbx", &[0xD8; 900])], none),
+        UNKNOWN
+    );
+    let files: &[(&str, &[u8])] = &[("TitleMeta.xbx", &meta)];
+    // The folder of the game points to itself, or nowhere.
+    assert_eq!(listed_name(files, |disk| disk.fat(3, 3)), UNKNOWN);
+    assert_eq!(listed_name(files, |disk| disk.fat(3, 0x0FFF_0000)), UNKNOWN);
+    // Its content is no folder.
+    assert_eq!(
+        listed_name(files, |disk| {
+            disk.write(common::e_cluster_offset(3), &[0x05; 0x4000]);
+        }),
+        UNKNOWN
+    );
+    // The file says it is 4 GB, on a chain that turns round: read once.
+    assert_eq!(
+        listed_name(files, |disk| {
+            let mut entry = dirent("TitleMeta.xbx", 0x20, 4, u32::MAX);
+            entry.push(0xFF);
+            disk.write(common::e_cluster_offset(3), &entry);
+            disk.fat(4, 4);
+        }),
+        "Jet Set Radio Future"
+    );
+    // It starts out of the disk, or it is a folder.
+    for (attributes, first) in [(0x20, 0), (0x10, 4)] {
+        assert_eq!(
+            listed_name(files, |disk| {
+                let entry = dirent("TitleMeta.xbx", attributes, first, 200);
+                disk.write(common::e_cluster_offset(3), &entry);
+            }),
+            UNKNOWN
+        );
+    }
+}
+
+#[test]
+fn the_start_of_a_file_is_read_across_its_clusters() {
+    let content: Vec<u8> = (0u8..=250).cycle().take(40_000).collect();
+    let mut disk = XboxDisk::new();
+    disk.add_title(&title("4d530064", &[("save.dat", &content)]));
+    let mut device = Qcow2::open(disk.finish()).unwrap();
+    let volume = Volume::open_partition(&mut device, "E").unwrap();
+    let file = volume.find_child(&mut device, 3, "save.dat").unwrap();
+    let file = file.unwrap();
+    let start = |device: &mut Qcow2<Vec<u8>>, limit| volume.read_start(device, &file, limit);
+    assert_eq!(start(&mut device, 20_000).unwrap(), content[..20_000]);
+    assert_eq!(start(&mut device, 90_000).unwrap(), content);
+    assert_eq!(start(&mut device, 0).unwrap(), [] as [u8; 0]);
 }
 
 #[test]

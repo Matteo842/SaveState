@@ -38,7 +38,9 @@ primo avvio e log).
   i risultati arrivano uno per uno; "Aggiungi N profili" li salva tutti in
   una scrittura. "Annulla" ferma la ricerca e non crea niente. Un gioco
   senza cartella resta nell'elenco come "(Nessun percorso trovato)" e non
-  diventa mai un profilo. Un nome già usato diventa "Nome (2)". Durante
+  diventa mai un profilo. Un triangolo segna i giochi finiti nella stessa
+  cartella, o uno dentro la cartella dell'altro; al passaggio del mouse dice
+  quali. Avvisa soltanto, non blocca niente. Un nome già usato diventa "Nome (2)". Durante
   l'analisi il resto del programma può lavorare (per esempio un backup
   automatico).
 - Gestisci Steam: i giochi installati con casella, nome, icona Steam Cloud
@@ -424,7 +426,9 @@ rovinato); senza, il primo collegamento a Google apre l'accesso. Per i
 giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 `?minecraft=none`; i file trascinati contano per il nome: più file insieme,
 `playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`, `shadps4`,
-`xenia`, `azahar`, un nome con
+`xenia`, `azahar`, `sameboy`, un nome con `roms` (l'emulatore ha una cartella
+delle ROM ricordata), più file `Twin ...` (stessa cartella) o `Nested ...`
+(uno dentro l'altro), un nome con
 `backup` (un collegamento di SaveState), `nogames` (emulatore senza giochi) o
 `slow` (ricerca lunga, per provare Annulla). `?fail=tooBig` (o un altro
 codice) fa fallire i backup. Per il
@@ -687,6 +691,12 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
   xemu.
 - Ripristino di più profili: i saltati sono divisi per motivo. La 3.x
   scriveva "nessun backup" per tutti.
+- "Indietro" in "Seleziona gioco ..." è un pulsante con la freccia nostra.
+  Con il controller B torna alla pagina prima; Esc chiude, come prima.
+- La cartella delle ROM ricordata si legge sotto l'elenco dei giochi
+  (percorso lungo accorciato, intero al passaggio del mouse). "Dimentica"
+  toglie solo quel ricordo: nessun file viene cancellato, e l'elenco diventa
+  quello del prossimo trascinamento.
 
 ## Come compare la finestra
 
@@ -774,6 +784,8 @@ parte da "Annulla" e "Chiudi" fa quello che fa la X.
 - Un codice nuovo in Rust vuole il suo testo: `errors.test.ts` legge i
   sorgenti Rust e fallisce se manca.
 - Niente finestre "creato con successo": basta la riga di stato.
+- Pulsanti in fondo a una finestra: prima quello che conferma, poi alla sua
+  destra "Annulla" / "Esci". Vale ovunque.
 
 ## Traduzioni
 
@@ -792,19 +804,14 @@ prima di farle decide Matteo.
 - Controller: una tastiera sullo schermo per i campi di testo (sullo Steam
   Deck c'è già quella di Steam).
 - Cloud: nella Home, l'icona dei profili non allineati al cloud.
-- Più giochi con la stessa cartella dei salvataggi nell'elenco "Gestisci
-  profili": di solito è una ricerca sbagliata. Possibile miglioria: un
-  segno accanto a quelle schede.
 - Le due illustrazioni dell'editor (`overrides_illustration.png`,
-  `auto_backup_illustration.png`) sono ancora i PNG della 3.x: da rifare
-  come SVG nostri. Anche "Edit Group" nel menu usa ancora una cartella
+  `auto_backup_illustration.png`) sono ancora i PNG della 3.x. I disegni SVG
+  nuovi sono pronti come proposta, sceglie Matteo. Anche "Edit Group" nel menu usa ancora una cartella
   disegnata da noi al posto di un'icona di `icons/`.
 - Caselle di spunta: nella 3.4 sono quadrati bianchi con la spunta scura,
   qui prendono il colore d'accento (rosso / indaco) come nel resto della
   4.0. Da decidere.
-- "Seleziona gioco ...": "←  Indietro" è un testo con la freccia dentro
-  la traduzione, come nella 3.x; da decidere se diventa un pulsante con
-  la freccia SVG nostra. Il titolo usa il nome interno dell'emulatore in
+- "Seleziona gioco ...": il titolo usa il nome interno dell'emulatore in
   minuscolo ("Seleziona gioco yuzu", "Seleziona gioco eden") come la 3.x.
 - Ymir (Saturn): l'etichetta di un salvataggio è il nome del file della
   RAM (`bup-int.bin`, `bup-ext-32M.bin`); due RAM con lo stesso nome
@@ -833,16 +840,9 @@ prima di farle decide Matteo.
 - Cartella delle ROM (mGBA, SameBoy, Snes9x, melonDS, ares, RetroArch):
   oggi è un messaggio con i pulsanti "Scegli cartella ROM..." / "Annulla"
   e poi il selettore di cartelle del sistema; nell'elenco dei giochi c'è
-  "Cambia cartella ROM..." (la cartella letta nel suggerimento al
-  passaggio del mouse). Possibili migliorie: il selettore che parte dalla
-  cartella che l'emulatore ricorda (melonDS `LastROMFolder`, mGBA
-  `lastDirectory`), la cartella letta scritta sotto l'elenco invece che
-  nel suggerimento, e un modo per dimenticarla dalle impostazioni.
-- xemu: i giochi Xbox hanno un nome solo per i 6 titoli della tabella
-  della 3.x (Halo 2, Mercenaries, ...), gli altri `Unknown (4d530064)`,
-  come la 3.x (che non distribuisce `xbox_title_id_map`). Possibile
-  miglioria: un database dei titoli Xbox (come Switch, PS4, 3DS), da
-  `emulator_utils/build_xbox_title_db.py` (database di xemu `xdb`).
+  "Cambia cartella ROM...". Possibile miglioria: il selettore che parte
+  dalla cartella che l'emulatore ricorda (melonDS `LastROMFolder`, mGBA
+  `lastDirectory`).
 - PCSX2: un gioco presente su due card (o due card con lo stesso nome in
   due cartelle) mostra come "cartella" il nome della card (`Mcd001.ps2`,
   `Mcd001.ps2 (memcards)`), non tradotto.

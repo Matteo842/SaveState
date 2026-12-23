@@ -630,6 +630,36 @@ impl Volume {
         Ok(data)
     }
 
+    /// The first `limit` bytes of a file (all of it when shorter). Reads
+    /// only those bytes, and only the part of the chain they are in: a
+    /// damaged size or chain costs nothing. Not in 3.x.
+    ///
+    /// # Errors
+    /// A directory, or a chain that ends or breaks before the last byte.
+    pub fn read_start(
+        &self,
+        device: &mut dyn BlockDevice,
+        entry: &DirectoryEntry,
+        limit: u64,
+    ) -> Result<Vec<u8>> {
+        if entry.is_directory() {
+            return Err(Error::FatxKind(entry.name.clone()));
+        }
+        let mut remaining = entry.file_size.min(limit);
+        let mut cluster = entry.first_cluster;
+        let mut data = Vec::new();
+        while remaining > 0 {
+            let take = remaining.min(self.header.cluster_size);
+            let offset = self.cluster_offset(cluster)?;
+            data.extend(device.read_at(offset, take)?);
+            remaining -= take;
+            if remaining > 0 {
+                cluster = self.read_fat_entry(device, cluster)?;
+            }
+        }
+        Ok(data)
+    }
+
     /// True for a data cluster whose FAT entry is 0.
     ///
     /// # Errors

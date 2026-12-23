@@ -287,6 +287,16 @@ pub struct RomFolderRequest {
     pub folder: String,
 }
 
+/// "Forget" next to the ROM folder under the game list.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForgetRomFolder {
+    /// The emulator key.
+    pub key: String,
+    /// What was dropped (the emulator program or folder).
+    pub target: String,
+}
+
 fn display_name(key: &str) -> String {
     ss_emulators::registry::info(key)
         .map_or(key, |info| info.display_name)
@@ -477,6 +487,58 @@ impl AppService {
             true,
             Some(shown),
         );
+        log_games::recognised(&view, work.elapsed());
+        Ok(view)
+    }
+
+    /// Forgets the ROM folder remembered for an emulator and returns what
+    /// the next drop of `target` shows. Only that entry of `custom_paths`
+    /// goes: no file, save or profile is touched, and the other entries
+    /// stay for 3.x. A folder that is gone from the disk is forgotten too.
+    ///
+    /// # Errors
+    /// An emulator that never saves next to the ROMs, outside the sandbox,
+    /// or the settings cannot be saved.
+    pub fn forget_rom_folder(&self, request: &ForgetRomFolder) -> Result<DropView, ServiceError> {
+        self.forget_rom_folder_with(request, &self.emulators())
+    }
+
+    /// [`Self::forget_rom_folder`] with the emulator rules given (tests).
+    ///
+    /// # Errors
+    /// See [`Self::forget_rom_folder`].
+    pub fn forget_rom_folder_with(
+        &self,
+        request: &ForgetRomFolder,
+        emulators: &Emulators,
+    ) -> Result<DropView, ServiceError> {
+        if !ss_emulators::asks_for_rom_folder(&request.key) {
+            return Err(ServiceError::InvalidValue("emulator"));
+        }
+        let name = display_name(&request.key);
+        let work = Work::start(format!("listing the games of {name} again"));
+        {
+            let mut store = self.store();
+            self.before_change(&store)?;
+            check(self.sandbox(), &store.settings().backup_base_dir)?;
+            let entry = rom_dir_key(&request.key);
+            let mut forgotten = None;
+            store.update_settings(&ZonedDateTime::now(), |settings| {
+                if let Some(Value::Object(paths)) = settings.extra.get_mut(CUSTOM_PATHS) {
+                    forgotten = paths.remove(&entry);
+                }
+            })?;
+            if let Some(folder) = forgotten {
+                tracing::info!(
+                    "The user made SaveState forget the ROM folder of {name}: {}. No file was \
+                     touched",
+                    folder.as_str().unwrap_or_default()
+                );
+            } else {
+                tracing::info!("No ROM folder of {name} to forget");
+            }
+        }
+        let view = self.emulator_view(emulators, request.key.clone(), &request.target);
         log_games::recognised(&view, work.elapsed());
         Ok(view)
     }

@@ -121,6 +121,26 @@ export function PlusGlyph({ size = 12 }: { size?: number }) {
   );
 }
 
+/** A yellow triangle with "!": something to check. Its dark line keeps it
+ *  readable in the light theme. */
+export function WarningGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.8 L14.8 14 H1.2 Z" fill="#FFC43D" stroke="#1B1F27" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M8 6 V9.6 M8 11.9 V12" stroke="#1B1F27" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** An arrow to the left: "Back". */
+export function BackGlyph({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M6.5 2 L1.5 7 L6.5 12 M1.5 7 H12.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function MinusGlyph({ size = 12 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">

@@ -324,6 +324,12 @@ export interface RomFolderView {
   searched: string | null;
 }
 
+/** "Forget" next to the ROM folder (ss-service `ForgetRomFolder`). */
+export interface ForgetRomFolder {
+  key: string;
+  target: string;
+}
+
 /** The ROM folder the user chose (ss-service `RomFolderRequest`). */
 export interface RomFolderRequest {
   key: string;

@@ -100,7 +100,7 @@ export function SavePathDialog({
   );
 }
 
-/** "Confirm Automatic Path": one folder found, Cancel / No / Yes (3.x AutomaticPathConfirmationDialog). */
+/** "Confirm Automatic Path": one folder found, Yes / No / Cancel (3.x AutomaticPathConfirmationDialog). */
 export function AutomaticPathConfirmationDialog({
   path,
   profileName,
@@ -538,16 +538,24 @@ async function addDroppedGame(
 async function addEmulatorGames(view: EmulatorDropView, deps: DropDeps) {
   const { service, setStatus } = deps;
   const { key, executable, games } = view;
-  const picked = await deps.showDialog<EmulatorGameView[] | null | "romFolder">((done) => (
+  const picked = await deps.showDialog<EmulatorGameView[] | null | "romFolder" | "forget">((done) => (
     <EmulatorGameSelectionDialog
       emulator={key}
       name={view.name}
       games={games}
       onDone={done}
-      romFolder={view.asksRomFolder ? { current: view.romFolder, change: () => done("romFolder") } : undefined}
+      romFolder={
+        view.asksRomFolder
+          ? { current: view.romFolder, change: () => done("romFolder"), forget: () => done("forget") }
+          : undefined
+      }
     />
   ));
   if (picked === null) return;
+  if (picked === "forget") {
+    await forgetRomFolder(view, deps);
+    return;
+  }
   if (picked === "romFolder") {
     // "Change ROM Folder...": straight to the folder picker.
     await chooseRomFolder(
@@ -594,6 +602,35 @@ async function addEmulatorGames(view: EmulatorDropView, deps: DropDeps) {
   if (skipped > 0) status += tr(" Skipped {0} existing profile(s).", skipped);
   setStatus(status);
   deps.addLog(status);
+}
+
+/** "Forget" next to the ROM folder: then what the next drop shows without it. */
+async function forgetRomFolder({ key, name, target }: EmulatorDropView, deps: DropDeps) {
+  const { service, setStatus } = deps;
+  setStatus(tr("Searching..."));
+  let next: DropView | null;
+  try {
+    next = await deps.search(name, () => service.forgetRomFolder({ key, target }));
+  } catch (error) {
+    setStatus("");
+    const problem = asErrorView(error);
+    deps.addLog(`forget the rom folder: ${problem.message}`);
+    await deps.ask({ title: tr("Save Error"), text: errorBox(problem), rich: true, icon: "critical" });
+    return;
+  }
+  if (next === null) {
+    setStatus(tr("Search interrupted."));
+    return;
+  }
+  setStatus(tr("The ROM folder of {0} was forgotten.", name));
+  await showEmulatorView(next, deps);
+}
+
+/** The answer about an emulator: its games, the question or a message. */
+async function showEmulatorView(view: DropView, deps: DropDeps) {
+  if (view.kind === "emulator") await addEmulatorGames(view, deps);
+  else if (view.kind === "romFolder") await chooseRomFolder(view, deps);
+  else if (view.kind === "message") await showDropMessage(view.code, view.values, deps);
 }
 
 /** How to stop saving next to the ROMs in the emulator itself (kept from the 4.0 ares and RetroArch messages). */
@@ -679,11 +716,7 @@ async function chooseRomFolder(
       view = next;
       continue;
     }
-    if (next.kind === "emulator") {
-      await addEmulatorGames(next, deps);
-      return;
-    }
-    if (next.kind === "message") await showDropMessage(next.code, next.values, deps);
+    await showEmulatorView(next, deps);
     return;
   }
 }

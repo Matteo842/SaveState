@@ -70,7 +70,11 @@ impl From<DetectionRequest> for GameRequest {
 
 /// What the page does after a drop.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum DropView {
     /// Nothing to do, nothing to say.
     Ignored,

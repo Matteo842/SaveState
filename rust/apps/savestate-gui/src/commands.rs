@@ -13,11 +13,11 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use ss_service::{
     AppInfo, AppService, AutostartView, BackupChoices, BackupRow, DeleteReport, Detection,
-    DropView, EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, GameRequest,
-    GroupEdit, GroupEditView, JobReport, NewGroup, NewProfile, OnlineSyncView, ProfileDeleted,
-    ProfileEdit, ProfileEditView, ProfileRow, RestoreDiskView, RestorePreview, RestoreRequest,
-    RomFolderRequest, ServiceError, ServiceEvent, SettingsEdit, SettingsView, ShortcutRequest,
-    SystemProcesses,
+    DropView, EmulatorProfiles, EmulatorProfilesAdded, ErrorView, EventSink, ForgetRomFolder,
+    GameRequest, GroupEdit, GroupEditView, JobReport, NewGroup, NewProfile, OnlineSyncView,
+    ProfileDeleted, ProfileEdit, ProfileEditView, ProfileRow, RestoreDiskView, RestorePreview,
+    RestoreRequest, RomFolderRequest, ServiceError, ServiceEvent, SettingsEdit, SettingsView,
+    ShortcutRequest, SystemProcesses,
 };
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
@@ -446,6 +446,22 @@ pub async fn emulator_rom_folder(
     blocking(move || {
         service
             .emulator_rom_folder(&request)
+            .map_err(|error| error.view())
+    })
+    .await
+}
+
+/// "Forget" next to the ROM folder under the game list: what the next drop
+/// shows without it.
+#[tauri::command]
+pub async fn forget_rom_folder(
+    request: ForgetRomFolder,
+    state: State<'_, AppState>,
+) -> Answer<DropView> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .forget_rom_folder(&request)
             .map_err(|error| error.view())
     })
     .await

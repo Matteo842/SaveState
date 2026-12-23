@@ -9,8 +9,8 @@ use std::sync::Mutex;
 use serde_json::json;
 use ss_emulators::{EmuContext, Emulators};
 use ss_service::{
-    AppService, BackupChoices, Detection, DropView, EmulatorProfiles, EventSink, GameRequest,
-    JobKind, NewProfile, NoEvents, OutcomeStatus, RestoreRequest, RomFolderRequest,
+    AppService, BackupChoices, Detection, DropView, EmulatorProfiles, EventSink, ForgetRomFolder,
+    GameRequest, JobKind, NewProfile, NoEvents, OutcomeStatus, RestoreRequest, RomFolderRequest,
     SANDBOX_MARKER_FILE_NAME, ServiceConfig, ServiceError, ServiceEvent,
 };
 use ss_sources::drop::{DropPayload, DroppedItem};
@@ -1975,6 +1975,91 @@ fn dropped_xemu_makes_a_profile_of_one_disk_title() {
     );
 }
 
+/// A profile is one title of one disk: when the list learns the real name
+/// of a game, the profile made with the old name (also by 3.x) is still the
+/// profile of that game, with its name and its backups.
+#[test]
+fn an_xemu_profile_is_the_same_when_the_name_in_the_list_changes() {
+    use ss_emulators::fixture::{with_xemu_title_meta, xemu_disk_bytes};
+
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/xemu/xemu.exe", b"");
+    write_file(
+        &fixture,
+        "emus/xemu/xemu.toml",
+        b"[sys.files]\nhdd_path = 'xbox_hdd.qcow2'\n",
+    );
+    let basic = xemu_disk_bytes("basic").expect("disk");
+    let hdd = write_file(&fixture, "emus/xemu/xbox_hdd.qcow2", &basic);
+    let service = fixture.open();
+    let (name, profile) = pick_and_back_up(&service, &emulators, &exe, "xemu", "4c410015");
+    assert_eq!(name, "xemu - Mercenaries");
+    // As 3.x left it for a game out of its table, the id in capitals.
+    let mut file = profiles_json(&fixture);
+    let saved = file["profiles"]["xemu - Mercenaries"].clone();
+    let mut old = saved.clone();
+    old["title_id"] = "4D530064".into();
+    old["id"] = "4D530064".into();
+    old.as_object_mut()
+        .expect("profile")
+        .remove("backup_folder");
+    old.as_object_mut().expect("profile").remove("profile_id");
+    file["profiles"]["xemu - Unknown (4d530064)"] = old;
+    drop(service);
+    fs::write(
+        fixture.config().join("game_save_profiles.json"),
+        serde_json::to_string_pretty(&file).expect("json"),
+    )
+    .expect("profiles");
+
+    let mut disk = basic;
+    for (title_id, name) in [
+        ("4c410015", "Mercenaries: Playground of Destruction"),
+        ("4d530064", "Halo 2 Multiplayer Map Pack"),
+    ] {
+        let meta = ss_xemu::title_meta_bytes(name);
+        disk = with_xemu_title_meta(disk, title_id, &meta).expect("disk");
+    }
+    fs::write(&hdd, &disk).expect("swap");
+
+    let service = fixture.open();
+    let names = |service: &AppService| -> Vec<String> {
+        let rows = service.profiles();
+        rows.into_iter().map(|row| row.name).collect()
+    };
+    let before = names(&service);
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(exe.display().to_string())],
+    };
+    let DropView::Emulator { key, games, .. } =
+        service.identify_drop_with(&payload, None, &emulators)
+    else {
+        panic!("expected the xemu game list");
+    };
+    let picked: Vec<_> = games
+        .iter()
+        .filter(|row| {
+            row.name == "Mercenaries: Playground of Destruction"
+                || row.name == "Halo 2 Multiplayer Map Pack"
+        })
+        .map(|row| row.options[0].clone())
+        .collect();
+    assert_eq!(picked.len(), 2, "the names of the disk: {games:?}");
+    let request = EmulatorProfiles {
+        key,
+        executable: None,
+        games: picked,
+    };
+    let done = service.create_emulator_profiles(&request).expect("done");
+    assert_eq!((done.added.len(), done.joined.len()), (0, 0));
+    assert_eq!(done.skipped, 2, "both games have their profile already");
+    assert_eq!(names(&service), before);
+
+    // Its backup made before the name goes back on the disk.
+    restore_latest(&service, profile);
+}
+
 /// Running programs as a test decides them.
 #[derive(Clone, Default)]
 struct FakeProcesses(std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>);
@@ -2736,7 +2821,7 @@ fn dropped_xbased_makes_a_profile_of_the_title_folder() {
     write_file(
         &fixture,
         &format!("{title}/TitleMeta.xbx"),
-        &ss_emulators::xbased::title_meta_bytes("Halo: Combat Evolved"),
+        &ss_xemu::title_meta_bytes("Halo: Combat Evolved"),
     );
     let save = write_file(
         &fixture,
@@ -3154,6 +3239,10 @@ fn a_chosen_rom_folder_lists_its_saves_and_is_remembered() {
     let view = service
         .emulator_rom_folder_with(&rom_folder("ares", &exe, &roms), &emulators)
         .expect("read");
+    // The names the page reads (`api/types.ts`).
+    let sent = serde_json::to_value(&view).expect("json");
+    assert_eq!(sent["asksRomFolder"], true, "{sent}");
+    assert_eq!(sent["romFolder"], roms.display().to_string(), "{sent}");
     let DropView::Emulator {
         key,
         games,
@@ -3235,6 +3324,128 @@ fn a_rom_folder_without_saves_asks_again_and_is_not_remembered() {
         refused(rom_folder("yuzu", &exe, &empty)),
         ServiceError::InvalidValue("emulator")
     ));
+}
+
+/// "Forget" under the game list: only that entry of the settings goes, and
+/// the answer is what the next drop shows.
+#[test]
+fn a_remembered_rom_folder_is_forgotten_and_nothing_else_changes() {
+    let (fixture, emulators) = card_world();
+    let sameboy = write_file(&fixture, "emus/SameBoy/SameBoy.exe", b"");
+    write_file(&fixture, "GB/Tetris.gb", b"rom");
+    let save = write_file(&fixture, "GB/Tetris.sav", b"save");
+    let gb = fixture.root.join("GB");
+    let mut settings = settings_json(&fixture);
+    settings["custom_paths"] = json!({
+        "sameboy_rom_dir": gb.display().to_string(),
+        "mgba_rom_dir": "D:\\GBA",
+        "other_rom_dir": "kept",
+    });
+    let settings_file = fixture.config().join("settings.json");
+    fs::write(&settings_file, settings.to_string()).expect("settings");
+    let service = fixture.open();
+    let (_, profile) = pick_and_back_up(&service, &emulators, &sameboy, "sameboy", "Tetris");
+    let profiles = profiles_json(&fixture);
+
+    let request = ForgetRomFolder {
+        key: "sameboy".into(),
+        target: sameboy.display().to_string(),
+    };
+    let question = DropView::RomFolder {
+        key: "sameboy".into(),
+        name: "SameBoy".into(),
+        executable: Some(sameboy.display().to_string()),
+        target: sameboy.display().to_string(),
+        searched: None,
+    };
+    let payload = DropPayload {
+        text: None,
+        items: vec![DroppedItem::Local(sameboy.display().to_string())],
+    };
+    // Twice: with nothing to forget the answer is the same.
+    for _ in 0..2 {
+        let view = service.forget_rom_folder_with(&request, &emulators);
+        assert_eq!(view.expect("forgotten"), question);
+        assert_eq!(
+            service.identify_drop_with(&payload, None, &emulators),
+            question,
+            "what the next drop shows"
+        );
+    }
+    let now = settings_json(&fixture);
+    assert_eq!(
+        now["custom_paths"],
+        json!({"mgba_rom_dir": "D:\\GBA", "other_rom_dir": "kept"})
+    );
+    for (key, value) in settings.as_object().expect("settings") {
+        assert!(key == "custom_paths" || now[key] == *value, "{key}");
+    }
+    assert_eq!(fs::read(&save).expect("save"), b"save");
+    assert!(fixture.root.join("GB/Tetris.gb").is_file());
+    assert_eq!(profiles_json(&fixture), profiles);
+    restore_latest(&service, profile);
+
+    // yuzu never saves next to the ROMs.
+    let wrong = ForgetRomFolder {
+        key: "yuzu".into(),
+        target: request.target,
+    };
+    assert!(matches!(
+        service.forget_rom_folder_with(&wrong, &emulators),
+        Err(ServiceError::InvalidValue("emulator"))
+    ));
+}
+
+/// The emulator's own saves stay in the list; a folder that is gone from
+/// the disk is forgotten too.
+#[test]
+fn the_list_without_the_forgotten_rom_folder_keeps_the_other_saves() {
+    let (fixture, emulators) = card_world();
+    let exe = write_file(&fixture, "emus/ares/ares.exe", b"");
+    let saves = fixture.root.join("Saves");
+    write_file(
+        &fixture,
+        "emus/ares/settings.bml",
+        format!(
+            "Paths\n  Saves: {}/\n",
+            saves.display().to_string().replace('\\', "/")
+        )
+        .as_bytes(),
+    );
+    write_file(&fixture, "Saves/Game Boy/Kirby.ram", b"own");
+    write_file(&fixture, "ROMs/GB/Tetris.gb", b"rom");
+    write_file(&fixture, "ROMs/GB/Tetris.ram", b"save");
+    let roms = fixture.root.join("ROMs");
+    let service = fixture.open();
+    let listed = |view: DropView| {
+        let DropView::Emulator {
+            games, rom_folder, ..
+        } = view
+        else {
+            panic!("expected the game list: {view:?}");
+        };
+        let names: Vec<String> = games.into_iter().map(|row| row.name).collect();
+        (names, rom_folder)
+    };
+    let request = ForgetRomFolder {
+        key: "ares".into(),
+        target: exe.display().to_string(),
+    };
+    for gone in [false, true] {
+        let read = service.emulator_rom_folder_with(&rom_folder("ares", &exe, &roms), &emulators);
+        let (names, shown) = listed(read.expect("read"));
+        assert_eq!(names, ["Kirby", "Tetris"]);
+        assert_eq!(shown, Some(roms.display().to_string()));
+        if gone {
+            fs::rename(&roms, fixture.root.join("Moved")).expect("move");
+        }
+        let view = service.forget_rom_folder_with(&request, &emulators);
+        assert_eq!(
+            listed(view.expect("list")),
+            (vec!["Kirby".to_owned()], None)
+        );
+        assert_eq!(settings_json(&fixture)["custom_paths"], json!({}));
+    }
 }
 
 #[test]

@@ -14,11 +14,12 @@ import type { Service } from "../api/service";
 import type { ExistingProfile, GameAnalyzed, GameSource } from "../api/types";
 import { asErrorView } from "../api/types";
 import { errorBox } from "../common/errors";
+import { folderKey, pathParts } from "../common/format";
 import { tr, trn } from "../common/i18n";
 import { logLine } from "../common/log";
 import { topLayer } from "../controller/layers";
 import { type MessageOptions, typedCharacter } from "../dialogs/Dialog";
-import { TrashIcon } from "./svg_icons";
+import { TrashIcon, WarningGlyph } from "./svg_icons";
 
 /** One line of the list. */
 export interface ListedGame {
@@ -50,6 +51,70 @@ export function gamesWithFolder(games: ListedGame[], results: Results): GameWith
   });
 }
 
+/** The other games of the list whose folder has to do with this one's. */
+export interface FolderNeighbours {
+  /** The very same folder. */
+  same: string[];
+  /** Their folder holds this one. */
+  above: string[];
+  /** Their folder is inside this one. */
+  below: string[];
+}
+
+/**
+ * The games of the list that end up in the same folder, by their number:
+ * usually a wrong find for one of them. It only informs.
+ *
+ * A folder inside another one counts too: the backup of the outer game holds
+ * the saves of the inner one and its restore writes over them, and the engine
+ * treats the two as the same save elsewhere (`known_saves` in ss-service).
+ */
+export function sharedFolders(ready: GameWithFolder[]): Map<number, FolderNeighbours> {
+  const byFolder = new Map<string, GameWithFolder[]>();
+  for (const one of ready) {
+    const key = folderKey(one.folder);
+    byFolder.set(key, [...(byFolder.get(key) ?? []), one]);
+  }
+  const shared = new Map<number, FolderNeighbours>();
+  const of = ({ game }: GameWithFolder) => {
+    const now = shared.get(game.id) ?? { same: [], above: [], below: [] };
+    shared.set(game.id, now);
+    return now;
+  };
+  for (const [key, here] of byFolder) {
+    if (here.length > 1) {
+      for (const one of here) of(one).same = here.filter((other) => other !== one).map(({ game }) => game.name);
+    }
+    for (let at = key.lastIndexOf("/"); at > 0; at = key.lastIndexOf("/", at - 1)) {
+      for (const outer of byFolder.get(key.slice(0, at)) ?? []) {
+        for (const inner of here) {
+          of(inner).above.push(outer.game.name);
+          of(outer).below.push(inner.game.name);
+        }
+      }
+    }
+  }
+  return shared;
+}
+
+/** The most names in the tooltip of the sign; the others are counted. */
+const MOST_NAMES = 5;
+
+/** What the sign says: one line for each kind. */
+export function neighboursText({ same, above, below }: FolderNeighbours): string {
+  const names = (all: string[]) => {
+    const some = all.slice(0, MOST_NAMES).join(", ");
+    return all.length > MOST_NAMES ? tr("{0} and {1} more", some, all.length - MOST_NAMES) : some;
+  };
+  return [
+    same.length > 0 && tr("Check this folder: it is also the folder of {0}.", names(same)),
+    above.length > 0 && tr("Check this folder: it is inside the folder of {0}.", names(above)),
+    below.length > 0 && tr("Check this folder: it also holds the folder of {0}.", names(below)),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** Qt's "%v/%m file processed (%p%)". */
 export function progressText(done: number, total: number): string {
   const percent = total > 0 ? Math.floor((done * 100) / total) : 0;
@@ -67,14 +132,6 @@ function headline(phase: Phase, source: GameSource, launcher: string | null, cou
   return text.replace(/<\/?b>/g, "");
 }
 
-/** The two parts of a long path: only the first one is shortened, because
- *  the last folders tell which game it is. */
-export function pathParts(path: string): [string, string] {
-  const parts = path.split(/(?<=[\\/])/);
-  const tail = parts.splice(-2).join("");
-  return [parts.join(""), tail];
-}
-
 function explanation(phase: Phase, source: GameSource): string {
   if (phase === "searching") return tr("Scanning for save paths. Results will appear as they are found.");
   if (phase === "done") return tr("Profiles will be created with the detected save paths. You can still remove any you don't want.");
@@ -83,14 +140,31 @@ function explanation(phase: Phase, source: GameSource): string {
     : tr("Click 'Start Analysis' to scan for save paths. You can remove items you don't want before starting.");
 }
 
-function FoundPathText({ path }: { path: string }) {
+function FoundPathText({ path, warning }: { path: string; warning: string }) {
   const [head, tail] = pathParts(path);
   return (
     <span className="game-row-path" title={path}>
+      {warning && (
+        <span className="game-row-warning" role="img" title={warning} aria-label={warning}>
+          <WarningGlyph size={16} />
+        </span>
+      )}
       <span className="path-head">{head}</span>
       <span className="path-tail">{tail}</span>
     </span>
   );
+}
+
+function warningOf(neighbours: FolderNeighbours | undefined): string {
+  return neighbours ? neighboursText(neighbours) : "";
+}
+
+/** The games with the sign, in the log. */
+function logShared(games: ListedGame[], shared: ReadonlyMap<number, FolderNeighbours>) {
+  const names = games.filter((game) => shared.has(game.id)).map((game) => game.name);
+  if (names.length === 0) return;
+  const some = names.slice(0, 20).join(", ") + (names.length > 20 ? `, ... and ${names.length - 20} more` : "");
+  logLine("info", `Games whose folder is also (or holds, or is inside) the folder of another one of the list, shown with a sign: ${some}`);
 }
 
 /** Memoized: a result draws one row again, not hundreds. */
@@ -99,6 +173,7 @@ const Row = memo(function Row({
   result,
   searching,
   started,
+  warning,
   remove,
 }: {
   game: ListedGame;
@@ -107,6 +182,8 @@ const Row = memo(function Row({
   searching: boolean;
   /** The search started: before it the whole line is for the name. */
   started: boolean;
+  /** Other games in the same folder; "" = none. */
+  warning: string;
   remove: (id: number) => void;
 }) {
   return (
@@ -119,7 +196,7 @@ const Row = memo(function Row({
           </span>
         )}
       </span>
-      {result?.found && <FoundPathText path={result.found.path} />}
+      {result?.found && <FoundPathText path={result.found.path} warning={warning} />}
       {started && !result?.found && (
         <span className={`game-row-path ${result ? "missing" : "waiting"}`}>
           {result ? tr("(No path found)") : searching ? tr("Analyzing...") : ""}
@@ -195,6 +272,15 @@ export function MultiProfilePage({
   }, [games, filter]);
   const processed = games.filter((game) => results.has(game.id)).length;
   const ready = useMemo(() => gamesWithFolder(games, results), [games, results]);
+  const shared = useMemo(() => sharedFolders(ready), [ready]);
+  const atTheEnd = useRef({ games, shared });
+  useEffect(() => {
+    atTheEnd.current = { games, shared };
+  });
+  // Once, when the search ends: not again for each line removed.
+  useEffect(() => {
+    if (phase === "done") logShared(atTheEnd.current.games, atTheEnd.current.shared);
+  }, [phase]);
 
   const start = async () => {
     setPhase("searching");
@@ -309,7 +395,7 @@ export function MultiProfilePage({
         )}
         <div ref={list} className="games-list" role="list" tabIndex={0}>
           {shown.map((game) => (
-            <Row key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && inSearch.has(game.id)} started={phase !== "ready"} remove={remove} />
+            <Row key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && inSearch.has(game.id)} started={phase !== "ready"} warning={warningOf(shared.get(game.id))} remove={remove} />
           ))}
         </div>
         <div className="panel-buttons">
