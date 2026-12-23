@@ -93,7 +93,7 @@ in lettura.
 | `src/controller.rs` | le impostazioni del controller: supporto, azione di ogni pulsante, scorciatoie (stesse chiavi della 3.x) |
 | `src/game_process.rs` | il programma del gioco e i programmi in esecuzione da proporre per "alla chiusura del gioco" (3.x `process_watch_utils.py`) |
 | `src/detect.rs` | ricerca dei salvataggi (`ss-detect`), anche di un gioco Steam con il suo account; percorsi accorciati (3.x `shorten_save_path`) |
-| `src/batch.rs` | più giochi insieme: analisi uno per uno e salvataggio di tutti i profili in una scrittura (3.x `multi_profile_dialog.py`, `drop_event_logic.py`) |
+| `src/batch.rs` | più giochi insieme: analisi di quattro per volta, che si dividono le cartelle già lette (`ss_detect::Reads`), e salvataggio di tutti i profili in una scrittura (3.x `multi_profile_dialog.py`, `drop_event_logic.py`) |
 | `src/computer.rs` | dove si cercano Steam, Minecraft, launcher ed emulatori: il computer vero o `pc/` della sandbox |
 | `src/safety.rs` | prima di ogni modifica alla configurazione: la copia dei file 3.x; se la 3.x è aperta |
 | `src/guard.rs` | `Sandbox`: rifiuta ogni scrittura fuori dalla cartella sandbox |

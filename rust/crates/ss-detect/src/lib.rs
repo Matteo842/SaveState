@@ -10,7 +10,8 @@
 //! (decision of Matteo, 2026-12-13, `docs/rust-rewrite/03-piano-migrazione.md`
 //! §1): every rule, list, threshold, score and order is the one of 3.x,
 //! years of tuning on real games. A difference from 3.x is a porting bug.
-//! There is no cache of any kind.
+//! What a search reads from the disk is kept only for that search ([`Reads`]):
+//! it changes how fast the answers come, never the answers.
 //!
 //! The only exceptions: five 3.x bugs found while porting are fixed here
 //! (bugs a, b, d, e and f of `detect-notes.md` section 1, decision of
@@ -30,11 +31,13 @@ pub mod ini_scan;
 pub mod linux;
 pub mod paths;
 pub mod py;
+mod reads;
 pub mod windows;
 
 use std::time::Instant;
 
 use py::Environ;
+pub use reads::{Reads, Sharing};
 
 /// One part of a search, for the log (`DEBUG`): how long it took and how
 /// much it read. Changes nothing in the search.

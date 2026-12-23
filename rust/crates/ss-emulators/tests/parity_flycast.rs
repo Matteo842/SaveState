@@ -174,9 +174,9 @@ fn flycast_same_as_3x() {
 /// (`SONICADV_SYS`, `CRAZYTAXI_00`: two entries backing up the same
 /// `vmu_save_A1.bin`, so restoring one also restored the other). 4.0 makes
 /// one entry per game, named with the description the game wrote in its
-/// save (the name the Dreamcast shows: `CRAZY TAXI`), and one `vmu_save`
-/// entry with every shared VMU (all games on the same files), as the
-/// `RetroArch` Flycast core. Empty VMUs, save states, the console flash
+/// save (the name the Dreamcast shows: `CRAZY TAXI`), and one entry with
+/// every shared VMU (all games on the same files), called after the games on
+/// them, as the `RetroArch` Flycast core. Empty VMUs, save states, the console flash
 /// `dc_nvmem.bin` and the BIOS are not saves (in 3.x neither).
 #[test]
 fn differs_from_3x_flycast_one_entry_per_game() {
@@ -185,7 +185,7 @@ fn differs_from_3x_flycast_one_entry_per_game() {
         &Scan {
             games: vec![
                 ("CRAZY TAXI", vec![data("MK-51035_vmu_save_A1.bin")]),
-                ("vmu_save", vec![data("vmu_save_A1.bin")]),
+                ("SONIC ADVENTURE, CRAZY TAXI", vec![data("vmu_save_A1.bin")]),
             ],
             renamed: vec![data("MK-51035_vmu_save_A1.bin"), data("vmu_save_A1.bin")],
             ..Scan::default()
@@ -289,7 +289,10 @@ fn differs_from_3x_flycast_folders_of_emu_cfg() {
     check(
         "old-config-folder",
         &Scan {
-            games: vec![("vmu_save", vec![at("emus/flycast/vmu_save_A1.bin")])],
+            games: vec![(
+                "PHANTASY STAR ONLINE",
+                vec![at("emus/flycast/vmu_save_A1.bin")],
+            )],
             ..Scan::default()
         },
     );
@@ -307,7 +310,10 @@ fn differs_from_3x_flycast_only_files_flycast_uses() {
     check(
         "folders-3x",
         &Scan {
-            games: vec![("vmu_save", vec![at(&format!("{saves}/vmu_save_A1.bin"))])],
+            games: vec![(
+                "JET SET RADIO",
+                vec![at(&format!("{saves}/vmu_save_A1.bin"))],
+            )],
             not_saves: vec![
                 at(&format!("{saves}/SONIC2.VMS")),
                 at(&format!("{saves}/backup/vmu_save_A1.bin")),
@@ -343,14 +349,14 @@ fn differs_from_3x_flycast_linux_folders() {
                     vec![at(&format!("{share}/MK-51048_vmu_save_A1.bin"))],
                 ),
                 (
+                    "SAKURA TAISEN, POWER STONE 2",
+                    vec![at(&format!("{share}/vmu_save_A1.bin")), old.clone()],
+                ),
+                (
                     "SAMBA DE AMIGO",
                     vec![at(
                         "home/.var/app/org.flycast.Flycast/data/flycast/MK-51049_vmu_save_A1.bin",
                     )],
-                ),
-                (
-                    "vmu_save",
-                    vec![at(&format!("{share}/vmu_save_A1.bin")), old.clone()],
                 ),
             ],
             renamed: vec![old],

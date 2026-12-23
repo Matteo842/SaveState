@@ -34,7 +34,7 @@ primo avvio e log).
 - Più giochi insieme, "Gestisci profili": una pagina al posto della Home,
   come Cloud e Impostazioni, per più file trascinati, per la libreria di Playnite o Heroic (trascinando il
   programma) e per più giochi Steam. Una riga bassa per gioco con il
-  cestino, ricerca scrivendo, barra di avanzamento; "Avvia analisi" cerca i salvataggi un gioco alla volta e
+  cestino, ricerca scrivendo, barra di avanzamento; "Avvia analisi" cerca i salvataggi di quattro giochi alla volta e
   i risultati arrivano uno per uno; "Aggiungi N profili" li salva tutti in
   una scrittura. "Annulla" ferma la ricerca e non crea niente. Un gioco
   senza cartella resta nell'elenco come "(Nessun percorso trovato)" e non
@@ -54,11 +54,10 @@ primo avvio e log).
   volta sola prima di cambiarla.
 - Emulatori (passo 7): trascinare uno dei 32 emulatori della 3.x (il
   programma o il suo collegamento) apre "Seleziona gioco ..." come la
-  3.4: elenco dei giochi, "Seleziona tutti", e per un gioco salvato in più
-  cartelle la seconda pagina con la cartella da usare (la più recente è
-  scelta, "Più recente"). Ogni cartella ha un nome che si capisce
-  ("Cartella Citra", "Cartella nuova di ShadPS4", "Cartella Xenia Canary ·
-  profilo 1") e la data dell'ultimo salvataggio. Ogni gioco scelto diventa
+  3.4: elenco dei giochi e "Seleziona tutti", senza altre domande. Solo per
+  yuzu, Citron, Eden, Eglantine e Lichii, come nella 3.4, un gioco salvato
+  in più cartelle ha una seconda pagina con la cartella da usare (la più
+  recente è scelta, "Più recente"). Ogni gioco scelto diventa
   il profilo `<emulatore> - <gioco>`; un gioco che ha già un profilo per
   quella cartella viene saltato, un'altra cartella dello stesso gioco ne ha
   uno suo. Nessun gioco:
@@ -424,7 +423,7 @@ rovinato); senza, il primo collegamento a Google apre l'accesso. Per i
 giochi: `?steam=none`, `empty`, `one` (un account) o `many` (600 giochi),
 `?minecraft=none`; i file trascinati contano per il nome: più file insieme,
 `playnite` (600 giochi), `heroic` (vuota), `retroarch`, `ares`, `shadps4`,
-`xenia` e `azahar` (un gioco in più cartelle), un nome con
+`xenia`, `azahar`, un nome con
 `backup` (un collegamento di SaveState), `nogames` (emulatore senza giochi) o
 `slow` (ricerca lunga, per provare Annulla). `?fail=tooBig` (o un altro
 codice) fa fallire i backup. Per il
@@ -449,7 +448,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 
 | File | Contenuto |
 |---|---|
-| `src/main.rs` | avvio: un'istanza sola, apertura del servizio, finestra nascosta fino al primo disegno |
+| `src/main.rs` | avvio: un'istanza sola, apertura del servizio, finestra nascosta finché la pagina è disegnata |
 | `src/args.rs` | riga di comando (`--config-dir`, `--exit-when-ready`) |
 | `src/commands.rs` | i comandi che la pagina chiama; il lavoro lungo va su un altro thread |
 | `src/drop_payload.rs` | dal drop della pagina al formato di `ss-sources`; cartella di Steam dal registro |
@@ -473,7 +472,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `tools/controller-press.mjs` | preme i pulsanti del controller finto |
 | `tools/cut-texts.mjs`, `cut-texts-scenes.mjs` | cerca i testi tagliati nell'anteprima; l'elenco delle finestre da aprire |
 | `tauri.conf.json`, `capabilities/` | cosa può fare la pagina: solo i nostri comandi e la sua finestra |
-| `ui/src/main.tsx` | avvio della pagina: lingua, tema, poi mostra la finestra |
+| `ui/src/main.tsx` | avvio della pagina: lingua, tema, elenco, icone, poi mostra la finestra |
 | `ui/src/MainWindow.tsx` | la Home e i flussi di backup e ripristino (3.x `main_window.py`, `gui_handlers.py`) |
 | `ui/src/Startup.tsx` | prima della Home: quale domanda mostrare |
 | `ui/src/dialogs/FirstLaunchDialog.tsx`, `StartupDialog.tsx` | il primo avvio; le altre domande (3.x `main.py`, `backup_dir_validator.py`) |
@@ -481,6 +480,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/gui_components/UpdateIndicator.tsx` | il pallino accanto al titolo (3.x `update_indicator.py`) |
 | `ui/src/gui_components/ConsoleLog.tsx` | il pannello del log e il suo pulsante |
 | `ui/src/Setup.css` | misure e colori di queste finestre |
+| `ui/src/common/firstDrawing.ts` | che cosa aspettare prima di mostrare la finestra, e per quanto |
 | `ui/src/common/markdown.ts` | le note di una versione: da Markdown a testo sicuro, mai HTML |
 | `ui/src/common/updates.ts`, `startup.ts`, `developer.ts` | testi e stati di aggiornamenti, domande e modalità sviluppatore |
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
@@ -681,6 +681,24 @@ Quelle dei crate hanno un test `differs_from_3x_*`; le altre sono qui.
 - Ripristino di più profili: i saltati sono divisi per motivo. La 3.x
   scriveva "nessun backup" per tutti.
 
+## Come compare la finestra
+
+La finestra nasce nascosta e si mostra già completa. `main.tsx` legge le
+impostazioni, poi insieme la lingua, le domande dell'avvio e l'elenco dei
+profili con i loro backup; disegna la Home, aspetta le icone che si vedono e
+chiama `window_ready`. Quello che può andare piano non la trattiene
+(`common/firstDrawing.ts`):
+
+- backup non contati entro 400 ms (disco lento): l'elenco compare senza i
+  numeri, che arrivano dopo nel posto già tenuto libero;
+- icone non pronte entro 400 ms (la prima volta si leggono dal programma del
+  gioco): arrivano dopo, anche loro nel loro posto;
+- backup automatico, controllo degli aggiornamenti e cloud partono quando la
+  finestra è già sullo schermo.
+
+Nel registro ogni fase ha il suo tempo ("Start, ..."). Nell'anteprima
+`?slowlist` fa aspettare i numeri dei backup tre secondi.
+
 ## Quando un aggiornamento è "riuscito"
 
 Il vecchio programma aspetta che il nuovo confermi, al massimo 90 secondi;
@@ -771,10 +789,6 @@ prima di farle decide Matteo.
 - Più giochi con la stessa cartella dei salvataggi nell'elenco "Gestisci
   profili": di solito è una ricerca sbagliata. Possibile miglioria: un
   segno accanto a quelle schede.
-- Libreria grande: la ricerca vuole circa un quarto di secondo a gioco (58
-  secondi per 256 giochi finti nella versione ottimizzata), quasi tutto
-  nella ricerca dei salvataggi portata uguale dalla 3.x. La finestra resta
-  fluida. Possibile miglioria: cercare più giochi insieme.
 - Le due illustrazioni dell'editor (`overrides_illustration.png`,
   `auto_backup_illustration.png`) sono ancora i PNG della 3.x: da rifare
   come SVG nostri. Anche "Edit Group" nel menu usa ancora una cartella

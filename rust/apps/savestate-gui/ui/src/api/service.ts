@@ -77,9 +77,12 @@ import { asErrorView } from "./types";
 export interface Service {
   /** True when the calls reach the real service (inside the app). */
   readonly real: boolean;
-  windowReady(): Promise<number>;
+  /** The page is drawn: the window can be seen. `asks`: a question of the
+   *  start is open, so it is shown with `--minimized` too. */
+  windowReady(asks: boolean): Promise<number>;
   appInfo(): Promise<AppInfo>;
-  listProfiles(): Promise<ProfileRow[]>;
+  /** `withoutBackups`: at once, with no backup counted. */
+  listProfiles(withoutBackups?: boolean): Promise<ProfileRow[]>;
   listBackups(profile: string): Promise<BackupRow[]>;
   setFavorite(profile: string, favorite: boolean): Promise<void>;
   setLock(profile: string, archive: string | null): Promise<void>;
@@ -312,9 +315,9 @@ async function tauriService(): Promise<Service> {
 
   return {
     real: true,
-    windowReady: () => call("window_ready"),
+    windowReady: (asks) => call("window_ready", { asks }),
     appInfo: () => call("app_info"),
-    listProfiles: () => call("list_profiles"),
+    listProfiles: (withoutBackups = false) => call("list_profiles", { withoutBackups }),
     listBackups: (profile) => call("list_backups", { profile }),
     setFavorite: (profile, favorite) => call("set_favorite", { profile, favorite }),
     setLock: (profile, archive) => call("set_lock", { profile, archive }),

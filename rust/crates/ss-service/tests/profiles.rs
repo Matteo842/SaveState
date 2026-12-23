@@ -125,6 +125,22 @@ fn back_up(service: &AppService, name: &str) -> PathBuf {
     PathBuf::from(report.results[0].archive.clone().expect("zip"))
 }
 
+/// The rows the window shows while a slow disk counts the backups: the same
+/// ones, in the same order.
+#[test]
+fn the_list_without_backups_is_the_same_list() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    back_up(&service, "Beta");
+    let mut rows = serde_json::to_value(service.profiles()).expect("rows");
+    let quick = serde_json::to_value(service.profiles_without_backups()).expect("rows");
+    assert_eq!(rows[1]["backupCount"], 1);
+    assert_ne!(rows, quick);
+    rows[1]["backupCount"] = json!(0);
+    rows[1]["lastBackup"] = Value::Null;
+    assert_eq!(rows, quick);
+}
+
 #[test]
 fn a_deleted_profile_keeps_its_backups() {
     let fixture = Fixture::new();

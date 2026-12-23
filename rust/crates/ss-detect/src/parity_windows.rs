@@ -6,11 +6,12 @@
 //! Every difference is a porting bug: paths, scores, order, helper results.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde_json::{Value, json};
 
 use super::*;
-use crate::fixture;
+use crate::{Reads, fixture};
 
 fn workspace() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -230,11 +231,22 @@ fn cases_match_3x() {
         fixture::build_world(world, &temp.path().join(name)).expect("world");
     }
     let mut bad = Vec::new();
+    // Every case also runs as one game of a search of them all.
+    let reads = Arc::<Reads>::default();
     for case in fixture["cases"].as_array().expect("cases") {
         let name = case["name"].as_str().expect("name");
         let world = case["world"].as_str().expect("world");
         let root = temp.path().join(world).to_string_lossy().into_owned();
         let got = fixture::run_windows_case(case, &root);
+        let together = {
+            let _sharing = reads.share();
+            fixture::run_windows_case(case, &root)
+        };
+        if together != got {
+            bad.push(format!(
+                "case {name}: with what the others read\n  {together}\n  alone\n  {got}"
+            ));
+        }
         let mut expected = oracle["cases"][name].clone();
         if let Some(obj) = expected.as_object_mut() {
             obj.remove("error");

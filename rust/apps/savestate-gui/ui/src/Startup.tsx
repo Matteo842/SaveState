@@ -1,10 +1,13 @@
 // Startup.tsx — what comes before the Home (3.x main.py): the questions of
 // `ss_service::startup`, one at a time, until nothing is left to ask. Then
-// the Home is made, automatic backup and the check for updates start.
+// the Home is made, automatic backup and the check for updates start. With
+// nothing to ask, as almost always, main.tsx already read what the Home
+// shows: it is the first thing drawn.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Service } from "./api/service";
-import { type AppInfo, asErrorView, type ConfigProblem, type StartupView, type Theme } from "./api/types";
+import { type AppInfo, asErrorView, type ConfigProblem, type ProfileRow, type StartupView, type Theme } from "./api/types";
+import { type FirstList, readFirstList } from "./common/firstDrawing";
 import { initLanguage } from "./common/i18n";
 import { useMessageBox } from "./dialogs/Dialog";
 import { FirstLaunchDialog } from "./dialogs/FirstLaunchDialog";
@@ -20,20 +23,36 @@ interface Props {
   service: Service;
   info: AppInfo;
   first: StartupView;
+  /** Nothing to ask: the Home is the first thing drawn, with these rows. */
+  list: FirstList | null;
+}
+
+interface Home {
+  info: AppInfo;
+  notes: ConfigProblem[];
+  list: FirstList;
 }
 
 export function themeOf(info: AppInfo): Theme {
   return info.theme === "light" ? "light" : "dark";
 }
 
-export function Startup({ service, info, first }: Props) {
+/** No answer: an empty list, and the reason in the log. */
+export function firstList(service: Service, asked?: Promise<ProfileRow[]>): Promise<FirstList> {
+  return readFirstList(service, asked).catch((error) => {
+    void service.logMessage("error", `list: ${asErrorView(error).message}`);
+    return { rows: [], counted: null };
+  });
+}
+
+export function Startup({ service, info, first, list }: Props) {
   const [view, setView] = useState(first);
-  const [home, setHome] = useState<{ info: AppInfo; notes: ConfigProblem[] } | null>(null);
+  const [home, setHome] = useState<Home | null>(list && { info, notes: first.notes, list });
   /** Changes with the language: every text is written again. */
   const [, setLanguage] = useState("");
   const [messageBox, ask] = useMessageBox();
   const problemsSeen = useRef(false);
-  const opening = useRef(false);
+  const opening = useRef(list !== null);
 
   const open = useCallback(
     async (now: StartupView) => {
@@ -52,7 +71,7 @@ export function Startup({ service, info, first }: Props) {
       const fresh = await service.appInfo().catch(() => info);
       await initLanguage(fresh.language);
       document.documentElement.dataset.theme = themeOf(fresh);
-      setHome({ info: fresh, notes: now.notes });
+      setHome({ info: fresh, notes: now.notes, list: await firstList(service) });
       service.startupDone().catch((error) => service.logMessage("error", `start: ${asErrorView(error).message}`));
     },
     [service, info],
@@ -82,7 +101,9 @@ export function Startup({ service, info, first }: Props) {
     return () => clearInterval(timer);
   }, [kind, look, service]);
 
-  if (home) return <MainWindow service={service} info={home.info} firstTheme={themeOf(home.info)} notes={home.notes} />;
+  if (home) {
+    return <MainWindow service={service} info={home.info} firstTheme={themeOf(home.info)} firstList={home.list} notes={home.notes} />;
+  }
   const drag = { onMouseDown: (event: React.MouseEvent) => event.button === 0 && void service.startDragging() };
   return (
     <div className="main-window">

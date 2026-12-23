@@ -11,27 +11,54 @@
 //! junction as a link, so `walk` here does not enter it. Written in
 //! `detect-notes.md`.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
+
+pub use crate::reads::Entry;
+use crate::reads::{Known, Listing, Reads};
+
+/// Levels of a walk whose lists are kept for the rest of the search
+/// ([`Reads`]): the walks of the finders end at the third. Only the scan of
+/// the settings files goes deeper, once for each game.
+const KEPT_LEVELS: usize = 4;
+
+/// What the search already knows of `path`; `None`: ask the disk.
+fn known(path: &str) -> Option<Known> {
+    Reads::current()?.known(path, read_from_disk)
+}
 
 /// `os.path.isdir`.
 pub fn isdir(path: &str) -> bool {
-    !path.is_empty() && fs::metadata(path).is_ok_and(|m| m.is_dir())
+    match known(path) {
+        Some(known) => known == Known::Folder,
+        None => !path.is_empty() && fs::metadata(path).is_ok_and(|m| m.is_dir()),
+    }
 }
 
 /// `os.path.isfile`.
 pub fn isfile(path: &str) -> bool {
-    !path.is_empty() && fs::metadata(path).is_ok_and(|m| m.is_file())
+    match known(path) {
+        Some(known) => known == Known::File,
+        None => !path.is_empty() && fs::metadata(path).is_ok_and(|m| m.is_file()),
+    }
 }
 
 /// `os.path.exists`.
 pub fn exists(path: &str) -> bool {
-    !path.is_empty() && fs::metadata(path).is_ok()
+    match known(path) {
+        Some(known) => known != Known::Missing,
+        None => !path.is_empty() && fs::metadata(path).is_ok(),
+    }
 }
 
 /// `os.path.lexists`.
 pub fn lexists(path: &str) -> bool {
-    !path.is_empty() && fs::symlink_metadata(path).is_ok()
+    match known(path) {
+        Some(known) => known != Known::Missing,
+        None => !path.is_empty() && fs::symlink_metadata(path).is_ok(),
+    }
 }
 
 /// `os.path.islink`.
@@ -44,45 +71,72 @@ pub fn getsize(path: &str) -> Option<u64> {
     fs::metadata(path).ok().map(|m| m.len())
 }
 
-/// One entry of `os.scandir`.
-pub struct Entry {
-    pub name: String,
-    /// `entry.is_dir()` (follows links; false when the check fails).
-    pub is_dir: bool,
-    /// `entry.is_file()` (follows links; false when the check fails).
-    pub is_file: bool,
+/// Not a link and, on Windows, no reparse point of any kind (a file kept
+/// in the cloud, an app alias): the disk may answer otherwise for those.
+fn is_plain(entry: &fs::DirEntry, file_type: fs::FileType) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const REPARSE_POINT: u32 = 0x400;
+        // On Windows the list itself has the attributes: nothing is read.
+        !file_type.is_symlink()
+            && entry
+                .metadata()
+                .is_ok_and(|m| m.file_attributes() & REPARSE_POINT == 0)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = entry;
+        !file_type.is_symlink()
+    }
 }
 
-fn read_entries(path: &str) -> Result<Vec<Entry>, Vec<Entry>> {
-    let dir = if path.is_empty() { "." } else { path };
+fn read_from_disk(dir: &str) -> Listing {
     ss_log::looking_in(Path::new(dir));
     let Ok(iter) = fs::read_dir(dir) else {
-        return Err(Vec::new());
+        return Listing::new(Vec::new(), false);
     };
     let mut out = Vec::new();
     for entry in iter {
         let Ok(entry) = entry else {
-            return Err(out);
+            return Listing::new(out, false);
         };
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let (is_dir, is_file) = match entry.file_type() {
+        let file_name = entry.file_name();
+        let (is_dir, is_file, plain) = match entry.file_type() {
             Ok(ft) if ft.is_symlink() => {
                 let meta = fs::metadata(entry.path());
                 (
                     meta.as_ref().is_ok_and(fs::Metadata::is_dir),
                     meta.as_ref().is_ok_and(fs::Metadata::is_file),
+                    false,
                 )
             }
-            Ok(ft) => (ft.is_dir(), ft.is_file()),
-            Err(_) => (false, false),
+            Ok(ft) => (
+                ft.is_dir(),
+                ft.is_file(),
+                file_name.to_str().is_some() && is_plain(&entry, ft),
+            ),
+            Err(_) => (false, false, false),
         };
         out.push(Entry {
-            name,
+            name: file_name.to_string_lossy().into_owned(),
             is_dir,
             is_file,
+            plain,
         });
     }
-    Ok(out)
+    Listing::new(out, true)
+}
+
+/// The entries of a folder, from the lists of this search if it has them.
+/// `keep`: the list is worth keeping.
+fn read_entries(path: &str, keep: bool) -> Arc<Listing> {
+    let dir = if path.is_empty() { "." } else { path };
+    match Reads::current() {
+        Some(reads) if keep => reads.listing(dir, read_from_disk),
+        Some(reads) => reads.listing_once(dir, read_from_disk),
+        None => Arc::new(read_from_disk(dir)),
+    }
 }
 
 /// `os.listdir(path)`: `None` where Python raises `OSError`.
@@ -91,9 +145,10 @@ pub fn listdir(path: &str) -> Option<Vec<String>> {
         // os.listdir('') raises FileNotFoundError.
         return None;
     }
-    read_entries(path)
-        .ok()
-        .map(|entries| entries.into_iter().map(|e| e.name).collect())
+    let listing = read_entries(path, true);
+    listing
+        .complete
+        .then(|| listing.entries.iter().map(|e| e.name.clone()).collect())
 }
 
 /// `os.scandir(path)`, read to the end: `Ok` with every entry, or `Err`
@@ -108,7 +163,13 @@ pub fn scandir(path: &str) -> Result<Vec<Entry>, Vec<Entry>> {
     if path.is_empty() {
         return Err(Vec::new());
     }
-    read_entries(path)
+    let listing = read_entries(path, true);
+    let entries = listing.entries.clone();
+    if listing.complete {
+        Ok(entries)
+    } else {
+        Err(entries)
+    }
 }
 
 /// What the `os.walk` callback decides for the sub-folders of a folder.
@@ -132,21 +193,28 @@ pub fn walk<S: ?Sized>(
     state: &mut S,
     mut visit: impl FnMut(&mut S, &str, &mut Vec<String>, &[String]) -> Walk,
 ) {
-    let mut stack = vec![top.to_owned()];
-    while let Some(root) = stack.pop() {
+    let mut stack = vec![(top.to_owned(), 0)];
+    while let Some((root, level)) = stack.pop() {
         let dir = if root.is_empty() { "." } else { root.as_str() };
         // A folder that fails to open, or fails in the middle of the
         // listing, is skipped entirely (onerror=None).
-        let Ok(entries) = read_entries(dir) else {
+        let listing = read_entries(dir, level < KEPT_LEVELS);
+        if !listing.complete {
             continue;
-        };
+        }
         let mut dirs = Vec::new();
         let mut files = Vec::new();
-        for e in entries {
+        // The list says which folders cannot be links: only the others are
+        // asked to the disk.
+        let mut maybe_links = HashSet::new();
+        for e in &listing.entries {
             if e.is_dir {
-                dirs.push(e.name);
+                dirs.push(e.name.clone());
+                if !e.plain {
+                    maybe_links.insert(e.name.as_str());
+                }
             } else {
-                files.push(e.name);
+                files.push(e.name.clone());
             }
         }
         if let Walk::Stop = visit(state, &root, &mut dirs, &files) {
@@ -154,8 +222,8 @@ pub fn walk<S: ?Sized>(
         }
         for name in dirs.iter().rev() {
             let new_path = join(&root, name);
-            if !islink(&new_path) {
-                stack.push(new_path);
+            if !(maybe_links.contains(name.as_str()) && islink(&new_path)) {
+                stack.push((new_path, level + 1));
             }
         }
     }
@@ -220,13 +288,12 @@ fn iglob(pathname: &str, dironly: bool, paths: &PathRules) -> Vec<String> {
 
 fn glob1(dirname: &str, pattern: &str, dironly: bool, paths: &PathRules) -> Vec<String> {
     let dir = if dirname.is_empty() { "." } else { dirname };
-    let names: Vec<String> = match read_entries(dir) {
-        Ok(entries) | Err(entries) => entries
-            .into_iter()
-            .filter(|e| !dironly || e.is_dir)
-            .map(|e| e.name)
-            .collect(),
-    };
+    let names: Vec<String> = read_entries(dir, true)
+        .entries
+        .iter()
+        .filter(|e| !dironly || e.is_dir)
+        .map(|e| e.name.clone())
+        .collect();
     let hidden_pattern = pattern.starts_with('.');
     let pat = (paths.normcase)(pattern);
     let matcher = Pattern::compile(&pat);

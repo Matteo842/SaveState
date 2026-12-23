@@ -44,8 +44,8 @@
 //!   flash `dc_nvmem.bin` (clock and console settings), BIOS files.
 //!
 //! One game = every file of one ROM (or one game id) in those folders;
-//! the shared VMUs (all games on the same files) are one entry,
-//! `vmu_save`, as for the `RetroArch` core. A file name found in two
+//! the shared VMUs (all games on the same files) are one entry, called
+//! after the games on them, as for the `RetroArch` core. A file name found in two
 //! folders is taken from the first, the one Flycast uses. Names: the ROM
 //! file name cleaned as for the other emulators (`Crazy Taxi (USA).gdi` →
 //! `Crazy Taxi`); a per-game VMU of a game id gets the name the game wrote
@@ -415,31 +415,17 @@ fn rom_stem(rom: &str) -> &str {
         .map_or(rom, |dot| &rom[..dot])
 }
 
-/// The name a game wrote in the per-game VMU `path` (its first save that
-/// is not a VMU mini-game, else any file), as the description of its
-/// header, else the file name on the VMU.
-fn vmu_game_name(path: &Path) -> Option<String> {
-    let files = vmu::files(&std::fs::read(path).ok()?)?;
-    let file = files
-        .iter()
-        .find(|f| !f.mini_game)
-        .or_else(|| files.first())?;
-    let name = if file.description.is_empty() {
-        &file.name
-    } else {
-        &file.description
-    };
-    Some(names::clean_title(name))
-}
-
 /// The list entry of one owner's files.
 fn game(owner: &Owner, files: Vec<PathBuf>) -> Option<EmulatorGame> {
     let (title_id, game_name) = match owner {
-        Owner::SharedVmu => (SHARED_VMU.to_owned(), SHARED_VMU.to_owned()),
+        Owner::SharedVmu => (
+            SHARED_VMU.to_owned(),
+            vmu::shared_name(&files).unwrap_or_else(|| SHARED_VMU.to_owned()),
+        ),
         Owner::Rom(rom) => (rom.clone(), names::sanitize_display_name(rom_stem(rom))),
         Owner::GameId(id) => (
             id.clone(),
-            vmu_game_name(&files[0])
+            vmu::game_name(&files[0])
                 .filter(|n| !n.is_empty())
                 .unwrap_or_else(|| id.clone()),
         ),
@@ -626,7 +612,7 @@ mod tests {
                     vec![data.join("mvsc2.zip.eeprom"), data.join("mvsc2.zip.nvmem")]
                 ),
                 (
-                    SHARED_VMU.into(),
+                    "SONIC ADVENTURE".into(),
                     SHARED_VMU.into(),
                     vec![
                         data.join("vmu_save_A2.bin"),
@@ -742,8 +728,8 @@ mod tests {
         assert_eq!(
             files,
             [
-                home.join(".var/app/org.flycast.Flycast/data/flycast/ikaruga.zip.nvmem"),
                 home.join(".local/share/flycast/vmu_save_A1.bin"),
+                home.join(".var/app/org.flycast.Flycast/data/flycast/ikaruga.zip.nvmem"),
             ]
         );
         let support = home.join("Library/Application Support/Flycast");

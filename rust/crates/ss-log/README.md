@@ -27,6 +27,9 @@ durata. Le regole per chi aggiunge una riga:
   ogni minuto il log scrive da solo che cosa sta ancora facendo e dove
   (`step`, `looking_in`). Se il programma si blocca, l'ultima riga dice il
   posto.
+- Più lavori uguali che vanno avanti insieme, ognuno sul suo thread, usano
+  `Work::one_of_many`: ogni riga di quel thread comincia con il suo segno
+  (`[3 of 57]`), così nel file si distinguono.
 - Tempi, grandezze e quantità si scrivono con `took`, `size`, `count`.
 
 ## I file

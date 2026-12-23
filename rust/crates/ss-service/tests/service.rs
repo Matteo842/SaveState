@@ -1348,9 +1348,10 @@ fn two_ps4_users_with_the_same_game() {
 }
 
 /// One user with the saves of a game in the folder of an old shadPS4 and in
-/// the one of today: one row. The profile made for the old folder stays the
-/// profile of that folder; the new folder, when picked, gets its own, since
-/// its saves are in no backup yet. Then nothing is made twice.
+/// the one of today: one row, with nothing to choose. The profile made for
+/// the old folder stays the profile of that folder; the new folder, played
+/// last, gets its own, since its saves are in no backup yet. Then nothing is
+/// made twice.
 #[test]
 fn a_ps4_game_in_the_old_and_the_new_folder() {
     let (fixture, emulators) = card_world();
@@ -1360,6 +1361,11 @@ fn a_ps4_game_in_the_old_and_the_new_folder() {
     for dir in [&old, &new] {
         write_file(&fixture, &format!("{dir}/SAVEDATA00/data.bin"), b"x");
     }
+    let past = fs::File::options()
+        .write(true)
+        .open(fixture.root.join(format!("{old}/SAVEDATA00/data.bin")))
+        .expect("open");
+    past.set_modified(std::time::UNIX_EPOCH).expect("time");
     let profile = serde_json::json!({"shadps4 - THE PLAYROOM": {
         "paths": [fixture.root.join(&old)],
         "emulator": "shadps4",
@@ -1386,19 +1392,11 @@ fn a_ps4_game_in_the_old_and_the_new_folder() {
     else {
         panic!("expected a game list");
     };
-    let pick = |kind: &str| {
-        let mut game = games[0]
-            .options
-            .iter()
-            .find(|option| {
-                option
-                    .place
-                    .as_ref()
-                    .is_some_and(|place| place.kind == kind)
-            })
-            .expect("folder")
-            .clone();
-        game.other_name = format!("THE PLAYROOM ({kind})");
+    assert_eq!(games[0].options.len(), 1, "no question after the list");
+    let pick = || {
+        let mut game = games[0].options[0].clone();
+        assert_eq!(game.place.as_ref().expect("place").kind, "newer");
+        game.other_name = "THE PLAYROOM (newer)".into();
         let request = EmulatorProfiles {
             key: key.clone(),
             executable: None,
@@ -1406,9 +1404,8 @@ fn a_ps4_game_in_the_old_and_the_new_folder() {
         };
         service.create_emulator_profiles(&request).expect("picked")
     };
-    assert_eq!((pick("older").added.len(), pick("older").skipped), (0, 1));
-    assert_eq!(pick("newer").added.len(), 1);
-    assert_eq!((pick("newer").added.len(), pick("newer").skipped), (0, 1));
+    assert_eq!(pick().added.len(), 1);
+    assert_eq!((pick().added.len(), pick().skipped), (0, 1));
 
     let profiles = profiles_json(&fixture);
     let profiles = profiles["profiles"].as_object().expect("profiles");
@@ -3080,10 +3077,10 @@ fn dropped_flycast_makes_a_profile_per_vmu_game_and_one_for_shared_vmus() {
         &emulators,
         &exe,
         "flycast",
-        "vmu_save",
+        "SONIC ADVENTURE, ChuChu Rocket!",
         &[&a1, &a2],
     );
-    let saved = &profiles_json(&fixture)["profiles"]["flycast - vmu_save"];
+    let saved = &profiles_json(&fixture)["profiles"]["flycast - SONIC ADVENTURE, ChuChu Rocket!"];
     assert_eq!(saved_paths(saved), [a1, a2]);
 }
 

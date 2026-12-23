@@ -187,6 +187,11 @@ impl EmulatorAdapter for Member {
     fn find(&self, exe_dir: Option<&Path>, ctx: &EmuContext) -> EmulatorScan {
         EmulatorScan::Games(self.find_games(exe_dir, ctx))
     }
+
+    /// As in 3.x: the forks list the games of each other.
+    fn asks_folder(&self) -> bool {
+        true
+    }
 }
 
 /// The NAND folder set in the settings of a data folder, when the user

@@ -20,6 +20,10 @@
 //! showed them as game names (`SONICADV_SYS`); the description in the
 //! header is the name the Dreamcast itself shows (`SONIC ADVENTURE`).
 
+use std::path::Path;
+
+use crate::toolbox::names;
+
 /// Bytes in a block.
 const BLOCK: usize = 512;
 /// Blocks on a VMU.
@@ -124,6 +128,56 @@ pub fn files(image: &[u8]) -> Option<Vec<VmuFile>> {
     Some(out)
 }
 
+/// The game that wrote the first save on the VMU `path` (else its first
+/// mini-game).
+pub fn game_name(path: &Path) -> Option<String> {
+    let files = files(&std::fs::read(path).ok()?)?;
+    let file = files
+        .iter()
+        .find(|file| !file.mini_game)
+        .or_else(|| files.first())?;
+    Some(game_of(file))
+}
+
+/// What a file on a VMU is of: its description without what the game says
+/// of the file (`SONIC ADVENTURE / Main Save File`), else its name.
+fn game_of(file: &VmuFile) -> String {
+    let game = file.description.split(" / ").next().unwrap_or_default();
+    let game = names::clean_title(game);
+    if game.is_empty() {
+        names::clean_title(&file.name)
+    } else {
+        game
+    }
+}
+
+/// Games named in the name of shared VMUs.
+const NAMED_GAMES: usize = 3;
+
+/// The games with saves on the VMUs `paths`, which are backed up together:
+/// `SONIC ADVENTURE, CRAZY TAXI`. `None` when none can be read.
+pub fn shared_name<P: AsRef<Path>>(paths: &[P]) -> Option<String> {
+    let mut games: Vec<String> = Vec::new();
+    for path in paths {
+        let image = std::fs::read(path).unwrap_or_default();
+        for file in files(&image).unwrap_or_default() {
+            let game = game_of(&file);
+            let known = |one: &String| one.eq_ignore_ascii_case(&game);
+            if !file.mini_game && !game.is_empty() && !games.iter().any(known) {
+                games.push(game);
+            }
+        }
+    }
+    let more = games.len().saturating_sub(NAMED_GAMES);
+    games.truncate(NAMED_GAMES);
+    let name = games.join(", ");
+    match (name.is_empty(), more) {
+        (true, _) => None,
+        (false, 0) => Some(name),
+        (false, _) => Some(format!("{name} +{more}")),
+    }
+}
+
 /// A formatted VMU image holding one-block data files `(file name, Dreamcast
 /// description)`, for tests and fixtures (no real save is ever copied).
 ///
@@ -209,6 +263,28 @@ mod tests {
             ]
         );
         assert_eq!(files(&build(&[])), Some(Vec::new()));
+    }
+
+    /// Shared VMUs have the names of their games, each once, without what
+    /// the game says of the file.
+    #[test]
+    fn shared_vmus_are_called_after_their_games() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let vmu = |name: &str, saves: &[(&str, &str)]| {
+            let path = tmp.path().join(name);
+            std::fs::write(&path, build(saves)).expect("write");
+            path
+        };
+        let sonic = ("SONICADV_INT", "SONIC ADVENTURE / Main Save File");
+        let a1 = vmu("a1", &[sonic, ("CHAO", "SONIC ADVENTURE / Chao Garden")]);
+        assert_eq!(game_name(&a1).as_deref(), Some("SONIC ADVENTURE"));
+        assert_eq!(shared_name(&[&a1]).as_deref(), Some("SONIC ADVENTURE"));
+        let a2 = vmu("a2", &[("B", "Game B"), ("C", ""), ("D", "Game D"), sonic]);
+        assert_eq!(
+            shared_name(&[&a1, &a2]).as_deref(),
+            Some("SONIC ADVENTURE, Game B, C +1")
+        );
+        assert_eq!(shared_name(&[vmu("a3", &[])]), None);
     }
 
     #[test]

@@ -132,6 +132,16 @@ fn open_service(place: &Place) -> Result<AppService, ErrorView> {
     Ok(service)
 }
 
+/// `--window-bg` of the theme (`ui/src/common/themes.css`).
+fn background_color(state: &AppState) -> tauri::window::Color {
+    match &state.service {
+        Ok(service) if service.info().theme == "light" => {
+            tauri::window::Color(0xEC, 0xED, 0xF0, 0xFF)
+        }
+        _ => tauri::window::Color(0x1E, 0x1E, 0x1E, 0xFF),
+    }
+}
+
 fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
     let state = app.state::<AppState>();
     let saved = state
@@ -151,9 +161,10 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
         .decorations(false)
         .maximizable(false)
         .resizable(true)
-        // Hidden until the page has painted its first frame: no white flash.
+        // Hidden until the page is drawn, list and icons too (`window_ready`).
         .visible(false)
-        .background_color(tauri::window::Color(0x1E, 0x1E, 0x1E, 0xFF))
+        // Seen for a moment around the page, for example while resizing.
+        .background_color(background_color(&state))
         .data_directory(state.webview_data_dir.clone())
         // Drops are read by the page (HTML5), the file paths come from
         // WebView2: the hybrid handler of phase 0 (also gets dragged links).

@@ -12,7 +12,18 @@ di SaveState 3.x:
 Questa è l'unica parte di 4.0 che non migliora niente. Regole, liste,
 soglie, punteggi e ordine sono gli stessi di 3.x, frutto di anni di prove su
 giochi veri. Se 4.0 dà un risultato diverso da 3.x, è un errore di porting.
-Non c'è nessuna cache.
+
+Cambia solo come si legge il disco (`src/reads.rs`). Le regole chiedono
+migliaia di volte "esiste una cartella con questo nome?" negli stessi posti:
+la risposta è già nell'elenco della cartella che la conterrebbe. Una ricerca
+tiene quindi gli elenchi letti (`Reads`) e li butta quando finisce: quella
+dopo rilegge il disco, e una cartella nuova si vede subito. Più giochi della
+stessa ricerca usano gli stessi elenchi, anche da più thread. Dove l'elenco non
+basta a essere sicuri (collegamenti e junction, nomi che differiscono solo
+per le maiuscole, lettere non ASCII, nomi che Windows legge a modo suo) si
+chiede al disco come prima. Su ogni unità un solo gioco per volta legge la
+propria cartella: un disco meccanico con quattro letture diverse va più piano
+che con una.
 
 Unica eccezione: cinque bug di 3.x trovati durante il porting sono corretti
 in 4.0 (decisione di Matteo del 2026-12-20, lettere a, b, d, e, f). Sono
@@ -25,6 +36,11 @@ ricerca e, a `DEBUG`, ogni cartella candidata con il motivo per cui è stata
 presa o scartata. Le righe di log non cambiano nessun risultato.
 
 ## Come si controlla che sia uguale a 3.x
+
+I casi qui sotto girano due volte: da soli, e tutti dentro una sola ricerca
+con gli elenchi in comune. `tests/shared_reads.rs` confronta dieci giochi
+finti cercati uno per uno, in fila, al contrario e a quattro per volta:
+stesse cartelle, stessi punteggi, stesso ordine.
 
 `cargo xtask parity-detect` esegue il vero codice 3.x (Python) su cartelle
 finte e salva cosa trova in `rust/tests/parity/detect/`. I test Rust

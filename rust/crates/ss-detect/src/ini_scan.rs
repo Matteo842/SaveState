@@ -25,6 +25,7 @@ use crate::configparser::{ConfigParser, DEFAULTSECT};
 use crate::fsx::{self, Walk};
 use crate::paths::{nt, posix};
 use crate::py::{self, Environ};
+use crate::reads::game_folder;
 use crate::{Cancel, DetectEnv, Phase, Raised, SteamGame, is_cancelled, windows};
 
 /// Score of a folder found in an INI file (`INI_SCORE_BONUS`).
@@ -519,6 +520,7 @@ pub fn detect(
     let mut returned = false;
     if !scan.install_dir.is_empty() {
         progress(Progress::ScanningIni);
+        let turn = game_folder(&scan.install_dir);
         let phase = Phase::start("the settings files in the game folder");
         let mut decoded = Vec::new();
         if let ScanEnd::Returned = scan.whitelist_pass(&mut decoded) {
@@ -530,6 +532,7 @@ pub fn detect(
             }
         }
         phase.end(scan.final_path_data.len());
+        drop(turn);
     }
 
     if returned {

@@ -204,6 +204,8 @@ fn linux_cases_match_3x() {
         fixture::build_world(world, &worlds.join(name)).expect("build world");
     }
     let mut bad = Vec::new();
+    // Every case also runs as one game of a search of them all.
+    let reads = std::sync::Arc::<crate::Reads>::default();
     for case in fixture["cases"].as_array().expect("cases") {
         let name = case["name"].as_str().expect("case name");
         let root = format!(
@@ -232,6 +234,15 @@ fn linux_cases_match_3x() {
             ));
         }
         let (got, calls) = fixture::run_linux_case(case, &root, None);
+        let together = {
+            let _sharing = reads.share();
+            fixture::run_linux_case(case, &root, None)
+        };
+        if together != (got.clone(), calls) {
+            bad.push(format!(
+                "case {name}: with what the others read\n  {together:?}\n  alone\n  {got} {calls}"
+            ));
+        }
         if &got != want {
             bad.push(format!("case {name}:\n  want {want}\n  4.0  {got}"));
             continue;

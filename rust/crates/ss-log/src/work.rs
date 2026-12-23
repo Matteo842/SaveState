@@ -72,6 +72,13 @@ impl State {
 thread_local! {
     /// The work this thread is doing.
     static CURRENT: RefCell<Option<Arc<State>>> = const { RefCell::new(None) };
+    /// Put before each line of this thread (see [`Work::one_of_many`]).
+    static MARK: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// The mark of the lines of this thread; empty without one.
+pub(crate) fn mark() -> String {
+    MARK.with_borrow(Clone::clone)
 }
 
 /// Ends when dropped.
@@ -81,9 +88,20 @@ pub struct Work {
     looked_before: u64,
     /// Not inside another one.
     outermost: bool,
+    marked: bool,
 }
 
 impl Work {
+    /// [`Work::start`] for one of the works that go on together, each on its
+    /// own thread: until it ends, each line of this thread starts with
+    /// `[mark]`, so the log tells them apart.
+    pub fn one_of_many(what: impl Into<String>, mark: &str) -> Self {
+        MARK.set(format!("[{mark}] "));
+        let mut work = Self::start(what);
+        work.marked = true;
+        work
+    }
+
     /// `what` as it reads after "Still running after 10 s: ", for example
     /// `backup of 'Hades'`.
     pub fn start(what: impl Into<String>) -> Self {
@@ -114,6 +132,7 @@ impl Work {
             state,
             start,
             outermost,
+            marked: false,
         }
     }
 
@@ -134,6 +153,9 @@ impl Work {
 
 impl Drop for Work {
     fn drop(&mut self) {
+        if self.marked {
+            MARK.take();
+        }
         let mut place = self.state.place();
         place.names.pop();
         place.step.clear();
@@ -326,6 +348,19 @@ mod tests {
         }
         assert_eq!(due(&mut works), (Vec::new(), None));
         assert!(works.is_empty());
+    }
+
+    #[test]
+    fn works_that_go_on_together_mark_their_lines() {
+        assert_eq!(mark(), "");
+        let one = Work::one_of_many("'Hades'", "3 of 57");
+        assert_eq!(mark(), "[3 of 57] ");
+        std::thread::spawn(|| assert_eq!(mark(), ""))
+            .join()
+            .expect("another thread");
+        drop(one);
+        assert_eq!(mark(), "");
+        CURRENT.with_borrow(|current| assert!(current.is_none()));
     }
 
     #[test]

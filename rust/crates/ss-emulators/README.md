@@ -215,7 +215,7 @@ database PS4; se manca, dal salvataggio stesso (`MAINTITLE` di
 `<salvataggio>/sce_sys/param.sfo`, senza le parole "Save Data"; un titolo
 generico come "GAME DATA" non dà nessun nome); altrimenti resta il codice.
 Lo stesso utente con il gioco nei due schemi (chi ha aggiornato shadPS4) è
-una riga sola con due cartelle, "nuova" e "vecchia". Nessuna etichetta,
+una riga sola, con la cartella salvata per ultima. Nessuna etichetta,
 tranne quando due utenti hanno lo stesso gioco: vedi "Due utenti con lo
 stesso gioco".
 
@@ -249,7 +249,7 @@ il codice. `Kyty.ini` accanto al launcher, accanto all'emulatore, poi
 
 Come PPSSPP stesso (`Core/System.cpp`): su Windows, se accanto
 all'eseguibile c'è `installed.txt`, la cartella scritta lì (scelta nelle
-impostazioni; vuoto = `Documenti\PPSSPP`), poi `memstick` accanto
+impostazioni; vuoto o senza un percorso = `Documenti\PPSSPP`), poi `memstick` accanto
 all'eseguibile (portatile), poi `Documenti\PPSSPP`. Linux
 `~/.config/ppsspp` e Flatpak, macOS come la 3.x. Dentro, `PSP/SAVEDATA`.
 Si guardano tutte; un gioco presente in due posti si prende dal primo.
@@ -316,8 +316,8 @@ nel profilo di un altro; se il gioco non ha dati extra c'è solo il
 salvataggio. Quelli
 della cartella di un altro emulatore hanno l'etichetta nel nome
 (`Kid Icarus™: Uprising (Citra Folder)`), quelli della propria no (come la
-3.x). Nell'elenco il gioco è una riga sola e la scelta dice quale cartella
-è di Azahar e quale di Citra.
+3.x). Nell'elenco il gioco è una riga sola, con la cartella dell'emulatore
+trascinato: Azahar la sua, Citra la sua.
 
 ### Dove cerca Dolphin
 
@@ -489,13 +489,11 @@ senza profilo come DLC e aggiornamenti, si salta come nella 3.x), Xenia
 (tutti i salvataggi del gioco) più `Headers` (Canary vede un salvataggio
 solo se c'è il suo file `Headers/00000001/<salvataggio>.header`). Una
 cartella senza nessun file non è un salvataggio e non si propone. Lo
-stesso gioco in più posti è una riga sola; la scelta dice "Cartella Xenia
-Canary" o "Cartella Xenia" e, solo se quel Xenia ha più di un profilo Xbox,
-"profilo 1", "profilo 2" (nell'ordine delle cartelle). Il codice del
-profilo resta l'etichetta interna (`folder_label`), per non cambiare i
-profili già fatti. Il gamertag non si mostra: sta nel file `Account`,
-cifrato con una chiave della console che il programma non contiene. Il
-profilo Xbox stesso (`FFFE07D1/00010000`: gamertag, obiettivi) non si
+stesso gioco in più posti è una riga sola, senza domande: vale la cartella
+del Xenia trascinato e, se ha più profili Xbox, quello salvato per ultimo.
+Le altre cartelle si leggono nel log. Il codice del profilo resta
+l'etichetta interna (`folder_label`), per non cambiare i profili già fatti.
+Il profilo Xbox stesso (`FFFE07D1/00010000`: gamertag, obiettivi) non si
 salva, come nella 3.x.
 
 ### Dove cerca gopher64
@@ -747,7 +745,8 @@ Come RetroArch stesso (github.com/libretro/RetroArch, `master` del
   salvataggi e in `<system>/pcsx2/memcards`, dove le tiene il core
   LRPS2): un gioco per cartella della card, come PCSX2 (si salva solo
   quella cartella). Le VMU condivise di Flycast
-  (`<system>/dc/vmu_save_A1.bin`, ...): una voce `vmu_save` intera.
+  (`<system>/dc/vmu_save_A1.bin`, ...): una voce intera, con
+  il nome dei giochi che ci sono dentro.
 - **Nome:** il nome della ROM senza l'elenco delle lingue
   (`Zelda (En,Fr,De)` → `Zelda`, come la 3.x); due ROM con lo stesso
   nome tengono il nome intero. Lo stesso gioco in più core è una riga
@@ -799,7 +798,9 @@ del 2026-12-19: `core/windows/winmain.cpp`, `core/linux-dist/main.cpp`,
   `-hopper.bin`: `mvsc2.zip` → `mvsc2.zip.nvmem` + `mvsc2.zip.eeprom`.
 - **Un gioco** = tutti i file di una ROM (o di un id del gioco), salvati
   come file normali. Le VMU condivise (tutti i giochi negli stessi file)
-  sono una voce sola, `vmu_save`, come per il core di RetroArch. Un file
+  sono una voce sola con il nome dei giochi che ci sono dentro
+  (`SONIC ADVENTURE, CRAZY TAXI`; dopo tre, `+N`), come per il core di
+  RetroArch; l'id resta `vmu_save`. Un file
   con lo stesso nome in due cartelle si prende dalla prima (quella che
   Flycast usa). Una VMU vuota (Flycast ne crea una per ogni gioco avviato
   e ogni VMU collegata) non è un salvataggio. Non si salvano: savestate
@@ -1016,9 +1017,14 @@ le fa `list::rows(&key, &giochi)`, uguale per tutti gli emulatori:
 
 - stesso gioco e stesso utente = una riga sola, in ordine di nome; due
   utenti restano due righe;
-- più cartelle = più `Choice` nella riga, la più recente per prima, ognuna
-  con il suo `Place`: di quale emulatore è la cartella, nuova o vecchia,
-  quale profilo, quale utente, e il percorso solo se il resto non basta;
+- **l'elenco è l'unica domanda** (Matteo, 2026-12-23): con salvataggi in più
+  cartelle la riga ha quella dell'emulatore trascinato, la più recente se
+  ne ha più di una. Le altre sono in `Row::aside` e nel log, ognuna con il
+  suo `Place`: di quale emulatore è, nuova o vecchia, quale profilo, quale
+  utente, e il percorso solo se il resto non basta;
+- solo la famiglia yuzu chiede la cartella, come la 3.4
+  (`EmulatorAdapter::asks_folder`): le `Choice` della riga sono tutte, la
+  più recente per prima;
 - due giochi diversi con lo stesso nome si distinguono con il codice, poi
   con la cartella, poi con un numero.
 

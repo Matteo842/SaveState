@@ -1,19 +1,25 @@
 //! The list the user sees (`ss_emulators::list`), for every emulator of the
 //! registry: never two rows with the same text, never two folders of one
-//! game with the same text, no save lost on the way.
+//! game with the same text, no save lost on the way, and no question after
+//! the list but for the yuzu family.
 
 use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
-use ss_emulators::list::{Row, rows};
+use ss_emulators::list::{Choice, Row, rows};
 use ss_emulators::toolbox::sfo;
 use ss_emulators::{EMULATORS, EmuContext, EmulatorGame, EmulatorScan, Emulators, fixture, xenia};
 use ss_sources::py::{Environ, Os};
 
+/// The emulators that ask which folder to use, as 3.x did.
+const ASK_FOLDER: [&str; 5] = ["yuzu", "citron", "eden", "eglantine", "lichii"];
+
 /// The rules of a list, whatever the emulator.
-fn check(what: &str, games: &[EmulatorGame], rows: &[Row]) {
+fn check(what: &str, key: &str, games: &[EmulatorGame], rows: &[Row]) {
+    let asks = ASK_FOLDER.contains(&key);
     let mut names = HashSet::new();
     for row in rows {
         let text = (row.page.clone(), row.name.trim().to_lowercase());
@@ -21,10 +27,15 @@ fn check(what: &str, games: &[EmulatorGame], rows: &[Row]) {
         // The profile names too, or only one of them could be made.
         let mut places = HashSet::new();
         assert!(!row.choices.is_empty(), "{what}: '{}' is empty", row.name);
-        for choice in &row.choices {
+        if asks {
+            assert!(row.aside.is_empty(), "{what}: '{}' hides a save", row.name);
+        } else {
+            assert_eq!(row.choices.len(), 1, "{what}: '{}' asks", row.name);
+        }
+        for choice in row.choices.iter().chain(&row.aside) {
             assert_eq!(
                 choice.place.is_some(),
-                row.choices.len() > 1,
+                row.choices.len() + row.aside.len() > 1,
                 "{what}: '{}'",
                 row.name
             );
@@ -43,7 +54,7 @@ fn check(what: &str, games: &[EmulatorGame], rows: &[Row]) {
     let mut given: Vec<_> = games.iter().map(saves).collect();
     let mut listed: Vec<_> = rows
         .iter()
-        .flat_map(|row| &row.choices)
+        .flat_map(|row| row.choices.iter().chain(&row.aside))
         .map(|choice| saves(&choice.game))
         .collect();
     given.sort();
@@ -103,6 +114,7 @@ fn family(cases: &Path) -> BTreeSet<String> {
             }
             check(
                 &format!("{} {target}", world["name"]),
+                key,
                 &games,
                 &rows(key, &games),
             );
@@ -176,6 +188,7 @@ fn no_equal_rows_from_the_worst_lists() {
         for (at, list) in lists.iter().enumerate() {
             check(
                 &format!("{} list {at}", info.key),
+                info.key,
                 list,
                 &rows(info.key, list),
             );
@@ -200,7 +213,27 @@ impl World {
         fs::write(path, bytes).expect("write");
     }
 
-    /// `(row, its places)` of the emulator `key` in the folder `emu`.
+    /// Every file in `rel` was written `seconds` after 1970.
+    fn saved(&self, rel: &str, seconds: u64) {
+        fn set(path: &Path, time: SystemTime) {
+            for entry in fs::read_dir(path).expect("folder") {
+                let path = entry.expect("entry").path();
+                if path.is_dir() {
+                    set(&path, time);
+                } else {
+                    let file = fs::File::options().write(true).open(&path).expect("open");
+                    file.set_modified(time).expect("time");
+                }
+            }
+        }
+        set(
+            &self.tmp.path().join(rel),
+            UNIX_EPOCH + Duration::from_secs(seconds),
+        );
+    }
+
+    /// `(row, its place, the places not used)` of the emulator `key` in the
+    /// folder `emu`.
     fn list(&self, key: &str) -> Vec<(String, Vec<String>)> {
         let at = |rel: &str| self.tmp.path().join(rel).display().to_string();
         let emulators = Emulators::new(EmuContext {
@@ -214,22 +247,27 @@ impl World {
             panic!("{key}: no games");
         };
         let rows = rows(key, &games);
-        check(key, &games, &rows);
+        check(key, key, &games, &rows);
         rows.into_iter()
             .map(|row| {
-                let mut places: Vec<String> = row
-                    .choices
-                    .iter()
-                    .filter_map(|choice| choice.place.as_ref())
-                    .map(|place| place.to_string().replace(&at(""), "").replace('\\', "/"))
-                    .collect();
-                places.sort();
+                let places = |choices: &[Choice]| -> Vec<String> {
+                    choices
+                        .iter()
+                        .filter_map(|choice| choice.place.as_ref())
+                        .map(|place| place.to_string().replace(&at(""), "").replace('\\', "/"))
+                        .collect()
+                };
+                let mut aside = places(&row.aside);
+                aside.sort();
+                let mut places = places(&row.choices);
+                places.extend(aside);
                 (row.name, places)
             })
             .collect()
     }
 }
 
+/// The row `name`, the place of its save, then those not used.
 fn row(name: &str, places: &[&str]) -> (String, Vec<String>) {
     (
         name.to_owned(),
@@ -254,10 +292,18 @@ fn shadps4_same_user_in_both_layouts_is_one_row() {
             &save_title("Ember Trials SaveData"),
         );
     }
+    // The one played last.
+    let old = "emu/user/savedata/1/CUSA99901";
+    world.saved(old, 1_000_000);
+    world.saved("emu/user/home/1000/savedata/CUSA99901", 2_000_000);
     let places = ["new ShadPS4 folder", "old ShadPS4 folder"];
     assert_eq!(world.list("shadps4"), [row("Ember Trials", &places)]);
 
-    // A second user has a row, a copy of a user's folder is a choice.
+    world.saved(old, 3_000_000);
+    let places = ["old ShadPS4 folder", "new ShadPS4 folder"];
+    assert_eq!(world.list("shadps4"), [row("Ember Trials", &places)]);
+
+    // A second user has a row.
     world.write("emu/user/home/1001/savedata/CUSA99901/B/data", b"x");
     world.write(
         "emu/user/users.json",
@@ -286,13 +332,21 @@ fn rpcs3_same_user_in_two_installs_is_one_row() {
             &format!("{dir}/PARAM.SFO"),
             &sfo::build(&[("TITLE", "Paper Harbor")]),
         );
+        world.saved(
+            &dir,
+            if install == "emu" {
+                2_000_000
+            } else {
+                1_000_000
+            },
+        );
     }
     assert_eq!(
         world.list("rpcs3"),
         [
             row(
                 "Paper Harbor (BLES99901)",
-                &["RPCS3 folder, appdata/rpcs3", "RPCS3 folder, emu",]
+                &["RPCS3 folder, emu", "RPCS3 folder, appdata/rpcs3"]
             ),
             row("Paper Harbor (BLUS99902)", &[]),
         ]
@@ -301,7 +355,7 @@ fn rpcs3_same_user_in_two_installs_is_one_row() {
 
 /// What Matteo saw: the same game in the folders of Azahar and of Citra.
 #[test]
-fn azahar_names_each_folder() {
+fn azahar_and_citra_use_their_own_folder() {
     let world = World::new();
     let save = "sdmc/Nintendo 3DS/0/0/title/00040000/0f9a1100/data/00000001/save.bin";
     world.write(&format!("appdata/Azahar/{save}"), b"x");
@@ -311,7 +365,14 @@ fn azahar_names_each_folder() {
         world.list("azahar"),
         [row(name, &["Azahar folder", "Citra folder"])]
     );
+    // Played last in Azahar, but it is Citra that was dropped.
+    world.saved("appdata/Citra", 1_000_000);
+    assert_eq!(
+        world.list("citra"),
+        [row(name, &["Citra folder", "Azahar folder"])]
+    );
     world.write(&format!("emu/user/{save}"), b"x");
+    world.saved("emu/user", 1_000_000);
     assert_eq!(
         world.list("azahar"),
         [row(
@@ -325,9 +386,10 @@ fn azahar_names_each_folder() {
     );
 }
 
-/// What Matteo saw: the choice was between a profile code and `Xenia`.
+/// What Matteo saw: a choice between a profile code and `Xenia`, with one
+/// profile and a folder left by an old Xenia.
 #[test]
-fn xenia_says_which_xenia_and_which_profile() {
+fn xenia_uses_the_folder_of_the_xenia_dropped() {
     let world = World::new();
     let title = "99990001";
     let canary = "emu/content/E030000000000B0B";
@@ -360,6 +422,7 @@ fn xenia_says_which_xenia_and_which_profile() {
         &format!("emu/content/E030000000000A0A/{title}/00000001/slot/data"),
         b"x",
     );
+    world.saved(canary, 1_000_000);
     assert_eq!(
         world.list("xenia"),
         [row(

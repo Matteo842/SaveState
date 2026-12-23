@@ -1,8 +1,13 @@
 //! The list of games the user sees, the same rules for every emulator:
 //!
-//! - one row is one game of one user. Its saves in more than one folder
-//!   (two installs, an old and a new layout, the data of another fork) are
-//!   the [`Choice`]s of that row, the last saved first, each with the
+//! - one row is one game of one user;
+//! - the list is all the user has to answer. When a game has saves in more
+//!   than one folder (two installs, an old and a new layout, the data of
+//!   another fork) the row is the save of the emulator that was dropped, the
+//!   last one written; the others are [`Row::aside`] and in the log. Only
+//!   the yuzu family asks which folder, as 3.x did
+//!   ([`EmulatorAdapter::asks_folder`]): its forks share their games, and
+//!   the row has all the [`Choice`]s, the last saved first, each with the
 //!   [`Place`] it is in;
 //! - no two rows of a page have the same text, and no two choices of a row
 //!   have the same place. Two different games with the same name get what
@@ -104,7 +109,7 @@ impl fmt::Display for Place {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Choice {
     pub game: EmulatorGame,
-    /// Where it is; `None` when the game has only this one.
+    /// Where it is; `None` when the game has no save in another folder.
     pub place: Option<Place>,
     /// Newest change of a file in the save, in seconds since 1970; `None`
     /// when it has no files.
@@ -118,8 +123,10 @@ pub struct Row {
     pub name: String,
     /// The first step of a list in two steps ([`list_page`]).
     pub page: Option<String>,
-    /// Never empty; the last saved first.
+    /// Never empty; the last saved first. More than one: the user is asked.
     pub choices: Vec<Choice>,
+    /// The saves in other folders that are not offered.
+    pub aside: Vec<Choice>,
 }
 
 impl Row {
@@ -145,14 +152,21 @@ impl Row {
 pub fn rows(key: &str, games: &[EmulatorGame]) -> Vec<Row> {
     let adapter = registry::info(key).and_then(|info| info.adapter);
     let users = label_is_user(key);
+    let asks = adapter.is_some_and(EmulatorAdapter::asks_folder);
     let mut rows = one_row_per_game(key, games, users);
     for row in &mut rows {
         same_name(row);
         row.rename(users);
+        // The emulators look in their own folder first.
+        let first = row.choices[0].game.save_folder.clone();
         row.choices
             .sort_by_key(|choice| std::cmp::Reverse(choice.last_saved.unwrap_or(0)));
         if row.choices.len() > 1 {
             name_places(row, adapter, games);
+            if !asks {
+                keep_one(row, &first);
+                row.rename(users);
+            }
         }
     }
     unique_names(&mut rows, users);
@@ -185,6 +199,7 @@ fn one_row_per_game(key: &str, games: &[EmulatorGame], users: bool) -> Vec<Row> 
             name: String::new(),
             page,
             choices: vec![choice],
+            aside: Vec::new(),
         });
     }
     rows
@@ -253,6 +268,43 @@ fn name_places(row: &mut Row, adapter: Option<&dyn EmulatorAdapter>, games: &[Em
     for (choice, place) in row.choices.iter_mut().zip(places) {
         choice.place = Some(place);
     }
+}
+
+/// Keeps the save to use of a game with saves in more than one folder: of
+/// those of the emulator whose save is `first`, the last one written. The
+/// profiles and the layouts of one emulator count as that emulator.
+fn keep_one(row: &mut Row, first: &Path) {
+    let emulator = |choice: &Choice| {
+        let place = choice.place.as_ref()?;
+        (place.kind != PlaceKind::Named).then(|| place.name.clone())
+    };
+    let own = row
+        .choices
+        .iter()
+        .find(|choice| choice.game.save_folder == first)
+        .and_then(emulator);
+    let at = row
+        .choices
+        .iter()
+        .position(|choice| emulator(choice) == own)
+        .unwrap_or(0);
+    let kept = row.choices.remove(at);
+    row.aside = std::mem::replace(&mut row.choices, vec![kept]);
+    let place = |choice: &Choice| {
+        let place = choice.place.as_ref().map(ToString::to_string);
+        format!(
+            "{} ({})",
+            choice.game.save_folder.display(),
+            place.unwrap_or_default()
+        )
+    };
+    tracing::info!(
+        "'{}' has saves in {}: the list has {}; not used: {}",
+        row.choices[0].game.game_name,
+        count(row.aside.len() + 1, "folder"),
+        place(&row.choices[0]),
+        row.aside.iter().map(place).collect::<Vec<_>>().join(", ")
+    );
 }
 
 /// The positions of the texts that are the same, in groups of two or more.

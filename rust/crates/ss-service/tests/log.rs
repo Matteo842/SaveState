@@ -255,9 +255,6 @@ fn emulators(s: &mut Session) {
         "files": [
             {"path": "emu/shadps4/shadPS4.exe", "text": "x"},
             {"path": "emu/yuzu/yuzu.exe", "text": "x"},
-            {"path": "emu/Roaming/shadPS4/home/1000/savedata/CUSA00900/SPRJ0005/memory.dat",
-             "text": "x"},
-            {"path": "emu/shadps4/user/savedata/1/CUSA00900/SPRJ0005/memory.dat", "text": "x"},
             {"path": "emu/sameboy/sameboy.exe", "text": "x"},
             {"path": "emu/roms/GameCube/Moon Quest.rvz", "text": "x"},
             {"path": "emu/roms/GameCube/Another.sav", "text": "x"},
@@ -281,14 +278,25 @@ fn emulators(s: &mut Session) {
         s.service
             .identify_drop_with(&payload(&s.at(exe)), None, &emulators)
     };
-    let shadps4 = find("emu/shadps4/shadPS4.exe");
-    let DropView::Emulator { key, games, .. } = shadps4 else {
-        panic!("expected the games of shadPS4, got {shadps4:?}");
-    };
-    // One folder after the other: the second gets a profile of its own.
-    for option in &games[0].options {
-        let mut game = option.clone();
-        game.other_name = "Bloodborne (other folder)".into();
+    // Played with an old shadPS4, then with the one of today: the second
+    // folder gets a profile of its own.
+    for played in [
+        "emu/shadps4/user/savedata/1/CUSA00900/SPRJ0005/memory.dat",
+        "emu/Roaming/shadPS4/home/1000/savedata/CUSA00900/SPRJ0005/memory.dat",
+    ] {
+        fs::create_dir_all(s.at(played).parent().expect("parent")).expect("folder");
+        fs::write(s.at(played), "x").expect("save");
+        if played.contains("savedata/1/") {
+            let file = fs::File::options().write(true).open(s.at(played));
+            let past = std::time::UNIX_EPOCH + Duration::from_secs(1);
+            file.expect("save").set_modified(past).expect("time");
+        }
+        let shadps4 = find("emu/shadps4/shadPS4.exe");
+        let DropView::Emulator { key, games, .. } = shadps4 else {
+            panic!("expected the games of shadPS4, got {shadps4:?}");
+        };
+        let mut game = games[0].options[0].clone();
+        game.other_name = "CUSA00900 (other folder)".into();
         s.service
             .create_emulator_profiles(&EmulatorProfiles {
                 key: key.clone(),
@@ -322,10 +330,10 @@ fn emulators(s: &mut Session) {
         &s.told(),
         &[
             "Recognised as the emulator ShadPS4: ",
-            "ShadPS4: 1 game in the list, 2 saves (",
-            "new ShadPS4 folder",
-            "old ShadPS4 folder",
-            "the new one is called 'shadps4 - Bloodborne (other folder)'",
+            "ShadPS4: 1 game in the list, 1 save (",
+            "'CUSA00900' has saves in 2 folders: the list has ",
+            " (new ShadPS4 folder); not used: ",
+            "the new one is called 'shadps4 - CUSA00900 (other folder)'",
             "Left out 1 save without a ROM in ",
             "a folder of GameCube: Another",
             "Recognised as the emulator Yuzu: ",

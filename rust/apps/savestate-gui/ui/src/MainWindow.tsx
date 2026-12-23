@@ -23,6 +23,7 @@ import type {
 import { asErrorView } from "./api/types";
 import { CloudPanel } from "./cloud_utils/CloudPanel";
 import { useCloud } from "./cloud_utils/useCloud";
+import type { FirstList } from "./common/firstDrawing";
 import { errorBox, errorHtml, errorLine, errorShort, leftOutBox, noteText, outcomesBox } from "./common/errors";
 import { baseName, escapeHtml, formatDateTime } from "./common/format";
 import { tr } from "./common/i18n";
@@ -102,6 +103,8 @@ interface Props {
   service: Service;
   info: AppInfo;
   firstTheme: Theme;
+  /** The rows the Home is drawn with the first time. */
+  firstList: FirstList;
   /** Small problems of the configuration, told once. */
   notes?: ConfigProblem[];
 }
@@ -120,10 +123,14 @@ function withNotes(status: string, outcomes: ProfileOutcome[]): string {
   return [status, ...outcomes.flatMap((outcome) => outcome.notes.map(noteText))].join(" ");
 }
 
-export function MainWindow({ service, info, firstTheme, notes }: Props) {
+export function MainWindow({ service, info, firstTheme, firstList, notes }: Props) {
   const [theme, setTheme] = useState<Theme>(firstTheme);
-  const [profiles, setProfiles] = useState<ProfileRow[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [profiles, setProfiles] = useState<ProfileRow[]>(firstList.rows);
+  /** The backups of the first rows are still being counted. */
+  const [counting, setCounting] = useState(firstList.counted !== null);
+  /** The number of the last reading of the list: an older one that ends
+   *  after it is left out. */
+  const lastReading = useRef(0);
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [backupMode, setBackupMode] = useState<"single" | "all">("single");
   const [job, setJob] = useState<Job | null>(null);
@@ -171,30 +178,32 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     );
   }, [notes, ask]);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (reading?: Promise<ProfileRow[]>) => {
+    lastReading.current += 1;
+    const number = lastReading.current;
     try {
-      const rows = await service.listProfiles();
+      const rows = await (reading ?? service.listProfiles());
+      if (number !== lastReading.current) return;
       setProfiles(rows);
+      setCounting(false);
       setSelection((current) => {
         const ids = current.ids.filter((id) => rows.some((row) => row.id === id));
         return { ids, anchor: ids.includes(current.anchor ?? "") ? current.anchor : (ids[0] ?? null) };
       });
     } catch (error) {
       addLog(asErrorView(error).message);
-    } finally {
-      setLoaded(true);
     }
   }, [service, addLog]);
 
   // The end of the start, in the log: the list is on screen.
   const drawn = useRef(false);
   useEffect(() => {
-    if (!loaded || drawn.current) return;
+    if (counting || drawn.current) return;
     drawn.current = true;
     requestAnimationFrame(() =>
-      requestAnimationFrame(() => void service.startPhase("the list of the profiles is drawn").catch(() => {})),
+      requestAnimationFrame(() => void service.startPhase("the list of the profiles is drawn, with its backups").catch(() => {})),
     );
-  }, [loaded, service]);
+  }, [counting, service]);
 
   // Which screen the user is in, and the text of the status line.
   const edited = panel?.kind === "edit" ? profiles.find((row) => row.id === panel.id)?.name : undefined;
@@ -218,10 +227,11 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
     if (status) logLine("debug", `Status line: ${oneLine(status)}`);
   }, [status]);
 
-  // First load, started after the first render.
+  // The backups of the first rows, when counting them was slow.
   useEffect(() => {
-    void Promise.resolve().then(reload);
-  }, [reload]);
+    const { counted } = firstList;
+    if (counted) void Promise.resolve().then(() => reload(counted));
+  }, [firstList, reload]);
 
   // Job progress from the service, shown in the status bar.
   useEffect(() => {
@@ -899,9 +909,12 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
   /** Loads the rows again and selects one. Names are unique; the ids of a
    *  3.x file change at the first save. */
   const selectByName = async (savedName: string) => {
+    lastReading.current += 1;
+    const number = lastReading.current;
     const rows = await service.listProfiles().catch(() => null);
-    if (!rows) return;
+    if (!rows || number !== lastReading.current) return;
     setProfiles(rows);
+    setCounting(false);
     const row = rows.find((candidate) => candidate.name === savedName);
     setSelection(row ? { ids: [row.id], anchor: row.id } : NO_SELECTION);
   };
@@ -1204,11 +1217,12 @@ export function MainWindow({ service, info, firstTheme, notes }: Props) {
         <fieldset className="group profiles-group">
           <legend>{tr("Profiles")}</legend>
           <div className="group-body">
-            {loaded && profiles.length === 0 ? (
+            {profiles.length === 0 ? (
               <EmptyStateWidget />
             ) : (
               <ProfileListManager
                 rows={visibleRows}
+                counting={counting}
                 selection={selection}
                 onSelectionChange={setSelection}
                 onToggleFavorite={toggleFavorite}

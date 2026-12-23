@@ -157,7 +157,8 @@ export function MultiProfilePage({
   const [games, setGames] = useState(first);
   const [phase, setPhase] = useState<Phase>("ready");
   const [results, setResults] = useState<Results>(new Map());
-  const [now, setNow] = useState<number | null>(null);
+  /** The games whose search started, in order: a few are searched together. */
+  const [begun, setBegun] = useState<readonly number[]>([]);
   const [filter, setFilter] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -198,13 +199,14 @@ export function MultiProfilePage({
   const start = async () => {
     setPhase("searching");
     setResults(new Map());
+    setBegun([]);
     try {
       await service.analyzeGames(
         source,
         games.map(({ id, name, path, appId }) => ({ id, name, path, appId })),
         (step) => {
           if (!open.current) return;
-          if (step.type === "started") setNow(step.id);
+          if (step.type === "started") setBegun((all) => [...all, step.id]);
           else setResults((all) => new Map(all).set(step.game.id, step.game));
         },
       );
@@ -258,7 +260,10 @@ export function MultiProfilePage({
     if (saved) onDone(true);
   };
 
-  const searchedNow = games.find((game) => game.id === now);
+  // The line names the oldest one still searched, so it does not flicker.
+  const inSearch = new Set(begun.filter((id) => !results.has(id)));
+  const oldest = begun.find((id) => inSearch.has(id)) ?? begun.at(-1);
+  const searchedNow = games.find((game) => game.id === oldest);
   let line = "";
   if (games.length === 0) line = tr("No profiles to analyze.");
   else if (phase === "done") line = tr("Analysis complete.");
@@ -304,7 +309,7 @@ export function MultiProfilePage({
         )}
         <div ref={list} className="games-list" role="list" tabIndex={0}>
           {shown.map((game) => (
-            <Row key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && game.id === now} started={phase !== "ready"} remove={remove} />
+            <Row key={game.id} game={game} result={results.get(game.id)} searching={phase === "searching" && inSearch.has(game.id)} started={phase !== "ready"} remove={remove} />
           ))}
         </div>
         <div className="panel-buttons">

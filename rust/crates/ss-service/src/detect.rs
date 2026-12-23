@@ -1,16 +1,17 @@
 //! Step 2 of a drop: where are the saves of the dropped game? The search is
-//! `ss-detect` (a 1:1 port of 3.x `DetectionWorkerThread`, no cache). Here
+//! `ss-detect` (a 1:1 port of 3.x `DetectionWorkerThread`). Here
 //! the result is made ready for the 3.x dialogs: paths shortened as
 //! `common/utils.py` `shorten_save_path` does, and the "saves inside" badge
 //! of `save_path_selection_dialog.py`.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 use serde_json::Value;
 use ss_detect::config::{COMMON_SAVE_EXTENSIONS, COMMON_SAVE_FILENAMES};
 use ss_detect::ini_scan::{self, Control, Engine, Message, Outcome, PathEntry, Request, Status};
-use ss_detect::{DetectEnv, SteamGame};
+use ss_detect::{DetectEnv, Reads, SteamGame};
 use ss_log::Work;
 use ss_sources::py::{Environ, Os, text};
 use ss_sources::steam::{InstalledSteamGames, installed_games_for};
@@ -140,8 +141,9 @@ impl AppService {
 }
 
 /// The save-folder search with everything it needs to know, so several
-/// games can be searched one after the other without reading the settings
-/// and the Steam game list again.
+/// games can be searched without reading the settings, the Steam game list
+/// and the same folders again. What it read from the disk goes away with it:
+/// the next search looks again.
 pub(crate) struct Search {
     env: DetectEnv,
     steam_games: Vec<SteamGame>,
@@ -149,6 +151,7 @@ pub(crate) struct Search {
     ini_blacklist: Vec<String>,
     /// Show the paths shortened (setting `shorten_paths_enabled`).
     shorten: bool,
+    reads: Arc<Reads>,
 }
 
 /// An installed Steam game and the Steam account whose saves are searched.
@@ -198,6 +201,7 @@ impl Search {
                 .get("shorten_paths_enabled")
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
+            reads: Arc::default(),
         }
     }
 
@@ -209,6 +213,7 @@ impl Search {
     /// 3.x `DetectionWorkerThread`: the INI files of the game, then the
     /// search by name.
     pub(crate) fn game(&self, game: &GameRequest, cancel: &AtomicBool) -> Detection {
+        let _sharing = self.reads.share();
         let request = Request {
             game_install_dir: game.install_dir.clone(),
             profile_name_suggestion: game.profile_name.clone(),
@@ -278,6 +283,7 @@ impl Search {
         #[cfg(windows)]
         use ss_detect::windows::{Request as NameRequest, guess_save_path};
 
+        let _sharing = self.reads.share();
         let request = NameRequest {
             game_name: game.name.to_string(),
             game_install_dir: Some(game.install_dir.to_string()),

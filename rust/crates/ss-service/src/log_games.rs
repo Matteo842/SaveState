@@ -343,6 +343,23 @@ pub(crate) fn search_ended(name: &str, detection: &Detection, work: &Work) {
     }
 }
 
+/// How long the search of one game took and how many folders it read: the
+/// ones another game of the same search had read are not read again.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Effort {
+    time: Duration,
+    folders: u64,
+}
+
+impl Effort {
+    pub(crate) fn of(work: &Work) -> Self {
+        Self {
+            time: work.elapsed(),
+            folders: work.looked(),
+        }
+    }
+}
+
 /// A search of many games: one line for each, then the total.
 pub(crate) struct ManyGames {
     total: usize,
@@ -365,11 +382,15 @@ impl ManyGames {
         }
     }
 
-    pub(crate) fn one(&mut self, name: &str, detection: &Detection, work: &Work) {
-        let at = self.times.len() + 1;
-        self.times.push((name.to_owned(), work.elapsed()));
-        let start = format!("  {at} of {}, '{name}'", self.total);
-        let effort = format!("{}, {}", work.took(), count(work.looked(), "folder"));
+    /// The game at place `at` of the list (from 0) is done.
+    pub(crate) fn one(&mut self, at: usize, name: &str, detection: &Detection, effort: Effort) {
+        self.times.push((name.to_owned(), effort.time));
+        let start = format!("  {} of {}, '{name}'", at + 1, self.total);
+        let effort = format!(
+            "{}, {}",
+            took(effort.time),
+            count(effort.folders, "folder read")
+        );
         match detection {
             Detection::Found { paths } => {
                 self.found += 1;
@@ -394,8 +415,13 @@ impl ManyGames {
         }
     }
 
+    /// Games searched to the end.
+    fn searched(&self) -> usize {
+        self.found + self.not_found + self.failed
+    }
+
     pub(crate) fn end(mut self, stopped: bool, work: &Work) {
-        let searched = self.times.len();
+        let searched = self.searched();
         tracing::info!(
             "Search of {} {} after {}: {} with a save folder, {} without, {} failed",
             count(self.total, "game"),

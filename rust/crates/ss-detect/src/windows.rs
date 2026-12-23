@@ -17,6 +17,7 @@ use crate::paths::nt::{
     self, SEP, basename, dirname, expanduser, join, join2, normpath, relpath, splitdrive, splitext,
 };
 use crate::py::{self, Environ};
+use crate::reads::game_folder;
 use crate::{Cancel, Candidate, DetectEnv, Phase, Raised, SteamGame, fuzz, is_cancelled};
 
 // ---------------------------------------------------------------------------
@@ -1677,6 +1678,7 @@ impl<'a> SavePathFinder<'a> {
         if self.is_cancelled() {
             return Ok(Vec::new());
         }
+        let turn = self.context.install_dir().map(game_folder);
         let phase = Phase::start("the game folder");
         self.search_install_directory()?;
         phase.end(self.guesses_data.len());
@@ -1686,6 +1688,7 @@ impl<'a> SavePathFinder<'a> {
         let phase = Phase::start("the folders around the game folder");
         self.search_parent_directories();
         phase.end(self.guesses_data.len());
+        drop(turn);
         if self.is_cancelled() {
             return Ok(Vec::new());
         }

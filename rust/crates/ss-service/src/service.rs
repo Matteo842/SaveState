@@ -313,6 +313,19 @@ impl AppService {
     /// first, then by name without case (as 3.x).
     pub fn profiles(&self) -> Vec<ProfileRow> {
         let work = Work::start("reading the list of the profiles and their backups");
+        let rows = self.rows(true);
+        crate::log::profile_list(&rows, &work);
+        rows
+    }
+
+    /// The same rows at once, without looking at the backups (count 0, no
+    /// date): the window can show them when the disk of the backups is slow.
+    pub fn profiles_without_backups(&self) -> Vec<ProfileRow> {
+        tracing::info!("Counting the backups is slow: the list is shown without them for now");
+        self.rows(false)
+    }
+
+    fn rows(&self, with_backups: bool) -> Vec<ProfileRow> {
         let ctx = self.context();
         let dir = self.config_dir();
         let favorites = read_favorites(&dir);
@@ -321,14 +334,13 @@ impl AppService {
             .profiles
             .visible()
             .map(|profile| {
-                let mut row = summary_row(&ctx, profile);
+                let mut row = summary_row(&ctx, profile, with_backups);
                 row.favorite = favorites.get(&profile.name).copied().unwrap_or(false);
                 row.note = notes.get(&profile.name).cloned();
                 row
             })
             .collect();
         rows.sort_by_cached_key(|row| (!row.favorite, row.name.to_lowercase()));
-        crate::log::profile_list(&rows, &work);
         rows
     }
 
@@ -877,8 +889,9 @@ fn unsupported(profile: &Profile) -> Option<String> {
     }
 }
 
-/// Count and newest backup of a profile or of all the members of a group.
-fn summary_row(ctx: &AppContext, profile: &Profile) -> ProfileRow {
+/// Count and newest backup of a profile or of all the members of a group;
+/// nothing is read of them without `with_backups`.
+fn summary_row(ctx: &AppContext, profile: &Profile, with_backups: bool) -> ProfileRow {
     let (members, sources): (Vec<MemberRow>, Vec<&Profile>) = if profile.as_group().is_some() {
         let members = ctx.profiles.members_of(profile);
         (
@@ -899,7 +912,7 @@ fn summary_row(ctx: &AppContext, profile: &Profile) -> ProfileRow {
     let mut newest = None;
     let mut list_error = None;
     let time_zone = ctx.clock.now().time_zone().clone();
-    for source in sources {
+    for source in sources.into_iter().filter(|_| with_backups) {
         let Some(saves) = source.as_saves() else {
             continue;
         };

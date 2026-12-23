@@ -1,6 +1,8 @@
 // main.tsx — start of the page. Reads the settings, loads the language,
-// draws the Home (or the questions before it, Startup.tsx), then tells Rust the first frame is on screen: the window
-// stays hidden until then (no white flash, phase 0 lesson).
+// and the list, draws the Home (or the questions before it, Startup.tsx),
+// waits for the pictures in view, then tells Rust that the page is drawn: the
+// window stays hidden until then, so it appears complete. What is slow comes
+// after: automatic backup, updates, cloud.
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -15,10 +17,11 @@ import "./controller/Controller.css";
 import { getService, type Service } from "./api/service";
 import { asErrorView, type ErrorView } from "./api/types";
 import { errorHtml } from "./common/errors";
+import { picturesInView } from "./common/firstDrawing";
 import { initLanguage } from "./common/i18n";
 import { setLogWriter } from "./common/log";
 import { followController } from "./gui_components/ControllerPanel";
-import { Startup, themeOf } from "./Startup";
+import { firstList, Startup, themeOf } from "./Startup";
 
 /** Shown when the app cannot start (no sandbox, broken config, ...). */
 function StartError({ error }: { error: ErrorView }) {
@@ -56,28 +59,43 @@ async function start() {
   const phase = (what: string) => void service.startPhase(what).catch(() => {});
   phase("the page runs");
   let settingsRead = false;
+  /** Something to answer or to read: the window is shown in any case. */
+  let asks = true;
+  let home = false;
   try {
     const info = await service.appInfo();
-    await initLanguage(info.language);
-    settingsRead = true;
     document.documentElement.dataset.theme = themeOf(info);
-    phase("settings and language ready in the page");
-    const first = await service.startup(false);
-    phase(first.question ? "the start has a question for the user" : "nothing to ask at the start");
+    // Together: none needs the others. The rows are used only when there is
+    // nothing to ask.
+    const rows = service.listProfiles();
+    rows.catch(() => {});
+    const [first] = await Promise.all([service.startup(false), initLanguage(info.language)]);
+    settingsRead = true;
+    asks = first.question !== null;
+    phase(asks ? "the start has a question for the user" : "settings read, nothing to ask at the start");
+    const list = asks || first.restartNeeded ? null : await firstList(service, rows);
+    home = list !== null;
+    if (list) phase(list.counted ? "the list is ready, its backups are still being counted" : "the list is ready");
     followController(service);
     root.render(
       <StrictMode>
-        <Startup service={service} info={info} first={first} />
+        <Startup service={service} info={info} first={first} list={list} />
       </StrictMode>,
     );
   } catch (error) {
     // The setting of the language was not read: the one of the system.
     if (!settingsRead) await initLanguage("auto").catch(() => {});
+    asks = true;
     root.render(<StartError error={asErrorView(error)} />);
   }
   await afterFirstPaint();
-  const millis = await service.windowReady().catch(() => -1);
+  const pictures = await picturesInView();
+  await afterFirstPaint();
+  phase(`the page is drawn, ${pictures.ready} of ${pictures.all} pictures ready`);
+  const millis = await service.windowReady(asks).catch(() => -1);
   console.info(`window ready after ${millis} ms`);
+  // After a question Startup.tsx says it, once the Home is there.
+  if (home) service.startupDone().catch((error) => service.logMessage("error", `start: ${asErrorView(error).message}`));
 }
 
 void start();

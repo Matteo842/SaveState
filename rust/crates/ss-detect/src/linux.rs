@@ -26,6 +26,7 @@ use crate::fsx::{self, Walk};
 use crate::fuzz;
 use crate::paths::posix as pp;
 use crate::py;
+use crate::reads::game_folder;
 use crate::{Cancel, Candidate, DetectEnv, Phase, Raised, SteamGame, ini_scan};
 
 pub use crate::windows::Request;
@@ -3226,9 +3227,11 @@ pub fn guess_save_path(
     }
 
     // 5. Game install directory
+    let turn = request.game_install_dir.as_deref().map(game_folder);
     let phase = Phase::start("the game folder");
     state.search_install_directory(request.game_install_dir.as_deref())?;
     phase.end(state.guesses_data.len());
+    drop(turn);
     if state.is_cancelled() {
         return Ok(Vec::new());
     }

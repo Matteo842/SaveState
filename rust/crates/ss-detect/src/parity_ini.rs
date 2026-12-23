@@ -12,11 +12,12 @@
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde_json::Value;
 
 use super::*;
-use crate::fixture;
+use crate::{Reads, fixture};
 
 fn workspace() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -141,6 +142,19 @@ fn expected_4x(case: &Value, outcome_3x: &Value) -> Value {
 
 #[test]
 fn ini_scan_matches_3x() {
+    ini_scan_matches();
+}
+
+/// The same with one [`Reads`] for all the cases, as in a search of many
+/// games: results and points where a Cancel is seen stay the same.
+#[test]
+fn ini_scan_matches_3x_with_shared_reads() {
+    let reads = Arc::<Reads>::default();
+    let _sharing = reads.share();
+    ini_scan_matches();
+}
+
+fn ini_scan_matches() {
     let fixture_json = load(&workspace().join("tests/fixtures/detect/ini.json"));
     let oracle = load(&workspace().join("tests/parity/detect/ini.json"));
     let target = workspace().join("target");

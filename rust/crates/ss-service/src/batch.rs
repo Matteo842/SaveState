@@ -21,8 +21,10 @@
 //! - a name made only of words the cleaning removes ("Launcher", "Game")
 //!   stays as it is (3.x called the profile `_invalid_profile_name_`).
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc;
 
 use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
@@ -37,9 +39,13 @@ use crate::detect::{Detection, FoundPath, Search};
 use crate::drop::{GAME_INSTALL_DIR, game_fields, new_profile, save_path, set_save_folder};
 use crate::error::{ErrorView, ServiceError};
 use crate::guard::check;
-use crate::log_games::ManyGames;
+use crate::log_games::{Effort, ManyGames};
 use crate::service::AppService;
 use crate::steam::{ExistingProfile, SteamAccount};
+
+/// Games searched together, at most. Eight were hardly faster than four
+/// (measured with 57 games), and the rest of the computer goes on working.
+const MOST_AT_ONCE: usize = 4;
 
 /// One line of the list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -239,6 +245,70 @@ fn free_name(name: String, is_taken: impl Fn(&str) -> bool) -> String {
     }
 }
 
+/// What a thread that searches tells the one that started it, with the
+/// place of the game in the list.
+enum Told {
+    Started(usize),
+    Finished(usize, GameAnalyzed, Detection, Effort),
+}
+
+/// A game whose search broke: it has no folder, the others go on.
+fn failed(game: &GameToAnalyze) -> (GameAnalyzed, Detection) {
+    let analyzed = GameAnalyzed {
+        id: game.id,
+        found: None,
+        executable: None,
+        install_dir: None,
+    };
+    let message = Some("internal error of the search".to_owned());
+    (analyzed, Detection::Error { message })
+}
+
+/// How many games are searched together: half the processor, at most
+/// [`MOST_AT_ONCE`].
+fn at_once(games: usize) -> usize {
+    let processors = std::thread::available_parallelism().map_or(1, usize::from);
+    (processors / 2).clamp(1, MOST_AT_ONCE).min(games)
+}
+
+/// Runs `one_game` for each game, on [`at_once`] threads that take the next
+/// one of the list; `tell` gets what they say on this thread. After a Cancel
+/// no other game is taken.
+fn search_together(
+    games: &[GameToAnalyze],
+    cancel: &AtomicBool,
+    one_game: &(dyn Fn(&GameToAnalyze) -> (GameAnalyzed, Detection) + Sync),
+    tell: &mut dyn FnMut(Told),
+) {
+    let next = AtomicUsize::new(0);
+    let (say, said) = mpsc::channel();
+    std::thread::scope(|scope| {
+        for _ in 0..at_once(games.len()) {
+            let (say, next) = (say.clone(), &next);
+            scope.spawn(move || {
+                while !cancel.load(Ordering::Relaxed) {
+                    let at = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(game) = games.get(at) else {
+                        return;
+                    };
+                    let place = format!("{} of {}", at + 1, games.len());
+                    let what = format!("'{}' (game {place})", game.name);
+                    let one = Work::one_of_many(what, &place);
+                    let _ = say.send(Told::Started(at));
+                    // The panic is in the log already (`ss_log::start`).
+                    let (analyzed, detection) = catch_unwind(AssertUnwindSafe(|| one_game(game)))
+                        .unwrap_or_else(|_| failed(game));
+                    let effort = Effort::of(&one);
+                    let _ = say.send(Told::Finished(at, analyzed, detection, effort));
+                }
+            });
+        }
+        // What is said ends with the last thread.
+        drop(say);
+        said.into_iter().for_each(tell);
+    });
+}
+
 impl AppService {
     /// The lines of the list, each with the profile it already has.
     pub(crate) fn game_items(&self, items: Vec<ProfileItem>) -> Vec<GameItem> {
@@ -258,10 +328,13 @@ impl AppService {
             .collect()
     }
 
-    /// Searches the saves of `games`, one after the other. `on_step` gets
-    /// each result as soon as it is there; `cancel` stops the search of the
-    /// game being read and the ones that follow. Returns false when it was
-    /// stopped.
+    /// Searches the saves of `games`, a few at a time: they look in the same
+    /// places, and what one read is not read again for the others
+    /// ([`ss_detect::Reads`]). `on_step` gets each result as soon as it is
+    /// there, always on this thread; `cancel` stops the games being searched
+    /// and the ones that follow, and nothing is told any more. A search that
+    /// fails is a game without a folder: the others go on. Returns false when
+    /// it was stopped.
     ///
     /// Reads only, and for minutes with a large library: not a job, so an
     /// automatic backup due in the meantime runs.
@@ -294,25 +367,8 @@ impl AppService {
         };
         let environ = self.environ();
         let emulators = self.emulators();
-        let ctx = DropContext {
-            steam_games: &steam_games,
-            emulators: &emulators,
-            environ: &environ,
-            os: Os::HOST,
-        };
         search.log_places();
-        for (at, game) in games.iter().enumerate() {
-            if cancel.load(Ordering::Relaxed) {
-                told.end(true, &work);
-                return Ok(false);
-            }
-            let one = Work::start(format!(
-                "'{}' (game {} of {})",
-                game.name,
-                at + 1,
-                games.len()
-            ));
-            on_step(AnalysisStep::Started { id: game.id });
+        let one_game = |game: &GameToAnalyze| -> (GameAnalyzed, Detection) {
             let mut analyzed = GameAnalyzed {
                 id: game.id,
                 found: None,
@@ -330,6 +386,12 @@ impl AppService {
                     None => Detection::NotFound,
                 }
             } else {
+                let ctx = DropContext {
+                    steam_games: &steam_games,
+                    emulators: &emulators,
+                    environ: &environ,
+                    os: Os::HOST,
+                };
                 let request = analysis_request(&game.name, &game.path, &ctx).into();
                 let detection = search.game(&request, cancel);
                 // The path of a library line is the game's folder, which is
@@ -340,18 +402,34 @@ impl AppService {
                 analyzed.install_dir = request.install_dir;
                 detection
             };
-            told.one(&game.name, &detection, &one);
-            match detection {
-                Detection::Interrupted => {
-                    drop(one);
-                    told.end(true, &work);
-                    return Ok(false);
+            (analyzed, detection)
+        };
+        let mut done = 0;
+        search_together(games, cancel, &one_game, &mut |step| {
+            let go_on = !cancel.load(Ordering::Relaxed);
+            match step {
+                Told::Started(at) if go_on => {
+                    on_step(AnalysisStep::Started { id: games[at].id });
                 }
-                // Best first.
-                Detection::Found { paths } => analyzed.found = paths.into_iter().next(),
-                Detection::NotFound | Detection::Error { .. } => {}
+                Told::Started(_) => {}
+                Told::Finished(at, mut analyzed, detection, effort) => {
+                    told.one(at, &games[at].name, &detection, effort);
+                    if !go_on || matches!(detection, Detection::Interrupted) {
+                        return;
+                    }
+                    if let Detection::Found { paths } = detection {
+                        // Best first.
+                        analyzed.found = paths.into_iter().next();
+                    }
+                    done += 1;
+                    ss_log::step(|| format!("{done} of {} done", games.len()));
+                    on_step(AnalysisStep::Finished { game: analyzed });
+                }
             }
-            on_step(AnalysisStep::Finished { game: analyzed });
+        });
+        if done < games.len() {
+            told.end(true, &work);
+            return Ok(false);
         }
         told.end(false, &work);
         Ok(true)

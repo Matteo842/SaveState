@@ -120,14 +120,19 @@ export function mockGames(choice: URLSearchParams, profiles: MockProfiles): Game
     },
     analyzeGames: async (_source, list, onStep) => {
       const mine = ++analysisRun;
-      for (const { id, name, path } of list) {
-        if (mine !== analysisRun) return false;
-        onStep({ type: "started", id });
-        await sleep(list.length > 50 ? 15 : 500);
-        if (mine !== analysisRun) return false;
-        onStep({ type: "finished", game: { id, found: hasSaves(name) ? found(name) : null, executable: null, installDir: path } });
-      }
-      return true;
+      // Four together, as batch.rs, each with its own time.
+      const waiting = list.values();
+      const search = async () => {
+        for (const { id, name, path } of waiting) {
+          if (mine !== analysisRun) return;
+          onStep({ type: "started", id });
+          await sleep(list.length > 50 ? 15 : 500 + (id % 4) * 200);
+          if (mine !== analysisRun) return;
+          onStep({ type: "finished", game: { id, found: hasSaves(name) ? found(name) : null, executable: null, installDir: path } });
+        }
+      };
+      await Promise.all([search(), search(), search(), search()]);
+      return mine === analysisRun;
     },
     stopAnalysis: async () => {
       analysisRun += 1;

@@ -25,8 +25,14 @@ const INFO_MIN_WIDTH = 216;
 /** Room around the Backup Info text: 7 px padding on the right, 3 px on the left. */
 const INFO_TEXT_MARGIN = 10;
 
+/** The longest usual text, which keeps the place of the backups not counted yet. */
+const LONG_COUNT = 99;
+const LONG_DATE = "2026-12-28T20:58:00";
+
 interface Props {
   rows: ProfileRow[];
+  /** The backups of the rows are still being counted: their texts come later. */
+  counting?: boolean;
   selection: Selection;
   onSelectionChange: (selection: Selection) => void;
   onToggleFavorite: (row: ProfileRow) => void;
@@ -70,6 +76,7 @@ export function nextSelection(
 
 export function ProfileListManager({
   rows,
+  counting,
   selection,
   onSelectionChange,
   onToggleFavorite,
@@ -85,6 +92,8 @@ export function ProfileListManager({
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const multi = selection.ids.length > 1;
+  /** The width kept for the texts that were missing. */
+  const keptWidth = useRef(0);
 
   // Keep the anchor row in view when the arrow keys move it.
   useEffect(() => {
@@ -106,9 +115,10 @@ export function ProfileListManager({
       range.selectNodeContents(cell);
       widest = Math.max(widest, range.getBoundingClientRect().width);
     }
-    const width = Math.max(INFO_MIN_WIDTH, Math.ceil(widest) + INFO_TEXT_MARGIN);
+    const width = Math.max(INFO_MIN_WIDTH, keptWidth.current, Math.ceil(widest) + INFO_TEXT_MARGIN);
+    if (counting) keptWidth.current = width;
     table.style.setProperty("--info-width", `${width}px`);
-  }, [rows]);
+  }, [rows, counting]);
 
   const onRowClick = (event: MouseEvent, row: ProfileRow) => {
     onSelectionChange(nextSelection(rows, selection, row.id, { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey }));
@@ -201,7 +211,13 @@ export function ProfileListManager({
                   </span>
                 )}
               </div>
-              <div className="cell col-info">{backupInfo(row)}</div>
+              <div className="cell col-info">
+                {counting ? (
+                  <span className="not-counted">{backupInfo({ ...row, backupCount: LONG_COUNT, lastBackup: LONG_DATE })}</span>
+                ) : (
+                  backupInfo(row)
+                )}
+              </div>
               <div className="cell col-delete">
                 {selected && (
                   <button

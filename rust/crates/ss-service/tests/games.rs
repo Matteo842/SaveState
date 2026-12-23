@@ -16,7 +16,7 @@ use std::time::{Duration, SystemTime};
 use serde_json::{Value, json};
 use ss_service::{
     AnalysisStep, AppService, BatchProfile, BatchProfiles, Detection, DropView, GameAnalyzed,
-    GameItem, GameSource, GameToAnalyze, NewProfile, SANDBOX_COMPUTER_DIR,
+    GameItem, GameRequest, GameSource, GameToAnalyze, NewProfile, SANDBOX_COMPUTER_DIR,
     SANDBOX_MARKER_FILE_NAME, SANDBOX_STEAM_FILE_NAME, ServiceConfig, ServiceError, SteamCloudStep,
     SteamStore,
 };
@@ -196,6 +196,8 @@ fn analyze(
         )
         .expect("analyze");
     assert!(finished);
+    // Several are searched together: they end in any order.
+    results.sort_by_key(|game| game.id);
     results
 }
 
@@ -469,18 +471,26 @@ fn several_files_are_a_list_and_each_gets_its_best_folder() {
     assert!(!service.is_busy());
 }
 
-#[test]
-fn stopping_the_analysis_stops_before_the_next_game() {
-    let fixture = Fixture::new();
-    let files: Vec<PathBuf> = ["A1", "B2", "C3"]
-        .iter()
-        .map(|name| fixture.write(&format!("games/{name}/{name}.exe"), "x"))
+/// A list of games with nothing but their program, called `A0`, `A1`, ...
+fn many_games(fixture: &Fixture, service: &AppService, count: usize) -> Vec<GameItem> {
+    let files: Vec<PathBuf> = (0..count)
+        .map(|at| fixture.write(&format!("games/A{at}/A{at}.exe"), "x"))
         .collect();
-    let service = fixture.open();
     let refs: Vec<&Path> = files.iter().map(PathBuf::as_path).collect();
-    let DropView::Games { items, .. } = drop_files(&service, &refs) else {
+    let DropView::Games { items, .. } = drop_files(service, &refs) else {
         panic!("not a list");
     };
+    items
+}
+
+/// Stop at the first result: the games being searched together with it give
+/// none, the ones that follow never start, and nothing is created.
+#[test]
+fn stopping_the_analysis_stops_before_the_next_games() {
+    const TOGETHER: usize = 4;
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let items = many_games(&fixture, &service, 12);
     let before = names(&service);
     let cancel = AtomicBool::new(false);
     let mut started = Vec::new();
@@ -501,8 +511,111 @@ fn stopping_the_analysis_stops_before_the_next_game() {
         )
         .expect("analyze");
     assert!(!all);
-    assert_eq!((started, finished), (vec![0], 1));
+    assert_eq!(finished, 1, "nothing is told after the stop");
+    // The thread that gave the result may have taken one more.
+    assert!((1..=TOGETHER + 1).contains(&started.len()), "{started:?}");
     assert_eq!(names(&service), before, "nothing was created");
+    assert!(!service.is_busy());
+}
+
+#[test]
+fn an_analysis_stopped_before_it_starts_searches_nothing() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let items = many_games(&fixture, &service, 3);
+    let cancel = AtomicBool::new(true);
+    let all = service
+        .analyze_games(
+            &GameSource::Items,
+            &to_analyze(&items),
+            None,
+            &cancel,
+            &mut |step| panic!("{step:?}"),
+        )
+        .expect("analyze");
+    assert!(!all);
+}
+
+/// A program that is a link to nothing: its size cannot be read, and the
+/// search of that game ends with an error, as in 3.x. The others go on.
+#[test]
+fn a_game_whose_search_fails_does_not_stop_the_others() {
+    let fixture = Fixture::new();
+    let exe = fixture.write("games/Crystal Cave/Crystal Cave.exe", "x");
+    fixture.write("games/Crystal Cave/Saves/slot1.sav", "save");
+    let last = fixture.write("games/Moon Quest/Moon Quest.exe", "x");
+    fixture.write("games/Moon Quest/Saves/slot1.sav", "save");
+    let broken = fixture.at("games/Broken");
+    fs::create_dir_all(broken.join("Saves")).expect("mkdir");
+    let gone = fixture.at("gone");
+    fs::create_dir_all(&gone).expect("mkdir");
+    let link = broken.join("game.exe");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&gone, &link).expect("symlink");
+    #[cfg(windows)]
+    {
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .args([&link, &gone])
+            .output()
+            .expect("mklink");
+        assert!(made.status.success(), "{made:?}");
+    }
+    fs::remove_dir(&gone).expect("remove");
+
+    let service = fixture.open();
+    let game = |id: u32, name: &str, path: &Path| GameToAnalyze {
+        id,
+        name: name.into(),
+        path: path.display().to_string(),
+        app_id: None,
+    };
+    let broken = game(1, "Broken", &broken);
+    // Alone it is an error, not "nothing found".
+    let request = GameRequest {
+        profile_name: "Broken".into(),
+        install_dir: Some(broken.path.clone()),
+        steam_app_id: None,
+        executable: None,
+        with_steam_games: false,
+    };
+    let alone = service.detect_save_paths(&request, None).expect("search");
+    if cfg!(windows) {
+        assert!(matches!(alone, Detection::Error { .. }), "{alone:?}");
+    }
+
+    let games = [
+        game(0, "Crystal Cave", &exe),
+        broken,
+        game(2, "Moon Quest", &last),
+    ];
+    let results = analyze(&service, &GameSource::Items, &games);
+    assert_eq!(results.len(), 3);
+    let folder = |at: usize| results[at].found.as_ref().expect("found").path.clone();
+    assert!(same(&folder(0), &fixture.at("games/Crystal Cave/Saves")));
+    assert_eq!(results[1].found.is_none(), cfg!(windows));
+    assert!(same(&folder(2), &fixture.at("games/Moon Quest/Saves")));
+}
+
+/// The lists read by one search are not used by the next one.
+#[test]
+fn saves_made_after_a_search_are_found_by_the_next_one() {
+    let fixture = Fixture::new();
+    let exe = fixture.write("games/Crystal Cave/Crystal Cave.exe", "x");
+    let service = fixture.open();
+    let game = GameToAnalyze {
+        id: 0,
+        name: "Crystal Cave".into(),
+        path: exe.display().to_string(),
+        app_id: None,
+    };
+    let search = || analyze(&service, &GameSource::Items, std::slice::from_ref(&game));
+    let before = search();
+    fixture.write("games/Crystal Cave/Saves/slot1.sav", "save");
+    let after = search();
+    assert_ne!(before, after);
+    let found = after[0].found.as_ref().expect("found");
+    assert!(same(&found.path, &fixture.at("games/Crystal Cave/Saves")));
 }
 
 /// Playnite's database with one game, and an empty one.

@@ -594,6 +594,11 @@ button:disabled .inline-svg {
   object-fit: contain;
 }
 
+/* The text of the backups comes when they are counted: here its place. */
+.not-counted {
+  visibility: hidden;
+}
+
 /* Selected: #2A2A2A and a 4 px accent bar under the row (single) or on
    the left of the star cell (multi). */
 .profile-row.selected {

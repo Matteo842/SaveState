@@ -39,7 +39,8 @@ impl tracing::Subscriber for Subscriber {
 
     fn event(&self, event: &Event<'_>) {
         if let Some(log) = LOG.get() {
-            log.add(Level::from(event.metadata().level()), &text_of(event));
+            let text = crate::work::mark() + &text_of(event);
+            log.add(Level::from(event.metadata().level()), &text);
         }
     }
 

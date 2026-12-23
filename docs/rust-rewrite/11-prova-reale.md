@@ -127,17 +127,16 @@ stesso testo.
 `ss-emulators`), e un test prova la regola su tutti i 32 emulatori. Confronto
 prima e dopo, in sola lettura, su 73 programmi e collegamenti del PC di Matteo.
 
-- **10:** stesso utente e stesso gioco = una riga, con la scelta tra "Cartella
-  nuova di ShadPS4" e "Cartella vecchia di ShadPS4". Due utenti restano due
+- **10:** stesso utente e stesso gioco = una riga, con la cartella salvata per
+  ultima. Due utenti restano due
   righe e due profili, anche in RPCS3. L'elenco passa da 5 righe a 3.
-- **11:** Azahar e Citra mostrano il gioco una volta, con la scelta tra
-  "Cartella Azahar" e "Cartella Citra".
+- **11:** Azahar e Citra mostrano il gioco una volta, ognuno con la sua
+  cartella.
 - **12:** se l'elenco dei titoli non ha il nome, si legge dal salvataggio
   (`sce_sys/param.sfo`): `CUSA00207` ora è "Bloodborne". Un titolo generico
   ("GAME DATA") non viene usato e resta il codice.
-- **13:** Xenia dice "Cartella Xenia Canary" o "Cartella Xenia", con la data
-  dell'ultimo salvataggio; "profilo 1", "profilo 2" solo se i profili sono più
-  di uno. Una cartella senza file non si propone.
+- **13:** Xenia mostra solo la lista dei giochi: niente profili né cartelle.
+  La seconda cartella era di un vecchio Xenia in Documenti.
 - **14:** un salvataggio senza ROM viene scartato se la cartella è di
   un'altra console. SameBoy ora chiede di nuovo la cartella delle ROM. "he"
   è sparito anche da mGBA, melonDS e ares, che facevano lo stesso errore.
@@ -149,14 +148,79 @@ riconoscono dalla cartella: niente doppioni e stessi backup. Se un gioco ha
 già il profilo di una cartella e si sceglie l'altra, prima non succedeva
 niente; ora nasce un secondo profilo con il nome della cartella.
 
-**Da decidere (Matteo).** Il nome vero del profilo Xbox (gamertag) c'è, ma è
-in un file cifrato. Per leggerlo bisogna mettere nel programma una chiave
-della console Xbox 360: non è stato fatto.
+**Corretto il 2026-12-23 (Matteo: la lista dei giochi deve essere la prima e
+unica domanda, come nella 3.4).** Rifatto il confronto con la 3.4 sui 31
+collegamenti veri degli emulatori:
 
-## Pezzo 8c — Velocità e blocco
+- La prima versione di 8b chiedeva la cartella anche per Xenia, Azahar,
+  Citra e shadPS4: la domanda è stata tolta. La cartella la sceglie il
+  programma (quella dell'emulatore trascinato, la più recente) e il registro
+  dice quali altre ci sono. Resta solo per yuzu, Citron, Eden, Eglantine e
+  Lichii, dove c'era già nella 3.4.
+- **PPSSPP** prendeva un salvataggio vecchio in `memstick`: `installed.txt`
+  conteneva l'avviso di PPSSPP invece di una cartella, e PPSSPP in quel caso
+  usa Documenti.
+- **Flycast** e il core di RetroArch mostravano `vmu_save`: ora il nome dei
+  giochi nella VMU.
 
-| # | Problema | Causa |
+**Deciso (Matteo, 2026-12-23): resta la domanda.** SameBoy: sul PC non c'è nessun salvataggio di Game
+Boy, quindi la 4.0 chiede la cartella delle ROM. La 3.4 elencava le ROM
+stesse, e il backup copiava il gioco: era stato tolto il 2026-12-19.
+
+## Pezzo 8c — Velocità e avvio: fatto (2026-12-23)
+
+| # | Problema | Causa trovata misurando |
 |---|---|---|
-| 15 | Ricerca multipla lenta come la 3.x o di più | `analyze_games` cerca un gioco alla volta e per ognuno rilegge da capo le stesse cartelle del PC |
-| 16 | Prima cartella trascinata lenta, poi veloce | Causa: da misurare (prima lettura di Steam, dei collegamenti e delle cartelle) |
-| 17 | Avvio: la finestra "si carica" a vista | Da studiare: ordine in cui compaiono finestra, elenco e icone |
+| 15 | Ricerca multipla lenta come la 3.x o di più | Per ogni gioco il programma chiedeva al disco, un nome alla volta, se esiste una cartella con quel nome: migliaia di domande, sempre negli stessi posti. Leggere le circa 1.000 cartelle costava molto meno |
+| 16 | Prima cartella trascinata lenta, poi veloce | Quasi tutto è il disco: le cartelle dei giochi su un disco meccanico, lette per la prima volta, non sono ancora nella memoria di Windows |
+| 17 | Avvio: la finestra "si carica" a vista | La finestra compariva con la sola barra del titolo; poi arrivava la Home vuota, poi l'elenco, poi le icone |
+
+**Tempi** sul PC di Matteo, versione ottimizzata, in sola lettura, almeno tre
+misure ciascuno (tra parentesi la prima risposta):
+
+| Prova | Prima | Dopo |
+|---|---|---|
+| Un gioco | circa 3 s | 0,8-0,9 s |
+| 10 giochi | 30,6-32,6 s (2,7-3,0 s) | 0,8-0,9 s (0,7 s) |
+| 57 giochi, cartella intera | 189-210 s (2,9-3,1 s) | 2,7-2,9 s (0,7-0,8 s) |
+| 12 giochi di Steam | 42,8-45,1 s (2,6-2,9 s) | 0,9-1,0 s (0,7 s) |
+| Un gioco trascinato due volte di fila | 3 s e 3 s | 0,8 s e 0,8 s |
+
+| Avvio | Prima | Dopo |
+|---|---|---|
+| Normale, 10 profili: si vede / è completa | 0,65-0,80 s / 0,68-0,89 s | 0,68-0,71 s / subito |
+| Normale, 100 profili | 0,63-0,71 s / 0,67-0,74 s | 0,69-0,71 s / subito |
+| Il primo in assoluto, 10 profili | 2,0-2,5 s / 2,7-3,2 s | 2,1-3,2 s / subito, ultime icone fino a 1,2 s dopo |
+| Il primo in assoluto, 100 profili | 1,9-3,5 s / 2,3-4,1 s | 2,6-2,8 s / subito, ultime icone dopo |
+
+"Il primo in assoluto" = senza i file di WebView2 e senza le icone già
+estratte. Dopo un riavvio del PC non è stato provato. Prima, negli
+avvii normali, la finestra compariva quasi sempre vuota per un attimo, e in
+uno su 16 è rimasta incompleta per mezzo secondo.
+
+- **15:** i giochi di una ricerca si dividono gli elenchi delle cartelle già
+  lette, e se ne cercano quattro insieme. Con otto non si guadagna quasi
+  niente. Su ogni disco un solo gioco per volta legge la propria cartella:
+  i dischi meccanici peggiorano con più letture insieme. Gli elenchi si
+  buttano a fine ricerca: quella dopo vede il disco com'è. Nella pagina
+  più righe possono dire "Analisi..." insieme; nel registro le righe di ogni
+  gioco cominciano con il suo numero (`[3 of 57]`).
+- **Stessi risultati:** prima e dopo, sulla cartella dei giochi e su Steam,
+  69 giochi e 162 cartelle: nessuna differenza di percorso, ordine o
+  punteggio. I confronti con la 3.x girano anche con gli elenchi in comune.
+- **16:** dentro il programma la prima e la seconda volta durano uguale. La
+  prima ricerca della cartella intera, con i dischi "freddi", è durata 25
+  secondi e le successive 7-8 (stessa versione, ancora un gioco per volta): 16
+  secondi erano le cartelle di cinque giochi sui dischi meccanici. Una
+  cartella mai letta costa 18-30 millesimi di secondo su un disco meccanico
+  e 0,3 su un SSD; già letta, 0,1-0,4. Questa parte resta. Quella
+  nostra, le domande ripetute, è sparita.
+- **17:** la pagina legge impostazioni, elenco e backup prima di disegnare, e
+  la finestra si mostra quando elenco e icone visibili sono pronti. Se il
+  disco dei backup è lento, dopo 0,4 secondi l'elenco compare senza i numeri,
+  che arrivano nel posto già tenuto libero. Backup automatico, aggiornamenti
+  e cloud partono dopo. Anche lo sfondo ha il colore del tema.
+
+**Non risolto.** Se il disco dei backup è spento (in risparmio energetico),
+la finestra aspetta che riparta, come prima: all'avvio si controlla che la
+cartella dei backup esista.

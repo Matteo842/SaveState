@@ -409,12 +409,16 @@ export function mockService(): Service {
       problems: ["Browser preview: fake profiles, nothing is saved."],
     }),
     // Members of a group are not rows of their own (as in 3.x).
-    listProfiles: async () =>
-      PROFILES.filter((profile) => !PROFILES.some((group) => group.members?.includes(profile.name)))
+    listProfiles: async (withoutBackups) => {
+      const rows = PROFILES.filter((profile) => !PROFILES.some((group) => group.members?.includes(profile.name)))
         .map(rowOf)
         .sort(
-        (a, b) => Number(b.favorite) - Number(a.favorite) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
-      ),
+          (a, b) => Number(b.favorite) - Number(a.favorite) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+        );
+      if (withoutBackups) return rows.map((row) => ({ ...row, backupCount: 0, lastBackup: null }));
+      if (choice.has("slowlist")) await sleep(3000);
+      return rows;
+    },
     listBackups: async (profile) => [...(backups.get(profile) ?? [])],
     setFavorite: async (profile, favorite) => {
       favorites.set(profile, favorite);
@@ -811,39 +815,18 @@ const place = (kind: EmulatorPlace["kind"], name: string, more: Partial<Emulator
   ...more,
 });
 
-/** A game with saves in these places, the last saved first. */
-function mockPlaces(name: string, places: EmulatorPlace[]): EmulatorGameGroup {
-  const options = places.map((one, index) => ({
-    id: `mock_${name}`,
-    name,
-    titleId: `mock_${name}`,
-    label: "",
-    savePath: `D:\\Emulators\\${index}\\${name}`,
-    place: one,
-    lastSaved: 1765700000 - index * 86_400 * 40,
-  }));
-  return { name, page: null, options };
+/** A game with saves in more folders: the list has the one to use, nothing to choose. */
+function mockOneOfTwo(name: string, one: EmulatorPlace): EmulatorGameGroup {
+  const option = { id: `mock_${name}`, name, titleId: `mock_${name}`, label: "", savePath: `D:\\Emulators\\${name}`, place: one, lastSaved: 1765700000 };
+  return { name, page: null, options: [option] };
 }
 
-/** Xbox 360: two profiles of Xenia Canary and the folder of Xenia. 3DS: two installs and the folder of Citra. */
 const MOCK_CHOICES: Record<string, EmulatorGameGroup[]> = {
-  xenia: [
-    mockPlaces("Moss Kingdom", [
-      place("emulator", "Xenia Canary", { profile: 1 }),
-      place("emulator", "Xenia Canary", { profile: 2 }),
-      place("emulator", "Xenia"),
-    ]),
-  ],
-  azahar: [
-    mockPlaces("Paper Harbor", [
-      place("emulator", "Azahar", { folder: "D:\\Emulators\\Portable\\Azahar\\user" }),
-      place("emulator", "Azahar", { folder: "C:\\Users\\Player\\AppData\\Roaming\\Azahar" }),
-      place("emulator", "Citra"),
-    ]),
-  ],
+  xenia: [mockOneOfTwo("Moss Kingdom", place("emulator", "Xenia Canary"))],
+  azahar: [mockOneOfTwo("Paper Harbor", place("emulator", "Azahar"))],
 };
 
-/** PS3 or PS4 games: one of them saved by two users, one with a name and one without; one in two folders. */
+/** PS3 or PS4 games: one of them saved by two users, one with a name and one without. */
 function mockTwoUsers(): EmulatorGameGroup[] {
   const game = (name: string, titleId: string, user: number, label: string | null): EmulatorGameGroup => {
     const shown = label ? `${name} (${label})` : name;
@@ -854,7 +837,7 @@ function mockTwoUsers(): EmulatorGameGroup[] {
   return [
     game("Ember Trials", "CUSA10001", 1, "Giulia"),
     game("Ember Trials", "CUSA10001", 2, "user 2"),
-    mockPlaces("Paper Harbor", [place("newer", "ShadPS4"), place("older", "ShadPS4")]),
+    mockOneOfTwo("Paper Harbor", place("newer", "ShadPS4")),
   ];
 }
 

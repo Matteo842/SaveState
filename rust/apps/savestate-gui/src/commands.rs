@@ -60,22 +60,23 @@ impl EventSink for PageEvents {
     }
 }
 
-/// The page has painted its first frame: show the window (with
+/// The page is drawn, with its list and its pictures: show the window (with
 /// `--minimized` it stays in the tray, or minimized when the desktop has no
-/// tray). A question of the start always shows it: an invisible program
-/// that waits for an answer would look dead.
+/// tray). A question of the start (`asks`) always shows it: an invisible
+/// program that waits for an answer would look dead.
 ///
 /// Here an update is confirmed (`confirm_started`): the program runs, read
 /// the configuration, and its page works. A new version that cannot get
 /// this far is replaced with the old one. Returns the milliseconds since
 /// the program started.
 #[tauri::command]
-pub async fn window_ready(window: WebviewWindow, state: State<'_, AppState>) -> Answer<u64> {
+pub async fn window_ready(
+    asks: bool,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Answer<u64> {
     let asks = match &state.service {
-        Ok(service) => {
-            let service = Arc::clone(service);
-            blocking(move || Ok(service.startup(false).question.is_some())).await?
-        }
+        Ok(_) => asks,
         Err(_) if ss_service::started_by_update() => {
             // The old version could read this configuration: it comes back.
             tracing::error!("This new version cannot open the configuration: it ends");
@@ -116,9 +117,19 @@ pub async fn app_info(state: State<'_, AppState>) -> Answer<AppInfo> {
 }
 
 #[tauri::command]
-pub async fn list_profiles(state: State<'_, AppState>) -> Answer<Vec<ProfileRow>> {
+pub async fn list_profiles(
+    without_backups: bool,
+    state: State<'_, AppState>,
+) -> Answer<Vec<ProfileRow>> {
     let service = service(&state)?;
-    blocking(move || Ok(service.profiles())).await
+    blocking(move || {
+        Ok(if without_backups {
+            service.profiles_without_backups()
+        } else {
+            service.profiles()
+        })
+    })
+    .await
 }
 
 #[tauri::command]

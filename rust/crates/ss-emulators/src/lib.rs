@@ -140,6 +140,13 @@ pub trait EmulatorAdapter: Sync {
         false
     }
 
+    /// The user chooses the folder of a game with saves in more than one.
+    /// `false` (the default): the list is the only question, and [`list`]
+    /// takes the save of this emulator that was written last.
+    fn asks_folder(&self) -> bool {
+        false
+    }
+
     /// Where the save of `game` is, in words that tell the folders of one
     /// game apart (`games`: all the games found). By default the folder
     /// label, else the emulator's own data folder; [`list`] adds the user or

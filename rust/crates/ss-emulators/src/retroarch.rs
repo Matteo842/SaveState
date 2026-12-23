@@ -66,7 +66,8 @@ use ss_model::{EmulatorKey, EmulatorSave};
 use ss_ps2mc::MemoryCard;
 use ss_sources::py::Os;
 
-use crate::toolbox::{names, notes, places, rom_folder, saves};
+use crate::flycast::SHARED_VMU;
+use crate::toolbox::{names, notes, places, rom_folder, saves, vmu};
 use crate::{EmuContext, EmulatorAdapter, EmulatorGame, EmulatorScan, RomSaves, Roms};
 
 /// The `RetroArch` adapter of the registry.
@@ -699,7 +700,7 @@ impl RetroArch {
             let mut vmus = Games::new();
             add_dir(&mut vmus, &mut no_cards, &system.join("dc"), FLYCAST, false);
             for (key, vmu) in vmus {
-                if key.1.starts_with("vmu_save") {
+                if key.1.starts_with(SHARED_VMU) {
                     let entry = found.entry(key).or_default();
                     if entry.files.is_empty() {
                         entry.stem = vmu.stem;
@@ -711,6 +712,10 @@ impl RetroArch {
         let mut games = Vec::new();
         let mut stems = Vec::new();
         for ((label, _), entry) in found {
+            // Shared VMUs: the games on them (as the Flycast emulator).
+            let on_vmus = (entry.stem == SHARED_VMU)
+                .then(|| vmu::shared_name(&entry.files))
+                .flatten();
             let mut files = entry.files.into_iter();
             let Some(first) = files.next() else {
                 continue;
@@ -722,7 +727,9 @@ impl RetroArch {
                 } else {
                     entry.stem.clone()
                 },
-                game_name: if entry.whole_folder {
+                game_name: if let Some(games) = on_vmus {
+                    games
+                } else if entry.whole_folder {
                     entry.stem.clone()
                 } else {
                     names::strip_language_list(&entry.stem)

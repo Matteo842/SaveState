@@ -110,18 +110,19 @@ impl Ppsspp {
 }
 
 /// The memory stick chosen by `installed.txt` (Windows): the folder on its
-/// first line, or `Documents\PPSSPP` when that line is empty. `None` when
-/// the file does not exist (portable install). PPSSPP reads the first line
+/// first line, or `Documents\PPSSPP` when that line is no folder: empty, or
+/// the notice of the file PPSSPP comes with (`notinstalled.txt`: "This gets
+/// renamed to ..."). `None` when the file does not exist (portable install). PPSSPP reads the first line
 /// as UTF-8, skipping a BOM.
 fn installed_txt(path: &Path, ctx: &EmuContext) -> Option<PathBuf> {
     let bytes = std::fs::read(path).ok()?;
     notes::settings(path);
     let text = String::from_utf8_lossy(&bytes);
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    match text.lines().next().map(str::trim) {
-        Some(line) if !line.is_empty() => places::path_from_config(ctx, line),
-        _ => places::home(ctx).map(|h| h.join("Documents").join("PPSSPP")),
-    }
+    text.lines()
+        .next()
+        .and_then(|line| places::path_from_config(ctx, line.trim()))
+        .or_else(|| places::home(ctx).map(|h| h.join("Documents").join("PPSSPP")))
 }
 
 impl EmulatorAdapter for Ppsspp {
@@ -194,6 +195,25 @@ mod tests {
             panic!("plain save");
         };
         assert_eq!(paths, [data, profile]);
+    }
+
+    /// `installed.txt` with the notice it comes with: PPSSPP writes in
+    /// Documents, an old `memstick` next to it must not win.
+    #[test]
+    fn installed_txt_without_a_folder_means_documents() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let exe = tmp.path().join("ppsspp");
+        save(&exe.join("memstick/PSP/SAVEDATA/ULUS10041DATA00"), None);
+        let docs = save(
+            &tmp.path()
+                .join("home/Documents/PPSSPP/PSP/SAVEDATA/ULUS10041DATA00"),
+            None,
+        );
+        let notice = "This gets renamed to \"installed.txt\" in the installer.\r\nMore.";
+        fs::write(exe.join("installed.txt"), notice).expect("write");
+        let games = Ppsspp::find_games(Some(&exe), &windows(tmp.path()));
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0].save_folder, docs);
     }
 
     #[test]
