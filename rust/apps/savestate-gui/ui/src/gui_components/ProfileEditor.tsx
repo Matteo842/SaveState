@@ -13,11 +13,10 @@ import { asErrorView } from "../api/types";
 import { errorBox } from "../common/errors";
 import { tr } from "../common/i18n";
 import type { MessageOptions } from "../dialogs/Dialog";
-import overridesIllustration from "@icons/overrides_illustration.svg";
 import { type AutoBackupDraft, AutoBackupBox, intervalParts, MIN_INTERVAL_WITH_SYNC, toEdit } from "./AutoBackupBox";
 import { IconRow } from "./ProfileIcon";
 import { SpinBox } from "./SpinBox";
-import { Icon } from "./svg_icons";
+import { Icon, Illustration } from "./svg_icons";
 
 /** Max source size choices (3.x `override_size_options`, same as Settings). */
 export function sizeOptions(current: number): { label: string; value: number }[] {
@@ -243,14 +242,7 @@ export function ProfileEditor({ service, profileId, showIcon, iconKey, ask, addL
                 {tr("Check free disk space before backup")}
               </label>
             </div>
-            <img
-              className="illustration"
-              src={overridesIllustration}
-              width={104}
-              height={104}
-              alt=""
-              title={tr("Profile-specific overrides for backup limits, compression, and size.")}
-            />
+            <Illustration name="overrides" title={tr("Profile-specific overrides for backup limits, compression, and size.")} />
           </div>
         </fieldset>
 

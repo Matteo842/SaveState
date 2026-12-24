@@ -151,8 +151,9 @@ variabili CSS (token) in un solo file per tema; i valori restano questi.
   funziona già in CSS.
 - **PNG rimasti**: `steam.png`, `heroic.png`, `minecraft.png`, `icon.png` e
   `SaveStateIconBK.ico` (icona dell'app, della notifica e del tray). Le due
-  illustrazioni 104×104 dell'editor sono SVG nostri dal 2026-12-24, con
-  colori tenui e in grigio quando il riquadro è spento; i PNG
+  illustrazioni 104×104 dell'editor sono SVG nostri dal 2026-12-24: linee
+  sottili di un colore solo (quelle colorate non sono piaciute a Matteo),
+  più spente quando il riquadro è disattivato; i PNG
   `overrides_illustration.png` e `auto_backup_illustration.png` restano per
   la 3.x.
 - **Collegamento di backup sul desktop**: l'icona del gioco dentro un

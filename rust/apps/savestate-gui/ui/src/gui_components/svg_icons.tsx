@@ -3,6 +3,7 @@
 // Icons drawn with currentColor take the color of the text around them.
 
 import type { CSSProperties } from "react";
+import autoBackupRaw from "@icons/auto_backup_illustration.svg?raw";
 import backup from "@icons/backup.svg";
 import cloud from "@icons/cloud.svg";
 import cloudDesync from "@icons/cloud-desync.svg";
@@ -24,6 +25,7 @@ import note from "@icons/note.svg";
 import notifyError from "@icons/notify_error.svg";
 import notifySuccess from "@icons/notify_success.svg";
 import openFolder from "@icons/open_folder.svg";
+import overridesRaw from "@icons/overrides_illustration.svg?raw";
 import playnite from "@icons/playnite.svg";
 import restore from "@icons/restore.svg";
 import settings from "@icons/settings.svg";
@@ -102,6 +104,14 @@ function InlineSvg({ markup, size, className }: { markup: string; size: number; 
 
 export function ManageBackupsIcon({ size }: { size: number }) {
   return <InlineSvg markup={manageBackupsRaw} size={size} />;
+}
+
+const ILLUSTRATIONS = { autoBackup: autoBackupRaw, overrides: overridesRaw } as const;
+
+/** The line drawings of the profile editor (`.illustration` sizes and colors them). */
+export function Illustration({ name, title }: { name: keyof typeof ILLUSTRATIONS; title: string }) {
+  // Our own files, read at build time.
+  return <span className="illustration" title={title} dangerouslySetInnerHTML={{ __html: ILLUSTRATIONS[name] }} />;
 }
 
 const TRASH = trashRaw.replace("#FFFFFF", "currentColor");

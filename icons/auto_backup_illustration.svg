@@ -1,35 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- SaveState "Automatic Backup" illustration: the blue cloud of cloud-sync.svg with the green
-       arrow of backup.svg going up into it, and a clock in front: a backup made on its own, on time.
-       Dark outline on every element (#1B1F27), a thin light line around the whole so that it
-       also stands out on the dark theme. -->
-  <defs>
-    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="92">
-      <stop offset="0" stop-color="#6BB8F5"/>
-      <stop offset="1" stop-color="#2F7FD8"/>
-    </linearGradient>
-    <linearGradient id="green" gradientUnits="userSpaceOnUse" x1="0" y1="42" x2="0" y2="104">
-      <stop offset="0" stop-color="#5BE08A"/>
-      <stop offset="1" stop-color="#1FA855"/>
-    </linearGradient>
-    <path id="cloud" d="M30 88 A21 21 0 0 1 25 46.6 A17 17 0 0 1 43 30.5 A28 28 0 0 1 93.5 41.5 A23.5 23.5 0 0 1 96 88 Z"/>
-    <path id="arrow" d="M50 41 L70 62 H58.5 V103 H41.5 V62 H30 Z"/>
-  </defs>
-  <!-- Light line around everything -->
-  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="7.5" stroke-linejoin="round">
-    <use href="#cloud"/>
-    <use href="#arrow"/>
-    <circle cx="94" cy="86" r="26"/>
+  <!-- SaveState "Automatic Backup" illustration: a cloud, the arrow of a backup going up and a
+       clock. Thin lines of one color (currentColor); the cloud stops before the clock. -->
+  <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64.5 92 H32 A21.5 21.5 0 0 1 27 49.6 A17 17 0 0 1 44.5 33.5 A28 28 0 0 1 95 43.5 A24.3 24.3 0 0 1 121.08 72.18"/>
+    <path d="M54 77 V53 M43.5 63 L54 52.5 L64.5 63"/>
+    <circle cx="95" cy="87" r="21"/>
+    <path d="M95 74.5 V87 L103 92.5"/>
   </g>
-  <g stroke="#1B1F27" stroke-width="4" stroke-linejoin="round">
-    <use href="#cloud" fill="url(#blue)"/>
-    <use href="#arrow" fill="url(#green)"/>
-    <!-- Clock: gold rim, white face -->
-    <circle cx="94" cy="86" r="26" fill="#F7B733"/>
-    <circle cx="94" cy="86" r="18.5" fill="#FFFFFF" stroke-width="3"/>
-  </g>
-  <!-- Hours -->
-  <path d="M94 71.5 V74 M94 98 V100.5 M79.5 86 H82 M106 86 H108.5" stroke="#9AA7BA" stroke-width="2.6" stroke-linecap="round"/>
-  <!-- Hands -->
-  <path d="M94 76.5 V86 L101 91" fill="none" stroke="#1B1F27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -12,8 +12,8 @@ import { escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { onlineSyncReason } from "../common/notices";
 import { type MessageOptions, yesNo } from "../dialogs/Dialog";
-import autoBackupIllustration from "@icons/auto_backup_illustration.svg";
 import { SpinBox } from "./SpinBox";
+import { Illustration } from "./svg_icons";
 
 /** 3.x MIN_AUTO_BACKUP_INTERVAL_WITH_SYNC_MINUTES; the service has it too. */
 export const MIN_INTERVAL_WITH_SYNC = 15;
@@ -353,12 +353,8 @@ export function AutoBackupBox({ service, ask, addLog, draft, onChange, detected 
               {tr("Sync backups online (upload to cloud)")}
             </label>
           </div>
-          <img
-            className="illustration"
-            src={autoBackupIllustration}
-            width={104}
-            height={104}
-            alt=""
+          <Illustration
+            name="autoBackup"
             title={tr("Automatic backup keeps your saves safe on a schedule, when files change, or when the game closes.")}
           />
         </div>

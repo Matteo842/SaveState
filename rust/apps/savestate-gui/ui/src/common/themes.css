@@ -162,6 +162,7 @@
   --path-warning-bg: #3a3020;
   /* Option groups switched off (3.x "disabled_style"). */
   --dimmed-text: #666666;
+  --illustration: #b4b4b4;
   --dimmed-input-bg: #2a2a2a;
 
   /* Cloud panel (3.x colors in the code; the light ones below are darker,
@@ -359,6 +360,7 @@
   --path-error-bg: #fdecec;
   --path-warning-bg: #fff4e0;
   --dimmed-text: #a8adb7;
+  --illustration: #4b5563;
   --dimmed-input-bg: #f0f1f4;
 
   /* Controller: darker than 3.x, which used the same pale colors on white. */
