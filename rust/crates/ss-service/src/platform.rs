@@ -115,8 +115,7 @@ impl AppService {
                 .clone()
                 .unwrap_or_else(|| default_description(&name)),
             profile: name,
-            // The game's icon when there is one, else SaveState's (3.x
-            // always used its own).
+            // The game's icon inside a floppy (3.x always used its own).
             icon: self
                 .shortcut_icon_file(profile)
                 .map_or_else(ss_platform::icon::shortcut_icon, ShortcutIcon::File),

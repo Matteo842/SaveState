@@ -16,6 +16,7 @@
 //!
 //! Nothing here writes a file; `ss-service` keeps the cache.
 
+mod framed;
 #[cfg(any(unix, test))]
 mod linux;
 mod pe;

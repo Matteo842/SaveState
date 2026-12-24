@@ -69,7 +69,9 @@ quello che il sistema si aspetta.
   `.dll`, un collegamento, un'immagine (PNG, JPG, BMP, ICO, WEBP, SVG),
   dalla cache di Steam o, su Linux, da file `.desktop`, `.AppImage` e temi
   di icone. Legge i formati direttamente, senza passare dalla shell di
-  Windows. Non scrive niente: la cache è in `ss-service`.
+  Windows. Non scrive niente: la cache è in `ss-service`. Per i
+  collegamenti di backup la mette dentro un dischetto (`framed.rs`, il
+  disegno è `icons/backup_shortcut_frame.svg`).
 - **Notifiche native** (`src/notify.rs`): solo per Wayland, dove la finestra
   di notifica di SaveState non si può posizionare (`notify-send`, poi
   `gdbus`). Le usa la finestra (`savestate-gui/src/toast.rs`).
@@ -166,7 +168,7 @@ plugin è stato tolto dal programma con la finestra.
 | `src/instance.rs` | un solo SaveState: canale, messaggi, risposta `ok` |
 | `src/open.rs` | aprire una cartella nel file manager |
 | `src/icon.rs` | icona persistente per i collegamenti |
-| `src/game_icon/` | icona di un gioco: `pe.rs` (programmi Windows), `raster.rs` (immagini e SVG), `linux.rs` (temi, AppImage), `steam.rs` |
+| `src/game_icon/` | icona di un gioco: `pe.rs` (programmi Windows), `raster.rs` (immagini e SVG), `framed.rs` (icona dei collegamenti di backup), `linux.rs` (temi, AppImage), `steam.rs` |
 | `src/notify.rs` | notifiche native (solo Wayland) |
 | `src/tray.rs` | il desktop ha un tray? |
 | `src/exe.rs` | `--backup`, `--minimized`, quale programma lanciare |

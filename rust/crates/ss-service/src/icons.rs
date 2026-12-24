@@ -27,6 +27,7 @@ use ss_model::{Profile, ProfileId, ProfileSet};
 use ss_platform::game_icon::{
     IconSource, main_program, read_icon, steam_app_id, steam_icon, theme_icon,
 };
+use ss_platform::icon::APP_ICON_PNG;
 use ss_store::{Retry, write_atomic};
 
 use crate::drop::{GAME_EXECUTABLE, GAME_INSTALL_DIR};
@@ -327,16 +328,20 @@ impl AppService {
     }
 
     /// The icon file for the desktop shortcut of `profile`: an `.ico` on
-    /// Windows, a PNG on Linux. `None` when the profile has no icon or the
-    /// file cannot be written: the shortcut then has SaveState's icon.
+    /// Windows, a PNG on Linux. It is the game's icon inside a floppy, so
+    /// the shortcut does not look like the game's own; without a game icon
+    /// SaveState's is inside. `None` when the file cannot be written: the
+    /// shortcut then has SaveState's plain icon.
     pub(crate) fn shortcut_icon_file(&self, profile: &str) -> Option<PathBuf> {
         let ctx = self.context();
         let id = profile_id(&ctx, profile).ok()?;
-        let icon = IconPlaces::of(ctx.profiles.get(id)?).find(&|| self.steam_path())?;
+        let icon = IconPlaces::of(ctx.profiles.get(id)?)
+            .find(&|| self.steam_path())
+            .or_else(|| IconSource::from_picture(APP_ICON_PNG).ok())?;
         let (bytes, ending) = if cfg!(windows) {
-            (icon.ico(), "ico")
+            (icon.backup_ico(), "ico")
         } else {
-            (icon.png(256), "png")
+            (icon.backup_png(256), "png")
         };
         let dir = std::path::absolute(self.config_dir().join(SHORTCUT_ICONS_DIR)).ok()?;
         check(self.sandbox(), &dir).ok()?;

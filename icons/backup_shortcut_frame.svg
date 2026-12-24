@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SaveState backup shortcut: the blue floppy of backup.svg around the icon of the game.
+       The hole (x 10.5, y 15.5, 43 x 43) is where 4.0 draws the game's icon, under this
+       drawing (rust/crates/ss-platform/src/game_icon/framed.rs has the same numbers).
+       Dark outline on every element (#1B1F27). -->
+  <defs>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="62">
+      <stop offset="0" stop-color="#6BB8F5"/>
+      <stop offset="1" stop-color="#2F7FD8"/>
+    </linearGradient>
+  </defs>
+  <!-- Floppy body with the hole -->
+  <path fill="url(#blue)" fill-rule="evenodd" d="M7 2 H49 L62 15 V57 A5 5 0 0 1 57 62 H7 A5 5 0 0 1 2 57 V7 A5 5 0 0 1 7 2 Z M12 15.5 A1.5 1.5 0 0 0 10.5 17 V57 A1.5 1.5 0 0 0 12 58.5 H52 A1.5 1.5 0 0 0 53.5 57 V17 A1.5 1.5 0 0 0 52 15.5 Z"/>
+  <g stroke="#1B1F27" stroke-linejoin="round">
+    <path fill="none" stroke-width="3" d="M7 2 H49 L62 15 V57 A5 5 0 0 1 57 62 H7 A5 5 0 0 1 2 57 V7 A5 5 0 0 1 7 2 Z"/>
+    <!-- Border of the hole -->
+    <rect x="9.5" y="14.5" width="45" height="45" rx="2.5" fill="none" stroke-width="2"/>
+    <!-- Metal shutter -->
+    <rect x="17" y="2" width="26" height="10" rx="1.5" fill="#D9DEE6" stroke-width="2.5"/>
+  </g>
+  <!-- Slot in the shutter -->
+  <rect x="33.5" y="4.5" width="5" height="5" rx="1" fill="#33476B"/>
+</svg>

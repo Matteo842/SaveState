@@ -149,10 +149,15 @@ variabili CSS (token) in un solo file per tema; i valori restano questi.
   `manage_backups.svg`: `#E0E0E0` scuro, `#37474F` chiaro). Nella 4.0 si
   usano gli stessi file, importati come componenti React; `currentColor`
   funziona già in CSS.
-- **PNG rimasti**: `steam.png`, `heroic.png`, `minecraft.png`,
-  `overrides_illustration.png` e `auto_backup_illustration.png` (le due
-  illustrazioni 104×104 dell'editor), `icon.png` e `SaveStateIconBK.ico`
-  (icona dell'app, della notifica e del tray).
+- **PNG rimasti**: `steam.png`, `heroic.png`, `minecraft.png`, `icon.png` e
+  `SaveStateIconBK.ico` (icona dell'app, della notifica e del tray). Le due
+  illustrazioni 104×104 dell'editor sono SVG nostri dal 2026-12-24, con
+  colori tenui e in grigio quando il riquadro è spento; i PNG
+  `overrides_illustration.png` e `auto_backup_illustration.png` restano per
+  la 3.x.
+- **Collegamento di backup sul desktop**: l'icona del gioco dentro un
+  dischetto (`backup_shortcut_frame.svg`), chiesto da Matteo il 2026-12-24:
+  con l'icona semplice del gioco non si distingueva da quello che lo avvia.
 - **Icone standard di Qt** (non esistono in un browser, vanno ridisegnate):
   minimizza e chiudi della barra del titolo, cartella (pulsanti "sfoglia"),
   cestino (Delete All, Delete Selected, eliminazione nel multi-profilo e nel

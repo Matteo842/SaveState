@@ -13,7 +13,7 @@ import { asErrorView } from "../api/types";
 import { errorBox } from "../common/errors";
 import { tr } from "../common/i18n";
 import type { MessageOptions } from "../dialogs/Dialog";
-import overridesIllustration from "@icons/overrides_illustration.png";
+import overridesIllustration from "@icons/overrides_illustration.svg";
 import { type AutoBackupDraft, AutoBackupBox, intervalParts, MIN_INTERVAL_WITH_SYNC, toEdit } from "./AutoBackupBox";
 import { IconRow } from "./ProfileIcon";
 import { SpinBox } from "./SpinBox";

@@ -367,6 +367,8 @@
   height: 104px;
   object-fit: contain;
   margin-right: 6px;
+  /* Decoration: quieter than the buttons (Matteo, 2026-12-24). */
+  filter: saturate(0.65) brightness(0.92);
 }
 
 /* A group switched off is grey, title included (3.x "disabled_style"). */
@@ -383,7 +385,8 @@
 }
 
 .sub-group.dimmed .illustration {
-  opacity: 0.6;
+  filter: grayscale(1);
+  opacity: 0.35;
 }
 
 /* ---- Application Settings ---- */

@@ -12,7 +12,7 @@ import { escapeHtml } from "../common/format";
 import { tr } from "../common/i18n";
 import { onlineSyncReason } from "../common/notices";
 import { type MessageOptions, yesNo } from "../dialogs/Dialog";
-import autoBackupIllustration from "@icons/auto_backup_illustration.png";
+import autoBackupIllustration from "@icons/auto_backup_illustration.svg";
 import { SpinBox } from "./SpinBox";
 
 /** 3.x MIN_AUTO_BACKUP_INTERVAL_WITH_SYNC_MINUTES; the service has it too. */

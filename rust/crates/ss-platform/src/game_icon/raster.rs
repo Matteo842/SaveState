@@ -58,7 +58,7 @@ pub fn fit(image: &RgbaImage, size: u32) -> RgbaImage {
             let length = u64::from(length) * u64::from(size) / u64::from(longest);
             u32::try_from(length).unwrap_or(size).max(1)
         };
-        shrink(image, scaled(image.width()), scaled(image.height()))
+        resize(image, scaled(image.width()), scaled(image.height()))
     } else {
         image.clone()
     };
@@ -75,6 +75,14 @@ pub fn fit(image: &RgbaImage, size: u32) -> RgbaImage {
     canvas
 }
 
+/// `image` (a square) at exactly `size` pixels, enlarged when it is smaller.
+pub fn fill(image: &RgbaImage, size: u32) -> RgbaImage {
+    if image.dimensions() == (size, size) {
+        return image.clone();
+    }
+    resize(image, size, size)
+}
+
 /// Resizes with the colors multiplied by their alpha first: a transparent
 /// pixel has a color too (often black or white), which would otherwise mix
 /// into the border of the shape.
@@ -83,7 +91,7 @@ pub fn fit(image: &RgbaImage, size: u32) -> RgbaImage {
     clippy::cast_sign_loss,
     reason = "clamped to 0-255 first"
 )]
-fn shrink(image: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+fn resize(image: &RgbaImage, width: u32, height: u32) -> RgbaImage {
     // The resizer keeps values between 0 and 1.
     let weighted = Rgba32FImage::from_fn(image.width(), image.height(), |x, y| {
         let [r, g, b, a] = image

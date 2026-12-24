@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="6 5 119 119">
+  <!-- SaveState "Overrides" illustration: a gauge whose needle breaks through its limit, as in the
+       original picture: this profile has limits of its own. Same colors as the other icons, dark
+       outline on every element (#1B1F27), a thin light line around the whole so that it also
+       stands out on the dark theme. -->
+  <defs>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="108">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9DEE6"/>
+    </linearGradient>
+    <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="122" y2="0">
+      <stop offset="0" stop-color="#C93434"/>
+      <stop offset="1" stop-color="#F05A50"/>
+    </linearGradient>
+    <path id="face-shape" d="M27.37 93.21 A36 36 0 1 1 92.63 93.21 Z"/>
+    <path id="band" d="M21.94 95.75 A42 42 0 0 1 90.72 49.36 M99.71 64.33 A42 42 0 0 1 98.06 95.75"/>
+    <!-- Drawn lying down, turned by 31 degrees around the center of the gauge -->
+    <path id="needle" transform="rotate(-31 60 78)" d="M60 73.5 L110 75 V68 L129 78 L110 88 V81 L60 82.5 Z"/>
+    <path id="pieces" d="M97 32 L107 24 L104.5 37 Z M110 74 L121 76 L112 83 Z"/>
+  </defs>
+  <!-- Light line around everything -->
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.35">
+    <use href="#band" stroke-width="20" stroke-linecap="round"/>
+    <use href="#needle" stroke-width="7.5" stroke-linejoin="round"/>
+    <use href="#pieces" stroke-width="6.4" stroke-linejoin="round"/>
+  </g>
+  <!-- Dark outline of the band, then the face and the colors on it -->
+  <use href="#band" fill="none" stroke="#1B1F27" stroke-width="16.5" stroke-linecap="round"/>
+  <use href="#face-shape" fill="url(#face)" stroke="#1B1F27" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="none" stroke-width="9" stroke-linecap="round">
+    <path d="M70.87 37.43 A42 42 0 0 1 90.72 49.36" stroke="#F28C28"/>
+    <path d="M99.71 64.33 A42 42 0 0 1 98.06 95.75" stroke="#D9453D"/>
+    <path d="M35.91 43.60 A42 42 0 0 1 70.87 37.43" stroke="#F7B733"/>
+    <path d="M21.94 95.75 A42 42 0 0 1 35.91 43.60" stroke="#2DB866"/>
+  </g>
+  <path d="M27.50 83.73 L32.43 82.86 M28.12 69.46 L32.95 70.75 M34.72 56.79 L38.55 60.00 M46.05 48.09 L48.17 52.62 M60.00 45.00 L60.00 50.00 M73.95 48.09 L71.83 52.62" stroke="#33476B" stroke-width="3" stroke-linecap="round"/>
+  <!-- Pieces of the broken band -->
+  <g fill="#F7B733" stroke="#1B1F27" stroke-width="2.4" stroke-linejoin="round">
+    <use href="#pieces"/>
+  </g>
+  <!-- Needle and its pin -->
+  <use href="#needle" fill="url(#red)" stroke="#1B1F27" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="60" cy="78" r="9.5" fill="#33476B" stroke="#1B1F27" stroke-width="3.5"/>
+  <circle cx="60" cy="78" r="3.2" fill="#D9DEE6"/>
+</svg>

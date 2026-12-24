@@ -20,9 +20,9 @@ use crate::shortcut::ShortcutIcon;
 /// `tauri.conf.json`).
 pub const ICON_FILE_NAME: &str = "io.github.matteo842.savestate.png";
 
-/// The 256 x 256 application icon (Linux only: Windows uses the icon inside
-/// the program).
-#[cfg(not(windows))]
+/// The 256 x 256 application icon. On Windows only for the picture of a
+/// backup shortcut without a game icon: the rest uses the icon inside the
+/// program.
 pub const APP_ICON_PNG: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/savestate-gui/icons/icon.png"

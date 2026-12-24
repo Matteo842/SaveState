@@ -213,7 +213,8 @@ il registro. Un codice nuovo vuole il suo testo nella GUI
 - **Icone** (test `differs_from_3x_*`): un programma senza icona non ferma
   la ricerca; l'icona scelta si copia solo al salvataggio; la cache si
   rinnova quando il gioco cambia e sta nella cartella di configurazione,
-  non tra i backup. Un `profile_notes.json` rotto non viene sovrascritto.
+  non tra i backup. Il collegamento di backup ha l'icona del gioco dentro un
+  dischetto (senza icona del gioco, quella di SaveState). Un `profile_notes.json` rotto non viene sovrascritto.
 - **Importare dallo specchio**: tutti i file si leggono prima di scriverne
   uno (un file rotto ferma tutto); le impostazioni importate tengono il
   segno "portable" del posto in cui vanno. **Portable**: sposta anche le

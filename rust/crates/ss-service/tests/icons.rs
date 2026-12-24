@@ -373,6 +373,11 @@ fn a_sandbox_shortcut_stays_inside_and_has_the_icon_of_the_game() {
     assert_eq!(folder, root.join("Desktop"));
     let icons = fixture.files("shortcut_icons");
     assert_eq!(icons.len(), 1);
+    // Not the plain icon of the game: the two shortcuts looked the same.
+    let made = fs::read(&icons[0]).expect("icon");
+    let made = ss_platform::game_icon::IconSource::from_picture(&made).expect("picture");
+    let body = made.render(256).get_pixel(20, 160).0;
+    assert!(body[2] > body[0], "the blue floppy around it: {body:?}");
     let same = |text: &str| {
         assert_eq!(
             fs::canonicalize(Path::new(text)).expect("icon"),
