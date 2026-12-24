@@ -211,6 +211,33 @@ export function toggleAll(rows: CloudRow[], checked: ReadonlySet<string>, shown:
   return usable.reduce((now, row) => (now.has(row.key) === on ? now : toggleRow(rows, now, row)), checked);
 }
 
+export interface Ticks {
+  checked: ReadonlySet<string>;
+  /** The last row clicked without Shift: a range starts here. */
+  anchor: string | null;
+  /** What was ticked after that click: a second Shift+click corrects the range. */
+  base: ReadonlySet<string>;
+}
+
+export const NO_TICKS: Ticks = { checked: new Set(), anchor: null, base: new Set() };
+
+/**
+ * A click on a row: it ticks or unticks it. With Shift it ticks all the rows
+ * of `shown` from the last one clicked to this one, as in the Home; what was
+ * ticked outside the range stays.
+ */
+export function clickRow(rows: CloudRow[], shown: CloudRow[], ticks: Ticks, row: CloudRow, shift: boolean): Ticks {
+  const from = shift ? shown.findIndex((other) => other.key === ticks.anchor) : -1;
+  if (from < 0) {
+    const checked = toggleRow(rows, ticks.checked, row);
+    return { checked, anchor: row.key, base: checked };
+  }
+  const to = shown.indexOf(row);
+  const range = shown.slice(Math.min(from, to), Math.max(from, to) + 1).filter((other) => other.usable);
+  const checked = range.reduce((now, other) => (now.has(other.key) ? now : toggleRow(rows, now, other)), ticks.base);
+  return { ...ticks, checked };
+}
+
 /** The folders of the ticked rows that a transfer can move, each once. */
 export function checkedFolders(rows: CloudRow[], checked: ReadonlySet<string>, side: "local" | "cloud"): string[] {
   const usable = new Map(rows.filter((row) => !row.isGroup).map((row) => [row.key, row]));

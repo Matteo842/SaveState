@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CloudFolderRow, CloudLocalView } from "../api/types";
-import { checkedFolders, cloudRows, sortRows, storageCheck, toggleAll, toggleRow } from "./cloudTable";
+import { checkedFolders, clickRow, cloudRows, NO_TICKS, sortRows, storageCheck, toggleAll, toggleRow } from "./cloudTable";
 
 const local: CloudLocalView = {
   folders: [
@@ -126,6 +126,27 @@ describe("selection", () => {
     expect(toggleAll(rows, all, rows).size).toBe(0);
     // With a search only the rows on screen change.
     expect([...toggleAll(rows, new Set(["Orphan"]), [alpha])].sort()).toEqual(["Alpha", "Orphan"]);
+  });
+  it("Shift ticks from the last row clicked to this one, in both directions", () => {
+    const five: CloudLocalView = {
+      folders: ["A", "B", "C", "D", "E"].map((name) => ({ folder: name, backups: 1, needsSetup: false })),
+      profiles: [],
+    };
+    const list = sortRows(cloudRows(five, [folder("D", 1, 0, false)], { showAll: false }), null);
+    const click = (ticks: typeof NO_TICKS, key: string, shift = false) =>
+      clickRow(list, list, ticks, list.find((row) => row.key === key)!, shift);
+    const ticked = (ticks: typeof NO_TICKS) => [...ticks.checked].sort().join("");
+    // "D" has a name this system cannot use: never ticked.
+    const down = click(click(NO_TICKS, "B"), "E", true);
+    expect(ticked(down)).toBe("BCE");
+    // A second Shift+click corrects the range, on the other side too.
+    expect(ticked(click(down, "C", true))).toBe("BC");
+    expect(ticked(click(down, "A", true))).toBe("AB");
+    // What was ticked before stays.
+    expect(ticked(click(click(click(NO_TICKS, "A"), "C"), "E", true))).toBe("ACE");
+    // Nothing to start from, or not on screen any more: a normal click.
+    expect(ticked(click(NO_TICKS, "C", true))).toBe("C");
+    expect(ticked(clickRow(list, list.slice(2), click(NO_TICKS, "A"), list[2], true))).toBe("AC");
   });
   it("moves each folder once, and only what that side has", () => {
     const all = toggleRow(rows, new Set(["CON"]), pack);

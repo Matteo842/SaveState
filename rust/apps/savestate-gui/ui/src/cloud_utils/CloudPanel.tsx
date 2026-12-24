@@ -17,14 +17,15 @@ import { cloudError, connectionLost } from "./cloudMessages";
 import { CloudSettingsPanel } from "./CloudSettingsPanel";
 import {
   checkedFolders,
+  clickRow,
   type CloudRow,
   cloudRows,
+  NO_TICKS,
   type RowState,
   type SortColumn,
   type SortOrder,
   sortRows,
   toggleAll,
-  toggleRow,
 } from "./cloudTable";
 import { FtpConfigDialog } from "./FtpConfigDialog";
 import { GitConfigDialog } from "./GitConfigDialog";
@@ -93,7 +94,8 @@ function stateHint(state: RowState): string | undefined {
 export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, settingsOpen, onSettingsDone, onExit, covered }: Props) {
   const { setup, provider, connection, local, remote, needsSetup, transfer, signIn } = cloud;
   const [showAll, setShowAll] = useState(false);
-  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
+  const [ticks, setTicks] = useState(NO_TICKS);
+  const { checked } = ticks;
   const [order, setOrder] = useState<SortOrder | null>(null);
   const [filter, setFilter] = useState("");
   const [pause, setPause] = useState(0);
@@ -256,7 +258,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
       });
       if (answer !== "yes") return;
     }
-    setChecked(new Set());
+    setTicks(NO_TICKS);
     await cloud.transferNow(kind, folders);
   };
 
@@ -452,7 +454,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
                   }}
                   checked={ticked > 0 && ticked === usable.length}
                   disabled={busy || usable.length === 0}
-                  onChange={() => setChecked(toggleAll(rows, checked, shown))}
+                  onChange={() => setTicks({ ...NO_TICKS, checked: toggleAll(rows, checked, shown) })}
                 />
               </th>
               {header("profile", tr("Profile"))}
@@ -471,7 +473,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
                 alone={ticked === 1}
                 cloudSide={connected ? "known" : connecting ? "coming" : "unknown"}
                 disabled={busy}
-                onToggle={() => setChecked(toggleRow(rows, checked, row))}
+                onToggle={(shift) => setTicks(clickRow(rows, shown, ticks, row, shift))}
                 onSetUp={() => void setUp(row)}
               />
             ))}
@@ -501,7 +503,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
           </>
         ) : selected > 0 ? (
           <>
-            <button type="button" className="cloud-selected" title={tr("Clear Selection")} onClick={() => setChecked(new Set())}>
+            <button type="button" className="cloud-selected" title={tr("Clear Selection")} onClick={() => setTicks(NO_TICKS)}>
               <CloudIcon name="clear" size={14} />
               {tr("Selection: {0}", selected)}
             </button>
@@ -562,7 +564,8 @@ interface RowProps {
   alone: boolean;
   cloudSide: "known" | "coming" | "unknown";
   disabled: boolean;
-  onToggle: () => void;
+  /** `shift`: all the rows from the last one clicked to this one. */
+  onToggle: (shift: boolean) => void;
   onSetUp: () => void;
 }
 
@@ -581,7 +584,7 @@ function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetU
       className={`cloud-row ${row.known ? "" : "unknown-row"} ${look}`}
       data-pad-double={row.needsSetup || undefined}
       onClick={(event) => {
-        if (!locked && !(event.target as HTMLElement).closest("input, button")) onToggle();
+        if (!locked && !(event.target as HTMLElement).closest("input, button")) onToggle(event.shiftKey);
       }}
       onDoubleClick={(event) => {
         if (row.needsSetup && !disabled && !(event.target as HTMLElement).closest("input")) onSetUp();
@@ -595,7 +598,8 @@ function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetU
           data-pad-first={first || undefined}
           checked={checked}
           disabled={locked}
-          onChange={onToggle}
+          // The change of a check box comes from its click, which knows Shift.
+          onChange={(event) => onToggle((event.nativeEvent as MouseEvent).shiftKey === true)}
         />
       </td>
       <td className="cloud-col-profile">
