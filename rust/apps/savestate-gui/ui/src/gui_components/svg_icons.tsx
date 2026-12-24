@@ -1,8 +1,11 @@
 // svg_icons.tsx — the icons of 3.x (repo icons/*.svg, same files) and our
 // own SVGs for the Qt standard icons (decision 4 in 08-ui-ux.md §20).
 // Icons drawn with currentColor take the color of the text around them.
+//
+// A theme with `icons: line` shows the line drawings (lineIcons.tsx) in their
+// place: it is decided here and nowhere else (decision 25).
 
-import type { CSSProperties } from "react";
+import { createContext, use, type CSSProperties } from "react";
 import autoBackupRaw from "@icons/auto_backup_illustration.svg?raw";
 import backup from "@icons/backup.svg";
 import cloud from "@icons/cloud.svg";
@@ -37,6 +40,9 @@ import sun from "@icons/sun.svg";
 import terminal from "@icons/terminal.svg";
 import terminalDev from "@icons/terminalDev.svg";
 import trashRaw from "@icons/trash.svg?raw";
+import { useShownIcons } from "../common/theme";
+import type { IconStyle } from "../common/themeFile";
+import { LineIcon, type LineName } from "./lineIcons";
 
 export const ICONS = {
   backup,
@@ -73,6 +79,49 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/** The line drawing of each icon, and the variable of its color when it is
+ *  not the one of the text around it. null: a logo, the same in all themes. */
+export const LINE_OF: Record<IconName, { line: LineName; color?: string } | null> = {
+  backup: { line: "backup" },
+  cloud: { line: "cloud" },
+  cloudDesync: { line: "cloudOff" },
+  cloudLocal: { line: "local" },
+  cloudOption: { line: "cloudOption" },
+  cloudSync: { line: "cloudSync" },
+  configure: { line: "configure" },
+  controller: { line: "controller" },
+  desktopShortcut: { line: "desktopShortcut" },
+  emptyStar: { line: "emptyStar", color: "--icon-star-empty" },
+  exit: { line: "signOut" },
+  heroic: { line: "heroic" },
+  local: { line: "local" },
+  lock: { line: "lock", color: "--icon-lock" },
+  moon: { line: "moon" },
+  newProfile: { line: "newProfile" },
+  note: { line: "note", color: "--icon-note" },
+  notifyError: { line: "failed", color: "--cloud-failed" },
+  notifySuccess: { line: "ok", color: "--cloud-on" },
+  openFolder: { line: "openFolder" },
+  playnite: { line: "controller" },
+  restore: { line: "restore" },
+  settings: { line: "settings" },
+  star: { line: "star", color: "--icon-star" },
+  steam: { line: "steam" },
+  steamCloudNo: { line: "cloudOff", color: "--status-text" },
+  steamCloudYes: { line: "same", color: "--cloud-on" },
+  sun: { line: "sun" },
+  terminal: { line: "terminal" },
+  terminalDev: { line: "terminal", color: "--group-mark" },
+};
+
+/** The preview of a theme has its own icons, not those of the window. */
+export const IconStyleContext = createContext<IconStyle | null>(null);
+
+function useLines(): boolean {
+  const shown = useShownIcons();
+  return (use(IconStyleContext) ?? shown) === "line";
+}
+
 interface IconProps {
   name: IconName;
   size: number;
@@ -80,8 +129,13 @@ interface IconProps {
   style?: CSSProperties;
 }
 
-/** A repo icon as an image (colors of its own). */
+/** A repo icon as an image (colors of its own), or its line drawing. */
 export function Icon({ name, size, className, style }: IconProps) {
+  const drawing = LINE_OF[name];
+  if (useLines() && drawing) {
+    const color = drawing.color && `var(${drawing.color})`;
+    return <LineIcon name={drawing.line} size={size} className={className} style={color ? { color, ...style } : style} />;
+  }
   return (
     <img
       src={ICONS[name]}
@@ -103,6 +157,7 @@ function InlineSvg({ markup, size, className }: { markup: string; size: number; 
 }
 
 export function ManageBackupsIcon({ size }: { size: number }) {
+  if (useLines()) return <LineIcon name="manageBackups" size={size} />;
   return <InlineSvg markup={manageBackupsRaw} size={size} />;
 }
 
@@ -119,6 +174,7 @@ const TRASH = trashRaw.replace("#FFFFFF", "currentColor");
 /** The trash can of 3.x (icons/trash.svg is white), in the color of the text
  *  around it: white on a light row nobody could see it. */
 export function TrashIcon({ size }: { size: number }) {
+  if (useLines()) return <LineIcon name="trash" size={size} />;
   return <InlineSvg markup={TRASH} size={size} />;
 }
 
@@ -134,6 +190,7 @@ export function PlusGlyph({ size = 12 }: { size?: number }) {
 /** A yellow triangle with "!": something to check. Its dark line keeps it
  *  readable in the light theme. */
 export function WarningGlyph({ size = 16 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="warning" size={size} style={{ color: "var(--cloud-warning)" }} />;
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
       <path d="M8 1.8 L14.8 14 H1.2 Z" fill="#FFC43D" stroke="#1B1F27" strokeWidth="1.2" strokeLinejoin="round" />
@@ -144,6 +201,7 @@ export function WarningGlyph({ size = 16 }: { size?: number }) {
 
 /** An arrow to the left: "Back". */
 export function BackGlyph({ size = 14 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="back" size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
       <path d="M6.5 2 L1.5 7 L6.5 12 M1.5 7 H12.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -171,6 +229,7 @@ export function CopyGlyph({ size = 16 }: { size?: number }) {
 
 /** A block of grass, for "Select from Minecraft World...". */
 export function GrassBlockGlyph({ size = 16 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="minecraft" size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
       <rect x="1" y="1" width="14" height="14" fill="#8A5A36" />
@@ -183,6 +242,7 @@ export function GrassBlockGlyph({ size = 16 }: { size?: number }) {
 
 /** Title bar "minimize" (Qt SP_TitleBarMinButton). */
 export function MinimizeGlyph({ size = 14 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="minimize" size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
       <rect x="2" y="10" width="10" height="2" fill="currentColor" />
@@ -192,6 +252,7 @@ export function MinimizeGlyph({ size = 14 }: { size?: number }) {
 
 /** Title bar "close" (Qt SP_TitleBarCloseButton). */
 export function CloseGlyph({ size = 14 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="clear" size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
       <path d="M2.5 2.5 L11.5 11.5 M11.5 2.5 L2.5 11.5" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
@@ -222,6 +283,7 @@ export function LogFolderGlyph({ size = 14 }: { size?: number }) {
 
 /** An open folder (Qt SP_FileDialogStart), for "Load from ZIP...". */
 export function FolderGlyph({ size = 16 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="folder" size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
       <path d="M1.5 3.5 h4 l1.5 1.5 h6.5 v2 h-10 l-2 6 z" fill="#E8B64C" />
@@ -233,6 +295,7 @@ export function FolderGlyph({ size = 16 }: { size?: number }) {
 /** A blank document (Qt SP_FileIcon): the editor's icon when the profile
  *  has none. */
 export function FileGlyph({ size = 16 }: { size?: number }) {
+  if (useLines()) return <LineIcon name="file" size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
       <path d="M3.5 1.5 h6 l3 3 v10 h-9 z" fill="#F4F4F4" stroke="#8A8A8A" strokeWidth="0.8" strokeLinejoin="round" />

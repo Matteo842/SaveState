@@ -26,6 +26,7 @@ mod icon_protocol;
 mod milestones;
 mod place;
 mod startup;
+mod theme;
 mod toast;
 mod tray;
 mod updates;
@@ -132,13 +133,11 @@ fn open_service(place: &Place) -> Result<AppService, ErrorView> {
     Ok(service)
 }
 
-/// `--window-bg` of the theme (`ui/src/common/themes.css`).
+/// The window has the color of the theme before the page is drawn.
 fn background_color(state: &AppState) -> tauri::window::Color {
     match &state.service {
-        Ok(service) if service.info().theme == "light" => {
-            tauri::window::Color(0xEC, 0xED, 0xF0, 0xFF)
-        }
-        _ => tauri::window::Color(0x1E, 0x1E, 0x1E, 0xFF),
+        Ok(service) => theme::window_color(&service.info()),
+        Err(_) => theme::DARK,
     }
 }
 

@@ -15,7 +15,7 @@ export interface MockToast {
 }
 
 export interface MockToasts {
-  show: (content: Omit<ToastContent, "theme" | "language" | "native">) => number;
+  show: (content: Omit<ToastContent, "theme" | "themeDark" | "themeLight" | "language" | "native">) => number;
   setCloud: (id: number, cloud: ToastContent["cloud"]) => void;
 }
 
@@ -54,7 +54,7 @@ export function mockToasts(iconUrl: (game: ToastGame, size: number) => string): 
   return {
     show: (content) => {
       next += 1;
-      set([...toasts, { id: next, content: { ...content, theme: "", language: "", native: false } }]);
+      set([...toasts, { id: next, content: { ...content, theme: "", themeDark: "", themeLight: "", language: "", native: false } }]);
       return next;
     },
     setCloud: (id, cloud) =>

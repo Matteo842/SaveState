@@ -414,8 +414,8 @@ cargo clippy -p savestate-gui --all-targets -- -D warnings
 
 L'anteprima nel browser (`pnpm dev`, poi `http://localhost:1421`) usa un
 servizio finto (`ui/src/api/mock.ts`) con i profili della foto della 3.4:
-serve per controllare la grafica senza Rust. `?theme=light` e `?lang=it`
-cambiano tema e lingua. Per il backup automatico: `?notify` (una notifica
+serve per controllare la grafica senza Rust. `?theme=light` (o `oled`) e
+`?lang=it` cambiano tema e lingua. Per il backup automatico: `?notify` (una notifica
 per tipo), `?tray=off`, `?auto=other` o `failed`,
 `?autostart=sandbox`, `unsupported`, `taskmanager` o `copy` (vedi l'inizio
 di `mock.ts`). Per il primo avvio e le domande: `?start=first`,
@@ -448,7 +448,7 @@ pnpm cut-texts
 
 Apre ogni pannello e finestra in inglese e nelle 8 lingue e segnala i testi
 tagliati, che escono dal loro spazio o che finiscono sotto un pulsante (circa
-un minuto per tema). `--theme light` prova il tema chiaro, `--lang it,de` e
+un minuto per tema). `--theme light` prova solo il tema chiaro, `--lang it,de` e
 `--only settings,playnite` riducono la prova, `--shots <cartella>` salva le
 foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 
@@ -462,6 +462,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `src/drop_payload.rs` | dal drop della pagina al formato di `ss-sources`; cartella di Steam dal registro |
 | `src/webview2_files.rs` | Windows: i percorsi veri dei file trascinati, chiesti a WebView2 (gestore "ibrido" della fase 0) |
 | `src/icon_protocol.rs` | le icone dei giochi per la pagina (`http://icon.localhost/<id>?size=..`) |
+| `src/theme.rs` | il colore della finestra prima che la pagina sia disegnata, dagli stessi file dei temi |
 | `src/toast.rs` | le notifiche in basso a destra: contenuto, posto, coda (3.x `NotificationPopup`) |
 | `src/background.rs` | i backup automatici mentre la finestra è aperta o nel tray |
 | `src/cloud.rs` | i comandi del cloud: collegamento, trasferimenti, accesso a Google nel browser |
@@ -516,7 +517,9 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/Panels.css` | misure e colori dei pannelli, del menu e della scelta della lingua |
 | `ui/src/gui_components/CenteredIconButton.tsx` | i pulsanti grandi con icona |
 | `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
-| `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x) |
+| `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x), e quale disegno usa ogni tema: si decide solo qui |
+| `ui/src/gui_components/lineIcons.tsx` | i disegni a linee: griglia 20 × 20, tratto 1,5, un colore |
+| `ui/src/gui_components/ThemesPage.tsx` | la sezione "Temi" delle impostazioni, con le anteprime |
 | `ui/src/dialogs/RestoreDialog.tsx` | scelta del backup da ripristinare |
 | `ui/src/dialogs/GroupDialog.tsx` | crea e modifica gruppo; scelta dei membri da ripristinare (3.x `group_dialog.py`) |
 | `ui/src/dialogs/ScriptDialog.tsx` | istruzioni e script per Playnite e Heroic |
@@ -524,7 +527,6 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/dialogs/Dialog.tsx` | finestre di messaggio (Sì/No, OK) dentro la finestra |
 | `ui/src/cloud_utils/useCloud.tsx` | lo stato del cloud e tutti i flussi (3.x `cloud_panel.py`) |
 | `ui/src/cloud_utils/CloudPanel.tsx` | "Sync cloud", il pannello principale (3.x `cloud_panel.py`) |
-| `ui/src/cloud_utils/cloudIcons.tsx` | i suoi disegni, linee sottili di un colore |
 | `ui/src/cloud_utils/cloudTable.ts`, `cloudMessages.ts` | righe della tabella, ordine, stati; testi di errori e risultati |
 | `ui/src/cloud_utils/CloudSettingsPanel.tsx` | "Impostazioni salvataggi cloud" (3.x `cloud_settings_panel.py`) |
 | `ui/src/cloud_utils/*ConfigDialog.tsx`, `ProviderForm.tsx` | le finestre di FTP, WebDAV, cartella di rete e Git, e la parte comune |
@@ -541,7 +543,12 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/common/errors.ts` | il testo di ogni codice di errore di Rust: per le finestre, le notifiche e la riga di stato |
 | `ui/src/common/notices.ts` | i testi delle notifiche e dei problemi di backup e cloud |
 | `ui/src/common/format.ts` | date, dimensioni, testo della colonna "Info backup" |
-| `ui/src/common/themes.css` | i colori dei due temi |
+| `ui/src/common/themes.css` | i colori di Scuro e Chiaro, e il nome di ogni variabile |
+| `ui/src/common/theme.ts` | i temi che ci sono, quello salvato e quello sullo schermo |
+| `ui/src/common/themeFile.ts` | il formato di un tema e i suoi controlli ([12-temi.md](../../../docs/rust-rewrite/12-temi.md)) |
+| `ui/src/common/themeColors.ts`, `colors.ts` | dai colori principali a tutte le variabili; mescolare e misurare i colori |
+| `ui/src/common/lines.css` | che cosa cambia oltre ai colori: caselle e segni a linee, la luce della riga selezionata |
+| `ui/src/themes/*.json` | i temi nostri fatti di un file (OLED) |
 | `ui/src/api/service.ts` | le chiamate a Rust |
 | `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |

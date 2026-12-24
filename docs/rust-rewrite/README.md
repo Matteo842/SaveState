@@ -23,6 +23,7 @@ lavorare e come provare che la versione Rust fa le stesse cose (o meglio).
 | [09-mappa-nomi.md](09-mappa-nomi.md) | Dove è finito cosa: ogni file della 3.x (`config.py`, `core_logic.py`, `SaveState_gui.py`, …) e il suo posto nella 4.0 |
 | [10-uscita-fase-4.md](10-uscita-fase-4.md) | Controllo di uscita della fase 4: ogni funzione della 3.x senza finestra e il comando della CLI 4.0, cosa resta per la fase 5, i rinvii raccolti dai pezzi 1-5 |
 | [11-prova-reale.md](11-prova-reale.md) | Prova di Matteo con i dati veri: problemi trovati, causa, pezzo che li sistema |
+| [12-temi.md](12-temi.md) | Il formato dei temi, i colori principali, che cosa si ricava, che cosa si salva, il pezzo dopo |
 
 ## Sintesi in 10 punti
 

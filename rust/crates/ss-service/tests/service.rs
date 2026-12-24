@@ -276,7 +276,7 @@ fn writes_outside_the_sandbox_are_refused() {
     assert!(matches!(error, ServiceError::OutsideSandbox { .. }));
     assert!(!outside.exists());
     assert!(matches!(
-        service.set_theme("light"),
+        service.set_theme("light", None),
         Err(ServiceError::OutsideSandbox { .. })
     ));
 
@@ -299,10 +299,40 @@ fn favorites_and_theme_are_saved() {
     let names: Vec<String> = service.profiles().into_iter().map(|row| row.name).collect();
     assert_eq!(names, ["Alpha", "Beta", "Pack"]);
 
-    service.set_theme("light").expect("theme");
+    service.set_theme("light", None).expect("theme");
     assert_eq!(service.info().theme, "light");
     let reopened = fixture.open();
     assert_eq!(reopened.info().theme, "light");
+}
+
+#[test]
+fn each_side_remembers_its_theme() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let sides = |service: &AppService| {
+        let info = service.info();
+        (info.theme, info.theme_dark, info.theme_light)
+    };
+    let are = |a: &str, b: &str, c: &str| (a.to_owned(), b.to_owned(), c.to_owned());
+    assert_eq!(sides(&service), are("dark", "dark", "light"));
+
+    service.set_theme("dark", Some("oled")).expect("oled");
+    service.set_theme("light", None).expect("the sun");
+    assert_eq!(sides(&service), are("light", "oled", "light"));
+    service.set_theme("dark", None).expect("the moon");
+    assert_eq!(sides(&fixture.open()), are("dark", "oled", "light"));
+
+    // `theme` is what 3.x reads: never a name it does not know.
+    let settings = settings_json(&fixture);
+    assert_eq!(settings["theme"], "dark");
+    assert_eq!(settings["theme_dark"], "oled");
+    assert!(settings.get("theme_light").is_none());
+
+    let long = "a".repeat(41);
+    for id in ["", "-x", "../oled", "OLED", "a b", "a\u{e8}", &long] {
+        service.set_theme("dark", Some(id)).expect_err(id);
+    }
+    assert_eq!(sides(&service), are("dark", "oled", "light"));
 }
 
 #[test]

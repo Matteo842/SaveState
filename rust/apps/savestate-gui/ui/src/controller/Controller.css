@@ -106,7 +106,7 @@
   height: 22px;
   margin: 0;
   border-radius: 11px;
-  background: #555555;
+  background: var(--pad-switch-off);
 }
 
 /* 3.x showed only the color; the knob also says it without colors. */
@@ -118,12 +118,12 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--switch-knob);
   transition: left 0.12s;
 }
 
 .pad-switch input:checked {
-  background: #2d7d46;
+  background: var(--pad-switch-on);
 }
 
 .pad-switch input:checked::after {
@@ -162,7 +162,7 @@
 }
 
 .pad-tab.current {
-  border-bottom: 2px solid #4fc3f7;
+  border-bottom: 2px solid var(--pad-mark);
   background: var(--widget-bg);
   color: var(--text);
   font-weight: 700;
@@ -251,7 +251,7 @@
   background: var(--save-bg);
   border: 1px solid var(--save-border);
   border-radius: 4px;
-  color: #ffffff;
+  color: var(--save-text);
 }
 
 .pad-add:hover:enabled {
@@ -343,9 +343,9 @@
 }
 
 .pad-slots.capturing .pad-slot:not(.assigned) {
-  border: 2px solid #4fc3f7;
-  background: #1a3a5c;
-  color: #4fc3f7;
+  border: 2px solid var(--pad-mark);
+  background: var(--pad-mark-bg);
+  color: var(--pad-mark);
   font-weight: 700;
 }
 

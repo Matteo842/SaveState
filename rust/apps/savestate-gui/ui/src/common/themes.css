@@ -23,6 +23,7 @@
 
   --input-bg: #3c3c3c;
   --input-border: #555555;
+  --list-border: #555555;
 
   --button-bg: #4a4a4a;
   --button-border: #666666;
@@ -198,6 +199,90 @@
   --pad-hint: #888888;
   --pad-tab-bg: #1a1a1a;
   --pad-card-bg: #1e1e1e;
+  /* The row of tabs, and the shortcut being chosen. */
+  --pad-mark: #4fc3f7;
+  --pad-mark-bg: #1a3a5c;
+  --pad-switch-off: #555555;
+  --pad-switch-on: #2d7d46;
+
+  /* Text on the full colors: the green of Save, the accent. */
+  --save-text: #ffffff;
+  --accent-text: #ffffff;
+  --switch-knob: #ffffff;
+  --cell-hover-border: #888888;
+
+  /* "Cancel Backup", while one runs. */
+  --cancel-bg: #8b0000;
+  --cancel-border: #ff4444;
+  --cancel-text: #ffffff;
+  --cancel-hover-bg: #b22222;
+  --cancel-hover-border: #ff6666;
+  --overlay-text: #ffffff;
+
+  /* The mark next to the title and the bar of the updates. */
+  --update-ready: #4caf50;
+  --update-ring: rgba(76, 175, 80, 0.3);
+  --update-downloaded: #ffa726;
+  --update-failed: #e57373;
+  --update-bar-border: #2e7d32;
+
+  /* The round mark of a message. */
+  --message-information: #1e88e5;
+  --message-warning: #f9a825;
+  --message-critical: #d32f2f;
+  --message-icon-text: #ffffff;
+  --message-warning-text: #1e1e1e;
+
+  /* Small marks: how sure a save path is, how many are in a group. */
+  --badge-good-bg: #2ecc71;
+  --badge-good-text: #0b1f0c;
+  --badge-grey-bg: #6c757d;
+  --badge-grey-text: #ffffff;
+  --badge-unknown-bg: #3a3f44;
+  --badge-unknown-text: #d0d0d0;
+  --count-error: #d32f2f;
+  --count-warning: #f57c00;
+  --count-good: #388e3c;
+
+  /* Edit Profile: the picture, the program that was found. */
+  --preview-bg: rgba(0, 0, 0, 0.12);
+  --preview-border: #555555;
+  --process-detected: #4caf50;
+
+  /* Playnite and Heroic scripts. */
+  --script-done: #78c878;
+  --script-playnite: #4fc3f7;
+  --script-heroic: #e5a00d;
+  --code-bg: #2d2d2d;
+  --code-border: #555555;
+  --code-text: #78c878;
+  --code-text-heroic: #e5a00d;
+
+  /* The note of a profile: over the list, then while it is written. */
+  --note-popup-bg: rgba(25, 25, 25, 0.67);
+  --note-popup-border: rgba(120, 120, 120, 0.47);
+  --note-popup-text: #ffffff;
+  --note-edit-bg: #1e1e1e;
+  --note-edit-border: #c4a000;
+  --note-field-bg: #141414;
+  --note-field-border: #555555;
+
+  /* Notifications (NotificationCard of common/themes.py, 08-ui-ux.md §16). */
+  --toast-bg: #26272a;
+  --toast-border: #3a3c41;
+  --toast-app: #a9acb3;
+  --toast-close: #7d8088;
+  --toast-title: #ffffff;
+  --toast-text: #c9cbd1;
+  --toast-synced: #6bb8f5;
+  --toast-failed: #f0a23b;
+
+  /* Line icons (`icons: line` in a theme): the few with a color of their
+     own. The others take the one of the text next to them. */
+  --icon-star: #f5be1e;
+  --icon-star-empty: #7d7d7d;
+  --icon-lock: #f5be1e;
+  --icon-note: #f5be1e;
 }
 
 /* Language selector: dark in both themes, as 3.x. */
@@ -214,6 +299,7 @@
   --lang-tile-hover-border: #777777;
   --lang-tile-current: #e53935;
   --lang-close: #cccccc;
+  --lang-close-hover: #ffffff;
 }
 
 /* ===== Light (LIGHT_THEME_QSS, "Fluent", indigo accent) ===== */
@@ -227,6 +313,7 @@
 
   --input-bg: #ffffff;
   --input-border: #c9ccd3;
+  --list-border: #c9ccd3;
 
   --button-bg: #ffffff;
   --button-border: #c9ccd3;
@@ -390,4 +477,30 @@
   --pad-hint: #666666;
   --pad-tab-bg: #dcdcdc;
   --pad-card-bg: #ffffff;
+
+  --script-done: #388e3c;
+  --script-playnite: #0277bd;
+  --script-heroic: #a86f00;
+
+  --note-popup-bg: rgba(240, 240, 240, 0.6);
+  --note-popup-border: rgba(140, 140, 140, 0.6);
+  --note-popup-text: #1a1a1a;
+  --note-edit-bg: #ffffff;
+  --note-edit-border: #4f46e5;
+  --note-field-bg: #fafafa;
+  --note-field-border: #cccccc;
+
+  --toast-bg: #ffffff;
+  --toast-border: #e4e6eb;
+  --toast-app: #5a5d66;
+  --toast-close: #9a9da5;
+  --toast-title: #17181c;
+  --toast-text: #5a5d66;
+  --toast-synced: #2f6fb3;
+  --toast-failed: #c77700;
+
+  --icon-star: #b07800;
+  --icon-star-empty: #8a8d96;
+  --icon-lock: #b07800;
+  --icon-note: #b07800;
 }

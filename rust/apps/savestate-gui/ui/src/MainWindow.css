@@ -315,14 +315,14 @@ button:disabled .inline-svg {
 
 /* "✕ Cancel Backup" while a backup runs (gui_handlers._enter_cancel_mode). */
 .backup-button.cancel-mode:enabled {
-  background: #8b0000;
-  border-color: #ff4444;
-  color: #ffffff;
+  background: var(--cancel-bg);
+  border-color: var(--cancel-border);
+  color: var(--cancel-text);
 }
 
 .backup-button.cancel-mode:hover:enabled {
-  background: #b22222;
-  border-color: #ff6666;
+  background: var(--cancel-hover-bg);
+  border-color: var(--cancel-hover-border);
 }
 
 /* A long word ("Backup selezionati") is never under the "+": the button takes
@@ -472,7 +472,7 @@ button:disabled .inline-svg {
   scroll-padding-top: 36px;
   padding: 2px 3px;
   background: var(--input-bg);
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--list-border);
   border-radius: 3px;
   outline: none;
 }
@@ -596,7 +596,7 @@ button:disabled .inline-svg {
 
 .delete-profile:hover {
   background: var(--cell-hover-bg);
-  border-color: #888888;
+  border-color: var(--cell-hover-border);
 }
 
 .delete-profile:active {
@@ -777,7 +777,7 @@ button:disabled .inline-svg {
 }
 
 .drop-overlay-text {
-  color: #ffffff;
+  color: var(--overlay-text);
   font-size: 32px; /* 24 pt */
   font-weight: 700;
 }

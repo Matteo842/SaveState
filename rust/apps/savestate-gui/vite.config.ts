@@ -38,5 +38,7 @@ export default defineConfig({
     root: ui,
     include: ["src/**/*.test.ts"],
     environment: "node",
+    // themeColors.test.ts reads the variables of themes.css.
+    css: { include: [/\.css\?raw/] },
   },
 });

@@ -18,6 +18,7 @@
 //   ?start=... ?update=... ?log   the start, the updates, the log: mockSetup.ts
 
 import { tr } from "../common/i18n";
+import { DARK, showTheme, type ThemeChoice, THEMES } from "../common/theme";
 import { mockCloud } from "./mockCloud";
 import { mockController } from "./mockController";
 import { mockGames, mockGamesDrop } from "./mockGames";
@@ -149,7 +150,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function mockService(): Service {
   // For tools/cut-texts.mjs, which looks for buttons by their English text.
-  Object.assign(window, { tr });
+  Object.assign(window, { tr, showTheme: (id: string) => showTheme(THEMES.find((one) => one.id === id) ?? DARK) });
   const backups = new Map<string, BackupRow[]>();
   const favorites = new Map<string, boolean>();
   for (const profile of PROFILES) {
@@ -187,7 +188,9 @@ export function mockService(): Service {
   };
   const savePath = (name: string) => `C:\\Users\\Player\\AppData\\Roaming\\${name}`;
   const emit = (event: ServiceEvent) => listeners.forEach((listener) => listener(event));
-  let theme = new URLSearchParams(location.search).get("theme") === "light" ? "light" : "dark";
+  // ?theme=light, or the id of another theme (?theme=oled).
+  const askedTheme = THEMES.find((one) => one.id === new URLSearchParams(location.search).get("theme")) ?? DARK;
+  const themes: ThemeChoice = { side: askedTheme.base, dark: "dark", light: "light", [askedTheme.base]: askedTheme.id };
 
   const rowOf = (profile: MockProfile): ProfileRow => {
     const own = (name: string) => backups.get(name) ?? [];
@@ -416,7 +419,9 @@ export function mockService(): Service {
       configLocation: "explicit",
       sandboxRoot: "C:\\Mock",
       backupDir: "C:\\Mock\\Backups",
-      theme,
+      theme: themes.side,
+      themeDark: themes.dark,
+      themeLight: themes.light,
       language: settings.language,
       showProfileIcons: true,
       problems: ["Browser preview: fake profiles, nothing is saved."],
@@ -447,8 +452,9 @@ export function mockService(): Service {
       backups.set(profile, rows.filter((row) => !deleted.includes(row.path)));
       return { deleted, keptLocked, failed: [] };
     },
-    setTheme: async (next) => {
-      theme = next;
+    setTheme: async (side, id) => {
+      themes.side = side;
+      if (id) themes[side] = id;
     },
     runBackup: async (request) => {
       const targets = request.all

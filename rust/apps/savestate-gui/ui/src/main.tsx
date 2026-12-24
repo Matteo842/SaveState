@@ -7,6 +7,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./common/themes.css";
+import "./common/lines.css";
 import "./MainWindow.css";
 import "./dialogs/Dialog.css";
 import "./dialogs/GameDialogs.css";
@@ -20,8 +21,9 @@ import { errorHtml } from "./common/errors";
 import { picturesInView } from "./common/firstDrawing";
 import { initLanguage } from "./common/i18n";
 import { setLogWriter } from "./common/log";
+import { choiceOf, showTheme, themeOf } from "./common/theme";
 import { followController } from "./gui_components/ControllerPanel";
-import { firstList, Startup, themeOf } from "./Startup";
+import { firstList, Startup } from "./Startup";
 
 /** Shown when the app cannot start (no sandbox, broken config, ...). */
 function StartError({ error }: { error: ErrorView }) {
@@ -64,7 +66,7 @@ async function start() {
   let home = false;
   try {
     const info = await service.appInfo();
-    document.documentElement.dataset.theme = themeOf(info);
+    showTheme(themeOf(choiceOf(info)));
     // Together: none needs the others. The rows are used only when there is
     // nothing to ask.
     const rows = service.listProfiles();

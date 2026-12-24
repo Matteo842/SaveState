@@ -3,7 +3,7 @@
 // button and status bar, at the 3.4 sizes (08-ui-ux.md §3). Features not
 // ported yet keep their place, disabled, with a tooltip saying so.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Service } from "./api/service";
 import type {
   AppInfo,
@@ -17,7 +17,6 @@ import type {
   RunnerState,
   ServiceEvent,
   SettingsView,
-  Theme,
   UpdateState,
 } from "./api/types";
 import { asErrorView } from "./api/types";
@@ -29,6 +28,8 @@ import { baseName, escapeHtml, formatDateTime } from "./common/format";
 import { tr } from "./common/i18n";
 import { backupProblem, skippedTexts } from "./common/notices";
 import { notesKey, problemText } from "./common/startup";
+import { choiceOf, showTheme, type ThemeChoice, themeOf } from "./common/theme";
+import type { Theme } from "./common/themeFile";
 import { padFocus } from "./controller/focus";
 import { PROFILE_ACTIONS } from "./controller/model";
 import { logLine, oneLine } from "./common/log";
@@ -100,7 +101,6 @@ interface Job {
 interface Props {
   service: Service;
   info: AppInfo;
-  firstTheme: Theme;
   /** The rows the Home is drawn with the first time. */
   firstList: FirstList;
   /** Small problems of the configuration, told once. */
@@ -121,8 +121,10 @@ function withNotes(status: string, outcomes: ProfileOutcome[]): string {
   return [status, ...outcomes.flatMap((outcome) => outcome.notes.map(noteText))].join(" ");
 }
 
-export function MainWindow({ service, info, firstTheme, firstList, notes }: Props) {
-  const [theme, setTheme] = useState<Theme>(firstTheme);
+export function MainWindow({ service, info, firstList, notes }: Props) {
+  const [themes, setThemes] = useState<ThemeChoice>(() => choiceOf(info));
+  /** The theme being tried in the settings, not saved yet. */
+  const [triedTheme, setTriedTheme] = useState<Theme | null>(null);
   const [profiles, setProfiles] = useState<ProfileRow[]>(firstList.rows);
   /** The backups of the first rows are still being counted. */
   const [counting, setCounting] = useState(firstList.counted !== null);
@@ -400,11 +402,27 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   };
 
   // ---- Theme -----------------------------------------------------------
+  // Startup.tsx drew the first one: here only what changes it.
+  const theme = useMemo(() => triedTheme ?? themeOf(themes), [triedTheme, themes]);
+  const drawnTheme = useRef(theme);
+  useLayoutEffect(() => {
+    if (drawnTheme.current === theme) return;
+    drawnTheme.current = theme;
+    showTheme(theme);
+  }, [theme]);
+
+  /** The sun and the moon: the other side, with the theme chosen for it. */
   const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    service.setTheme(next).catch((error) => addLog(`theme: ${asErrorView(error).message}`));
+    const side = theme.base === "dark" ? "light" : "dark";
+    setTriedTheme(null);
+    setThemes({ ...themes, side });
+    service.setTheme(side).catch((error) => addLog(`theme: ${asErrorView(error).message}`));
+  };
+
+  /** "Save" of the settings: this theme, on its side. */
+  const saveTheme = async (chosen: Theme) => {
+    await service.setTheme(chosen.base, chosen.id);
+    setThemes((before) => ({ ...before, side: chosen.base, [chosen.base]: chosen.id }));
   };
 
   // ---- Backup ------------------------------------------------------------
@@ -1154,7 +1172,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
           <Icon name="controller" size={20} />
         </button>
         <button type="button" className="title-button" onClick={toggleTheme} disabled={busy}>
-          <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+          <Icon name={theme.base === "dark" ? "sun" : "moon"} size={16} />
         </button>
         <span className="title-slot settings-slot">
           <button
@@ -1193,6 +1211,10 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
           <SettingsPanel
             service={service}
             version={info.version}
+            themes={themes}
+            triedTheme={triedTheme}
+            onTryTheme={setTriedTheme}
+            onSaveTheme={saveTheme}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
             onCheckUpdates={() => {

@@ -21,15 +21,15 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgb(76, 175, 80);
+  background: var(--update-ready);
 }
 
 .update-indicator.downloaded .update-dot {
-  background: rgb(255, 167, 38);
+  background: var(--update-downloaded);
 }
 
 .update-indicator.error .update-dot {
-  background: rgb(229, 115, 115);
+  background: var(--update-failed);
 }
 
 /* On and off every 400 ms for six seconds, as 3.x. */
@@ -46,12 +46,12 @@
 .update-ring,
 .update-arc {
   fill: none;
-  stroke: rgba(76, 175, 80, 0.3);
+  stroke: var(--update-ring);
   stroke-width: 2;
 }
 
 .update-arc {
-  stroke: rgb(76, 175, 80);
+  stroke: var(--update-ready);
 }
 
 .update-indicator svg.turning {
@@ -215,7 +215,7 @@
   height: 22px;
   overflow: hidden;
   background: var(--notes-bg);
-  border: 1px solid #2e7d32;
+  border: 1px solid var(--update-bar-border);
   border-radius: 4px;
 }
 

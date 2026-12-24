@@ -26,6 +26,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::AppState;
 use crate::background::RunnerState;
 use crate::drop_payload::{self, DropArgs};
+use crate::theme;
 use crate::toast::{self, Game, Notice, ToastContent};
 
 pub type Answer<T> = Result<T, ErrorView>;
@@ -176,11 +177,21 @@ pub async fn delete_backups(
     .await
 }
 
+/// The side in use (`dark` or `light`), and with `id` also its theme.
 #[tauri::command]
-pub async fn set_theme(theme: String, state: State<'_, AppState>) -> Answer<()> {
-    service(&state)?
-        .set_theme(&theme)
-        .map_err(|error| error.view())
+pub async fn set_theme(
+    theme: String,
+    id: Option<String>,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> Answer<()> {
+    let service = service(&state)?;
+    service
+        .set_theme(&theme, id.as_deref())
+        .map_err(|error| error.view())?;
+    // What is seen around the page while the window is resized.
+    let _ = window.set_background_color(Some(theme::window_color(&service.info())));
+    Ok(())
 }
 
 #[derive(Debug, Deserialize)]

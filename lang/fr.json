@@ -1875,5 +1875,9 @@
   "{0} backups": "{0} sauvegardes",
   "Group ({0})": "Groupe ({0})",
   "just now": "à l’instant",
-  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "Ensuite, les plus anciennes sont supprimées du cloud, pas de ce PC. Les sauvegardes verrouillées restent."
+  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "Ensuite, les plus anciennes sont supprimées du cloud, pas de ce PC. Les sauvegardes verrouillées restent.",
+  "Themes": "Thèmes",
+  "Dark": "Sombre",
+  "Light": "Clair",
+  "The sun and moon button at the top switches between {0} and {1}.": "Le bouton soleil et lune en haut bascule entre {0} et {1}."
 }

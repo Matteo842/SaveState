@@ -23,7 +23,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--input-bg);
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--list-border);
   border-radius: 3px;
 }
 
@@ -192,7 +192,7 @@
   min-height: 0;
   overflow-y: auto;
   background: var(--input-bg);
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--list-border);
   border-radius: 3px;
   outline: none;
 }

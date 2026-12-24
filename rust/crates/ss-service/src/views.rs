@@ -20,8 +20,13 @@ pub struct AppInfo {
     /// The sandbox folder every write must stay in, when there is one.
     pub sandbox_root: Option<String>,
     pub backup_dir: String,
-    /// `dark` or `light` (`theme` in `settings.json`, default `dark`).
+    /// `dark` or `light` (`theme` in `settings.json`, default `dark`): the
+    /// side in use, the only thing 3.x knows.
     pub theme: String,
+    /// The id of the theme of each side (`theme_dark`, `theme_light`): the
+    /// page knows the themes, here only their names pass.
+    pub theme_dark: String,
+    pub theme_light: String,
     /// A language code (`it`, `zh_CN`, ...) or `auto`.
     pub language: String,
     /// `show_profile_icons` in `settings.json` (default true).

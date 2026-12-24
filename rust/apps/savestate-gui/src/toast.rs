@@ -149,8 +149,10 @@ pub struct ToastContent {
     game: Option<Game>,
     cloud: Option<CloudRow>,
     duration_ms: u32,
-    /// `dark` or `light`.
+    /// `dark` or `light`, and the theme of each side.
     theme: String,
+    theme_dark: String,
+    theme_light: String,
     /// The language setting (`auto` or a code).
     language: String,
     /// Use the desktop's notifications (Wayland).
@@ -228,12 +230,10 @@ pub fn show(
     folder: Option<String>,
 ) {
     let state = app.state::<AppState>();
-    let (theme, language) = state.service.as_ref().map_or_else(
-        |_| ("dark".to_owned(), "auto".to_owned()),
-        |service| {
-            let info = service.info();
-            (info.theme, info.language)
-        },
+    let info = state.service.as_ref().ok().map(|service| service.info());
+    let (theme, theme_dark, theme_light, language) = info.map_or_else(
+        || ("dark".into(), "dark".into(), "light".into(), "auto".into()),
+        |info| (info.theme, info.theme_dark, info.theme_light, info.language),
     );
     let toast = Toast {
         content: ToastContent {
@@ -242,6 +242,8 @@ pub fn show(
             cloud: None,
             duration_ms: duration_ms.max(3000),
             theme,
+            theme_dark,
+            theme_light,
             language,
             native: is_wayland(&|name| std::env::var_os(name)),
         },

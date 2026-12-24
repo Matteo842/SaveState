@@ -1,5 +1,5 @@
 // Looks for cut, covered or hard to read texts in every window of the page,
-// in all languages and both themes. It builds the preview (the page with its
+// in all languages and all themes. It builds the preview (the page with its
 // fake service) in a temporary folder and drives it in a Chrome without a
 // window, at the smallest size of SaveState (720 x 600). Nothing is
 // installed: Node talks to Chrome itself.
@@ -31,7 +31,7 @@ const option = (name) => {
   return at < 0 ? null : (process.argv[at + 1] ?? "");
 };
 const languages = option("lang")?.split(",") ?? LANGUAGES;
-const themes = option("theme")?.split(",") ?? ["dark", "light"];
+const themes = option("theme")?.split(",") ?? ["dark", "light", "oled"];
 const only = option("only");
 const shots = option("shots");
 const scenes = SCENES.filter((scene) => !only || only.split(",").some((part) => scene.name.includes(part)));
@@ -115,10 +115,12 @@ async function look(call, { scene, lang }) {
   };
   await run(`new Promise((done) => { const look = () => location.search.includes("lang=${lang}") && document.querySelector("#root > *") ? done() : setTimeout(look, 20); look(); })`);
   await run(`(async () => { const h = (${helpers})(); await (${scene.steps ?? (() => {})})(h); await h.sleep(${scene.settle ?? 120}); })()`);
-  // The theme is only an attribute: the same window, looked at twice.
+  // A theme changes only colors and icons: the same window, looked at once for each.
   for (const theme of themes) {
-    await run(`document.documentElement.dataset.theme = "${theme}"`);
+    await run(`window.showTheme("${theme}")`);
     if (shots) {
+      // The light of the selected row comes up in 180 ms.
+      await wait(200);
       const { data } = await call("Page.captureScreenshot", { format: "png" });
       writeFileSync(join(shots, `${scene.name}-${lang}-${theme}.png`), Buffer.from(data, "base64"));
     }

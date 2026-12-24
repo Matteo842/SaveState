@@ -111,6 +111,8 @@ export const SCENES = [
   { name: "settings", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".set-row"); }` },
   { name: "settings-general", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Start with Windows (minimized to tray)").catch(() => {}); }` },
   { name: "settings-interface", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("UI Settings"); }` },
+  { name: "settings-themes", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); }` },
+  { name: "settings-themes-pad", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); pad.press("Down"); pad.press("Right"); await h.sleep(60); pad.press("Down"); await h.sleep(60); }` },
   { name: "settings-updates", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); }` },
   { name: "settings-pad", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".set-row"); pad.press("Down"); pad.press("RB"); await h.sleep(60); pad.press("Right"); await h.sleep(60); }` },
   { name: "settings-portable", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Portable Mode"); await h.press("Save"); await h.sleep(100); }` },

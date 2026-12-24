@@ -1,0 +1,201 @@
+/* lines.css — what a theme draws in another way, besides its colors
+   (common/theme.ts puts the two marks on the page):
+   data-icons="line": one language of thin lines, also for the check boxes and
+   the marks of the messages;
+   data-glow: one light, --glow, on what is selected or being written.
+   Dark and Light have neither, so nothing here touches them. */
+
+/* ---- Lines ---- */
+:root[data-icons="line"] .title-button:hover:enabled {
+  color: var(--titlebar-text);
+}
+
+:root[data-icons="line"] .title-button.close-button:hover {
+  color: var(--titlebar-close-hover-glyph);
+}
+
+:root[data-icons="line"] .title-button:disabled > svg {
+  opacity: 0.45;
+}
+
+:root[data-icons="line"] :is(.title-button.lit, [data-pad="on"] .controller-button) {
+  color: var(--titlebar-text);
+}
+
+:root[data-icons="line"] .log-button {
+  color: var(--status-text);
+}
+
+:root[data-icons="line"] .log-button:hover {
+  color: var(--text);
+}
+
+:root[data-icons="line"] .profile-icon > svg {
+  color: var(--status-text);
+}
+
+/* What deletes says it when the pointer is on it. */
+:root[data-icons="line"] :is(.delete-profile, .game-row-bin):hover {
+  color: var(--cloud-failed);
+}
+
+:root[data-icons="line"] input[type="checkbox"]:not(.set-switch, .pad-switch input) {
+  position: relative;
+  flex: none;
+  appearance: none;
+  background: transparent;
+  border: 1.5px solid var(--checkbox-border);
+  border-radius: 3px;
+}
+
+:root[data-icons="line"] input[type="checkbox"]:not(.set-switch, .pad-switch input):is(:checked, :indeterminate) {
+  border-color: var(--group-mark);
+}
+
+:root[data-icons="line"] input[type="checkbox"]:not(.set-switch, .pad-switch input):checked::before {
+  content: "";
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 28%;
+  height: 58%;
+  border: solid var(--text);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+:root[data-icons="line"] input[type="checkbox"]:not(.set-switch, .pad-switch input):indeterminate::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.75px);
+  right: 20%;
+  left: 20%;
+  height: 1.5px;
+  background: var(--text);
+  transform: none;
+  border: none;
+}
+
+:root[data-icons="line"] input[type="checkbox"]:not(.set-switch, .pad-switch input):disabled {
+  opacity: 0.45;
+}
+
+:root[data-icons="line"] .message-icon {
+  background: transparent;
+  border: 1.5px solid currentColor;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+:root[data-icons="line"] :is(.message-icon-information, .message-icon-question) {
+  color: var(--message-information);
+}
+
+:root[data-icons="line"] .message-icon-warning {
+  color: var(--message-warning);
+}
+
+:root[data-icons="line"] .message-icon-critical {
+  color: var(--message-critical);
+}
+
+/* A locked backup: the box takes the color of its lock. */
+:root[data-icons="line"] .dialog-body button.lock-box.locked {
+  background: transparent;
+  border-color: var(--icon-lock);
+}
+
+/* The arrows of the lists and of the numbers: two strokes, not a triangle. */
+:root[data-icons="line"] .combo {
+  --down: linear-gradient(45deg, transparent 41%, var(--status-text) 41% 59%, transparent 59%);
+  --up: linear-gradient(135deg, transparent 41%, var(--status-text) 41% 59%, transparent 59%);
+  background-image: var(--down), var(--up);
+}
+
+:root[data-icons="line"] .spin-input::-webkit-inner-spin-button {
+  --down: linear-gradient(45deg, transparent 38%, var(--status-text) 38% 62%, transparent 62%);
+  --up: linear-gradient(135deg, transparent 38%, var(--status-text) 38% 62%, transparent 62%);
+  background:
+    var(--up) 5px 28% / 4px 4px,
+    var(--down) 9px 28% / 4px 4px,
+    var(--down) 5px 72% / 4px 4px,
+    var(--up) 9px 72% / 4px 4px;
+  background-repeat: no-repeat;
+}
+
+:root[data-icons="line"] .process-arrow::after {
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--status-text);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+/* ---- Light: a thin line that is on under the selected row, and what it
+   lights of the row. Two gradients, no blur to compute. ---- */
+:root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected:not(.multi)::after,
+.mini[data-glow] .mini-row.selected::after {
+  height: 100%;
+  background:
+    linear-gradient(90deg, transparent, var(--glow) 18%, var(--glow) 82%, transparent) bottom / 100% 1.5px no-repeat,
+    radial-gradient(50% 78% at 50% 100%, color-mix(in srgb, var(--glow) 34%, transparent), transparent) bottom / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+:root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected:not(.multi)::after {
+  animation: light-up 180ms ease-out;
+}
+
+:root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected.multi::after {
+  width: 90px;
+  background:
+    linear-gradient(var(--glow), var(--glow)) left / 2px 100% no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--glow) 26%, transparent), transparent);
+  pointer-events: none;
+}
+
+:root[data-glow] .cloud-row.selected:not(.multi) {
+  background: radial-gradient(50% 78% at 50% 100%, color-mix(in srgb, var(--glow) 34%, transparent), transparent) var(--row-selected-bg);
+}
+
+:root[data-glow] .cloud-row.selected:not(.multi) td {
+  box-shadow: inset 0 -1.5px 0 var(--glow);
+}
+
+:root[data-glow] .cloud-row.multi td:first-child {
+  box-shadow: inset 2px 0 0 var(--glow);
+}
+
+@keyframes light-up {
+  from {
+    opacity: 0;
+    transform: scaleX(0.7);
+  }
+}
+
+/* The open section of the settings. */
+:root[data-glow] .set-tab[aria-selected="true"]::before {
+  background: var(--glow);
+  box-shadow: 0 0 8px var(--glow);
+}
+
+/* The field being written is lit too, but in white: next to a field with an
+   error, which is red, red would say "wrong". */
+:root[data-glow] :is(.text-input, .combo, .search-box, .language-search, textarea.note-text):focus {
+  border-color: color-mix(in srgb, var(--text) 80%, transparent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+/* The choices of an open list: no block of full color. */
+:root[data-glow] .path-combo-item:is(:hover, .selected) {
+  background: var(--menu-hover-bg);
+  color: var(--menu-hover-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-glow] .selected::after {
+    animation: none !important;
+  }
+}

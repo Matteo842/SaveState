@@ -133,7 +133,7 @@
 .dialog-body button.save-button:enabled {
   background: var(--save-bg);
   border-color: var(--save-border);
-  color: #ffffff;
+  color: var(--save-text);
   font-weight: 700;
 }
 
@@ -160,7 +160,7 @@
   overflow-y: auto;
   padding: 3px 0;
   background: var(--input-bg);
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--list-border);
   border-radius: 3px;
 }
 
@@ -281,7 +281,7 @@
   min-height: 72px;
   overflow-y: auto;
   background: var(--input-bg);
-  border: 1px solid var(--input-border);
+  border: 1px solid var(--list-border);
   border-radius: 3px;
 }
 
@@ -374,24 +374,24 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: #ffffff;
+  color: var(--message-icon-text);
   font-size: 20px;
   font-weight: 700;
 }
 
 .message-icon-information,
 .message-icon-question {
-  background: #1e88e5;
+  background: var(--message-information);
 }
 
 .message-icon-warning {
-  background: #f9a825;
+  background: var(--message-warning);
   /* White on this yellow is hard to read. */
-  color: #1e1e1e;
+  color: var(--message-warning-text);
 }
 
 .message-icon-critical {
-  background: #d32f2f;
+  background: var(--message-critical);
 }
 
 .message-text {
@@ -525,7 +525,7 @@
 .path-combo-item:hover,
 .path-combo-item.selected {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-text);
 }
 
 .path-badge {
@@ -539,18 +539,18 @@
 }
 
 .path-badge.green {
-  background: #2ecc71;
-  color: #0b1f0c;
+  background: var(--badge-good-bg);
+  color: var(--badge-good-text);
 }
 
 .path-badge.grey {
-  background: #6c757d;
-  color: #ffffff;
+  background: var(--badge-grey-bg);
+  color: var(--badge-grey-text);
 }
 
 .path-badge.unknown {
-  background: #3a3f44;
-  color: #d0d0d0;
+  background: var(--badge-unknown-bg);
+  color: var(--badge-unknown-text);
 }
 
 /* ---- Confirm Automatic Path (drop-auto-path-confirm.png) ---- */
@@ -672,15 +672,15 @@
 }
 
 .group-count.error {
-  color: #d32f2f;
+  color: var(--count-error);
 }
 
 .group-count.warning {
-  color: #f57c00;
+  color: var(--count-warning);
 }
 
 .group-count.good {
-  color: #388e3c;
+  color: var(--count-good);
 }
 
 .group-settings {
@@ -729,13 +729,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #388e3c;
+  color: var(--script-done);
   font-weight: 700;
   white-space: pre-wrap;
-}
-
-[data-theme="dark"] .script-done {
-  color: #78c878;
 }
 
 .script-heading {
@@ -763,21 +759,13 @@
   content: counter(step) ".";
   flex: none;
   width: 20px;
-  color: #0277bd;
+  color: var(--script-playnite);
   font-weight: 700;
   text-align: right;
 }
 
 .heroic .script-steps li::before {
-  color: #a86f00;
-}
-
-[data-theme="dark"] .playnite .script-steps li::before {
-  color: #4fc3f7;
-}
-
-[data-theme="dark"] .heroic .script-steps li::before {
-  color: #e5a00d;
+  color: var(--script-heroic);
 }
 
 .script-text {
@@ -785,11 +773,11 @@
   height: 80px;
   padding: 8px;
   resize: none;
-  background: #2d2d2d;
-  border: 1px solid #555555;
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
   border-radius: 4px;
   outline: none;
-  color: #78c878;
+  color: var(--code-text);
   font-family: Consolas, "Courier New", monospace;
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -798,7 +786,7 @@
 
 .heroic .script-text {
   height: 50px;
-  color: #e5a00d;
+  color: var(--code-text-heroic);
 }
 
 .script-note {

@@ -15,7 +15,7 @@ import { tr } from "../common/i18n";
 import { logLine } from "../common/log";
 import { Dialog, type MessageOptions } from "../dialogs/Dialog";
 import { type HintTone, SettingRow } from "../gui_components/SettingsPages";
-import { CloudIcon } from "./cloudIcons";
+import { LineIcon } from "../gui_components/lineIcons";
 import { cloudError } from "./cloudMessages";
 import { type MissingField, missingFields } from "./providerRules";
 
@@ -112,14 +112,14 @@ export function ProviderForm({ title, height, setup, saved, service, ask, onSave
         <Missing value={refused > 0 ? missing : []}>{children}</Missing>
       </div>
       <div className={`cloud-test ${shown?.result ?? ""}`}>
-        {shown && <CloudIcon name={shown.result} size={18} />}
+        {shown && <LineIcon name={shown.result} size={18} />}
         <span className="cloud-test-text" role="status">
           {shown?.text ?? tr("The test tries these values without saving them.")}
         </span>
       </div>
       <div className="dialog-buttons">
         <button type="button" className="cloud-test-button" disabled={shown?.result === "working"} onClick={() => void run()}>
-          <CloudIcon name="connect" />
+          <LineIcon name="connect" />
           {tr("Test Connection")}
         </button>
         <button type="button" className="save-button" disabled={saving} onClick={() => void save()}>
@@ -210,7 +210,7 @@ export function PasswordRow({
 export function BrowseButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}>
-      <CloudIcon name="folder" />
+      <LineIcon name="folder" />
       {tr("Browse...")}
     </button>
   );
@@ -237,7 +237,7 @@ export function AdvancedOptions({ startOpen, children }: { startOpen: boolean; c
           setOpen(!open);
         }}
       >
-        <CloudIcon name="more" size={14} />
+        <LineIcon name="more" size={14} />
         {tr("Advanced Options")}
       </button>
       {open && children}

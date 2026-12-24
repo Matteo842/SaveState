@@ -2,8 +2,6 @@
 // Names match the Rust structs, in camelCase. Dates are local times in ISO
 // form ("2026-12-12T09:20:00"); common/format.ts shows them.
 
-export type Theme = "dark" | "light";
-
 export interface ErrorView {
   /** The words for the user come from it (common/errors.ts). */
   code: string;
@@ -20,7 +18,10 @@ export interface AppInfo {
   configLocation: string;
   sandboxRoot: string | null;
   backupDir: string;
+  /** "dark" or "light", and the theme of each side (common/theme.ts). */
   theme: string;
+  themeDark: string;
+  themeLight: string;
   language: string;
   showProfileIcons: boolean;
   problems: string[];
@@ -197,7 +198,10 @@ export interface ToastContent {
   /** The upload of this automatic backup; `provider` = `active_provider`. */
   cloud: { state: CloudState; provider: string } | null;
   durationMs: number;
+  /** As in `AppInfo`. */
   theme: string;
+  themeDark: string;
+  themeLight: string;
   /** "auto" or a language code. */
   language: string;
   /** Wayland: the desktop shows the text, not this page. */

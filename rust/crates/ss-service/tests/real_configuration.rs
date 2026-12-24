@@ -289,7 +289,7 @@ fn without_the_copy_nothing_is_written() {
     refused(service.set_favorite(&alpha, true));
     refused(service.set_note(&alpha, "new note"));
     refused(service.set_language("it"));
-    refused(service.set_theme("light"));
+    refused(service.set_theme("light", None));
     refused(service.cloud_status().map(drop));
     refused(service.delete_profile(&alpha).map(drop));
     let mut after = files(&config);

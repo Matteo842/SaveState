@@ -15,12 +15,16 @@ import type { AutostartState, SettingsEdit, SettingsView } from "../api/types";
 import { asErrorView } from "../api/types";
 import { errorHtml, errorLine } from "../common/errors";
 import { escapeHtml } from "../common/format";
+import { logLine } from "../common/log";
+import { type ThemeChoice, themeOf } from "../common/theme";
+import type { Theme } from "../common/themeFile";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
 import { sizeOptions } from "../gui_components/ProfileEditor";
 import { SettingRow, SettingsPages, SwitchRow } from "../gui_components/SettingsPages";
 import { SpinBox } from "../gui_components/SpinBox";
 import { Icon } from "../gui_components/svg_icons";
+import { ThemesPage } from "../gui_components/ThemesPage";
 import { type MessageOptions, yesNo } from "./Dialog";
 import { editOf, saveWithQuestions } from "./settingsSave";
 
@@ -29,6 +33,11 @@ interface Props {
   version: string;
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
+  /** The saved themes, and the one being tried in "Themes" (null: none). */
+  themes: ThemeChoice;
+  triedTheme: Theme | null;
+  onTryTheme: (theme: Theme | null) => void;
+  onSaveTheme: (theme: Theme) => Promise<void>;
   /** "Check for updates": also when the check at startup is off. */
   onCheckUpdates: () => void;
   /** The saved values, or null for Cancel. */
@@ -148,7 +157,18 @@ export function UpdatesRow({ view, change, locked = false }: RowsProps & { locke
   );
 }
 
-export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, onDone }: Props) {
+export function SettingsPanel({
+  service,
+  version,
+  ask,
+  addLog,
+  themes,
+  triedTheme,
+  onTryTheme,
+  onSaveTheme,
+  onCheckUpdates,
+  onDone,
+}: Props) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [selector, setSelector] = useState(false);
   /** As it is saved now. */
@@ -159,10 +179,13 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
   const [startChoice, setStartChoice] = useState<boolean | null>(null);
   /** The user agreed to turn automatic backup off everywhere. */
   const [disableAutoBackup, setDisableAutoBackup] = useState(false);
-  const callbacks = useRef({ onDone, addLog });
+  const callbacks = useRef({ onDone, addLog, onTryTheme });
   useEffect(() => {
-    callbacks.current = { onDone, addLog };
+    callbacks.current = { onDone, addLog, onTryTheme };
   });
+  // Cancel, the gear, anything that closes the panel: a theme only tried goes
+  // away with it. After Save there is nothing to take back.
+  useEffect(() => () => callbacks.current.onTryTheme(null), []);
 
   useEffect(() => {
     let live = true;
@@ -264,6 +287,12 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
     }
   };
 
+  const savedTheme = themeOf(themes);
+  const tryTheme = (theme: Theme) => {
+    logLine("info", `Theme shown: ${theme.id}${theme === savedTheme ? "" : " (not saved yet)"}`);
+    onTryTheme(theme === savedTheme ? null : theme);
+  };
+
   const save = async () => {
     const portable = view.portable === saved.portable ? null : view.portable;
     // Portable: the configuration lives in the backup folder and goes with it.
@@ -288,6 +317,7 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
         restart = await service.updateSettings(wanted);
       };
       if (!(await saveWithQuestions(edit, first, ask))) return;
+      if (triedTheme) await onSaveTheme(triedTheme);
       await saveAutostart();
       if (portable !== null) {
         if (!(await saveWithQuestions(edit, () => service.switchPortable(portable), ask))) return;
@@ -302,6 +332,9 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
         });
       }
       onDone(view);
+    } catch (error) {
+      // Only the theme gets here: the others tell their own problems.
+      await ask({ title: tr("Save Error"), text: errorHtml(asErrorView(error)), rich: true, icon: "warning" });
     } finally {
       setSaving(false);
     }
@@ -333,7 +366,7 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
 
   const rows = { view, change };
   const changed =
-    JSON.stringify(view) !== JSON.stringify(saved) || disableAutoBackup || (startReal !== null && startOn !== startReal.on);
+    JSON.stringify(view) !== JSON.stringify(saved) || disableAutoBackup || triedTheme !== null || (startReal !== null && startOn !== startReal.on);
   return (
     <SettingsPages
       title={tr("Application Settings")}
@@ -394,6 +427,11 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
               />
             </>
           ),
+        },
+        {
+          id: "themes",
+          title: tr("Themes"),
+          content: <ThemesPage choice={themes} current={triedTheme ?? savedTheme} onChoose={tryTheme} />,
         },
         {
           id: "updates",

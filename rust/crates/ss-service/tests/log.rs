@@ -477,7 +477,7 @@ fn changes(s: &mut Session) {
             ..GroupEdit::default()
         })
         .expect("rename");
-    service.set_theme("light").expect("theme");
+    service.set_theme("light", Some("light")).expect("theme");
     let lost = id_of(service, "Lost");
     service.delete_profile(&lost).expect("delete");
     has(
@@ -489,6 +489,7 @@ fn changes(s: &mut Session) {
             "Group 'Best' changed: name 'Best' -> 'Loved'",
             "Setting theme: ",
             "-> light",
+            "Setting theme_light: none -> light",
             "Profile 'Lost' deleted; its saves in ",
         ],
     );

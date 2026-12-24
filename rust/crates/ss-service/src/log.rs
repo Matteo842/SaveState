@@ -66,7 +66,7 @@ fn settings_line(settings: &Settings) -> String {
     };
     format!(
         "Settings: backups in {}, {} kept for each profile, size limit {}, compression {}, \
-         free space check {}, closes to the tray {}, theme {}, language {}",
+         free space check {}, closes to the tray {}, theme {} ({}), language {}",
         settings.backup_base_dir.display(),
         settings.max_backups,
         match settings.max_source_size {
@@ -81,6 +81,11 @@ fn settings_line(settings: &Settings) -> String {
         },
         on("minimize_to_tray_on_close"),
         text("theme", "dark"),
+        if text("theme", "dark") == "light" {
+            text("theme_light", "light")
+        } else {
+            text("theme_dark", "dark")
+        },
         text("language", "auto"),
     )
 }

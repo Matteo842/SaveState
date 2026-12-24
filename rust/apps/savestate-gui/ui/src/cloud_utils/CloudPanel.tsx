@@ -12,7 +12,7 @@ import { tr } from "../common/i18n";
 import { providerName } from "../common/notices";
 import { deleteOrCancel, type MessageOptions, typedCharacter, yesNo } from "../dialogs/Dialog";
 import { Icon, TrashIcon } from "../gui_components/svg_icons";
-import { CloudIcon } from "./cloudIcons";
+import { LineIcon } from "../gui_components/lineIcons";
 import { cloudError, connectionLost } from "./cloudMessages";
 import { CloudSettingsPanel } from "./CloudSettingsPanel";
 import {
@@ -389,7 +389,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
             disabled={still}
             onClick={() => setConfig(provider)}
           >
-            <CloudIcon name="configure" />
+            <LineIcon name="configure" />
             {tr("Configure...")}
           </button>
         )}
@@ -401,7 +401,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
             title={tr("Delete saved credentials and logout from Google Drive")}
             onClick={() => void logout()}
           >
-            <CloudIcon name="signOut" />
+            <LineIcon name="signOut" />
             {tr("Sign out...")}
           </button>
         )}
@@ -411,7 +411,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
           </button>
         ) : connected ? (
           <button type="button" className="panel-button cloud-disconnect" disabled={busy} onClick={cloud.disconnect}>
-            <CloudIcon name="disconnect" />
+            <LineIcon name="disconnect" />
             {tr("Disconnect")}
           </button>
         ) : (
@@ -423,7 +423,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
               disabled={still || noGoogle}
               onClick={() => void connect()}
             >
-              <CloudIcon name="connect" />
+              <LineIcon name="connect" />
               {ready || noGoogle ? tr("Connect") : tr("Sign in...")}
             </button>
           )
@@ -437,7 +437,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
 
       <div className="cloud-tools">
         <label className="cloud-search">
-          <CloudIcon name="search" size={15} />
+          <LineIcon name="search" size={15} />
           <input
             ref={searchBox}
             className="text-input"
@@ -452,7 +452,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
           {tr("Show empty folders")}
         </label>
         <button type="button" className="panel-button cloud-refresh" data-pad-key="Start" disabled={pause > 0 || busy} onClick={() => void refresh()}>
-          <CloudIcon name="refresh" />
+          <LineIcon name="refresh" />
           {pause > 0 ? tr("Wait {0}s...", pause) : tr("Refresh List")}
         </button>
       </div>
@@ -522,18 +522,18 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
         ) : selected > 0 ? (
           <>
             <button type="button" className="cloud-selected" title={tr("Clear Selection")} onClick={() => setTicks(NO_TICKS)}>
-              <CloudIcon name="clear" size={14} />
+              <LineIcon name="clear" size={14} />
               {tr("Selection: {0}", selected)}
             </button>
             <span className="panel-stretch" />
             {connected ? (
               <>
                 <button type="button" className="panel-button" data-pad-key="X" disabled={uploads.length === 0} onClick={() => void start("upload", uploads)}>
-                  <CloudIcon name="send" />
+                  <LineIcon name="send" />
                   {withCount(tr("Upload"), uploads.length)}
                 </button>
                 <button type="button" className="panel-button" data-pad-key="Y" disabled={inCloud.length === 0} onClick={() => void start("download", inCloud)}>
-                  <CloudIcon name="fetch" />
+                  <LineIcon name="fetch" />
                   {withCount(tr("Download"), inCloud.length)}
                 </button>
                 {/* No letter of the controller: View/Select is the gear, always. */}
@@ -600,7 +600,7 @@ function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetU
   const hint = row.usable ? stateHint(row) : tr("This system cannot use this folder name: it stays in the cloud.");
   const words = (
     <>
-      <CloudIcon name={row.state} size={18} />
+      <LineIcon name={row.state} size={18} />
       <span>{stateText(row)}</span>
     </>
   );
@@ -630,7 +630,7 @@ function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetU
       <td className="cloud-col-profile">
         <span className="cloud-name" title={row.name}>
           {row.favorite && <Icon name="star" size={15} />}
-          {row.isGroup && <CloudIcon name="group" />}
+          {row.isGroup && <LineIcon name="group" />}
           <span>{row.name}</span>
         </span>
       </td>

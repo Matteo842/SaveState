@@ -70,6 +70,21 @@ pub enum RestoreRequest {
     Loose { archive: PathBuf },
 }
 
+/// `settings.json`: which theme is used on each side. 3.x does not know
+/// them, and keeps them when it saves.
+const THEME_DARK: &str = "theme_dark";
+const THEME_LIGHT: &str = "theme_light";
+
+/// The id of a theme is also the name of its file: a-z, 0-9 and `-`, 40 at
+/// most, as `readTheme` of the page (`ui/src/common/themeFile.ts`).
+fn is_theme_id(id: &str) -> bool {
+    (1..=40).contains(&id.len())
+        && !id.starts_with('-')
+        && id
+            .bytes()
+            .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-'))
+}
+
 /// The running programs as the engine asks for them.
 struct RunningPrograms(Box<dyn ProcessList>);
 
@@ -302,6 +317,10 @@ impl AppService {
                 .map(|sandbox| sandbox.root().display().to_string()),
             backup_dir: settings.backup_base_dir.display().to_string(),
             theme: theme.to_string(),
+            // As they are written: the page looks for them among its themes, and
+            // says in the log when one is not there.
+            theme_dark: text(THEME_DARK, "dark"),
+            theme_light: text(THEME_LIGHT, "light"),
             language: text("language", "auto"),
             show_profile_icons: settings
                 .extra
@@ -478,12 +497,22 @@ impl AppService {
         Ok(report)
     }
 
-    /// Saves the theme chosen with the sun/moon button.
+    /// Saves the side in use, `dark` or `light` (the sun/moon button), and
+    /// with `id` also the theme of that side (the settings). `theme` stays
+    /// one of the two values 3.x knows.
     ///
     /// # Errors
-    /// Outside the sandbox, or `settings.json` cannot be saved.
-    pub fn set_theme(&self, theme: &str) -> Result<(), ServiceError> {
-        let theme = if theme == "light" { "light" } else { "dark" };
+    /// An `id` that is not one, outside the sandbox, or `settings.json`
+    /// cannot be saved.
+    pub fn set_theme(&self, theme: &str, id: Option<&str>) -> Result<(), ServiceError> {
+        let (theme, key) = if theme == "light" {
+            ("light", THEME_LIGHT)
+        } else {
+            ("dark", THEME_DARK)
+        };
+        if id.is_some_and(|id| !is_theme_id(id)) {
+            return Err(ServiceError::InvalidValue("theme"));
+        }
         let mut store = self.store();
         self.before_change(&store)?;
         // The mirror of settings.json goes into the backup folder.
@@ -492,6 +521,11 @@ impl AppService {
             settings
                 .extra
                 .insert("theme".to_string(), Value::String(theme.to_string()));
+            if let Some(id) = id {
+                settings
+                    .extra
+                    .insert(key.to_string(), Value::String(id.to_string()));
+            }
         })?;
         Ok(())
     }

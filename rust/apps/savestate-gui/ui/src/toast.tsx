@@ -12,7 +12,10 @@ import type { ToastContent, ToastGame } from "./api/types";
 import { initLanguage } from "./common/i18n";
 import { oneLine } from "./common/log";
 import { cloudText, noticeText } from "./common/notices";
+import { choiceOf, showTheme, themeOf } from "./common/theme";
 import { NotificationPopup } from "./gui_components/NotificationPopup";
+import "./common/themes.css";
+import "./common/lines.css";
 import "./toast.css";
 
 async function start() {
@@ -30,7 +33,7 @@ async function start() {
     return;
   }
   await initLanguage(first.language);
-  document.documentElement.dataset.theme = first.theme;
+  showTheme(themeOf(choiceOf(first)));
 
   const { title, message } = noticeText(first);
   void invoke("log_message", { level: "info", text: `Notification: "${title}": ${oneLine(message)}` });

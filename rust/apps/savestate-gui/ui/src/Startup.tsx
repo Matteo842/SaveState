@@ -6,9 +6,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Service } from "./api/service";
-import { type AppInfo, asErrorView, type ConfigProblem, type ProfileRow, type StartupView, type Theme } from "./api/types";
+import { type AppInfo, asErrorView, type ConfigProblem, type ProfileRow, type StartupView } from "./api/types";
 import { type FirstList, readFirstList } from "./common/firstDrawing";
 import { initLanguage } from "./common/i18n";
+import { choiceOf, showTheme, themeOf } from "./common/theme";
 import { useMessageBox } from "./dialogs/Dialog";
 import { FirstLaunchDialog } from "./dialogs/FirstLaunchDialog";
 import { StartupDialog } from "./dialogs/StartupDialog";
@@ -31,10 +32,6 @@ interface Home {
   info: AppInfo;
   notes: ConfigProblem[];
   list: FirstList;
-}
-
-export function themeOf(info: AppInfo): Theme {
-  return info.theme === "light" ? "light" : "dark";
 }
 
 /** No answer: an empty list, and the reason in the log. */
@@ -70,7 +67,7 @@ export function Startup({ service, info, first, list }: Props) {
       // The answers may have changed the language and the theme.
       const fresh = await service.appInfo().catch(() => info);
       await initLanguage(fresh.language);
-      document.documentElement.dataset.theme = themeOf(fresh);
+      showTheme(themeOf(choiceOf(fresh)));
       setHome({ info: fresh, notes: now.notes, list: await firstList(service) });
       service.startupDone().catch((error) => service.logMessage("error", `start: ${asErrorView(error).message}`));
     },
@@ -102,7 +99,7 @@ export function Startup({ service, info, first, list }: Props) {
   }, [kind, look, service]);
 
   if (home) {
-    return <MainWindow service={service} info={home.info} firstTheme={themeOf(home.info)} firstList={home.list} notes={home.notes} />;
+    return <MainWindow service={service} info={home.info} firstList={home.list} notes={home.notes} />;
   }
   const drag = { onMouseDown: (event: React.MouseEvent) => event.button === 0 && void service.startDragging() };
   return (

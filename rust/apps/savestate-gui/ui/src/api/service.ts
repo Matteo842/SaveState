@@ -73,6 +73,7 @@ import type {
   ToastArgs,
   UpdateState,
 } from "./types";
+import type { Side } from "../common/themeFile";
 import { asErrorView } from "./types";
 
 export interface Service {
@@ -88,7 +89,8 @@ export interface Service {
   setFavorite(profile: string, favorite: boolean): Promise<void>;
   setLock(profile: string, archive: string | null): Promise<void>;
   deleteBackups(profile: string, archives: string[]): Promise<DeleteReport>;
-  setTheme(theme: string): Promise<void>;
+  /** The side in use; with `id` also the theme of that side. */
+  setTheme(side: Side, id?: string): Promise<void>;
   runBackup(request: BackupRequest): Promise<JobReport>;
   previewRestore(request: RestoreRequest): Promise<RestorePreview>;
   /** The disk an xemu profile is restored into; null for the other profiles. */
@@ -325,7 +327,7 @@ async function tauriService(): Promise<Service> {
     setFavorite: (profile, favorite) => call("set_favorite", { profile, favorite }),
     setLock: (profile, archive) => call("set_lock", { profile, archive }),
     deleteBackups: (profile, archives) => call("delete_backups", { profile, archives }),
-    setTheme: (theme) => call("set_theme", { theme }),
+    setTheme: (side, id) => call("set_theme", { theme: side, id: id ?? null }),
     runBackup: (request) => call("run_backup", { request }),
     previewRestore: (request) => call("preview_restore", { request }),
     restoreDisk: (profile) => call("restore_disk", { profile }),

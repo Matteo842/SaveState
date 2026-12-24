@@ -1875,5 +1875,9 @@
   "{0} backups": "Копий: {0}",
   "Group ({0})": "Группа ({0})",
   "just now": "только что",
-  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "Затем самые старые удаляются из облака, но не с этого ПК. Заблокированные копии остаются."
+  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "Затем самые старые удаляются из облака, но не с этого ПК. Заблокированные копии остаются.",
+  "Themes": "Темы",
+  "Dark": "Тёмная",
+  "Light": "Светлая",
+  "The sun and moon button at the top switches between {0} and {1}.": "Кнопка с солнцем и луной вверху переключает темы: {0} и {1}."
 }
