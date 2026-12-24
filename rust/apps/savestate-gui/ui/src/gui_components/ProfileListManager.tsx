@@ -4,12 +4,12 @@
 // selected row. One scroll box holds the header (sticky) and the rows, so
 // the scrollbar runs beside both, as in 3.4.
 
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { type CSSProperties, useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { ProfileRow } from "../api/types";
 import { errorLine } from "../common/errors";
-import { backupInfo } from "../common/format";
 import { tr } from "../common/i18n";
 import { Icon, TrashIcon } from "./svg_icons";
+import { useBackupInfo, useInfoWidth } from "./useBackupInfo";
 
 export interface Selection {
   /** Selected profile ids, in table order. */
@@ -32,15 +32,6 @@ export function visibleSelection(rows: ProfileRow[], selection: Selection): Sele
   const { anchor } = selection;
   return { ids, anchor: anchor !== null && shown.has(anchor) ? anchor : (ids[0] ?? null) };
 }
-
-/** Width of the Backup Info column in 3.4 (the English texts fit in it). */
-const INFO_MIN_WIDTH = 216;
-/** Room around the Backup Info text: 7 px padding on the right, 3 px on the left. */
-const INFO_TEXT_MARGIN = 10;
-
-/** The longest usual text, which keeps the place of the backups not counted yet. */
-const LONG_COUNT = 99;
-const LONG_DATE = "2026-12-28T20:58:00";
 
 interface Props {
   rows: ProfileRow[];
@@ -105,8 +96,8 @@ export function ProfileListManager({
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const multi = selection.ids.length > 1;
-  /** The width kept for the texts that were missing. */
-  const keptWidth = useRef(0);
+  const infos = useBackupInfo(rows);
+  useInfoWidth(scroller, infos);
 
   // Keep the anchor row in view when the arrow keys move it.
   useEffect(() => {
@@ -114,24 +105,6 @@ export function ProfileListManager({
     const row = scroller.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(selection.anchor)}"]`);
     row?.scrollIntoView({ block: "nearest" });
   }, [selection.anchor]);
-
-  // Backup Info grows with its longest text, as the 3.x column does (Qt
-  // ResizeToContents), so a translated text is never cut or drawn over the
-  // name; the Profile column gets what is left. Never narrower than 3.4.
-  useLayoutEffect(() => {
-    const table = scroller.current;
-    // No rows (empty state): keep the width the column has.
-    if (!table || rows.length === 0) return;
-    const range = document.createRange();
-    let widest = 0;
-    for (const cell of table.querySelectorAll(".col-info")) {
-      range.selectNodeContents(cell);
-      widest = Math.max(widest, range.getBoundingClientRect().width);
-    }
-    const width = Math.max(INFO_MIN_WIDTH, keptWidth.current, Math.ceil(widest) + INFO_TEXT_MARGIN);
-    if (counting) keptWidth.current = width;
-    table.style.setProperty("--info-width", `${width}px`);
-  }, [rows, counting]);
 
   const onRowClick = (event: MouseEvent, row: ProfileRow) => {
     onSelectionChange(nextSelection(rows, selection, row.id, { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey }));
@@ -168,7 +141,8 @@ export function ProfileListManager({
         <div className="cell col-delete" />
       </div>
       <div className="profile-rows" role="rowgroup">
-        {rows.map((row) => {
+        {rows.map((row, at) => {
+          const info = infos[at];
           const selected = selection.ids.includes(row.id);
           const icon = iconFor(row);
           const goesUp = uploading?.ids.includes(row.id);
@@ -222,11 +196,13 @@ export function ProfileListManager({
                   </span>
                 )}
               </div>
-              <div className="cell col-info">
-                {counting ? (
-                  <span className="not-counted">{backupInfo({ ...row, backupCount: LONG_COUNT, lastBackup: LONG_DATE })}</span>
-                ) : (
-                  backupInfo(row)
+              <div className="cell col-info" title={counting ? undefined : info.exact}>
+                {!counting && (
+                  <span>
+                    {info.count && <span className="info-count">{info.count}</span>}
+                    {info.count && info.age && <span className="info-count"> · </span>}
+                    {info.age}
+                  </span>
                 )}
               </div>
               <div className="cell col-delete">

@@ -1870,5 +1870,9 @@
   "It works behind routers and firewalls. Turn it off only if your server asks for it.": "Работает за роутерами и брандмауэрами. Отключайте, только если этого требует сервер.",
   "Another way to send the password. Turn it on only if your server asks for it.": "Другой способ отправки пароля. Включайте, только если этого требует сервер.",
   "Off: the backups stay in the folder of this computer.": "Выключено: резервные копии остаются в папке на этом компьютере.",
-  "First it takes what other computers sent to the server.": "Сначала получает то, что другие компьютеры отправили на сервер."
+  "First it takes what other computers sent to the server.": "Сначала получает то, что другие компьютеры отправили на сервер.",
+  "{0} backup": "Копий: {0}",
+  "{0} backups": "Копий: {0}",
+  "Group ({0})": "Группа ({0})",
+  "just now": "только что"
 }

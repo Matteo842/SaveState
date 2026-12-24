@@ -1,15 +1,19 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it } from "vitest";
 import type { ProfileRow } from "../api/types";
 import {
   backupInfo,
+  backupInfoText,
   backupLabel,
   baseName,
   displayNameFromBackup,
   escapeHtml,
+  formatAge,
   formatDateTime,
   formatSize,
   parseLocal,
 } from "./format";
+import { initLanguage } from "./i18n";
 
 function row(overrides: Partial<ProfileRow>): ProfileRow {
   return {
@@ -44,23 +48,26 @@ describe("format", () => {
     expect(formatDateTime("2026-12-12T09:20:00", "it-IT")).toBe("12/12/2026 09:20");
   });
 
-  it("writes Backup Info like profile_list_manager.py", () => {
+  it("writes how many backups there are and how old the last one is", () => {
     const at = "2026-12-12T09:20:00";
-    expect(backupInfo(row({ backupCount: 5, lastBackup: at }), "it-IT")).toBe(
-      "Backups: 5 | Last: 12/12/2026 09:20",
-    );
-    expect(backupInfo(row({ backupCount: 1, lastBackup: at }), "it-IT")).toBe(
-      "Backup: 1 | Last: 12/12/2026 09:20",
-    );
-    expect(backupInfo(row({}))).toBe("No backups");
+    const now = new Date(2026, 11, 12, 11, 30).getTime();
+    const text = (overrides: Partial<ProfileRow>) => backupInfoText(backupInfo(row(overrides), now, "it-IT"));
+    expect(text({ backupCount: 5, lastBackup: at })).toBe("5 backups · 2 hours ago");
+    expect(text({ backupCount: 1, lastBackup: at })).toBe("1 backup · 2 hours ago");
+    expect(text({})).toBe("No backups");
+    expect(text({ listError: "access denied" })).toBe("Error");
     const members = [
       { id: "a", name: "A", unsupported: null },
       { id: "b", name: "B", unsupported: null },
     ];
-    expect(backupInfo(row({ isGroup: true, members, backupCount: 3, lastBackup: at }), "it-IT")).toBe(
-      "Group (2) | Last: 12/12/2026 09:20",
-    );
-    expect(backupInfo(row({ isGroup: true, members }))).toBe("Group (2 profiles)");
+    expect(text({ isGroup: true, members, backupCount: 3, lastBackup: at })).toBe("Group (2) · 2 hours ago");
+    expect(text({ isGroup: true, members })).toBe("Group (2) · No backups");
+  });
+
+  it("keeps the exact date for the hint of the mouse", () => {
+    const now = new Date(2026, 11, 12, 11, 30).getTime();
+    expect(backupInfo(row({ backupCount: 5, lastBackup: "2026-12-12T09:20:00" }), now, "it-IT").exact).toBe("12/12/2026 09:20");
+    expect(backupInfo(row({}), now).exact).toBeUndefined();
   });
 
   it("cleans backup file names like core_logic", () => {
@@ -77,5 +84,57 @@ describe("format", () => {
     expect(formatSize(5 * 1024 * 1024)).toBe("5.0 MB");
     expect(baseName("C:\\Backups\\X\\b.zip")).toBe("b.zip");
     expect(baseName("/home/x/a.zip")).toBe("a.zip");
+  });
+});
+
+describe("the age of a backup", () => {
+  const NOW = new Date(2026, 11, 12, 10, 0, 0);
+  const age = (iso: string) => formatAge(iso, NOW.getTime(), "it-IT");
+
+  it.each([
+    ["2026-12-12T10:00:00", "just now"],
+    ["2026-12-12T09:59:01", "just now"],
+    ["2026-12-12T09:59:00", "1 minute ago"],
+    ["2026-12-12T09:58:00", "2 minutes ago"],
+    ["2026-12-12T09:00:01", "59 minutes ago"],
+    ["2026-12-12T09:00:00", "1 hour ago"],
+    ["2026-12-12T07:30:00", "2 hours ago"],
+    ["2026-12-11T10:00:01", "23 hours ago"],
+    ["2026-12-11T10:00:00", "yesterday"],
+    ["2026-12-11T00:00:00", "yesterday"],
+    ["2026-12-10T23:59:00", "2 days ago"],
+    ["2026-11-12T10:00:00", "30 days ago"],
+    ["2026-11-11T23:59:00", "11/11/2026"],
+    ["2019-02-03T08:00:00", "03/02/2019"],
+  ])("%s is %s", (iso, text) => expect(age(iso)).toBe(text));
+
+  it("is a date when the time is in the future", () => {
+    expect(age("2026-12-12T10:03:00")).toBe("12/12/2026");
+    expect(age("2027-01-05T10:00:00")).toBe("05/01/2027");
+    // A minute is only the clock of the Home, which is read once a minute.
+    expect(age("2026-12-12T10:01:15")).toBe("just now");
+  });
+
+  it("does not break on a time it cannot read", () => {
+    expect(age("yesterday")).toBe("???");
+    expect(age("")).toBe("???");
+  });
+
+  describe("in the language of the program", () => {
+    afterEach(async () => void (await initLanguage("en")));
+
+    const MINUTES = ["2026-12-12T09:59:00", "2026-12-12T09:58:00", "2026-12-12T09:55:00", "2026-12-12T09:39:00"];
+    it.each([
+      ["it", ["1 minuto fa", "2 minuti fa", "5 minuti fa", "21 minuti fa"], "proprio ora", "ieri"],
+      ["de", ["vor 1 Minute", "vor 2 Minuten", "vor 5 Minuten", "vor 21 Minuten"], "gerade eben", "gestern"],
+      ["ru", ["1 минуту назад", "2 минуты назад", "5 минут назад", "21 минуту назад"], "только что", "вчера"],
+      ["ja", ["1 分前", "2 分前", "5 分前", "21 分前"], "たった今", "昨日"],
+      ["zh_CN", ["1分钟前", "2分钟前", "5分钟前", "21分钟前"], "刚刚", "昨天"],
+    ])("%s", async (language, minutes, justNow, yesterday) => {
+      await initLanguage(language);
+      expect(MINUTES.map(age)).toEqual(minutes);
+      expect(age("2026-12-12T10:00:00")).toBe(justNow);
+      expect(age("2026-12-11T09:00:00")).toBe(yesterday);
+    });
   });
 });

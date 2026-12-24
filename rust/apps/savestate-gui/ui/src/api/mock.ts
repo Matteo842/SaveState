@@ -69,7 +69,7 @@ interface MockProfile {
   auto?: AutoBackupEdit;
   favorite: boolean;
   note?: string;
-  /** Backups, newest first, as minutes before 12/12/2026 10:00. */
+  /** Backups, newest first, as minutes before the start of the page. */
   backups: number[];
   locked?: number;
   members?: string[];
@@ -86,9 +86,13 @@ function letterIcon(letter: string, color: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+/** In minutes. */
+const HOUR = 60;
+const DAY = 24 * HOUR;
+
 const PROFILES: MockProfile[] = [
   { name: "Hollow Lantern", favorite: true, note: "Chapter 3, before the boss.", backups: [40, 95, 160, 220, 300], locked: 2 },
-  { name: "Pixel Knights", favorite: true, backups: [26, 130] },
+  { name: "Pixel Knights", favorite: true, backups: [0, 130] },
   { name: "Starfall Odyssey", favorite: true, backups: [19, 75, 200] },
   {
     name: "Clockwork Garden",
@@ -103,17 +107,18 @@ const PROFILES: MockProfile[] = [
       syncOnline: false,
     },
   },
-  { name: "Ember Tactics", favorite: false, backups: [61, 240] },
+  { name: "Ember Tactics", favorite: false, backups: [2 * HOUR + 5, 5 * HOUR] },
   { name: "Frostbite Harbor", favorite: false, backups: [] },
-  { name: "Lunar Farm", favorite: false, backups: [68] },
-  { name: "Neon Drift", favorite: false, backups: [90, 150, 210] },
+  { name: "Lunar Farm", favorite: false, backups: [DAY + 5] },
+  { name: "Neon Drift", favorite: false, backups: [21 * DAY, 22 * DAY, 23 * DAY] },
   { name: "Quiet Meadow", favorite: false, backups: [] },
-  { name: "Rune Forge", favorite: false, backups: [120] },
-  { name: "Tidal Echo", favorite: false, backups: [33, 81] },
+  { name: "Rune Forge", favorite: false, backups: [90 * DAY] },
+  { name: "Tidal Echo", favorite: false, backups: [5 * DAY, 9 * DAY] },
   { name: "Weekend Pack", favorite: false, backups: [], members: ["Rune Forge", "Tidal Echo"] },
 ];
 
-const BASE = new Date(2026, 11, 12, 10, 0, 0).getTime();
+/** Now: the Home says how old a backup is. */
+const BASE = Date.now();
 
 function iso(time: number): string {
   const date = new Date(time);

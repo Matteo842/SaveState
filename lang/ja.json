@@ -1870,5 +1870,9 @@
   "It works behind routers and firewalls. Turn it off only if your server asks for it.": "ルーターやファイアウォールの内側でも動作します。サーバーが求める場合のみオフにしてください。",
   "Another way to send the password. Turn it on only if your server asks for it.": "パスワードの別の送信方式です。サーバーが求める場合のみオンにしてください。",
   "Off: the backups stay in the folder of this computer.": "オフ：バックアップはこのパソコンのフォルダーに残ります。",
-  "First it takes what other computers sent to the server.": "先に、ほかのパソコンがサーバーに送ったものを取り込みます。"
+  "First it takes what other computers sent to the server.": "先に、ほかのパソコンがサーバーに送ったものを取り込みます。",
+  "{0} backup": "バックアップ {0} 個",
+  "{0} backups": "バックアップ {0} 個",
+  "Group ({0})": "グループ ({0})",
+  "just now": "たった今"
 }

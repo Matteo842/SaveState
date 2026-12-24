@@ -1870,5 +1870,9 @@
   "It works behind routers and firewalls. Turn it off only if your server asks for it.": "可在路由器和防火墙后正常工作。仅当服务器要求时才关闭。",
   "Another way to send the password. Turn it on only if your server asks for it.": "另一种发送密码的方式。仅当服务器要求时才开启。",
   "Off: the backups stay in the folder of this computer.": "关闭时：备份只保留在本机文件夹中。",
-  "First it takes what other computers sent to the server.": "先获取其他电脑发送到服务器的内容。"
+  "First it takes what other computers sent to the server.": "先获取其他电脑发送到服务器的内容。",
+  "{0} backup": "{0} 个备份",
+  "{0} backups": "{0} 个备份",
+  "Group ({0})": "分组（{0}）",
+  "just now": "刚刚"
 }

@@ -540,8 +540,8 @@ button:disabled .inline-svg {
 }
 
 .col-info {
-  /* Set by ProfileListManager from the longest text (at least 216 px). */
-  width: var(--info-width, 216px);
+  /* Set by useBackupInfo.ts: room for the longest text it can have. */
+  width: var(--info-width, 190px);
   justify-content: flex-end;
   padding-right: 7px;
   white-space: nowrap;
@@ -608,9 +608,9 @@ button:disabled .inline-svg {
   object-fit: contain;
 }
 
-/* The text of the backups comes when they are counted: here its place. */
-.not-counted {
-  visibility: hidden;
+/* The age is what one looks for: the number stays behind it. */
+.info-count {
+  color: var(--status-text);
 }
 
 /* Selected: #2A2A2A and a 4 px accent bar under the row (single) or on

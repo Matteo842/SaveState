@@ -1870,5 +1870,9 @@
   "It works behind routers and firewalls. Turn it off only if your server asks for it.": "Funktioniert hinter Routern und Firewalls. Nur ausschalten, wenn Ihr Server es verlangt.",
   "Another way to send the password. Turn it on only if your server asks for it.": "Eine andere Art, das Passwort zu senden. Nur einschalten, wenn Ihr Server es verlangt.",
   "Off: the backups stay in the folder of this computer.": "Aus: Die Backups bleiben im Ordner auf diesem Computer.",
-  "First it takes what other computers sent to the server.": "Holt zuerst, was andere Computer an den Server gesendet haben."
+  "First it takes what other computers sent to the server.": "Holt zuerst, was andere Computer an den Server gesendet haben.",
+  "{0} backup": "{0} Backup",
+  "{0} backups": "{0} Backups",
+  "Group ({0})": "Gruppe ({0})",
+  "just now": "gerade eben"
 }

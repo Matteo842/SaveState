@@ -1,6 +1,6 @@
 // format.ts — dates, sizes and the "Backup Info" text, as 3.x shows them.
 
-import { tr } from "./i18n";
+import { currentLanguage, tr, trn } from "./i18n";
 import type { ProfileRow } from "../api/types";
 
 /** Text of the user (a profile name) inside a message with <b> and <br>. */
@@ -54,6 +54,22 @@ export function parseLocal(iso: string): Date | null {
   );
 }
 
+/** Making one costs much more than using it, and the Home can have 1000 rows. */
+const formatters = new Map<string, { day: Intl.DateTimeFormat; time: Intl.DateTimeFormat }>();
+const relative = new Map<string, Intl.RelativeTimeFormat>();
+
+function dateFormatters(locale: string | undefined) {
+  let made = formatters.get(locale ?? "");
+  if (!made) {
+    made = {
+      day: new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }),
+      time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }),
+    };
+    formatters.set(locale ?? "", made);
+  }
+  return made;
+}
+
 /**
  * Short date and time in the user's format, like QLocale.toString(dt,
  * ShortFormat) in 3.x with the Windows regional settings ("12/12/2026 09:20"
@@ -62,25 +78,77 @@ export function parseLocal(iso: string): Date | null {
 export function formatDateTime(iso: string, locale?: string): string {
   const date = parseLocal(iso);
   if (!date) return "???";
-  const day = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+  const { day, time } = dateFormatters(locale);
   return `${day.format(date)} ${time.format(date)}`;
 }
 
-/** The "Backup Info" column (profile_list_manager.py, update_profile_table). */
-export function backupInfo(row: ProfileRow, locale?: string): string {
-  // 3.x showed "No backups" when the folder could not be read; 4.0 says so.
-  if (row.listError) return tr("Error");
-  if (row.isGroup) {
-    const members = row.members.length;
-    return row.lastBackup
-      ? tr("Group ({0}) | Last: {1}", members, formatDateTime(row.lastBackup, locale))
-      : tr("Group ({0} profiles)", members);
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+/** `now` is up to a minute old (useBackupInfo.ts): a backup made in the
+ *  meantime is not one of the future. */
+const NOW_CAN_BE_LATE = 2 * MINUTE;
+/** From here on an age says less than the date. */
+const OLDEST_AGE_DAYS = 30;
+
+/** The days between two dates of the calendar, whatever the hour is. */
+function calendarDays(from: Date, to: Date): number {
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return (day(to) - day(from)) / (24 * HOUR);
+}
+
+/**
+ * How old a backup is, in the language of the program: "just now", "5
+ * minutes ago", "2 hours ago", "yesterday", "3 days ago", then the date. Also
+ * a time in the future (the clock was changed) is a date.
+ */
+export function formatAge(iso: string, now: number, locale?: string): string {
+  const date = parseLocal(iso);
+  if (!date) return "???";
+  const passed = now - date.getTime();
+  const days = calendarDays(date, new Date(now));
+  if (passed < -NOW_CAN_BE_LATE || days > OLDEST_AGE_DAYS) return dateFormatters(locale).day.format(date);
+  if (passed < MINUTE) return tr("just now");
+  const language = currentLanguage().replace("_", "-");
+  let words = relative.get(language);
+  if (!words) {
+    words = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+    relative.set(language, words);
   }
-  if (row.backupCount === 0 || !row.lastBackup) return tr("No backups");
-  const last = formatDateTime(row.lastBackup, locale);
-  const label = row.backupCount === 1 ? tr("Backup") : tr("Backups");
-  return `${label}: ${row.backupCount} | ${tr("Last")}: ${last}`;
+  if (passed < HOUR) return words.format(-Math.floor(passed / MINUTE), "minute");
+  if (passed < 24 * HOUR) return words.format(-Math.floor(passed / HOUR), "hour");
+  // The day the clocks go back has 25 hours.
+  return words.format(-Math.max(1, days), "day");
+}
+
+/** The "Backup Info" column: "5 backups" and "2 hours ago". One of the two
+ *  can be empty. */
+export interface BackupInfo {
+  count: string;
+  age: string;
+  /** Date and time of the last backup, for the hint of the mouse. */
+  exact?: string;
+}
+
+export const countText = (backups: number) => trn("{0} backup", "{0} backups", backups);
+export const groupText = (members: number) => tr("Group ({0})", members);
+
+export function backupInfo(row: ProfileRow, now: number, locale?: string): BackupInfo {
+  // 3.x showed "No backups" when the folder could not be read; 4.0 says so.
+  if (row.listError) return { count: "", age: tr("Error") };
+  const none = row.backupCount === 0 || !row.lastBackup;
+  if (none && !row.isGroup) return { count: tr("No backups"), age: "" };
+  const count = row.isGroup ? groupText(row.members.length) : countText(row.backupCount);
+  if (!row.lastBackup) return { count, age: tr("No backups") };
+  return {
+    count,
+    age: formatAge(row.lastBackup, now, locale),
+    exact: formatDateTime(row.lastBackup, locale),
+  };
+}
+
+/** The whole text of the cell. */
+export function backupInfoText({ count, age }: BackupInfo): string {
+  return count && age ? `${count} · ${age}` : count || age;
 }
 
 /** "Backup_Hollow Lantern_20261212_092000.zip" → "Backup_Hollow Lantern" (core_logic). */
