@@ -50,7 +50,7 @@ import { type MenuActions, ProfileContextMenu } from "./gui_components/ProfileCo
 import { NOTE_HIDE_DELAY, type NoteAnchor, NotePopupWidget } from "./gui_components/NotePopupWidget";
 import { ProfileEditor } from "./gui_components/ProfileEditor";
 import { RowIcon } from "./gui_components/ProfileIcon";
-import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
+import { NO_SELECTION, ProfileListManager, type Selection, visibleSelection } from "./gui_components/ProfileListManager";
 import { useSearch } from "./gui_components/SearchOverlay";
 import { UpdateIndicator } from "./gui_components/UpdateIndicator";
 import { useProfileSearch } from "./gui_components/useProfileSearch";
@@ -129,7 +129,8 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   /** The number of the last reading of the list: an older one that ends
    *  after it is left out. */
   const lastReading = useRef(0);
-  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
+  /** Also the rows hidden by the search: the actions use `selection`. */
+  const [wholeSelection, setSelection] = useState<Selection>(NO_SELECTION);
   const [backupMode, setBackupMode] = useState<"single" | "all">("single");
   const [job, setJob] = useState<Job | null>(null);
   const [status, setStatus] = useState("");
@@ -374,8 +375,9 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
     return term ? profiles.filter((row) => row.name.toLowerCase().includes(term)) : profiles;
   }, [profiles, search]);
 
-  const selectedRows = profiles.filter((row) => selection.ids.includes(row.id));
-  const current = profiles.find((row) => row.id === selection.anchor) ?? selectedRows[0];
+  const selection = useMemo(() => visibleSelection(visibleRows, wholeSelection), [visibleRows, wholeSelection]);
+  const selectedRows = visibleRows.filter((row) => selection.ids.includes(row.id));
+  const current = visibleRows.find((row) => row.id === selection.anchor) ?? selectedRows[0];
   const hasSelection = selectedRows.length > 0;
   const hasProfiles = profiles.length > 0;
   const busy = job !== null;

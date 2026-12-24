@@ -20,6 +20,19 @@ export interface Selection {
 
 export const NO_SELECTION: Selection = { ids: [], anchor: null };
 
+/**
+ * The part of the selection that is on screen. The buttons work on this one:
+ * 3.x also acted on the selected rows that the search had hidden. The whole
+ * selection comes back when the search closes.
+ */
+export function visibleSelection(rows: ProfileRow[], selection: Selection): Selection {
+  const shown = new Set(rows.map((row) => row.id));
+  const ids = selection.ids.filter((id) => shown.has(id));
+  if (ids.length === selection.ids.length) return selection;
+  const { anchor } = selection;
+  return { ids, anchor: anchor !== null && shown.has(anchor) ? anchor : (ids[0] ?? null) };
+}
+
 /** Width of the Backup Info column in 3.4 (the English texts fit in it). */
 const INFO_MIN_WIDTH = 216;
 /** Room around the Backup Info text: 7 px padding on the right, 3 px on the left. */

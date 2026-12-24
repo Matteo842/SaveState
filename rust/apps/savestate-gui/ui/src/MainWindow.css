@@ -468,6 +468,8 @@ button:disabled .inline-svg {
   min-height: 0;
   overflow-y: scroll;
   overflow-x: hidden;
+  /* The sticky header covers the top: a row scrolled into view stops below it. */
+  scroll-padding-top: 36px;
   padding: 2px 3px;
   background: var(--input-bg);
   border: 1px solid var(--input-border);
