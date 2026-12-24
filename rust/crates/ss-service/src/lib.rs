@@ -17,6 +17,7 @@
 mod auto_backup;
 mod batch;
 mod cloud;
+mod cloud_compare;
 mod cloud_panel;
 mod cloud_setup;
 mod computer;
@@ -56,6 +57,7 @@ pub use cloud::{
     CloudDirection, CloudFailure, CloudFolderRow, CloudLinkTarget, CloudStatusView, CloudSyncView,
     OnlineSyncView,
 };
+pub use cloud_compare::CloudComparedRow;
 pub use cloud_panel::{
     CloudAutoLinkView, CloudDeleteView, CloudLinkInfo, CloudLocalRow, CloudLocalView,
     CloudProfileRow, LinkCandidate,

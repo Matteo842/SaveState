@@ -354,7 +354,10 @@ fn plan_upload_once(
                     let kept =
                         rotation_keeps(&remote_backups, &uploads, locked, keep, &policy.time_zone);
                     uploads.retain(|(backup, _)| {
-                        let keep_it = kept.contains(backup.name.as_str());
+                        // The locked one goes up whatever its age: it is
+                        // the backup somebody wants to be sure of.
+                        let keep_it = locked == Some(backup.name.as_str())
+                            || kept.contains(backup.name.as_str());
                         if !keep_it {
                             out.skipped.push(Skipped {
                                 folder: folder.folder.as_str().to_owned(),
@@ -394,7 +397,8 @@ fn plan_upload_once(
 
 /// Names kept by the cloud rotation: the newest `keep` of the remote
 /// backups plus the planned uploads, by the time in their name. The locked
-/// backup does not count and is never deleted (as `ss_archive::rotate`).
+/// backup is not among them: it does not count, always goes up and is never
+/// deleted (as `ss_archive::rotate`).
 fn rotation_keeps<'a>(
     remote: &[&'a RemoteFile],
     uploads: &[(&'a LocalBackup, Option<u64>)],
@@ -406,7 +410,7 @@ fn rotation_keeps<'a>(
     for file in remote {
         pool.push(Ranked {
             name: &file.name,
-            time: remote_time(file, time_zone),
+            time: time_of_remote(file, time_zone).unwrap_or_default(),
         });
     }
     for (backup, _) in uploads {
@@ -423,14 +427,13 @@ fn rotation_keeps<'a>(
     pool.into_iter().take(keep).map(|r| r.name).collect()
 }
 
-/// Time in the name, else the server's time in local time.
-fn remote_time(file: &RemoteFile, time_zone: &TimeZone) -> DateTime {
-    time_in_name(&file.name)
-        .or_else(|| {
-            file.modified
-                .map(|ts| ts.to_zoned_datetime(time_zone.clone()).datetime())
-        })
-        .unwrap_or_default()
+/// Time in the name, else the server's time in local time; `None` when
+/// neither is known.
+pub(super) fn time_of_remote(file: &RemoteFile, time_zone: &TimeZone) -> Option<DateTime> {
+    time_in_name(&file.name).or_else(|| {
+        file.modified
+            .map(|ts| ts.to_zoned_datetime(time_zone.clone()).datetime())
+    })
 }
 
 #[cfg(test)]

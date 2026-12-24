@@ -101,6 +101,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
   const [signIn, setSignIn] = useState<GoogleAddress | null>(null);
   /** Grows at each change of connection: an answer of an older one is dropped. */
   const turn = useRef(0);
+  const readings = useRef({ asked: 0, shown: 0 });
   const running = useRef(false);
   const signInCancelled = useRef(false);
   const provider = setup?.activeProvider ?? "google_drive";
@@ -136,12 +137,21 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     }
   }, [service, addLog]);
 
+  /** This computer, compared by the engine with the last listing of the
+   *  cloud. Two readings can cross: the one asked last wins. */
   const loadLocal = useCallback(async () => {
+    const mine = ++readings.current.asked;
+    const isOld = () => mine < readings.current.shown;
     try {
-      setLocal(await service.cloudLocal());
+      const view = await service.cloudLocal();
+      if (isOld()) return;
+      setLocal(view);
     } catch (error) {
       addLog(`cloud, local backups: ${asErrorView(error).message}`);
+      if (isOld()) return;
+      setLocal((current) => current && { ...current, compared: null });
     }
+    readings.current.shown = mine;
   }, [service, addLog]);
 
   const drop = useCallback(() => {
@@ -156,6 +166,8 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     try {
       const folders = await service.cloudFolders();
       if (mine !== turn.current) return null;
+      await loadLocal();
+      if (mine !== turn.current) return null;
       setRemote(folders);
       setConnection("on");
       return null;
@@ -167,7 +179,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       setRemote(null);
       return problem;
     }
-  }, [service, addLog]);
+  }, [service, addLog, loadLocal]);
 
   const refresh = async () => {
     void loadLocal();
@@ -175,6 +187,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     const mine = turn.current;
     try {
       const folders = await service.cloudFolders();
+      await loadLocal();
       if (mine === turn.current) setRemote(folders);
       return null;
     } catch (error) {
@@ -182,6 +195,8 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       addLog(`cloud: ${problem.message}`);
       if (mine !== turn.current) return null;
       if (connectionLost(problem.code)) drop();
+      // The engine does not trust the old listing any more.
+      void loadLocal();
       return problem;
     }
   };

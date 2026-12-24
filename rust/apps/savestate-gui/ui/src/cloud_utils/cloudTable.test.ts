@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CloudFolderRow, CloudLocalView } from "../api/types";
+import type { CloudComparedRow, CloudDifference, CloudFolderRow, CloudLocalView } from "../api/types";
 import { checkedFolders, clickRow, cloudRows, NO_TICKS, sortRows, storageCheck, toggleAll, toggleRow } from "./cloudTable";
 
 const local: CloudLocalView = {
@@ -15,6 +15,16 @@ const local: CloudLocalView = {
     { id: "3", name: "Pack", favorite: false, folders: ["Alpha", "Beta_"], isGroup: true },
     { id: "4", name: "Empty pack", favorite: false, folders: [], isGroup: true },
   ],
+  compared: null,
+};
+const NOTHING: CloudDifference = { toUpload: 0, toDownload: 0, different: 0, noRoom: 0, held: 0, leftOut: 0, olderInCloud: 0, unsure: 0 };
+/** As the engine answers: without numbers the folder is up to date. */
+const found = (name: string, numbers: Partial<CloudDifference> = {}): CloudComparedRow => {
+  const all = { ...NOTHING, ...numbers };
+  const { leftOut, olderInCloud, ...doubts } = all;
+  void leftOut;
+  void olderInCloud;
+  return { folder: name, ...all, upToDate: Object.values(doubts).every((count) => count === 0) };
 };
 const folder = (name: string, backups: number, size = 0, usable = true): CloudFolderRow => ({
   name,
@@ -49,15 +59,21 @@ describe("cloudRows", () => {
 });
 
 describe("what a row says", () => {
-  const named = (name: string, backups: number, stamp: string): CloudFolderRow => ({ ...folder(name, backups), newest: `Backup_${name}_${stamp}.zip` });
-  const states = (remote: CloudFolderRow[] | null, options = {}) =>
-    Object.fromEntries(cloudRows(local, remote, { showAll: true, ...options }).map((row) => [row.name, row.state]));
+  const both = [folder("Alpha", 3), folder("Beta_", 9)];
+  const list = (remote: CloudFolderRow[] | null, compared: CloudComparedRow[] | null) =>
+    cloudRows({ ...local, compared }, remote, { showAll: true });
+  const states = (remote: CloudFolderRow[] | null, compared: CloudComparedRow[] | null = null) =>
+    Object.fromEntries(list(remote, compared).map((row) => [row.name, row.state]));
 
-  it("says nothing about the cloud without a connection", () => {
-    expect(states(null)).toEqual({ Alpha: "offline", "Beta:": "offline", Old: "empty", Orphan: "setup", Pack: "offline" });
+  it("says nothing about the cloud without a connection, also with an old listing", () => {
+    const expected = { Alpha: "offline", "Beta:": "offline", Old: "empty", Orphan: "setup", Pack: "offline" };
+    expect(states(null)).toEqual(expected);
+    expect(states(null, [found("Alpha"), found("Beta_")])).toEqual(expected);
+    expect(list(null, [found("Alpha")])[0].difference).toBeNull();
   });
   it("tells what is on one side only", () => {
-    expect(states([folder("Beta_", 0), folder("Far", 2), folder("Bare", 0)])).toEqual({
+    const compared = [found("Alpha", { toUpload: 3 }), found("Beta_", { toUpload: 1 }), found("Far", { toDownload: 2 })];
+    expect(states([folder("Beta_", 0), folder("Far", 2), folder("Bare", 0)], compared)).toEqual({
       Alpha: "local",
       "Beta:": "local",
       Old: "empty",
@@ -67,32 +83,44 @@ describe("what a row says", () => {
       Pack: "local",
     });
   });
-  it("asks for an upload when there are more backups here than in the cloud", () => {
-    expect(states([folder("Alpha", 2)])).toMatchObject({ Alpha: "upload", Pack: "upload" });
-    const pack = cloudRows(local, [folder("Alpha", 3)], { showAll: false }).find((row) => row.isGroup);
-    expect(pack).toMatchObject({ state: "upload", missing: 1 });
+  it("never says up to date without the word of the engine", () => {
+    // Equal numbers prove nothing.
+    expect(states(both)).toMatchObject({ Alpha: "both", "Beta:": "both", Pack: "both" });
+    expect(states(both, [])).toMatchObject({ Alpha: "both", "Beta:": "both", Pack: "both" });
+    // One member that is not known: the group is not known.
+    expect(states(both, [found("Alpha")])).toMatchObject({ Alpha: "same", "Beta:": "both", Pack: "both" });
+    for (const doubt of [{ unsure: 1 }, { different: 1 }]) {
+      expect(states(both, [found("Alpha", doubt), found("Beta_")])).toMatchObject({ Alpha: "both", Pack: "both" });
+    }
   });
-  it("never takes equal or bigger numbers for the same files", () => {
-    expect(states([folder("Alpha", 3), folder("Beta_", 9)])).toMatchObject({ Alpha: "both", "Beta:": "both", Pack: "both" });
+  it("says up to date, whatever old backups are on one side only", () => {
+    const compared = [found("Alpha", { leftOut: 1 }), found("Beta_", { olderInCloud: 8 })];
+    expect(states(both, compared)).toMatchObject({ Alpha: "same", "Beta:": "same", Pack: "same" });
   });
-  it("asks for an upload when the newest backup is only here, whatever the numbers", () => {
-    const newestHere = new Map([["Alpha", "2026-12-24T10:00:01"]]);
-    const alpha = (stamp: string) => states([named("Alpha", 9, stamp)], { newestHere }).Alpha;
-    expect(alpha("20261224_100000")).toBe("upload");
-    // The newest one is there: the older ones are not known.
-    expect(alpha("20261224_100001")).toBe("both");
-    expect(alpha("20261225_000000")).toBe("both");
-    // A name that is not ours proves nothing.
-    expect(states([{ ...folder("Alpha", 9), newest: "Backup_Other_20200101_000000.zip" }], { newestHere }).Alpha).toBe("both");
+  it("says what waits, in one way or both", () => {
+    expect(states(both, [found("Alpha", { toUpload: 2 }), found("Beta_", { toDownload: 1 })])).toMatchObject({
+      Alpha: "upload",
+      "Beta:": "download",
+      Pack: "exchange",
+    });
+    expect(states(both, [found("Alpha", { toUpload: 1, toDownload: 1, unsure: 1 })]).Alpha).toBe("exchange");
   });
-  it("does not ask for the old ones that the limit of the cloud leaves out", () => {
-    expect(states([folder("Alpha", 2)], { cloudKeeps: 2 }).Alpha).toBe("both");
-    expect(states([folder("Alpha", 1)], { cloudKeeps: 2 }).Alpha).toBe("upload");
+  it("tells what Upload would leave here", () => {
+    for (const reason of [{ noRoom: 2 }, { held: 1 }]) {
+      expect(states(both, [found("Alpha", reason), found("Beta_")])).toMatchObject({ Alpha: "partial", Pack: "partial" });
+    }
+    expect(states(both, [found("Alpha", { noRoom: 2, toUpload: 1 })]).Alpha).toBe("upload");
+  });
+  it("sums the members of a group, also the ones not in the cloud yet", () => {
+    const compared = [found("Alpha", { toUpload: 3 }), found("Beta_", { toUpload: 1, toDownload: 2 })];
+    const pack = list([folder("Beta_", 3)], compared).find((row) => row.isGroup);
+    expect(pack).toMatchObject({ state: "exchange", difference: { toUpload: 4, toDownload: 2 } });
   });
 });
 
 describe("sortRows", () => {
-  const rows = cloudRows(local, [folder("Beta_", 4), folder("Far", 1)], { showAll: false });
+  const compared = [found("Alpha", { toUpload: 3 }), found("Beta_"), found("Far", { toDownload: 1 })];
+  const rows = cloudRows({ ...local, compared }, [folder("Beta_", 4), folder("Far", 1)], { showAll: false });
   it("puts favorites first, then the names", () => {
     expect(sortRows(rows, null).map((row) => row.name)).toEqual(["Beta:", "Alpha", "Far", "Orphan", "Pack"]);
   });
@@ -131,6 +159,7 @@ describe("selection", () => {
     const five: CloudLocalView = {
       folders: ["A", "B", "C", "D", "E"].map((name) => ({ folder: name, backups: 1, needsSetup: false })),
       profiles: [],
+      compared: null,
     };
     const list = sortRows(cloudRows(five, [folder("D", 1, 0, false)], { showAll: false }), null);
     const click = (ticks: typeof NO_TICKS, key: string, shift = false) =>

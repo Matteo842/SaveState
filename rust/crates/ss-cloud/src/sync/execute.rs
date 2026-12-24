@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use ss_archive::TEMPORARY_SUFFIX;
 
 use crate::error::CloudError;
-use crate::provider::StorageProvider;
+use crate::provider::{RemoteFile, RemoteFolder, StorageProvider};
 use crate::sync::plan::{Action, SyncPlan};
 use crate::transfer::{CancelToken, Meter, Progress};
 
@@ -56,6 +56,43 @@ impl SyncReport {
             .iter()
             .filter(|o| o.result.is_ok())
             .map(|o| &o.action)
+    }
+
+    /// The listing `before` with what this sync sent and deleted, so that
+    /// the server need not be asked again. `None` when a step failed: what
+    /// is in the cloud now is not known.
+    pub fn listing_after(&self, mut before: Vec<RemoteFolder>) -> Option<Vec<RemoteFolder>> {
+        if matches!(self.finish, Some(Err(_))) {
+            return None;
+        }
+        for outcome in &self.outcomes {
+            let (folder, sent) = match &outcome.action {
+                Action::Upload { folder, file, .. } => (folder, Some(file)),
+                Action::DeleteRemote { folder, .. } => (folder, None),
+                Action::Download { .. } => continue,
+            };
+            if outcome.result.is_err() {
+                return None;
+            }
+            let at = before
+                .iter()
+                .position(|r| r.name == folder.as_str())
+                .unwrap_or_else(|| {
+                    before.push(RemoteFolder {
+                        name: folder.as_str().to_owned(),
+                        files: Vec::new(),
+                    });
+                    before.len() - 1
+                });
+            let files = &mut before[at].files;
+            files.retain(|file| file.name != outcome.action.file_name());
+            files.extend(sent.map(|file| RemoteFile {
+                name: file.name.clone(),
+                size: file.size,
+                modified: None,
+            }));
+        }
+        Some(before)
     }
 
     pub fn failed(&self) -> impl Iterator<Item = (&Action, &CloudError)> {

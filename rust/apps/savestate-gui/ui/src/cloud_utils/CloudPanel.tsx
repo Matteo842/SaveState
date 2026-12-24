@@ -4,7 +4,7 @@
 // can be done with the ticked ones. The list shows this computer at once;
 // the cloud side fills in when the server answers.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type ErrorView, type ProfileRow, type ProviderId } from "../api/types";
 import { escapeHtml, plainText } from "../common/format";
@@ -41,7 +41,7 @@ const REFRESH_PAUSE_S = 3;
 interface Props {
   service: Service;
   cloud: Cloud;
-  /** The rows of the Home: they know the time of the newest backup. */
+  /** The rows of the Home: read again after every change of the backups. */
   profiles: ProfileRow[];
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
@@ -57,12 +57,22 @@ interface Props {
 /** Texts shared with 3.x that carry a dot or a tag of their own. */
 const bare = (text: string) => text.replace(/^●\s*/, "").replace(/<\/?h2>/g, "");
 
-function stateText(row: CloudRow): string {
-  switch (row.state) {
+function stateText({ state, difference }: CloudRow): string {
+  const up = difference?.toUpload ?? 0;
+  const down = difference?.toDownload ?? 0;
+  switch (state) {
     case "setup":
       return tr("To set up...");
+    case "exchange":
+      return tr("Upload {0}, download {1}", up, down);
     case "upload":
-      return row.isGroup ? tr("To upload ({0} of {1})", row.missing, row.folders.length) : tr("To upload");
+      return tr("To upload ({0})", up);
+    case "download":
+      return tr("To download ({0})", down);
+    case "partial":
+      return tr("Not all in the cloud");
+    case "same":
+      return tr("Up to date");
     case "both":
       return tr("Here and in the cloud");
     case "cloud":
@@ -76,19 +86,26 @@ function stateText(row: CloudRow): string {
   }
 }
 
-function stateHint(state: RowState): string | undefined {
-  switch (state) {
-    case "setup":
-      return tr("Choose where the saves of this game go on this PC");
-    case "upload":
-      return tr("Some backups of this PC are not in the cloud");
-    case "both":
-      return tr("There are backups on both sides. SaveState does not check here that they are the same.");
-    case "offline":
-      return tr("Connect to see what is in the cloud");
-    default:
-      return undefined;
-  }
+/** Why the row says so: one line for each fact. */
+function stateHint({ state, difference }: CloudRow): string | undefined {
+  if (state === "setup") return tr("Choose where the saves of this game go on this PC");
+  if (state === "offline") return tr("Connect to see what is in the cloud");
+  if (state === "empty" || state === "cloud") return undefined;
+  if (!difference) return state === "both" ? tr("Not compared: press \"Refresh List\".") : undefined;
+  const { toUpload, toDownload, different, noRoom, held, leftOut, olderInCloud, unsure } = difference;
+  const lines = [
+    state === "same" && tr("The newest backups are the same here and in the cloud."),
+    state !== "local" && toUpload > different && tr("Some backups of this PC are not in the cloud"),
+    toDownload > 0 && tr("The cloud has backups newer than the ones of this PC."),
+    different > 0 &&
+      tr("Same name but another size: {0}. Upload replaces the one in the cloud, Download the one on this PC.", different),
+    noRoom > 0 && tr("No room in the cloud for {0}: the storage limit of the cloud settings stops them.", noRoom),
+    held > 0 && tr("Only on this PC: {0}. The limit per profile of the cloud settings keeps them out.", held),
+    unsure > 0 && tr("Backups in the cloud that SaveState cannot compare: {0}", unsure),
+    leftOut > 0 && tr("Older, only on this PC: {0}. The limit per profile of the cloud settings leaves them here.", leftOut),
+    olderInCloud > 0 && tr("Older, only in the cloud: {0}", olderInCloud),
+  ].filter(Boolean);
+  return lines.join("\n") || undefined;
 }
 
 export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, settingsOpen, onSettingsDone, onExit, covered }: Props) {
@@ -117,6 +134,15 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
     };
   }, []);
 
+  // A backup was made (also an automatic one) or deleted: the numbers of
+  // this computer again, against the cloud as it was listed.
+  const seen = useRef(profiles);
+  useEffect(() => {
+    if (seen.current === profiles) return;
+    seen.current = profiles;
+    void calls.current.loadLocal();
+  }, [profiles]);
+
   useEffect(() => {
     if (pause === 0) return;
     const timer = setTimeout(() => setPause(pause - 1), 1000);
@@ -139,19 +165,10 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
     return () => window.removeEventListener("keydown", onKey);
   }, [typing]);
 
-  const sync = setup?.sync;
-  const cloudKeeps = sync?.maxCloudBackupsEnabled ? sync.maxCloudBackupsCount : null;
-  const rows = useMemo(() => {
-    if (!local) return [];
-    const newest = new Map(profiles.map((row) => [row.id, row.lastBackup]));
-    const newestHere = new Map(
-      local.profiles.flatMap(({ id, isGroup, folders }) => {
-        const time = isGroup ? null : newest.get(id);
-        return time ? folders.map((folder) => [folder, time] as const) : [];
-      }),
-    );
-    return cloudRows(local, remote, { showAll, needsSetup, newestHere, cloudKeeps });
-  }, [local, remote, profiles, showAll, needsSetup, cloudKeeps]);
+  const rows = useMemo(
+    () => (local ? cloudRows(local, remote, { showAll, needsSetup }) : []),
+    [local, remote, showAll, needsSetup],
+  );
   const shown = useMemo(() => {
     const term = filter.trim().toLowerCase();
     const sorted = sortRows(rows, order);
@@ -323,13 +340,15 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
   );
   const usable = shown.filter((row) => row.usable);
   const ticked = usable.filter((row) => checked.has(row.key)).length;
-  const howMany = (state: RowState) => rows.filter((row) => !row.isGroup && row.state === state).length;
+  const howMany = (...states: RowState[]) => rows.filter((row) => !row.isGroup && states.includes(row.state)).length;
   const summary = connected
     ? [
-        howMany("upload") > 0 && tr("To upload: {0}", howMany("upload")),
+        howMany("upload", "exchange") > 0 && tr("To upload: {0}", howMany("upload", "exchange")),
+        howMany("download", "exchange") > 0 && tr("To download: {0}", howMany("download", "exchange")),
+        howMany("same") > 0 && tr("Up to date: {0}", howMany("same")),
         howMany("local") > 0 && tr("Only on this PC: {0}", howMany("local")),
         howMany("cloud") > 0 && tr("Only in the cloud: {0}", howMany("cloud")),
-      ].filter(Boolean)
+      ].filter((part) => part !== false)
     : [];
   const dialogProps = {
     service,
@@ -535,7 +554,14 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
           </>
         ) : (
           <>
-            <span className="cloud-summary">{summary.join("  ·  ")}</span>
+            <span className="cloud-summary" title={tr("Number of profiles")}>
+              {summary.map((part, at) => (
+                <Fragment key={part}>
+                  {at > 0 && " "}
+                  <span>{at < summary.length - 1 ? `${part}  ·` : part}</span>
+                </Fragment>
+              ))}
+            </span>
             <span className="panel-stretch" />
           </>
         )}
@@ -572,7 +598,7 @@ interface RowProps {
 function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetUp }: RowProps) {
   const locked = disabled || !row.usable;
   const look = checked ? `selected ${alone ? "" : "multi"}` : "";
-  const hint = row.usable ? stateHint(row.state) : tr("This system cannot use this folder name: it stays in the cloud.");
+  const hint = row.usable ? stateHint(row) : tr("This system cannot use this folder name: it stays in the cloud.");
   const words = (
     <>
       <CloudIcon name={row.state} size={18} />

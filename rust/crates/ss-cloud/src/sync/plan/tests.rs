@@ -215,6 +215,24 @@ fn differs_from_3x_locked_backups_stay_in_the_cloud() {
     assert_eq!(summary(&result), ["up G 4", "del G 2"]);
 }
 
+/// The locked backup goes up above the limit, old or new, and takes the
+/// place of no other.
+#[test]
+fn a_locked_backup_goes_up_whatever_the_limit() {
+    let there = [remote("G", &[(&day(2), 10), (&day(3), 10)])];
+    let mut l = local("G", &[(&day(1), 10), (&day(3), 10), (&day(4), 10)]);
+    l.lock = LockState::Locked(zip("G", &day(1)));
+    let result = plan(&[l.clone()], &there, &policy(Direction::Upload, Some(2)));
+    assert_eq!(summary(&result), ["up G 4", "up G 1", "del G 2"]);
+    assert_eq!(result.skipped, []);
+    // The newest one is locked: both ways of uploading send it.
+    l.lock = LockState::Locked(zip("G", &day(4)));
+    for direction in [Direction::Upload, Direction::UploadLatest] {
+        let result = plan(&[l.clone()], &there, &policy(direction, Some(2)));
+        assert_eq!(summary(&result), ["up G 4"], "{direction:?}");
+    }
+}
+
 #[test]
 fn unreadable_locks_stop_the_cloud_rotation() {
     let mut l = local("G", &[(&day(4), 10)]);

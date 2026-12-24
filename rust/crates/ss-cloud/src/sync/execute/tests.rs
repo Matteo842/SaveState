@@ -82,6 +82,15 @@ fn upload_then_rotation_then_finish() {
     assert_eq!(tree["G"].keys().cloned().collect::<Vec<_>>(), [name(2)]);
     assert_eq!(tree["G"][&name(2)], b"new backup");
     assert_eq!(provider.finished(), ["SaveState: sync"]);
+    // Known without asking the server again.
+    let after = report.listing_after(remote).expect("known");
+    let sizes = |folders: &[RemoteFolder]| -> Vec<(String, u64)> {
+        let files = folders.iter().flat_map(|folder| &folder.files);
+        files.map(|file| (file.name.clone(), file.size)).collect()
+    };
+    assert_eq!(sizes(&after), sizes(&provider.list().unwrap()));
+    // The first upload of a folder.
+    assert_eq!(report.listing_after(Vec::new()).expect("known"), after);
 }
 
 /// 3.x runs the cloud rotation even when uploads failed, so the newest
@@ -109,6 +118,7 @@ fn differs_from_3x_no_rotation_after_a_failed_upload() {
     );
     assert!(!report.is_success());
     assert_eq!(report.not_run.len(), 1);
+    assert_eq!(report.listing_after(remote), None);
     assert!(provider.tree()["G"].contains_key(&name(1)), "old one kept");
     assert_eq!(provider.finished().len(), 0);
 }

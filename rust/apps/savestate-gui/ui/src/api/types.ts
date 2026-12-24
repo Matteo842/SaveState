@@ -779,6 +779,35 @@ export interface CloudLocalView {
   folders: { folder: string; backups: number; needsSetup: boolean }[];
   /** A group has the folders of its members. */
   profiles: { id: string; name: string; favorite: boolean; folders: string[]; isGroup: boolean }[];
+  /** Against the last listing of the cloud; null when there is none. */
+  compared: CloudComparedRow[] | null;
+}
+
+/** Numbers of backups of a folder, by what a sync would do with them. */
+export interface CloudDifference {
+  /** What "Upload" would send. */
+  toUpload: number;
+  /** Newer than the newest one here. */
+  toDownload: number;
+  /** Same name, another size. */
+  different: number;
+  /** Only here: above "Limit total cloud storage". */
+  noRoom: number;
+  /** Only here because of the cloud limit, though not just old. */
+  held: number;
+  /** Old ones that the cloud limit leaves here on purpose. */
+  leftOut: number;
+  /** Only in the cloud, not newer than what is here. */
+  olderInCloud: number;
+  /** Only in the cloud: whether they are newer is not known. */
+  unsure: number;
+}
+
+/** A folder on the two sides (ss-service `CloudComparedRow`). */
+export interface CloudComparedRow extends CloudDifference {
+  folder: string;
+  /** Nothing to do and no doubt: the only proof for "Up to date". */
+  upToDate: boolean;
 }
 
 /** A backup folder in the cloud (ss-service `CloudFolderRow`). */

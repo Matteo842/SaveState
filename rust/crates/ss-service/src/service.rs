@@ -108,6 +108,8 @@ pub struct AppService {
     /// Google endpoints and client; `None` = the real Google with the
     /// client of this build (see [`AppService::with_google_setup`]).
     pub(crate) google: Mutex<Option<ss_cloud::google::GoogleSetup>>,
+    /// The last listing of the cloud (see [`crate::cloud_compare`]).
+    pub(crate) cloud_listing: Mutex<crate::cloud_compare::KeptListing>,
     /// Tells the engine whether xemu runs (see
     /// [`AppService::with_process_list`]).
     programs: Arc<RunningPrograms>,
@@ -162,6 +164,7 @@ impl AppService {
             cancel: Arc::new(AtomicBool::new(false)),
             secrets: Mutex::new(None),
             google: Mutex::new(None),
+            cloud_listing: Mutex::default(),
             programs: Arc::new(RunningPrograms(Box::new(SystemProcesses::new()))),
             env,
             config_stamps: Mutex::new(stamps),

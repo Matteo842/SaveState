@@ -2,18 +2,25 @@
 // `_repopulate_table`): the backup folders of this computer and those in
 // the cloud, side by side. Pure functions, tested in cloudTable.test.ts.
 
-import type { CloudFolderRow, CloudLocalView } from "../api/types";
+import type { CloudDifference, CloudFolderRow, CloudLocalView } from "../api/types";
 
 /**
- * What a row says in words. The service gives the number of backups of each
- * side, not whether they are the same files: "up to date" cannot be said, so
- * no state says it.
+ * What a row says in words. The numbers come from the engine, with the rules
+ * of the sync; "same" only when the engine says so.
  */
 export type RowState =
   /** Downloaded, but no profile on this computer can use it yet. */
   | "setup"
-  /** Some backup of this computer is surely not in the cloud. */
+  /** Both ways: this computer and another one made backups. */
+  | "exchange"
+  /** "Upload" would send something. */
   | "upload"
+  /** The cloud has something newer. */
+  | "download"
+  /** Something is only here, and "Upload" would not send it. */
+  | "partial"
+  /** Up to date. */
+  | "same"
   /** Backups on both sides; whether they are the same is not known. */
   | "both"
   | "cloud"
@@ -43,18 +50,14 @@ export interface CloudRow {
   /** false: a cloud folder with a name this system cannot use. */
   usable: boolean;
   state: RowState;
-  /** Of `folders`, how many have a backup that is surely not in the cloud. */
-  missing: number;
+  /** null = not compared. Of a group: the sum of its members. */
+  difference: CloudDifference | null;
 }
 
 export interface RowOptions {
   /** Also the empty folders that no profile has. */
   showAll: boolean;
   needsSetup?: ReadonlySet<string>;
-  /** The time of the newest backup here, by folder, where it is known. */
-  newestHere?: ReadonlyMap<string, string>;
-  /** "Limit backups per profile" of the cloud settings; null = off. */
-  cloudKeeps?: number | null;
 }
 
 export type SortColumn = "state" | "profile" | "local" | "cloud";
@@ -64,27 +67,31 @@ export interface SortOrder {
   ascending: boolean;
 }
 
-/** The digits of `Backup_<folder>_YYYYMMDD_HHMMSS.zip`; null for another name. */
-function stampOf(name: string | null, folder: string): string | null {
-  const start = `Backup_${folder}_`;
-  const stamp = name?.startsWith(start) ? /^(\d{8})_(\d{6})\.zip$/.exec(name.slice(start.length)) : null;
-  return stamp && stamp[1] + stamp[2];
+function stateOf(here: number, there: number, connected: boolean, found: CloudDifference | null, upToDate: boolean): RowState {
+  if (here + there === 0) return "empty";
+  if (!connected) return "offline";
+  if (here === 0) return "cloud";
+  if (there === 0) return "local";
+  if (!found) return "both";
+  if (found.toUpload > 0) return found.toDownload > 0 ? "exchange" : "upload";
+  if (found.toDownload > 0) return "download";
+  if (found.noRoom + found.held > 0) return "partial";
+  return upToDate ? "same" : "both";
 }
 
-/**
- * Is there a backup here that is not in the cloud? Only what can be proved:
- * more backups here than there, or the newest one here is later than the
- * newest one there. false = not known, never "everything is there".
- */
-function surelyMissing(folder: string, here: number, cloud: CloudFolderRow | undefined, options: RowOptions): boolean {
-  if (here === 0) return false;
-  if (!cloud || cloud.backups === 0) return true;
-  // Above the limit of the settings the oldest ones stay here on purpose.
-  const full = Boolean(options.cloudKeeps) && cloud.backups >= Number(options.cloudKeeps);
-  if (here > cloud.backups && !full) return true;
-  const newest = options.newestHere?.get(folder)?.replace(/\D/g, "").slice(0, 14);
-  const newestThere = stampOf(cloud.newest, folder);
-  return newest?.length === 14 && newestThere !== null && newest > newestThere;
+function sumOf(all: CloudDifference[]): CloudDifference | null {
+  if (all.length === 0) return null;
+  const sum = (key: keyof CloudDifference) => all.reduce((total, one) => total + one[key], 0);
+  return {
+    toUpload: sum("toUpload"),
+    toDownload: sum("toDownload"),
+    different: sum("different"),
+    noRoom: sum("noRoom"),
+    held: sum("held"),
+    leftOut: sum("leftOut"),
+    olderInCloud: sum("olderInCloud"),
+    unsure: sum("unsure"),
+  };
 }
 
 /** `remote` null = not connected: only this computer is known. */
@@ -94,6 +101,7 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
   const owners = new Map(
     local.profiles.filter((profile) => !profile.isGroup).flatMap((profile) => profile.folders.map((folder) => [folder, profile])),
   );
+  const compared = new Map((remote && local.compared ? local.compared : []).map((row) => [row.folder, row]));
   const rows: CloudRow[] = [];
   for (const folder of new Set([...here.keys(), ...there.keys()])) {
     const mine = here.get(folder);
@@ -103,14 +111,8 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
     // Empty folders of deleted profiles only with "Show empty folders".
     if (!options.showAll && !owner && !cloud && localFiles === 0) continue;
     const needsSetup = localFiles > 0 && Boolean(mine?.needsSetup || options.needsSetup?.has(folder));
-    const missing = remote !== null && surelyMissing(folder, localFiles, cloud, options);
-    let state: RowState = "both";
-    if (needsSetup) state = "setup";
-    else if (localFiles === 0 && !cloud?.backups) state = "empty";
-    else if (remote === null) state = "offline";
-    else if (localFiles === 0) state = "cloud";
-    else if (!cloud?.backups) state = "local";
-    else if (missing) state = "upload";
+    const cloudFiles = cloud?.backups ?? 0;
+    const difference = compared.get(folder) ?? null;
     rows.push({
       key: folder,
       name: owner?.name ?? folder,
@@ -119,15 +121,15 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
       known: Boolean(owner),
       folders: [folder],
       localFiles,
-      cloudFiles: cloud?.backups ?? 0,
+      cloudFiles,
       // An empty folder left on this computer is not a backup: what is in
       // the cloud is only there. 3.x said "both sides".
       hasLocal: localFiles > 0 || Boolean(mine && !cloud),
       hasCloud: Boolean(cloud),
       needsSetup,
       usable: cloud?.usable ?? true,
-      state,
-      missing: Number(missing),
+      state: needsSetup ? "setup" : stateOf(localFiles, cloudFiles, remote !== null, difference, difference?.upToDate ?? false),
+      difference,
     });
   }
   const byFolder = new Map(rows.map((row) => [row.key, row]));
@@ -135,13 +137,10 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
     const members = group.folders.flatMap((folder) => byFolder.get(folder) ?? []);
     const localFiles = members.reduce((sum, row) => sum + row.localFiles, 0);
     const cloudFiles = members.reduce((sum, row) => sum + row.cloudFiles, 0);
-    const missing = members.reduce((sum, row) => sum + row.missing, 0);
-    let state: RowState = "both";
-    if (localFiles + cloudFiles === 0) state = "empty";
-    else if (remote === null) state = "offline";
-    else if (localFiles === 0) state = "cloud";
-    else if (cloudFiles === 0) state = "local";
-    else if (missing > 0) state = "upload";
+    const filled = members.filter((row) => row.localFiles + row.cloudFiles > 0);
+    const difference = sumOf(filled.flatMap((row) => row.difference ?? []));
+    // One member that is not known is enough for the group not to be.
+    const upToDate = filled.every((row) => compared.get(row.key)?.upToDate);
     rows.push({
       key: `group:${group.id}`,
       name: group.name,
@@ -155,19 +154,19 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
       hasCloud: members.some((row) => row.hasCloud),
       needsSetup: false,
       usable: true,
-      state,
-      missing,
+      state: stateOf(localFiles, cloudFiles, remote !== null, difference, upToDate),
+      difference,
     });
   }
   return rows;
 }
 
 /**
- * Everything in the cloud together, first what waits for an upload. 3.x put
+ * Everything in the cloud together, first what waits for something. 3.x put
  * "cloud only" last, under all the folders of this computer, where nobody
  * found it.
  */
-const STATE_ORDER: RowState[] = ["upload", "both", "setup", "cloud", "local", "offline", "empty"];
+const STATE_ORDER: RowState[] = ["exchange", "upload", "download", "partial", "both", "setup", "same", "cloud", "local", "offline", "empty"];
 
 function stateRank(row: CloudRow): number {
   return STATE_ORDER.indexOf(row.state) + (row.hasCloud ? 0 : STATE_ORDER.length);

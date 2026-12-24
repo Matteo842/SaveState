@@ -17,7 +17,8 @@ use ss_log::Work;
 use ss_model::{FolderName, Profile, ProfileSet, SaveSource};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
 
-use crate::cloud::{CloudFailure, CloudLinkTarget};
+use crate::cloud::{CloudFailure, CloudLinkTarget, without_folders};
+use crate::cloud_compare::CloudComparedRow;
 use crate::error::ServiceError;
 use crate::events::{EventSink, JobKind, ServiceEvent};
 use crate::library::read_favorites;
@@ -52,6 +53,9 @@ pub struct CloudProfileRow {
 pub struct CloudLocalView {
     pub folders: Vec<CloudLocalRow>,
     pub profiles: Vec<CloudProfileRow>,
+    /// Each folder of the two sides against the last listing of the cloud;
+    /// `None` when there is none.
+    pub compared: Option<Vec<CloudComparedRow>>,
 }
 
 /// The result of a deletion in the cloud.
@@ -111,7 +115,7 @@ fn is_special(manifest: &Manifest) -> bool {
         || manifest.extra.contains_key("emulator")
 }
 
-fn owner<'a>(profiles: &'a ProfileSet, folder: &str) -> Option<&'a Profile> {
+pub(crate) fn owner<'a>(profiles: &'a ProfileSet, folder: &str) -> Option<&'a Profile> {
     profiles.profiles.iter().find(|profile| {
         profile
             .as_saves()
@@ -140,7 +144,8 @@ pub(crate) fn count_backups(dir: &Path) -> usize {
 }
 
 impl AppService {
-    /// The local side of the table of the Cloud panel.
+    /// The local side of the table of the Cloud panel, compared with the
+    /// last listing of the cloud. No network.
     pub fn cloud_local(&self) -> CloudLocalView {
         let ctx = self.context();
         let root = &ctx.settings.backup_base_dir;
@@ -187,7 +192,12 @@ impl AppService {
                 is_group: profile.as_group().is_some(),
             })
             .collect();
-        CloudLocalView { folders, profiles }
+        let compared = self.compare_with_cloud(&ctx, &folders);
+        CloudLocalView {
+            folders,
+            profiles,
+            compared,
+        }
     }
 
     /// Deletes profile folders from the cloud, one after the other. One
@@ -221,6 +231,12 @@ impl AppService {
         });
         let cancel = CancelToken::from_flag(Arc::clone(self.cancel_arc()));
         let mut view = CloudDeleteView::default();
+        // Until the end, what is in the cloud is not known.
+        let mut before = None;
+        self.listing_changed(|remote| {
+            before = remote;
+            None
+        });
         let failure = |folder: &str, error: &CloudError| CloudFailure {
             folder: folder.to_owned(),
             file: None,
@@ -249,6 +265,9 @@ impl AppService {
         {
             view.failed.push(failure("", &error));
         }
+        let known = before.filter(|_| view.failed.is_empty());
+        let deleted: Vec<&str> = view.deleted.iter().map(String::as_str).collect();
+        self.listing_changed(|_| without_folders(known, &deleted));
         sink.emit(ServiceEvent::JobFinished {
             kind: JobKind::Cloud,
         });

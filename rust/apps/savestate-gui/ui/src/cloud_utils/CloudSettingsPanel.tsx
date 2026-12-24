@@ -86,6 +86,8 @@ export function CloudSettingsPanel({ service, cloud, ask, addLog, setStatus, onD
       return;
     }
     await cloud.loadSetup();
+    // The limits decide what is still to upload.
+    void cloud.loadLocal();
     setStatus(tr("Settings saved."));
     onDone();
   };

@@ -265,8 +265,12 @@
 }
 
 /* Color only where there is something to do. */
-.cloud-state.upload {
+.cloud-state:is(.upload, .download, .exchange) {
   color: var(--cloud-upload);
+}
+
+.cloud-state.partial {
+  color: var(--cloud-warning);
 }
 
 .cloud-state.setup {
@@ -316,8 +320,14 @@
   padding: 0 8px;
 }
 
+/* Two lines where the words are long: the bar is high enough. */
 .cloud-summary {
+  min-width: 0;
   color: var(--status-text);
+  line-height: 1.35;
+}
+
+.cloud-summary span {
   white-space: nowrap;
 }
 

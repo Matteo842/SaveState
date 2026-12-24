@@ -358,22 +358,50 @@ Altri: [tema chiaro](ui-3.4/settings-panel-light.png) ·
 ## 9. Cloud Sync
 
 **Nella 4.0 il pannello principale è diverso** (decisione 21). Gli stati di un
-profilo, e quando si possono dire:
+profilo, e quando si dicono:
 
 | Stato | Quando |
 |---|---|
-| Da caricare | nel cloud c'è qualcosa, ma **di sicuro** manca un backup di questo PC: qui ce ne sono di più, oppure l'ultimo di qui è più nuovo dell'ultimo nel cloud. Con "Limita i backup per profilo" i soli numeri non bastano: i più vecchi restano qui apposta |
-| Qui e nel cloud | ci sono da entrambe le parti e niente prova che manchi qualcosa. **Non vuol dire aggiornato** |
+| Aggiornato | ogni backup di questo PC che deve stare nel cloud c'è (stesso nome e stessa dimensione) e il cloud non ha niente di più nuovo. **Al minimo dubbio non si dice** |
+| Da caricare (2) | quanti backup manderebbe "Carica" |
+| Da scaricare (1) | nel cloud ce n'è uno più nuovo del più nuovo di qui, per esempio fatto da un altro PC |
+| Caricare 2, scaricare 1 | tutte e due le cose (due PC) |
+| Non tutto nel cloud | un backup è solo qui e "Carica" non lo manderebbe: non c'è posto (limite di spazio), oppure è il più nuovo di qui e lo ferma il limite per profilo, perché il cloud è pieno di altri ancora più nuovi |
+| Qui e nel cloud | ci sono da entrambe le parti ma il confronto non è certo (vedi sotto) |
 | Solo nel cloud / Solo su questo PC | da una parte non c'è nessun backup |
 | Su questo PC | non collegato: del cloud non si sa niente |
 | Da configurare... | scaricato, ma nessun profilo lo può usare: è un pulsante (vale anche il doppio clic) |
 | Nessun backup | cartella vuota |
 
-Il confronto delle date non c'è per i profili dentro un gruppo (la pagina ha
-solo la data del gruppo). **Che cosa serve dal motore** per dire "Aggiornato":
-in `cloud_folders`, per ogni cartella, quanti backup sono da caricare e quanti
-da scaricare, con lo stesso confronto della sincronizzazione (nome e
-dimensione, `ss-cloud/src/sync/plan.rs`).
+Il suggerimento del mouse sulla riga dice il perché, una frase per ogni fatto.
+Un gruppo è la somma dei suoi membri; è "Aggiornato" solo se lo sono tutti.
+
+**Il confronto lo fa il motore**, con le stesse regole della sincronizzazione
+(`ss-cloud/src/sync/compare.rs` conta quello che `plan.rs` farebbe):
+
+- *Limite nel cloud*: i backup vecchi lasciati qui apposta non sono "da caricare".
+  Quello **bloccato** invece va sempre nel cloud, anche se è vecchio, e non
+  conta nel limite.
+- *Limite del profilo*: i backup vecchi cancellati qui e rimasti nel cloud non
+  sono "da scaricare". Il suggerimento dice quanti sono; "Scarica" li prende
+  comunque, come prima.
+- *Stesso nome, altra dimensione*: sono file diversi. "Carica" sostituisce
+  quello nel cloud, "Scarica" quello di qui, e il suggerimento lo dice.
+- *Non si sa* (mai "Aggiornato"): un backup nel cloud senza data nel nome e
+  senza data del server, o con un nome che questo sistema non può usare; una
+  cartella che non si riesce a leggere; il server che non ha risposto
+  all'ultima richiesta.
+- *Limite di spazio del cloud*: ogni riga è contata da sola; caricando molti
+  profili insieme possono restarne fuori di più.
+- "Più nuovo" segue l'ora scritta nel nome, che è quella del PC che ha fatto il
+  backup.
+
+**L'elenco del cloud resta in memoria nel motore** (`ss-service/src/cloud_compare.rs`).
+A ogni backup nuovo, anche automatico, la pagina rilegge questo PC e il motore
+confronta di nuovo, senza chiedere niente al server. Dopo un invio o una
+cancellazione il motore aggiorna l'elenco da solo; se qualcosa è andato storto
+lo butta, e fino alla lettura dopo non si dice "Aggiornato". Quello che cambia un
+altro PC si vede con "Aggiorna lista" o riaprendo il pannello.
 
 La 3.4, per riferimento:
 
@@ -744,7 +772,7 @@ Risposte del 2026-12-24, dopo la revisione di tutte le schermate della 4.0:
 | 18 | Home senza profili | Disegno, che cosa si può trascinare, e che cosa fare se non c'è niente da trascinare |
 | 19 | "Effetto globale di trascinamento" | **Tolta dalle impostazioni**: nella 4.0 non c'è |
 | 20 | Impostazioni, dell'applicazione e del cloud | **Rifatte, senza allargare la finestra**: sezioni a sinistra, una riga per opzione a destra con interruttore e spiegazione visibile (prima era nei suggerimenti del mouse). La parte destra scorre: c'è posto per opzioni nuove. Un numero (ore, GB, copie) si vede solo se la sua opzione è accesa. "Modifiche non salvate" in basso. Con il controller LB e RB cambiano sezione. Il primo avvio usa le stesse righe, senza "Accorcia i percorsi" |
-| 21 | Pannello Cloud | **Rifatto**, nello stile delle impostazioni (20). In una riga: servizio, stato del collegamento, dove vanno i backup, azioni. "Disconnetti" lascia l'accesso salvato, "Esci dall'account..." lo cancella, e la riga dice se c'è un accesso salvato. L'unico ingranaggio è quello della barra del titolo (impostazioni cloud); il servizio si imposta con "Configura...". Ogni profilo ha **uno stato in parole** e i numeri dei backup in grigio. Carica, Scarica ed Elimina si vedono solo con qualcosa di selezionato, con quanti; la lista non si sposta. Un clic spunta o toglie una riga; Shift+clic spunta tutte quelle dall'ultima cliccata, come nella Home, e lascia le altre già spuntate. **"Aggiornato" non si scrive mai**: il motore dà solo i numeri, non se i file sono gli stessi (vedi §9) |
+| 21 | Pannello Cloud | **Rifatto**, nello stile delle impostazioni (20). In una riga: servizio, stato del collegamento, dove vanno i backup, azioni. "Disconnetti" lascia l'accesso salvato, "Esci dall'account..." lo cancella, e la riga dice se c'è un accesso salvato. L'unico ingranaggio è quello della barra del titolo (impostazioni cloud); il servizio si imposta con "Configura...". Ogni profilo ha **uno stato in parole** e i numeri dei backup in grigio. Carica, Scarica ed Elimina si vedono solo con qualcosa di selezionato, con quanti; la lista non si sposta. Un clic spunta o toglie una riga; Shift+clic spunta tutte quelle dall'ultima cliccata, come nella Home, e lascia le altre già spuntate. **"Aggiornato" si scrive solo quando il motore lo può provare** (dal 2026-12-24, vedi §9): confronta nome e dimensione di ogni backup con le regole della sincronizzazione, e nel dubbio dice "Qui e nel cloud" |
 | 22 | Finestre dei servizi (cartella di rete, FTP, WebDAV, Git) | **Rifatte**, con le righe delle impostazioni (20). Prima l'indirizzo, l'utente e la password; quello che si tocca di rado sta chiuso sotto "Opzioni avanzate" e si apre da solo se è già stato cambiato. Un'opzione che dipende da un'altra si vede solo quando serve: il certificato con FTPS o con un indirizzo `https://`, push e pull di Git con un server. Spento il controllo del certificato, o con `http://`, la riga dice in arancione che cosa si perde; FTP senza cifratura lo dice in grigio, perché è il caso normale in casa. **"Prova connessione" ha un posto fisso** per la risposta e la finestra non cambia altezza: scorrono le righe, i pulsanti si vedono sempre. Un campo che manca è segnato sul campo stesso, senza un'altra finestra sopra |
 
 ## 21. Cose a cui stare attenti in React

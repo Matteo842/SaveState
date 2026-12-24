@@ -22,10 +22,10 @@ use ss_cloud::sync::{
     SyncSelection, execute, local_folder, plan, sync_folders,
 };
 use ss_cloud::{
-    CLOUD_SETTINGS_FILE_NAME, CancelToken, CloudSettings, KeychainSecretStore, MemorySecretStore,
-    OpenedCloudSettings, Progress, ProviderKind, RemoteFolder, Secret, SecretKey, SecretStore,
-    StorageProvider, is_transfer_file, open_cloud_settings, open_provider, provider_config_with,
-    read_cloud_settings, save_cloud_settings, write_cloud_settings,
+    CLOUD_SETTINGS_FILE_NAME, CancelToken, CloudSettings, KeychainSecretStore, LoadedCloudSettings,
+    MemorySecretStore, OpenedCloudSettings, Progress, ProviderKind, RemoteFolder, Secret,
+    SecretKey, SecretStore, StorageProvider, is_transfer_file, open_cloud_settings, open_provider,
+    provider_config_with, read_cloud_settings, save_cloud_settings, write_cloud_settings,
 };
 use ss_log::{Work, count, size};
 use ss_model::{FolderName, ProfileId, ProfileSet};
@@ -311,6 +311,18 @@ impl AppService {
         })
     }
 
+    /// Reads `cloud_settings.json` and changes nothing: a 3.x file with
+    /// passwords in clear is not migrated here.
+    pub(crate) fn read_cloud(&self) -> Result<LoadedCloudSettings, ServiceError> {
+        let path = self.config_dir().join(CLOUD_SETTINGS_FILE_NAME);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => "{}".to_owned(),
+            Err(source) => return Err(ServiceError::Io { path, source }),
+        };
+        Ok(read_cloud_settings(&text)?)
+    }
+
     /// Whether an automatic backup could be uploaded: the active provider
     /// has its address and its password or sign-in. Only reads: a 3.x file
     /// with passwords in clear is not migrated here.
@@ -325,13 +337,7 @@ impl AppService {
     /// The settings file cannot be read (a missing one means nothing is
     /// set up).
     pub fn online_sync(&self) -> Result<OnlineSyncView, ServiceError> {
-        let path = self.config_dir().join(CLOUD_SETTINGS_FILE_NAME);
-        let text = match std::fs::read_to_string(&path) {
-            Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => "{}".to_owned(),
-            Err(source) => return Err(ServiceError::Io { path, source }),
-        };
-        let loaded = read_cloud_settings(&text)?;
+        let loaded = self.read_cloud()?;
         let provider = loaded.settings.active_provider.clone();
         let problem = match loaded.settings.provider() {
             None => Some("cloudNotConfigured"),
@@ -527,8 +533,19 @@ impl AppService {
         let opened = self.open_cloud()?;
         let _job = self.git_job(&opened.settings)?;
         let work = Work::start("reading the list of the cloud");
-        let mut provider = self.connect_cloud(&opened.settings)?;
-        let remote = provider.list()?;
+        let changes = self.listing_changes();
+        let listed = self
+            .connect_cloud(&opened.settings)
+            .and_then(|mut provider| Ok(provider.list()?));
+        let remote = match listed {
+            Ok(remote) => remote,
+            Err(error) => {
+                // The last listing is no proof any more.
+                self.listing_changed(|_| None);
+                return Err(error);
+            }
+        };
+        self.keep_listing(changes, &remote);
         tracing::info!(
             "Cloud: {} listed in {}",
             count(remote.len(), "folder"),
@@ -693,6 +710,7 @@ impl AppService {
             &mut progress,
             &cancel,
         );
+        self.listing_changed(|_| report.listing_after(remote));
         sink.emit(ServiceEvent::JobFinished {
             kind: JobKind::Cloud,
         });
@@ -712,8 +730,15 @@ impl AppService {
             .ok_or_else(|| ServiceError::UnknownProfile(folder.to_owned()))?;
         let opened = self.open_cloud()?;
         let mut provider = self.connect_cloud(&opened.settings)?;
+        // Until the end, what is in the cloud is not known.
+        let mut before = None;
+        self.listing_changed(|remote| {
+            before = remote;
+            None
+        });
         provider.delete_folder(&name)?;
         provider.finish(&format!("SaveState: remove {folder}"))?;
+        self.listing_changed(|_| without_folders(before, &[name.as_str()]));
         tracing::info!("Deleted from the cloud: {folder}");
         Ok(())
     }
@@ -763,8 +788,18 @@ impl AppService {
     }
 }
 
+/// A listing after some of its folders were deleted.
+pub(crate) fn without_folders(
+    listing: Option<Vec<RemoteFolder>>,
+    deleted: &[&str],
+) -> Option<Vec<RemoteFolder>> {
+    let mut listing = listing?;
+    listing.retain(|folder| !deleted.contains(&folder.name.as_str()));
+    Some(listing)
+}
+
 /// Rotation and storage limit from the settings.
-fn sync_policy(
+pub(crate) fn sync_policy(
     settings: &CloudSettings,
     direction: CloudDirection,
     remote: &[RemoteFolder],

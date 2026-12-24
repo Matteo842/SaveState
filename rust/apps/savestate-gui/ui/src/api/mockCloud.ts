@@ -13,6 +13,7 @@
 //   damaged     a damaged settings file and an unreadable password
 
 import type {
+  CloudComparedRow,
   CloudFolderRow,
   CloudLocalView,
   CloudSetupView,
@@ -112,12 +113,27 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
     lostPasswords: kind === "damaged" ? ["WebDAV"] : [],
   };
   const size = kind === "full" ? 1500 * MB : 40 * MB;
-  const remote = new Map<string, number>([
-    ["Hollow Lantern", 3],
-    ["Pixel Knights", 2],
-    ["Starfall Odyssey", 1],
-    ["Wandering Isles", 4],
+  /** `same` as here, `newer` than here, and what else the engine found. */
+  const remote = new Map<string, { same: number; newer: number; more?: Partial<CloudComparedRow> }>([
+    ["Hollow Lantern", { same: 3, newer: 0 }],
+    ["Lunar Farm", { same: 1, newer: 0, more: { unsure: 1 } }],
+    ["Neon Drift", { same: 1, newer: 0, more: { noRoom: 2 } }],
+    ["Pixel Knights", { same: 2, newer: 0, more: { olderInCloud: 1 } }],
+    ["Starfall Odyssey", { same: 1, newer: 1 }],
+    ["Tidal Echo", { same: 2, newer: 1 }],
+    ["Wandering Isles", { same: 0, newer: 4 }],
   ]);
+  const stored = (name: string) => {
+    const there = remote.get(name);
+    return there ? there.same + there.newer + (there.more?.olderInCloud ?? 0) + (there.more?.unsure ?? 0) : 0;
+  };
+  const compare = (folder: string): CloudComparedRow => {
+    const { same, newer, more } = remote.get(folder) ?? { same: 0, newer: 0 };
+    const found = { different: 0, noRoom: 0, held: 0, leftOut: 0, olderInCloud: 0, unsure: 0, ...more };
+    const toUpload = Math.max(0, host.count(folder) - same - found.noRoom);
+    const upToDate = toUpload + newer + found.different + found.noRoom + found.held + found.unsure === 0;
+    return { folder, toUpload, toDownload: newer, upToDate, ...found };
+  };
   const listeners = new Set<(address: GoogleAddress) => void>();
   let cancelled = false;
   let finishLogin: (() => void) | null = null;
@@ -145,7 +161,14 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
     if (kind === "password") throw problem("cloudAuth", "the server refused the user name or the password");
   };
   const folders = (): CloudFolderRow[] =>
-    [...remote].map(([name, backups]) => ({ name, backups, size: backups * size, newest: null, profile: null, usable: true }));
+    [...remote.keys()].map((name) => ({
+      name,
+      backups: stored(name),
+      size: stored(name) * size,
+      newest: null,
+      profile: null,
+      usable: true,
+    }));
 
   /** Counts to 100 with the events of a real job; false when cancelled. */
   const run = async () => {
@@ -201,6 +224,7 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
             row.members.map((one) => ({ id: one.id, name: one.name, favorite: false, folders: [one.name], isGroup: false })),
           ),
         ],
+        compared: [...new Set([...names, ...LOOSE.keys(), ...remote.keys()])].map(compare),
       };
     },
     cloudFolders: async () => {
@@ -216,11 +240,12 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
     cloudSync: async (direction, wanted) => {
       if (!(await run())) return { ...empty, cancelled: true, uploaded: files(wanted[0], 1) };
       if (direction === "download") {
-        for (const folder of wanted) if (!known(folder)) LOOSE.set(folder, remote.get(folder) ?? 1);
-        return { ...empty, downloaded: wanted.flatMap((folder) => (known(folder) ? [] : files(folder, remote.get(folder) ?? 1))), unchanged: 2 };
+        for (const folder of wanted) if (!known(folder)) LOOSE.set(folder, stored(folder) || 1);
+        for (const there of wanted.map((folder) => remote.get(folder))) if (there) there.newer = 0;
+        return { ...empty, downloaded: wanted.flatMap((folder) => (known(folder) ? [] : files(folder, stored(folder) || 1))), unchanged: 2 };
       }
-      const uploaded = wanted.flatMap((folder) => files(folder, Math.max(0, host.count(folder) - (remote.get(folder) ?? 0))));
-      for (const folder of wanted) remote.set(folder, Math.max(remote.get(folder) ?? 0, host.count(folder)));
+      const uploaded = wanted.flatMap((folder) => files(folder, compare(folder).toUpload));
+      for (const folder of wanted) remote.set(folder, { newer: 0, ...remote.get(folder), same: host.count(folder) });
       // "Neon Drift" has one file that does not go up, to see the list.
       const failed = wanted.includes("Neon Drift")
         ? [{ folder: "Neon Drift", file: "Backup_9.zip", code: "cloudServer", message: "the server answered 507 (insufficient storage)" }]
