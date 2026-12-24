@@ -62,7 +62,7 @@ export function cloudError(provider: ProviderId, error: ErrorView): string {
     case "cloudMissingPassword":
       return tr("<b>The password is missing:</b> type it in the configuration window.");
     case "cloudCertificate":
-      return tr("<b>The security certificate of the server is not valid.</b> If it is your own server with a certificate made by you, untick the certificate check in the configuration window.");
+      return tr("<b>The security certificate of the server is not valid.</b> If it is your own server with a certificate made by you, turn off the certificate check in the configuration window.");
     case "cloudKeychain":
       return tr("<b>The password store of the system does not answer,</b> so the password cannot be read or saved.");
     case "cloudServer":

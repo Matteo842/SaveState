@@ -19,6 +19,11 @@ export function plainText(html: string): string {
     .replace(/&amp;/g, "&");
 }
 
+/** The name of a field without the ":" the 3.x forms had after it. */
+export function fieldName(text: string): string {
+  return text.replace(/\s*[:：]$/, "");
+}
+
 /** The two parts of a long path: only the first one is shortened, because
  *  the last folders tell which game it is. */
 export function pathParts(path: string): [string, string] {

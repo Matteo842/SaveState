@@ -524,6 +524,14 @@
   overflow-wrap: anywhere;
 }
 
+.set-hint.warning {
+  color: var(--cloud-warning);
+}
+
+.set-hint.problem {
+  color: var(--cloud-failed);
+}
+
 .set-row.disabled .set-title,
 .set-fields:disabled :is(.set-title, .set-hint) {
   color: var(--button-disabled-text);

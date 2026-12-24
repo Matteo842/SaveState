@@ -372,16 +372,6 @@
   height: 6px;
 }
 
-/* ---- A box of the provider dialogs ---- */
-.cloud-box {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  padding: 4px 13px 11px;
-}
-
 /* ---- Cloud settings: the space taken ---- */
 .usage-bar {
   flex: 1;
@@ -441,41 +431,128 @@
   color: inherit;
 }
 
-/* ---- Dialogs ---- */
-.cloud-form {
+/* ---- The windows of the services (ProviderForm.tsx): the rows of the
+   settings, a bit lower. The height never changes: the rows scroll. ---- */
+.provider-dialog .dialog-body {
+  padding: 4px 0 0;
+  gap: 0;
+}
+
+/* The place of the scroll bar is always there: the rows do not move. */
+.set-page.cloud-form {
+  flex: 1;
+  padding-right: 0;
+  scrollbar-gutter: stable;
+}
+
+.cloud-form .set-row {
+  min-height: 46px;
+  padding: 7px 8px;
+}
+
+.cloud-form .text-input {
+  height: 28px;
+}
+
+.cloud-field {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.cloud-form .cloud-box {
-  gap: 9px;
-}
-
-.cloud-form .form-grid {
   flex: none;
-  row-gap: 8px;
+  width: 290px;
 }
 
-.cloud-form .form-grid .text-input,
-.cloud-form .form-grid .combo,
-.cloud-form .form-grid .spin-input {
-  height: 27px;
+.cloud-form .text-input[aria-invalid="true"] {
+  border-color: var(--cloud-failed);
 }
 
-.cloud-heading {
-  color: var(--group-title);
-  font-size: 16px;
-  font-weight: 700;
+.cloud-port {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  color: var(--label);
 }
 
-.cloud-intro {
-  color: var(--cloud-grey);
-  white-space: pre-line;
+.cloud-port .text-input.spin-input {
+  flex: none;
+  width: 72px;
 }
 
+.cloud-form .set-below button {
+  flex: none;
+  height: 28px;
+}
+
+/* The options most people never touch weigh less than a row. */
+.cloud-form .cloud-more {
+  justify-content: flex-start;
+  width: 100%;
+  height: 38px;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  color: var(--status-text);
+}
+
+.cloud-form .cloud-more:hover:enabled {
+  background: var(--set-hover);
+  color: var(--text);
+}
+
+.cloud-more svg {
+  transition: transform 120ms;
+}
+
+.cloud-more[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+/* The answer of the test: its place is always there. */
+.provider-dialog .cloud-test {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  height: 60px;
+  padding: 0 13px;
+  border-top: 1px solid var(--group-border);
+  border-left: 3px solid transparent;
+  color: var(--status-text);
+}
+
+.cloud-test svg {
+  flex: none;
+}
+
+.provider-dialog .cloud-test:is(.working, .ok, .failed) {
+  background: var(--set-hover);
+}
+
+.provider-dialog .cloud-test.ok {
+  border-left-color: currentColor;
+  color: var(--cloud-on);
+}
+
+.provider-dialog .cloud-test.failed {
+  border-left-color: currentColor;
+  color: var(--cloud-failed);
+}
+
+.cloud-test .cloud-test-text {
+  max-height: 56px;
+  color: inherit;
+  line-height: 1.3;
+}
+
+.provider-dialog .dialog-buttons {
+  flex: none;
+  padding: 9px 12px 11px;
+}
+
+.provider-dialog .cloud-test-button {
+  margin-right: auto;
+}
+
+/* ---- Dialogs ---- */
 .cloud-help {
   color: var(--cloud-help);
   font-size: 11px;
@@ -492,17 +569,6 @@
 .cloud-dialog .cloud-path button {
   flex: none;
   min-width: 0;
-}
-
-.cloud-test {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-}
-
-.cloud-test > button {
-  flex: none;
 }
 
 .cloud-test-text {

@@ -5,6 +5,7 @@
 //   saved       every service configured, not connected, passwords saved
 //   error       as "saved", but no server answers
 //   password    as "saved", but every password is wrong
+//   certificate as "saved", but every certificate is refused
 //   slow        as "saved", 10 seconds for each answer, slow transfers
 //   nogoogle    a build without the Google client
 //   nobrowser   the browser does not open for the Google sign-in
@@ -66,7 +67,7 @@ type CloudCalls = Pick<
 >;
 
 export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls {
-  const saved = ["saved", "error", "password", "slow"].includes(kind ?? "");
+  const saved = ["saved", "error", "password", "certificate", "slow"].includes(kind ?? "");
   const ready = kind === "ready" || kind === "full";
   let sync: CloudSyncSettings = {
     autoConnectOnStartup: ready,
@@ -140,6 +141,7 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
   const answer = async () => {
     await sleep(kind === "slow" ? 10_000 : 700);
     if (kind === "error") throw problem("cloudConnect", "connection timed out (os error 10060)");
+    if (kind === "certificate") throw problem("cloudCertificate", "invalid peer certificate: UnknownIssuer");
     if (kind === "password") throw problem("cloudAuth", "the server refused the user name or the password");
   };
   const folders = (): CloudFolderRow[] =>

@@ -9,7 +9,7 @@ const GAMES = (names) => DROP(names).replace(".dialog", ".games-page");
 /** The cloud panel with a service chosen. */
 const CLOUD = (provider, then) =>
   `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${JSON.stringify(provider)}); await h.sleep(100); ${then} }`;
-const CONFIG = (provider) => CLOUD(provider, `h.click(await h.shown(".cloud-configure:enabled")); await h.shown(".cloud-dialog");`);
+const CONFIG = (provider, then = "") => CLOUD(provider, `h.click(await h.shown(".cloud-configure:enabled")); await h.shown(".cloud-dialog"); ${then}`);
 const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
 const START = `async (h) => { await h.shown(".dialog"); }`;
 
@@ -136,7 +136,14 @@ export const SCENES = [
   { name: "cloud-nogoogle", query: "cloud=nogoogle", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-note"); }` },
   ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-${provider}`, query: "cloud=saved", steps: CLOUD(provider, "") })),
   ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-config-${provider}`, query: "cloud=saved", steps: CONFIG(provider) })),
-  { name: "cloud-test-failed", query: "cloud=error", steps: CONFIG("ftp").replace(/ }$/, ` await h.press("Test Connection"); await h.shown(".cloud-test-text.failed"); }`) },
+  ...["ftp", "webdav", "git"].map((provider) => ({ name: `cloud-config-${provider}-more`, query: "cloud=saved", steps: CONFIG(provider, `${provider === "git" ? 'h.type("[placeholder^=https]", "https://git.example.com/player/saves.git");' : ""} await h.press("Advanced Options"); await h.sleep(150);`) })),
+  { name: "cloud-config-smb-login", query: "cloud=saved", steps: CONFIG("smb", `await h.tick("Use different credentials"); await h.press("Save");`) },
+  { name: "cloud-config-ftp-certificate", query: "cloud=error", steps: CONFIG("ftp", `await h.tick("Use FTPS (TLS/SSL encryption)"); await h.tick("Verify SSL Certificate"); await h.press("Test Connection"); await h.shown(".cloud-test.failed");`) },
+  { name: "cloud-config-webdav-http", query: "cloud=certificate", steps: CONFIG("webdav", `h.type("[placeholder^=https]", "http://nas.local/remote.php/webdav/"); h.type("[type=password]", "x"); await h.press("Test Connection"); await h.shown(".cloud-test.failed");`) },
+  { name: "cloud-config-webdav-missing", query: "cloud", steps: CONFIG("webdav", `await h.press("Test Connection"); await h.shown(".set-hint.problem");`) },
+  { name: "cloud-config-ftp-pad", query: "cloud=saved&pad=on", steps: CONFIG("ftp", `for (let step = 0; step < 7; step += 1) { pad.press("Down"); await h.sleep(40); } pad.press("A"); await h.sleep(60); pad.press("Down"); await h.sleep(60);`) },
+  { name: "cloud-config-git-tested", query: "cloud=saved", steps: CONFIG("git", `await h.press("Test Connection"); await h.shown(".cloud-test.ok");`) },
+  { name: "cloud-test-failed", query: "cloud=error", steps: CONFIG("ftp").replace(/ }$/, ` await h.press("Test Connection"); await h.shown(".cloud-test.failed"); }`) },
   { name: "cloud-google", query: "cloud=nobrowser", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); h.click(await h.shown(".cloud-connect:enabled")); await h.shown(".google-dialog"); }` },
   { name: "cloud-settings", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Sync"); await h.tick("Enable periodic sync"); }` },
   { name: "cloud-settings-space", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Space"); await h.tick("Limit backups per profile"); await h.sleep(1100); }` },

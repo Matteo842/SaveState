@@ -89,17 +89,30 @@ interface RowProps {
   title: string;
   /** What it does, or why it cannot be changed now. */
   hint?: string;
+  /** The hint says something to notice: a protection that is off, or what is
+   *  wrong here. */
+  tone?: HintTone;
   /** The control on the right. */
   children?: ReactNode;
 }
 
+export type HintTone = "warning" | "problem";
+
+function Hint({ text, tone }: { text: string; tone?: HintTone }) {
+  return (
+    <span className={`set-hint ${tone ?? ""}`} role={tone === "problem" ? "alert" : undefined}>
+      {text}
+    </span>
+  );
+}
+
 /** One option: what it is on the left, its control on the right. */
-export function SettingRow({ title, hint, below, children }: RowProps & { below?: ReactNode }) {
+export function SettingRow({ title, hint, tone, below, children }: RowProps & { below?: ReactNode }) {
   return (
     <div className="set-row">
       <div className="set-words">
         <span className="set-title">{title}</span>
-        {hint && <span className="set-hint">{hint}</span>}
+        {hint && <Hint text={hint} tone={tone} />}
       </div>
       {children}
       {below && <div className="set-below">{below}</div>}
@@ -112,6 +125,7 @@ export function SettingRow({ title, hint, below, children }: RowProps & { below?
 export function SwitchRow({
   title,
   hint,
+  tone,
   checked,
   disabled,
   onChange,
@@ -122,7 +136,7 @@ export function SwitchRow({
     <label className={`set-row set-switch-row ${disabled ? "disabled" : ""}`} htmlFor={id}>
       <span className="set-words">
         <span className="set-title">{title}</span>
-        {hint && <span className="set-hint">{hint}</span>}
+        {hint && <Hint text={hint} tone={tone} />}
       </span>
       {checked && children}
       <input

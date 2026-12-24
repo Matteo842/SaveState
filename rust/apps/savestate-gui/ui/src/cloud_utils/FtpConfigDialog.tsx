@@ -3,90 +3,73 @@
 // 3.x never did and never told.
 
 import { useState } from "react";
-import type { FtpSetup } from "../api/types";
+import type { FtpSetup, ProviderSetup } from "../api/types";
 import { tr } from "../common/i18n";
+import { SwitchRow } from "../gui_components/SettingsPages";
 import { SpinBox } from "../gui_components/SpinBox";
-import { type ConfigDialogProps, FormBox, FormCheck, PasswordInput, passwordHint, ProviderForm } from "./ProviderForm";
+import { CertificateRow } from "./CertificateRow";
+import { AdvancedOptions, type ConfigDialogProps, PasswordRow, ProviderForm, TextRow } from "./ProviderForm";
+import { hasUnusualOptions, keepsPassword } from "./providerRules";
 
 export function FtpConfigDialog({ service, initial, ask, onSaved, onClose }: ConfigDialogProps<FtpSetup>) {
   const [form, setForm] = useState(initial);
   const change = (patch: Partial<FtpSetup>) => setForm({ ...form, ...patch });
-  const sameServer =
-    form.host.trim() === initial.host && form.port === initial.port && form.username.trim() === initial.username;
+  const setup: ProviderSetup = { kind: "ftp", ...form };
+  const saved: ProviderSetup = { kind: "ftp", ...initial };
   return (
-    <ProviderForm
-      title={tr("FTP Server Configuration")}
-      width={450}
-      setup={{ kind: "ftp", ...form }}
-      missing={() => (form.host.trim() ? null : tr("Please enter a server address."))}
-      {...{ service, ask, onSaved, onClose }}
-    >
-      <FormBox title={tr("Server Settings")}>
-        <div className="form-grid">
-          <span className="field-label">{tr("Server Address:")}</span>
-          <input
-            className="text-input"
-            autoFocus
-            value={form.host}
-            placeholder={tr("192.168.1.100 or myserver.com")}
-            title={tr("Enter only the server address (IP or hostname).\nDo NOT include ftp:// or any protocol prefix.")}
-            onChange={(event) => change({ host: event.target.value })}
-          />
-          <span className="field-label">{tr("Port:")}</span>
+    <ProviderForm title={tr("FTP Server Configuration")} height={560} {...{ setup, saved, service, ask, onSaved, onClose }}>
+      <TextRow
+        field="host"
+        title={tr("Server Address:")}
+        hint={tr("Only the address, without ftp:// in front.")}
+        value={form.host}
+        placeholder={tr("192.168.1.100 or myserver.com")}
+        autoFocus
+        wide
+        onChange={(host) => change({ host })}
+      >
+        <label className="cloud-port">
+          {tr("Port:")}
           <SpinBox value={form.port} min={1} max={65535} onChange={(port) => change({ port })} />
-          <span className="field-label">{tr("Remote Path:")}</span>
-          <input
-            className="text-input"
-            value={form.basePath}
-            placeholder={tr("/ (root directory)")}
-            onChange={(event) => change({ basePath: event.target.value })}
-          />
-        </div>
-      </FormBox>
-      <FormBox title={tr("Authentication")}>
-        <div className="form-grid">
-          <span className="field-label">{tr("Username:")}</span>
-          <input
-            className="text-input"
-            value={form.username}
-            placeholder="anonymous"
-            onChange={(event) => change({ username: event.target.value })}
-          />
-          <span className="field-label">{tr("Password:")}</span>
-          <PasswordInput
-            value={form.password ?? ""}
-            placeholder={passwordHint(form.passwordSaved, sameServer, tr("Leave empty for anonymous"))}
-            onChange={(password) => change({ password })}
-          />
-        </div>
-      </FormBox>
-      <FormBox title={tr("Connection Options")}>
-        <FormCheck
-          label={tr("Use FTPS (TLS/SSL encryption)")}
-          tooltip={tr("Enable secure FTP connection.\nRecommended for connections over the internet.")}
-          checked={form.useTls}
-          onChange={(useTls) => change({ useTls })}
-        />
-        <FormCheck
-          label={tr("Verify SSL Certificate")}
-          tooltip={tr("Verify SSL certificates.\nDisable only for self-signed certificates (not recommended).")}
-          checked={form.verifySsl}
-          disabled={!form.useTls}
-          onChange={(verifySsl) => change({ verifySsl })}
-        />
-        <FormCheck
-          label={tr("Passive mode (recommended)")}
-          tooltip={tr("Use passive mode for FTP connections.\nThis is recommended for most setups, especially behind firewalls.")}
+        </label>
+      </TextRow>
+      <TextRow
+        field="username"
+        title={tr("Username:")}
+        hint={tr("Leave empty for anonymous")}
+        value={form.username}
+        placeholder="anonymous"
+        onChange={(username) => change({ username })}
+      />
+      <PasswordRow value={form.password} kept={keepsPassword(setup, saved)} onChange={(password) => change({ password })} />
+      <TextRow
+        field="basePath"
+        title={tr("Remote Path:")}
+        hint={tr("The folder of the server where the backups go.")}
+        value={form.basePath}
+        placeholder={tr("/ (root directory)")}
+        onChange={(basePath) => change({ basePath })}
+      />
+      <SwitchRow
+        title={tr("Use FTPS (TLS/SSL encryption)")}
+        hint={
+          form.useTls
+            ? tr("Username, password and backups travel encrypted.")
+            : tr("Off: username, password and backups travel without encryption. Fine at home, not over the internet.")
+        }
+        checked={form.useTls}
+        onChange={(useTls) => change({ useTls })}
+      />
+      {form.useTls && <CertificateRow checked={form.verifySsl} onChange={(verifySsl) => change({ verifySsl })} />}
+      <SwitchRow title={tr("Auto-connect on startup")} checked={form.autoConnect} onChange={(autoConnect) => change({ autoConnect })} />
+      <AdvancedOptions startOpen={hasUnusualOptions(saved)}>
+        <SwitchRow
+          title={tr("Passive mode (recommended)")}
+          hint={tr("It works behind routers and firewalls. Turn it off only if your server asks for it.")}
           checked={form.passiveMode}
           onChange={(passiveMode) => change({ passiveMode })}
         />
-        <FormCheck
-          label={tr("Auto-connect on startup")}
-          tooltip={tr("Automatically connect to this FTP server when SaveState starts")}
-          checked={form.autoConnect}
-          onChange={(autoConnect) => change({ autoConnect })}
-        />
-      </FormBox>
+      </AdvancedOptions>
     </ProviderForm>
   );
 }

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type CloudStorageView, type CloudSyncSettings } from "../api/types";
 import { errorHtml } from "../common/errors";
-import { formatSize } from "../common/format";
+import { fieldName, formatSize } from "../common/format";
 import { tr } from "../common/i18n";
 import { providerName } from "../common/notices";
 import type { MessageOptions } from "../dialogs/Dialog";
@@ -161,7 +161,7 @@ export function CloudSettingsPanel({ service, cloud, ask, addLog, setStatus, onD
           content: (
             <>
               <UsageRow title={providerName(cloud.provider)} {...whole} />
-              <UsageRow title={tr("SaveState (cloud):").replace(/\s*[:：]$/, "")} {...mine} />
+              <UsageRow title={fieldName(tr("SaveState (cloud):"))} {...mine} />
               <SwitchRow
                 title={tr("Limit total cloud storage")}
                 hint={tr("Stop uploading when limit is reached")}

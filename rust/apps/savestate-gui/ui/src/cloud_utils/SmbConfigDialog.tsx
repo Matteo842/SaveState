@@ -3,90 +3,54 @@
 // it at each connection; 4.0 keeps it in the password store of the system.
 
 import { useState } from "react";
-import type { SmbSetup } from "../api/types";
+import type { ProviderSetup, SmbSetup } from "../api/types";
 import { tr } from "../common/i18n";
-import { Icon } from "../gui_components/svg_icons";
-import { type ConfigDialogProps, FormBox, FormCheck, PasswordInput, passwordHint, ProviderForm } from "./ProviderForm";
+import { SwitchRow } from "../gui_components/SettingsPages";
+import { BrowseButton, type ConfigDialogProps, PasswordRow, ProviderForm, TextRow } from "./ProviderForm";
+import { keepsPassword } from "./providerRules";
 
 export function SmbConfigDialog({ service, initial, ask, onSaved, onClose }: ConfigDialogProps<SmbSetup>) {
   const [form, setForm] = useState(initial);
   const change = (patch: Partial<SmbSetup>) => setForm({ ...form, ...patch });
-  const sameServer = form.path.trim() === initial.path && form.username.trim() === initial.username;
+  const setup: ProviderSetup = { kind: "smb", ...form };
+  const saved: ProviderSetup = { kind: "smb", ...initial };
   const browse = async () => {
     const picked = await service.pickFolder(tr("Select Network Folder"), form.path.trim() || null).catch(() => null);
     if (picked) change({ path: picked });
   };
-  const missing = () => {
-    if (!form.path.trim()) return tr("Please enter a network path.");
-    if (!form.useCredentials) return null;
-    if (!form.username.trim()) return tr("Please enter a username.");
-    return form.password || (form.passwordSaved && sameServer) ? null : tr("Please enter a password.");
-  };
   return (
-    <ProviderForm
-      title={tr("Network Folder Configuration")}
-      width={500}
-      setup={{ kind: "smb", ...form }}
-      missing={missing}
-      {...{ service, ask, onSaved, onClose }}
-    >
-      <div className="cloud-heading">{tr("Configure Network Folder")}</div>
-      <div className="cloud-intro">
-        {tr(
-          "Sync your save backups to a network share or local folder.\nSupports smb:// URIs, Windows shares (\\\\server\\share), mapped drives, and local folders.",
-        )}
-      </div>
-      <FormBox title={tr("Network Path")}>
-        <div className="form-grid">
-          <span className="field-label">{tr("Path:")}</span>
-          <span className="cloud-path">
-            <input
-              className="text-input"
-              autoFocus
-              value={form.path}
-              placeholder={"\\\\server\\share\\folder"}
-              onChange={(event) => change({ path: event.target.value })}
-            />
-            <button type="button" onClick={() => void browse()}>
-              <Icon name="openFolder" size={16} />
-              {tr("Browse...")}
-            </button>
-          </span>
-        </div>
-      </FormBox>
-      <FormBox title={tr("Authentication (Optional)")}>
-        <FormCheck
-          label={tr("Use different credentials")}
-          checked={form.useCredentials}
-          onChange={(useCredentials) => change({ useCredentials })}
-        />
-        {form.useCredentials && (
-          <div className="form-grid">
-            <span className="field-label">{tr("Username:")}</span>
-            <input
-              className="text-input"
-              value={form.username}
-              placeholder={tr("domain\\username or username@domain")}
-              onChange={(event) => change({ username: event.target.value })}
-            />
-            <span className="field-label">{tr("Password:")}</span>
-            <PasswordInput
-              value={form.password ?? ""}
-              placeholder={passwordHint(form.passwordSaved, sameServer, "")}
-              onChange={(password) => change({ password })}
-            />
-            <span className="cloud-help form-span">
-              {tr("The password is kept in the password store of the system (Windows Credential Manager, GNOME Keyring, KWallet), never in a file.")}
-            </span>
-          </div>
-        )}
-      </FormBox>
-      <FormCheck
-        label={tr("Auto-connect on startup")}
-        tooltip={tr("Automatically connect to this network folder when SaveState starts")}
-        checked={form.autoConnect}
-        onChange={(autoConnect) => change({ autoConnect })}
+    <ProviderForm title={tr("Network Folder Configuration")} height={470} {...{ setup, saved, service, ask, onSaved, onClose }}>
+      <TextRow
+        field="path"
+        title={tr("Network Path")}
+        hint={tr("A shared folder, a network drive or a folder of this computer. smb:// addresses work too.")}
+        value={form.path}
+        placeholder={"\\\\server\\share\\folder"}
+        autoFocus
+        wide
+        onChange={(path) => change({ path })}
+      >
+        <BrowseButton onClick={() => void browse()} />
+      </TextRow>
+      <SwitchRow
+        title={tr("Use different credentials")}
+        hint={tr("Only if the folder asks for a username and a password.")}
+        checked={form.useCredentials}
+        onChange={(useCredentials) => change({ useCredentials })}
       />
+      {form.useCredentials && (
+        <>
+          <TextRow
+            field="username"
+            title={tr("Username:")}
+            value={form.username}
+            hint={tr("domain\\username or username@domain")}
+            onChange={(username) => change({ username })}
+          />
+          <PasswordRow value={form.password} kept={keepsPassword(setup, saved)} onChange={(password) => change({ password })} />
+        </>
+      )}
+      <SwitchRow title={tr("Auto-connect on startup")} checked={form.autoConnect} onChange={(autoConnect) => change({ autoConnect })} />
     </ProviderForm>
   );
 }

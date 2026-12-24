@@ -3,6 +3,7 @@
 // settings (gui_components/SettingsPages.tsx).
 
 const CLOUD = "M6 15.5h8a3.3 3.3 0 0 0 .7-6.5A4.8 4.8 0 0 0 5.5 7.9 3.9 3.9 0 0 0 6 15.5Z";
+const FOLDER = "M2.5 5h5l1.7 2h8.3v9h-15z";
 const SCREEN = "M2.5 4h15v9.5h-15zM7 16.5h6M10 13.5v3";
 
 const LINES = {
@@ -13,7 +14,7 @@ const LINES = {
   local: SCREEN,
   offline: SCREEN,
   setup: "M8 12l4-4M9 5.5l1.5-1.5a3.9 3.9 0 0 1 5.5 5.5L14.5 11M11 14.5 9.5 16A3.9 3.9 0 0 1 4 10.5L5.5 9",
-  empty: "M2.5 5h5l1.7 2h8.3v9h-15z",
+  empty: FOLDER,
   // ---- The buttons
   send: "M10 13V3.5M6.5 7 10 3.5 13.5 7M3.5 13v3.5h13V13",
   fetch: "M10 3v9.5M6.5 9 10 12.5 13.5 9M3.5 13v3.5h13V13",
@@ -24,7 +25,13 @@ const LINES = {
   connect: "M7 3v3.5M13 3v3.5M5 6.5h10V9a5 5 0 0 1-10 0ZM10 14v3.5",
   disconnect: "M7 3v3.5M13 3v3.5M8.5 6.5H15V9a5 5 0 0 1-.8 2.7M11.5 13.8A5 5 0 0 1 5 9V6.5M10 14v3.5M3 3l14 14",
   signOut: "M11.5 3.5h-8v13h8M8 10h9M13.5 6.5 17 10l-3.5 3.5",
-  group: "M2.5 5h5l1.7 2h8.3v9h-15z",
+  group: FOLDER,
+  // ---- The windows of the services
+  folder: FOLDER,
+  more: "M7.5 5l5 5-5 5",
+  working: "M10 6v4l2.5 2M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z",
+  ok: "M6.7 10.2l2.3 2.3 4.4-4.8M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z",
+  failed: "M7.6 7.6l4.8 4.8M12.4 7.6l-4.8 4.8M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z",
 } as const;
 
 export type CloudIconName = keyof typeof LINES;

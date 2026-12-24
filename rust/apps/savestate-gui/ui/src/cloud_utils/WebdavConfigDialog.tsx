@@ -1,105 +1,72 @@
 // WebdavConfigDialog.tsx — "WebDAV Configuration" (3.x
-// webdav_config_dialog.py). "Server Type" only changes the help text.
+// webdav_config_dialog.py). "Server Type" only changes the help.
 
 import { useState } from "react";
-import type { WebDavSetup } from "../api/types";
+import type { ProviderSetup, WebDavSetup } from "../api/types";
+import { fieldName } from "../common/format";
 import { tr } from "../common/i18n";
-import { type ConfigDialogProps, FormBox, FormCheck, PasswordInput, passwordHint, ProviderForm } from "./ProviderForm";
-
-type Preset = "" | "nextcloud" | "owncloud";
-
-/** The kind of server an address belongs to. */
-export function presetOf(url: string): Preset {
-  if (/\/remote\.php\/dav\/files\//.test(url)) return "nextcloud";
-  return /\/remote\.php\/webdav\/?$/.test(url) ? "owncloud" : "";
-}
+import { SettingRow, SwitchRow } from "../gui_components/SettingsPages";
+import { CertificateRow } from "./CertificateRow";
+import { AdvancedOptions, type ConfigDialogProps, PasswordRow, ProviderForm, TextRow } from "./ProviderForm";
+import { hasUnusualOptions, isPlainHttp, keepsPassword, type ServerType, serverTypeOf } from "./providerRules";
 
 export function WebdavConfigDialog({ service, initial, ask, onSaved, onClose }: ConfigDialogProps<WebDavSetup>) {
   const [form, setForm] = useState(initial);
-  const [preset, setPreset] = useState<Preset>(presetOf(initial.url));
+  const [type, setType] = useState<ServerType>(serverTypeOf(initial.url));
   const change = (patch: Partial<WebDavSetup>) => setForm({ ...form, ...patch });
-  const sameServer = form.url.trim() === initial.url && form.username.trim() === initial.username;
+  const setup: ProviderSetup = { kind: "webdav", ...form };
+  const saved: ProviderSetup = { kind: "webdav", ...initial };
+  const plain = isPlainHttp(form.url);
   const help = {
     "": tr("Enter the full WebDAV URL including the path"),
     nextcloud: tr(
-      "Nextcloud URL format: https://your-server.com/remote.php/dav/files/USERNAME/\nReplace USERNAME with your Nextcloud username",
+      "Like this, with your username in place of USERNAME:\n{0}",
+      "https://your-server.com/remote.php/dav/files/USERNAME/",
     ),
-    owncloud: tr(
-      "ownCloud URL format: https://your-server.com/remote.php/webdav/\nThe username is specified in the Authentication section",
-    ),
-  }[preset];
-  const missing = () => {
-    if (!form.url.trim()) return tr("Please enter a WebDAV URL.");
-    if (!form.username.trim()) return tr("Please enter a username.");
-    return form.password || (form.passwordSaved && sameServer) ? null : tr("Please enter a password.");
-  };
+    owncloud: tr("Like this:\n{0}", "https://your-server.com/remote.php/webdav/"),
+  }[type];
   return (
-    <ProviderForm
-      title={tr("WebDAV Configuration")}
-      width={500}
-      setup={{ kind: "webdav", ...form }}
-      missing={missing}
-      {...{ service, ask, onSaved, onClose }}
-    >
-      <FormBox title={tr("Server Settings")}>
-        <div className="form-grid">
-          <span className="field-label">{tr("Server Type:")}</span>
-          <select className="combo" value={preset} onChange={(event) => setPreset(event.target.value as Preset)}>
-            <option value="">{tr("Custom")}</option>
-            <option value="nextcloud">Nextcloud</option>
-            <option value="owncloud">ownCloud</option>
-          </select>
-          <span className="field-label">{tr("WebDAV URL:")}</span>
-          <input
-            className="text-input"
-            autoFocus
-            value={form.url}
-            placeholder="https://server.com/remote.php/dav/files/username/"
-            onChange={(event) => change({ url: event.target.value })}
-          />
-          <span />
-          <span className="cloud-help">{help}</span>
-        </div>
-      </FormBox>
-      <FormBox title={tr("Authentication")}>
-        <div className="form-grid">
-          <span className="field-label">{tr("Username:")}</span>
-          <input
-            className="text-input"
-            value={form.username}
-            placeholder={tr("Your username")}
-            onChange={(event) => change({ username: event.target.value })}
-          />
-          <span className="field-label">{tr("Password:")}</span>
-          <PasswordInput
-            value={form.password ?? ""}
-            placeholder={passwordHint(form.passwordSaved, sameServer, tr("Password or App Password"))}
-            onChange={(password) => change({ password })}
-          />
-          <span />
-          <span className="cloud-help">{tr("For Nextcloud/ownCloud, use an App Password from Security settings")}</span>
-        </div>
-      </FormBox>
-      <FormBox title={tr("Advanced Options")}>
-        <FormCheck
-          label={tr("Verify SSL Certificate")}
-          tooltip={tr("Verify SSL certificates.\nDisable only for self-signed certificates (not recommended).")}
-          checked={form.verifySsl}
-          onChange={(verifySsl) => change({ verifySsl })}
-        />
-        <FormCheck
-          label={tr("Use Digest Authentication")}
-          tooltip={tr("Use Digest authentication instead of Basic.\nRarely needed - most servers use Basic auth with HTTPS.")}
+    <ProviderForm title={tr("WebDAV Configuration")} height={560} {...{ setup, saved, service, ask, onSaved, onClose }}>
+      <SettingRow title={fieldName(tr("Server Type:"))}>
+        <select
+          className="combo set-combo"
+          aria-label={fieldName(tr("Server Type:"))}
+          value={type}
+          onChange={(event) => setType(event.target.value as ServerType)}
+        >
+          <option value="">{tr("Custom")}</option>
+          <option value="nextcloud">Nextcloud</option>
+          <option value="owncloud">ownCloud</option>
+        </select>
+      </SettingRow>
+      <TextRow
+        field="url"
+        title={tr("WebDAV URL:")}
+        hint={plain ? tr("http:// is without encryption: username, password and backups can be read on the way. Fine at home, not over the internet.") : help}
+        tone={plain ? "warning" : undefined}
+        value={form.url}
+        placeholder="https://server.com/remote.php/dav/files/username/"
+        autoFocus
+        wide
+        onChange={(url) => change({ url })}
+      />
+      <TextRow field="username" title={tr("Username:")} value={form.username} onChange={(username) => change({ username })} />
+      <PasswordRow
+        value={form.password}
+        kept={keepsPassword(setup, saved)}
+        hint={type ? tr("For Nextcloud/ownCloud, use an App Password from Security settings") : undefined}
+        onChange={(password) => change({ password })}
+      />
+      {!plain && <CertificateRow checked={form.verifySsl} onChange={(verifySsl) => change({ verifySsl })} />}
+      <SwitchRow title={tr("Auto-connect on startup")} checked={form.autoConnect} onChange={(autoConnect) => change({ autoConnect })} />
+      <AdvancedOptions startOpen={hasUnusualOptions(saved)}>
+        <SwitchRow
+          title={tr("Use Digest Authentication")}
+          hint={tr("Another way to send the password. Turn it on only if your server asks for it.")}
           checked={form.useDigest}
           onChange={(useDigest) => change({ useDigest })}
         />
-        <FormCheck
-          label={tr("Auto-connect on startup")}
-          tooltip={tr("Automatically connect to this WebDAV server when SaveState starts")}
-          checked={form.autoConnect}
-          onChange={(autoConnect) => change({ autoConnect })}
-        />
-      </FormBox>
+      </AdvancedOptions>
     </ProviderForm>
   );
 }
