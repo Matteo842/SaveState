@@ -151,18 +151,6 @@ export function backupInfoText({ count, age }: BackupInfo): string {
   return count && age ? `${count} · ${age}` : count || age;
 }
 
-/** "Backup_Hollow Lantern_20261212_092000.zip" → "Backup_Hollow Lantern" (core_logic). */
-export function displayNameFromBackup(fileName: string): string {
-  const stripped = fileName.replace(/_\d{8}_\d{6}\.zip$/i, "");
-  if (stripped !== fileName) return stripped;
-  return fileName.toLowerCase().endsWith(".zip") ? fileName.slice(0, -4) : fileName;
-}
-
-/** "Backup_X (12/12/2026 09:20)", the label of a backup in Restore and Manage Backups. */
-export function backupLabel(fileName: string, time: string, locale?: string): string {
-  return `${displayNameFromBackup(fileName)} (${formatDateTime(time, locale)})`;
-}
-
 /** 1536 → "1.5 KB", one decimal; never in bytes: 512 → "0.5 KB", 1 → "0.1 KB". */
 export function formatSize(bytes: number): string {
   const units = ["KB", "MB", "GB", "TB"];

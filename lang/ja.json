@@ -1874,5 +1874,6 @@
   "{0} backup": "バックアップ {0} 個",
   "{0} backups": "バックアップ {0} 個",
   "Group ({0})": "グループ ({0})",
-  "just now": "たった今"
+  "just now": "たった今",
+  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "超えると、古いものからクラウド上で削除されます。このPCのバックアップは削除されません。ロックしたバックアップは残ります。"
 }

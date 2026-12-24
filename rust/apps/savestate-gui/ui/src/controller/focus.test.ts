@@ -542,7 +542,7 @@ test("in a panel every control works with the same buttons", () => {
     <input type="number" id="number" min="1" max="3" value="2" data-at="0 60 200 20">
     <input id="text" value="abc" data-at="0 90 200 20">
     <div class="panel-buttons">
-      <button id="exit" data-pad-key="B" data-at="0 120 80 20">Exit</button>
+      <button id="exit" data-pad-key="B" data-at="0 120 80 20">Cancel</button>
       <button id="save" class="save-button" data-at="100 120 80 20">Save</button>
     </div>`;
   document.body.append(panel);

@@ -1874,5 +1874,6 @@
   "{0} backup": "Копий: {0}",
   "{0} backups": "Копий: {0}",
   "Group ({0})": "Группа ({0})",
-  "just now": "только что"
+  "just now": "только что",
+  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "Затем самые старые удаляются из облака, но не с этого ПК. Заблокированные копии остаются."
 }

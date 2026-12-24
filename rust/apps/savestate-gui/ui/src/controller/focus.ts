@@ -443,7 +443,7 @@ export class PadFocus {
   }
 
   private backButton(root: HTMLElement): HTMLElement | null {
-    const names = new Set([tr("Cancel"), tr("Close"), tr("Exit")]);
+    const names = new Set([tr("Cancel"), tr("Close")]);
     const all = [...root.querySelectorAll<HTMLElement>(".dialog-buttons button, .panel-buttons button, .note-cancel")];
     return all.find((element) => names.has(element.textContent.trim()) && !element.matches(":disabled")) ?? null;
   }

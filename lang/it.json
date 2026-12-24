@@ -1874,5 +1874,6 @@
   "{0} backup": "{0} backup",
   "{0} backups": "{0} backup",
   "Group ({0})": "Gruppo ({0})",
-  "just now": "proprio ora"
+  "just now": "proprio ora",
+  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "Poi si eliminano i più vecchi dal cloud, non da questo PC. I backup bloccati restano."
 }

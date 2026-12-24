@@ -181,7 +181,7 @@ export function CloudSettingsPanel({ service, cloud, ask, addLog, setStatus, onD
               </SwitchRow>
               <SwitchRow
                 title={tr("Limit backups per profile")}
-                hint={tr("Delete oldest backups when limit reached")}
+                hint={tr("Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.")}
                 checked={settings.maxCloudBackupsEnabled}
                 onChange={(maxCloudBackupsEnabled) => change({ maxCloudBackupsEnabled })}
               >

@@ -300,6 +300,8 @@ export function scan() {
           horizontal = false;
         } else if (style.overflowX !== "visible") {
           if (!user) report("cut", element, text, `${Math.round(wide)} px too long`);
+          // Only the part before the dots is on screen.
+          else [box.left, box.right] = [Math.max(box.left, outer.left), Math.min(box.right, outer.right)];
           horizontal = false;
         } else if (frame) {
           report("outside", element, text, `${Math.round(wide)} px out of ${pathOf(at)}`);

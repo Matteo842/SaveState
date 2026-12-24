@@ -7,10 +7,11 @@ import { useCallback, useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import { asErrorView, type BackupRow, type ProfileRow } from "../api/types";
 import { errorBox, notDeletedText } from "../common/errors";
-import { backupLabel, baseName, escapeHtml, formatSize } from "../common/format";
+import { baseName, escapeHtml, formatDateTime, formatSize } from "../common/format";
 import { tr } from "../common/i18n";
 import { logLine } from "../common/log";
 import { Icon, TrashIcon } from "../gui_components/svg_icons";
+import { BackupText } from "./BackupText";
 import { Dialog, deleteOrCancel, type MessageOptions } from "./Dialog";
 
 interface Props {
@@ -78,7 +79,7 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
       title: tr("Confirm Deletion"),
       text: tr(
         "<b>Delete this backup forever?</b> It cannot be recovered.<br><br>{0}",
-        escapeHtml(backupLabel(backup.fileName, backup.time)),
+        escapeHtml(`${profile.name} (${formatDateTime(backup.time)})`),
       ),
       rich: true,
       icon: "warning",
@@ -154,15 +155,11 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
             role="option"
             aria-selected={selected === backup.path}
             className={`backup-row ${selected === backup.path ? "selected" : ""}`}
+            title={backup.fileName}
             onMouseDown={() => setSelected(backup.path)}
           >
             <div className="cell col-backup">
-              <span className="item-text">{backupLabel(backup.fileName, backup.time)}</span>
-              {backup.note && (
-                <span className="item-note" title={backup.note}>
-                  <Icon name="note" size={18} />
-                </span>
-              )}
+              <BackupText backup={backup} />
             </div>
             <div className="cell col-size">{formatSize(backup.size)}</div>
             <div className="cell col-lock">

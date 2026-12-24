@@ -4,9 +4,7 @@ import type { ProfileRow } from "../api/types";
 import {
   backupInfo,
   backupInfoText,
-  backupLabel,
   baseName,
-  displayNameFromBackup,
   escapeHtml,
   formatAge,
   formatDateTime,
@@ -68,14 +66,6 @@ describe("format", () => {
     const now = new Date(2026, 11, 12, 11, 30).getTime();
     expect(backupInfo(row({ backupCount: 5, lastBackup: "2026-12-12T09:20:00" }), now, "it-IT").exact).toBe("12/12/2026 09:20");
     expect(backupInfo(row({}), now).exact).toBeUndefined();
-  });
-
-  it("cleans backup file names like core_logic", () => {
-    expect(displayNameFromBackup("Backup_Hollow Lantern_20261212_092000.zip")).toBe("Backup_Hollow Lantern");
-    expect(displayNameFromBackup("odd.zip")).toBe("odd");
-    expect(backupLabel("Backup_X_20261212_092000.zip", "2026-12-12T09:20:00", "it-IT")).toBe(
-      "Backup_X (12/12/2026 09:20)",
-    );
   });
 
   it("formats sizes and base names", () => {

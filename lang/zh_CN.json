@@ -1874,5 +1874,6 @@
   "{0} backup": "{0} 个备份",
   "{0} backups": "{0} 个备份",
   "Group ({0})": "分组（{0}）",
-  "just now": "刚刚"
+  "just now": "刚刚",
+  "Then the oldest ones are deleted from the cloud, not from this PC. Locked backups stay.": "超出后，会从云端删除最旧的备份，此电脑上的备份不受影响。已锁定的备份会保留。"
 }

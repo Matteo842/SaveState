@@ -158,6 +158,7 @@ export function mockService(): Service {
     const rows = profile.backups.map((minutes) => makeBackup(profile.name, BASE - minutes * 60_000));
     if (profile.locked !== undefined && rows[profile.locked]) rows[profile.locked].locked = true;
     if (rows[1] && profile.note) rows[1].note = "Before the update.";
+    if (rows[2]?.locked) rows[2].note = "Last save before the final boss, with every lantern lit and the secret ending still open.";
     backups.set(profile.name, rows);
   }
   const listeners = new Set<(event: ServiceEvent) => void>();

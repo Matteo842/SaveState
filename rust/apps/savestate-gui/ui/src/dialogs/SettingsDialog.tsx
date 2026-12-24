@@ -31,7 +31,7 @@ interface Props {
   addLog: (line: string) => void;
   /** "Check for updates": also when the check at startup is off. */
   onCheckUpdates: () => void;
-  /** The saved values, or null for Exit. */
+  /** The saved values, or null for Cancel. */
   onDone: (saved: SettingsView | null) => void;
 }
 
@@ -415,7 +415,7 @@ export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, o
         {tr("Save")}
       </button>
       <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
-        {tr("Exit")}
+        {tr("Cancel")}
       </button>
     </SettingsPages>
   );

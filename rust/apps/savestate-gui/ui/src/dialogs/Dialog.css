@@ -213,8 +213,30 @@
   text-overflow: ellipsis;
 }
 
+/* A backup: the date and the size are always whole, the note takes what is
+   left and ends with dots. */
+.item-date {
+  flex: none;
+  white-space: nowrap;
+}
+
 .item-note {
-  display: inline-flex;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-left: 8px;
+  color: var(--status-text);
+  font-weight: 400;
+}
+
+.item-size {
+  flex: none;
+  min-width: 72px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .list-separator {

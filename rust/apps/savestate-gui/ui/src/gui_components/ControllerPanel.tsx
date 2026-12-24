@@ -167,7 +167,7 @@ export function ControllerPanel({ service, profiles, selected, ask, addLog, onDo
             {tr("Save")}
           </button>
           <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
-            {tr("Exit")}
+            {tr("Cancel")}
           </button>
         </div>
       </div>

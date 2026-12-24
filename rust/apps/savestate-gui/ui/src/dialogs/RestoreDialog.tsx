@@ -8,9 +8,10 @@ import { useEffect, useState } from "react";
 import type { Service } from "../api/service";
 import type { BackupRow, ProfileRow, RestoreDiskView } from "../api/types";
 import { errorLine } from "../common/errors";
-import { backupLabel, baseName, escapeHtml } from "../common/format";
+import { baseName, escapeHtml, formatSize } from "../common/format";
 import { tr } from "../common/i18n";
 import { Icon } from "../gui_components/svg_icons";
+import { BackupText } from "./BackupText";
 import { Dialog } from "./Dialog";
 
 /** How often a disk that cannot be used is looked at again (xemu closed?). */
@@ -96,23 +97,20 @@ export function RestoreDialog({ service, profile, onDone }: Props) {
     const tips = [];
     if (index === 0) tips.push(tr("Most recent backup"));
     if (backup.locked) tips.push(tr("This backup is locked (protected from deletion)"));
+    tips.push(backup.fileName);
     return (
       <div
         key={backup.path}
         role="option"
         aria-selected={selected === backup.path}
         className={`list-item ${index === 0 ? "newest" : ""} ${selected === backup.path ? "selected" : ""}`}
-        title={tips.join("\n") || undefined}
+        title={tips.join("\n")}
         onMouseDown={() => setSelected(backup.path)}
         onDoubleClick={() => restore(backup.path)}
       >
+        <BackupText backup={backup} />
         {backup.locked && <Icon name="lock" size={16} className="item-icon" />}
-        <span className="item-text">{backupLabel(backup.fileName, backup.time)}</span>
-        {backup.note && (
-          <span className="item-note" title={backup.note}>
-            <Icon name="note" size={18} />
-          </span>
-        )}
+        <span className="item-size">{formatSize(backup.size)}</span>
       </div>
     );
   };
