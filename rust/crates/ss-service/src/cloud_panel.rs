@@ -127,7 +127,7 @@ fn named<'a>(profiles: &'a ProfileSet, name: &str) -> Option<&'a Profile> {
         .find(|profile| profile.as_saves().is_some() && profile.name.to_lowercase() == name)
 }
 
-fn count_backups(dir: &Path) -> usize {
+pub(crate) fn count_backups(dir: &Path) -> usize {
     fs::read_dir(dir).map_or(0, |entries| {
         entries
             .filter_map(Result::ok)

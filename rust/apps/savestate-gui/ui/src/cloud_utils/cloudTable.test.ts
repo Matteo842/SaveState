@@ -33,6 +33,11 @@ describe("cloudRows", () => {
     expect(rows[3]).toMatchObject({ known: false, hasLocal: false, hasCloud: true });
     expect(rows[4]).toMatchObject({ isGroup: true, localFiles: 4, cloudFiles: 4 });
   });
+  it("says only in the cloud when the folder of this computer is empty", () => {
+    const old = (remote: CloudFolderRow[]) => cloudRows(local, remote, { showAll: true }).find((row) => row.key === "Old");
+    expect(old([folder("Old", 2)])).toMatchObject({ localFiles: 0, cloudFiles: 2, hasLocal: false, hasCloud: true });
+    expect(old([])).toMatchObject({ hasLocal: true, hasCloud: false });
+  });
   it("shows empty unknown folders only when asked", () => {
     expect(cloudRows(local, null, { showAll: true }).some((row) => row.name === "Old")).toBe(true);
     expect(cloudRows(local, null, { showAll: false }).some((row) => row.name === "Old")).toBe(false);

@@ -31,6 +31,7 @@ use ss_log::{Work, count, size};
 use ss_model::{FolderName, ProfileId, ProfileSet};
 use ss_store::BACKUP_CONFIG_DIR_NAME;
 
+use crate::cloud_panel::count_backups;
 use crate::cloud_setup::sandbox_google;
 use crate::error::ServiceError;
 use crate::events::{EventSink, JobKind, PROGRESS_EVERY, ServiceEvent};
@@ -535,17 +536,23 @@ impl AppService {
         );
         let ctx = self.context();
         let root = &ctx.settings.backup_base_dir;
-        let cloud_only: Vec<&str> = remote
+        let (here, cloud_only): (Vec<&str>, Vec<&str>) = remote
             .iter()
             .map(|folder| folder.name.as_str())
-            .filter(|name| FolderName::from_stored(name).is_none_or(|_| !root.join(name).is_dir()))
-            .collect();
-        if !cloud_only.is_empty() {
-            tracing::info!(
-                "Cloud: {} only in the cloud: {}",
-                count(cloud_only.len(), "folder"),
-                cloud_only.join(", ")
-            );
+            .partition(|name| {
+                FolderName::from_stored(name).is_some() && count_backups(&root.join(name)) > 0
+            });
+        for (names, place) in [
+            (cloud_only, "only in the cloud"),
+            (here, "also on this computer"),
+        ] {
+            if !names.is_empty() {
+                tracing::info!(
+                    "Cloud: {} {place}: {}",
+                    count(names.len(), "folder"),
+                    names.join(", ")
+                );
+            }
         }
         Ok(remote
             .iter()

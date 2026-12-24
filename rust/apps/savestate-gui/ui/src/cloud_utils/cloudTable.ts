@@ -60,7 +60,9 @@ export function cloudRows(
       folders: [folder],
       localFiles,
       cloudFiles: cloud?.backups ?? 0,
-      hasLocal: Boolean(mine),
+      // An empty folder left on this computer is not a backup: what is in
+      // the cloud is only there. 3.x said "both sides".
+      hasLocal: localFiles > 0 || Boolean(mine && !cloud),
       hasCloud: Boolean(cloud),
       needsSetup: localFiles > 0 && Boolean(mine?.needsSetup || options.needsSetup?.has(folder)),
       usable: cloud?.usable ?? true,
