@@ -1,30 +1,58 @@
-/* Cloud.css — the Cloud panel, its settings and its dialogs, at the 3.4
-   sizes (docs/rust-rewrite/ui-3.4/cloud-*.png, 1.25 scale). */
+/* Cloud.css — the Cloud panel (decision 21 in 08-ui-ux.md, no longer the 3.4
+   one), its settings and its dialogs (docs/rust-rewrite/ui-3.4/cloud-*.png). */
 
-/* ---- Panel ---- */
-.cloud-panel {
-  gap: 9px;
-  padding: 5px 8px 6px;
+/* ---- Panel: the service, the list, what to do ---- */
+.cloud-panel > :is(.cloud-line, .cloud-note, .cloud-tools, .cloud-table) {
+  margin-right: 12px;
+  margin-left: 12px;
 }
 
-.cloud-top {
+.cloud-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 27px;
-  margin-top: 5px;
+  flex: none;
+  gap: 8px;
+  height: 38px;
+  margin-top: 6px;
 }
 
-.cloud-top h2 {
-  margin: 0;
-  color: var(--label);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 27px;
+.panel-group .cloud-line .cloud-provider {
+  flex: none;
+  width: 156px;
+  height: 30px;
+  background-position:
+    calc(100% - 12px) 13px,
+    calc(100% - 7px) 13px;
 }
 
-.cloud-status {
+.cloud-line .combo:disabled {
+  color: var(--button-disabled-text);
+}
+
+.cloud-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 4px;
+  line-height: 1.3;
+}
+
+.cloud-status,
+.cloud-place {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cloud-status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .cloud-status.on {
@@ -32,73 +60,83 @@
 }
 
 .cloud-status.off {
-  color: #ff5555;
+  color: var(--cloud-failed);
 }
 
-.cloud-status.waiting,
-.cloud-description {
+.cloud-status.waiting {
   color: var(--cloud-grey);
 }
 
-.cloud-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 9px 0 4px;
+.cloud-place {
+  color: var(--status-text);
+  font-size: 12px;
 }
 
-.cloud-toolbar .cloud-provider {
+.cloud-panel .panel-button {
   flex: none;
-  width: auto;
-  min-width: 140px;
-}
-
-.cloud-toolbar .combo:disabled {
-  color: var(--button-disabled-text);
-}
-
-.cloud-toolbar .panel-button {
-  min-width: 105px;
-}
-
-.cloud-toolbar .cloud-configure {
-  width: 30px;
-  min-width: 30px;
-  padding: 0;
-}
-
-/* The gear is white: dark on the white button of the light theme. */
-[data-theme="light"] .cloud-configure img {
-  filter: invert(1);
-}
-
-[data-theme="light"] .cloud-configure:disabled img {
-  filter: invert(1) opacity(0.35);
-}
-
-.cloud-toolbar .check-row {
   white-space: nowrap;
 }
 
+.cloud-panel .panel-button svg {
+  flex: none;
+}
+
 .cloud-note {
+  flex: none;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--set-hover);
+  border-left: 3px solid var(--cloud-warning);
+  border-radius: 2px;
   color: var(--cloud-warning);
+  overflow-wrap: anywhere;
 }
 
-/* ---- Table ---- */
-.cloud-list-group {
+.cloud-tools {
   display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  align-items: center;
+  flex: none;
+  gap: 14px;
+  margin-top: 10px;
 }
 
+.cloud-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.cloud-search svg {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  color: var(--status-text);
+  pointer-events: none;
+}
+
+.panel-group .cloud-search .text-input {
+  width: 100%;
+  height: 30px;
+  padding-left: 29px;
+}
+
+.cloud-tools .check-row {
+  white-space: nowrap;
+}
+
+/* The same width while it counts the seconds. */
+.cloud-tools .cloud-refresh {
+  min-width: 136px;
+}
+
+/* ---- List ---- */
 .cloud-table {
-  margin: 7px 11px 11px;
   flex: 1;
   min-height: 0;
+  margin-top: 8px;
+  margin-bottom: 10px;
   overflow-x: hidden;
   overflow-y: scroll;
-  padding: 0 3px;
   background: var(--input-bg);
   border: 1px solid var(--input-border);
   border-radius: 3px;
@@ -114,32 +152,32 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 39px;
-  padding: 0 7px;
+  height: 32px;
+  padding: 0;
   background: var(--header-bg);
-  border-right: 1px solid var(--header-separator);
   border-bottom: 1px solid var(--header-line);
   color: var(--header-text);
-  font-weight: 700;
-  text-align: center;
+  text-align: left;
   white-space: nowrap;
 }
 
-.cloud-table th:not(.cloud-col-select) {
-  cursor: pointer;
+.cloud-sort {
+  width: 100%;
+  height: 31px;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: inherit;
 }
 
 .cloud-table td {
-  height: 40px;
-  padding: 0 7px;
-  border-right: 1px solid var(--grid-line);
+  height: 36px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--row-line);
   white-space: nowrap;
-}
-
-.cloud-table th:last-child,
-.cloud-table td:last-child {
-  border-right: none;
 }
 
 .sort-mark {
@@ -148,117 +186,160 @@
 }
 
 /* As wide as their longest text; Profile takes the rest. */
-.cloud-table .cloud-col-select {
+.cloud-table :is(.cloud-col-select, .cloud-col-state, .cloud-col-local, .cloud-col-cloud) {
   width: 1px;
-  min-width: 50px;
-  text-align: center;
 }
 
+.cloud-table :is(th, td).cloud-col-select {
+  min-width: 38px;
+  padding: 0;
+}
+
+/* The same place before and after the connection. */
 .cloud-table .cloud-col-state {
-  width: 1px;
-  min-width: 60px;
+  min-width: 162px;
+}
+
+.cloud-table :is(.cloud-col-local, .cloud-col-cloud) {
+  min-width: 62px;
   text-align: center;
 }
 
-.cloud-table .cloud-col-local,
-.cloud-table .cloud-col-cloud {
-  width: 1px;
+.cloud-table td:is(.cloud-col-local, .cloud-col-cloud) {
+  color: var(--status-text);
+  font-variant-numeric: tabular-nums;
 }
 
-.cloud-col-state img {
-  display: inline-block;
-  vertical-align: middle;
+.cloud-row:hover {
+  background: var(--set-hover);
+}
+
+.cloud-row.selected {
+  background: var(--row-selected-bg);
+  color: var(--row-selected-text);
+}
+
+/* As the profiles of the Home: a bar under the only one, on the left of many. */
+.cloud-row.selected:not(.multi) td {
+  box-shadow: inset 0 -4px 0 var(--row-selected-bar);
+}
+
+.cloud-row.multi td:first-child {
+  box-shadow: inset 4px 0 0 var(--row-selected-bar);
 }
 
 /* A long name is cut with dots, never the other columns. */
-.cloud-table td.cloud-col-profile {
-  position: relative;
+.cloud-table .cloud-col-profile {
+  width: 100%;
+  max-width: 0;
 }
 
 .cloud-name {
-  position: absolute;
-  right: 7px;
-  left: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cloud-name > :is(img, svg) {
+  flex: none;
+}
+
+.cloud-name > span {
   overflow: hidden;
-  line-height: 40px;
   text-overflow: ellipsis;
-  top: 0;
-}
-
-.setup-row .cloud-name,
-.group-row .cloud-name {
-  color: var(--cloud-warning);
-}
-
-.setup-row {
-  cursor: pointer;
 }
 
 .unknown-row .cloud-name {
-  color: var(--cloud-grey);
+  color: var(--status-text);
+}
+
+.cloud-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--status-text);
+}
+
+.cloud-state svg {
+  flex: none;
+}
+
+/* Color only where there is something to do. */
+.cloud-state.upload {
+  color: var(--cloud-upload);
+}
+
+.cloud-state.setup {
+  margin-left: -7px;
+  padding: 3px 8px 3px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--cloud-warning);
+  font: inherit;
+}
+
+.cloud-state.setup:hover:enabled {
+  border-color: currentColor;
 }
 
 .cloud-empty {
-  padding: 24px;
-  color: var(--cloud-grey);
+  padding: 32px 24px;
+  color: var(--status-text);
   text-align: center;
 }
 
-/* Dark in both themes, as 3.4; green with a white mark when ticked. */
 .cloud-check {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 15px;
+  height: 15px;
   margin: 0 auto;
-  appearance: none;
-  background: var(--checkbox-bg) center / 18px no-repeat;
-  border: 2px solid var(--checkbox-border);
-  border-radius: 4px;
+  accent-color: var(--accent);
 }
 
-.cloud-check:hover:enabled {
-  background-color: var(--button-hover-bg);
-  border-color: var(--button-hover-border);
-}
-
-.cloud-check:checked {
-  background-color: #4caf50;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3.5 9.5 7.5 13.5 14.5 5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  border-color: #4caf50;
-}
-
-.cloud-check:checked:hover:enabled {
-  background-color: #66bb6a;
-  border-color: #66bb6a;
-}
-
-.cloud-check:disabled {
-  opacity: 0.5;
-}
-
-/* ---- Buttons under the table ---- */
+/* ---- What to do, under the list ---- */
 .cloud-buttons {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  gap: 6px;
+  height: 49px;
+  padding: 0 10px;
+}
+
+.cloud-buttons .panel-button {
+  width: auto;
+  min-width: 86px;
+  padding: 0 10px;
 }
 
 /* The letters of the controller take room of their own. */
-[data-pad="on"] .cloud-buttons {
-  gap: 8px;
+[data-pad="on"] .cloud-buttons .panel-button {
+  min-width: 0;
+  padding: 0 8px;
 }
 
-.cloud-buttons .panel-button:first-child {
-  min-width: 114px;
+.cloud-summary {
+  color: var(--status-text);
+  white-space: nowrap;
 }
 
-.cloud-buttons .cloud-search {
-  flex: none;
-  width: 114px;
+.cloud-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 30px;
+  padding: 0 8px 0 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
 }
 
-.panel-button.danger-button {
+.cloud-selected:hover {
+  border-color: var(--button-border);
+}
+
+.panel-button.danger-button:enabled {
   background: var(--danger-bg);
   border-color: var(--danger-bg);
   color: var(--danger-text);
@@ -270,16 +351,25 @@
   border-color: var(--danger-hover-bg);
 }
 
-.panel-button.danger-button:disabled {
-  opacity: 0.55;
+.cloud-transfer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  margin-right: 8px;
 }
 
-.cloud-buttons .cloud-exit {
+.cloud-transfer-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cloud-transfer .usage-bar {
   flex: none;
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  padding: 0;
+  height: 6px;
 }
 
 /* ---- A box of the provider dialogs ---- */

@@ -412,6 +412,46 @@ test("the table of the cloud is entered again on the row left before", () => {
   expect(at()).toBe("check0");
 });
 
+test("the setup of a cloud folder and the order of the list are reached with the arrows", () => {
+  wake();
+  const panel = document.createElement("fieldset");
+  panel.className = "panel-group";
+  const row = (at: number, extra = "") =>
+    `<tr data-at="0 ${60 + at * 36} 600 36"><td><input type="checkbox" id="check${at}" ${at === 0 ? "data-pad-first" : ""} data-at="10 ${70 + at * 36} 15 15"></td><td>${extra}</td></tr>`;
+  panel.innerHTML = `
+    <button id="disconnect" data-at="500 0 100 30"></button>
+    <table>
+      <thead><tr data-at="0 40 600 20"><th><input type="checkbox" id="every" data-at="10 42 15 15"></th><th><button id="byState" data-at="350 40 150 20"></button></th></tr></thead>
+      <tbody data-at="0 60 600 108">${row(0)}${row(1, `<button id="setup" data-at="350 102 120 24"></button>`)}${row(2)}</tbody>
+    </table>
+    <button id="close" data-pad-key="B" data-at="500 200 80 30"></button>`;
+  document.body.append(panel);
+  settle();
+  const at = () => document.querySelector("[data-pad-focus] input")?.id ?? focused()[0];
+  pad.refresh();
+  expect(at()).toBe("check0");
+  go("down");
+  expect(at()).toBe("check1");
+  go("right");
+  expect(at()).toBe("setup");
+  press("A");
+  expect(clicks).toContain("setup");
+  go("left");
+  expect(at()).toBe("check1");
+  go("up");
+  expect(at()).toBe("check0");
+  go("up");
+  expect(at()).toBe("byState");
+  press("A");
+  expect(clicks).toContain("byState");
+  go("left");
+  expect(at()).toBe("every");
+  go("right");
+  expect(at()).toBe("byState");
+  press("B");
+  expect(clicks).toContain("close");
+});
+
 test("the opposite arrow takes back the last move", () => {
   wake();
   // Under the two buttons on the right there is only one field, on the left.

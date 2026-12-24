@@ -108,10 +108,11 @@ const isTyped = (element: Element) =>
 const isChoice = (element: Element): element is HTMLInputElement | HTMLSelectElement =>
   element.matches("select, input[type=number]");
 
-/** The label with its check box, or the row of the cloud table. */
+/** The label with its check box, or the row of the cloud table (the box over
+ *  the list is only itself: the titles next to it sort). */
 function markOf(element: HTMLElement): HTMLElement {
   if (!element.matches("input[type=checkbox], input[type=radio]")) return element;
-  return element.closest<HTMLElement>("label, tr") ?? element;
+  return element.closest<HTMLElement>("label, tbody tr") ?? element;
 }
 
 function press(element: HTMLElement, init: MouseEventInit = {}) {

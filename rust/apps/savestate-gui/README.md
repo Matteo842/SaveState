@@ -162,8 +162,10 @@ primo avvio e log).
   risposta data, le notifiche e i tempi dell'avvio.
 - Cloud: "Sync cloud" apre il pannello al posto di tutta l'area sotto la
   barra del titolo. Google Drive, cartella di rete, FTP, WebDAV e Git:
-  collega e scollega, tabella con stato locale e nel cloud, ordine per
-  colonna, filtro scrivendo, carica, scarica, elimina con conferma. Il
+  collega e scollega, elenco con uno stato in parole per ogni profilo
+  (quando si può dire: `08-ui-ux.md` §9), ordine per colonna, ricerca
+  scrivendo; carica, scarica ed elimina (con conferma) si vedono solo con
+  qualcosa di selezionato. Il
   pannello si vede subito e i dati di rete arrivano dopo; un server lento o
   spento non blocca la finestra e il collegamento si può annullare. Un
   trasferimento continua anche se si chiude il pannello, e nella Home la
@@ -519,7 +521,8 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/dialogs/ManageBackupsDialog.tsx` | Gestisci backup: elenco, blocco, cancellazione |
 | `ui/src/dialogs/Dialog.tsx` | finestre di messaggio (Sì/No, OK) dentro la finestra |
 | `ui/src/cloud_utils/useCloud.tsx` | lo stato del cloud e tutti i flussi (3.x `cloud_panel.py`) |
-| `ui/src/cloud_utils/CloudPanel.tsx` | "Gestione salvataggi cloud" (3.x `cloud_panel.py`) |
+| `ui/src/cloud_utils/CloudPanel.tsx` | "Sync cloud", il pannello principale (3.x `cloud_panel.py`) |
+| `ui/src/cloud_utils/cloudIcons.tsx` | i suoi disegni, linee sottili di un colore |
 | `ui/src/cloud_utils/cloudTable.ts`, `cloudMessages.ts` | righe della tabella, ordine, stati; testi di errori e risultati |
 | `ui/src/cloud_utils/CloudSettingsPanel.tsx` | "Impostazioni salvataggi cloud" (3.x `cloud_settings_panel.py`) |
 | `ui/src/cloud_utils/*ConfigDialog.tsx`, `ProviderForm.tsx` | le finestre di FTP, WebDAV, cartella di rete e Git, e la parte comune |

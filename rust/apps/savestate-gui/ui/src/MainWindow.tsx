@@ -1107,9 +1107,11 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   const statusText = job
     ? `${job.label} ${job.percent}%`
     : transfer
-      ? transfer.cancelling
-        ? tr("Cancelling operation...")
-        : `${transfer.label} ${transfer.percent}%`
+      ? panel?.kind === "cloud"
+        ? "" // The panel has its own bar.
+        : transfer.cancelling
+          ? tr("Cancelling operation...")
+          : `${transfer.label} ${transfer.percent}%`
       : status || runnerText;
   const cloudPanel = panel?.kind === "cloud" ? panel : null;
   /** The buttons of the title bar would close it without an answer. */
@@ -1206,6 +1208,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
           <CloudPanel
             service={service}
             cloud={cloud}
+            profiles={profiles}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
             setStatus={setStatus}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CloudFolderRow, CloudLocalView } from "../api/types";
-import { checkedFolders, cloudRows, sortRows, storageCheck, toggleRow } from "./cloudTable";
+import { checkedFolders, cloudRows, sortRows, storageCheck, toggleAll, toggleRow } from "./cloudTable";
 
 const local: CloudLocalView = {
   folders: [
@@ -48,18 +48,61 @@ describe("cloudRows", () => {
   });
 });
 
+describe("what a row says", () => {
+  const named = (name: string, backups: number, stamp: string): CloudFolderRow => ({ ...folder(name, backups), newest: `Backup_${name}_${stamp}.zip` });
+  const states = (remote: CloudFolderRow[] | null, options = {}) =>
+    Object.fromEntries(cloudRows(local, remote, { showAll: true, ...options }).map((row) => [row.name, row.state]));
+
+  it("says nothing about the cloud without a connection", () => {
+    expect(states(null)).toEqual({ Alpha: "offline", "Beta:": "offline", Old: "empty", Orphan: "setup", Pack: "offline" });
+  });
+  it("tells what is on one side only", () => {
+    expect(states([folder("Beta_", 0), folder("Far", 2), folder("Bare", 0)])).toEqual({
+      Alpha: "local",
+      "Beta:": "local",
+      Old: "empty",
+      Orphan: "setup",
+      Far: "cloud",
+      Bare: "empty",
+      Pack: "local",
+    });
+  });
+  it("asks for an upload when there are more backups here than in the cloud", () => {
+    expect(states([folder("Alpha", 2)])).toMatchObject({ Alpha: "upload", Pack: "upload" });
+    const pack = cloudRows(local, [folder("Alpha", 3)], { showAll: false }).find((row) => row.isGroup);
+    expect(pack).toMatchObject({ state: "upload", missing: 1 });
+  });
+  it("never takes equal or bigger numbers for the same files", () => {
+    expect(states([folder("Alpha", 3), folder("Beta_", 9)])).toMatchObject({ Alpha: "both", "Beta:": "both", Pack: "both" });
+  });
+  it("asks for an upload when the newest backup is only here, whatever the numbers", () => {
+    const newestHere = new Map([["Alpha", "2026-12-24T10:00:01"]]);
+    const alpha = (stamp: string) => states([named("Alpha", 9, stamp)], { newestHere }).Alpha;
+    expect(alpha("20261224_100000")).toBe("upload");
+    // The newest one is there: the older ones are not known.
+    expect(alpha("20261224_100001")).toBe("both");
+    expect(alpha("20261225_000000")).toBe("both");
+    // A name that is not ours proves nothing.
+    expect(states([{ ...folder("Alpha", 9), newest: "Backup_Other_20200101_000000.zip" }], { newestHere }).Alpha).toBe("both");
+  });
+  it("does not ask for the old ones that the limit of the cloud leaves out", () => {
+    expect(states([folder("Alpha", 2)], { cloudKeeps: 2 }).Alpha).toBe("both");
+    expect(states([folder("Alpha", 1)], { cloudKeeps: 2 }).Alpha).toBe("upload");
+  });
+});
+
 describe("sortRows", () => {
   const rows = cloudRows(local, [folder("Beta_", 4), folder("Far", 1)], { showAll: false });
   it("puts favorites first, then the names", () => {
     expect(sortRows(rows, null).map((row) => row.name)).toEqual(["Beta:", "Alpha", "Far", "Orphan", "Pack"]);
   });
-  it("sorts by state: both sides, only the cloud, only this computer", () => {
+  it("sorts by state: first all that is in the cloud, then only this computer", () => {
     expect(sortRows(rows, { column: "state", ascending: true }).map((row) => row.name)).toEqual([
-      "Beta:",
       "Pack",
+      "Beta:",
       "Far",
-      "Alpha",
       "Orphan",
+      "Alpha",
     ]);
   });
   it("sorts by the number of files, the most first when reversed", () => {
@@ -76,6 +119,13 @@ describe("selection", () => {
     expect([...all].sort()).toEqual(["Alpha", "Beta_", "group:3"]);
     expect([...toggleRow(rows, all, alpha)]).toEqual(["Beta_"]);
     expect(toggleRow(rows, all, pack).size).toBe(0);
+  });
+  it("ticks what is shown, then nothing", () => {
+    const all = toggleAll(rows, new Set(["Orphan"]), rows);
+    expect([...all].sort()).toEqual(["Alpha", "Beta_", "Orphan", "group:3"]);
+    expect(toggleAll(rows, all, rows).size).toBe(0);
+    // With a search only the rows on screen change.
+    expect([...toggleAll(rows, new Set(["Orphan"]), [alpha])].sort()).toEqual(["Alpha", "Orphan"]);
   });
   it("moves each folder once, and only what that side has", () => {
     const all = toggleRow(rows, new Set(["CON"]), pack);

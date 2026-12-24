@@ -1,25 +1,29 @@
-// CloudPanel.tsx — "Cloud Save Manager", in place of the whole Home (3.x
-// cloud_panel.py `CloudSavePanel`): the provider row, the connection, the
-// table with the two sides, and the transfers. The table shows this
-// computer at once; the cloud side fills in when the server answers.
+// CloudPanel.tsx — "Cloud Sync", in place of the whole Home (3.x
+// cloud_panel.py `CloudSavePanel`): the service and its connection in one
+// line, the list with what each profile is in words, and at the bottom what
+// can be done with the ticked ones. The list shows this computer at once;
+// the cloud side fills in when the server answers.
 
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import { asErrorView, type ErrorView, type ProviderId } from "../api/types";
+import { asErrorView, type ErrorView, type ProfileRow, type ProviderId } from "../api/types";
 import { escapeHtml, plainText } from "../common/format";
-import { tr, trn } from "../common/i18n";
+import { tr } from "../common/i18n";
 import { providerName } from "../common/notices";
 import { deleteOrCancel, type MessageOptions, yesNo } from "../dialogs/Dialog";
 import { Icon, TrashIcon } from "../gui_components/svg_icons";
+import { CloudIcon } from "./cloudIcons";
 import { cloudError, connectionLost } from "./cloudMessages";
 import { CloudSettingsPanel } from "./CloudSettingsPanel";
 import {
   checkedFolders,
   type CloudRow,
   cloudRows,
+  type RowState,
   type SortColumn,
   type SortOrder,
   sortRows,
+  toggleAll,
   toggleRow,
 } from "./cloudTable";
 import { FtpConfigDialog } from "./FtpConfigDialog";
@@ -36,6 +40,8 @@ const REFRESH_PAUSE_S = 3;
 interface Props {
   service: Service;
   cloud: Cloud;
+  /** The rows of the Home: they know the time of the newest backup. */
+  profiles: ProfileRow[];
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
   setStatus: (text: string) => void;
@@ -47,30 +53,53 @@ interface Props {
   covered: boolean;
 }
 
-function connectLabel(provider: ProviderId): string {
-  switch (provider) {
-    case "google_drive":
-      return tr("Connect to Google Drive");
-    case "smb":
-      return tr("Connect to Network Folder");
-    case "ftp":
-      return tr("Connect to FTP Server");
-    case "webdav":
-      return tr("Connect to WebDAV");
-    case "git":
-      return tr("Connect to Git");
+/** Texts shared with 3.x that carry a dot or a tag of their own. */
+const bare = (text: string) => text.replace(/^●\s*/, "").replace(/<\/?h2>/g, "");
+
+function stateText(row: CloudRow): string {
+  switch (row.state) {
+    case "setup":
+      return tr("To set up...");
+    case "upload":
+      return row.isGroup ? tr("To upload ({0} of {1})", row.missing, row.folders.length) : tr("To upload");
+    case "both":
+      return tr("Here and in the cloud");
+    case "cloud":
+      return tr("Only in the cloud");
+    case "local":
+      return tr("Only on this PC");
+    case "offline":
+      return tr("On this PC");
+    case "empty":
+      return tr("No Backups");
   }
 }
 
-export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpen, onSettingsDone, onExit, covered }: Props) {
+function stateHint(state: RowState): string | undefined {
+  switch (state) {
+    case "setup":
+      return tr("Choose where the saves of this game go on this PC");
+    case "upload":
+      return tr("Some backups of this PC are not in the cloud");
+    case "both":
+      return tr("There are backups on both sides. SaveState does not check here that they are the same.");
+    case "offline":
+      return tr("Connect to see what is in the cloud");
+    default:
+      return undefined;
+  }
+}
+
+export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, settingsOpen, onSettingsDone, onExit, covered }: Props) {
   const { setup, provider, connection, local, remote, needsSetup, transfer, signIn } = cloud;
   const [showAll, setShowAll] = useState(false);
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [order, setOrder] = useState<SortOrder | null>(null);
-  const [filter, setFilter] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
   const [pause, setPause] = useState(0);
   const [config, setConfig] = useState<ProviderId | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
+  const settingUp = useRef(false);
   const calls = useRef(cloud);
   useEffect(() => {
     calls.current = cloud;
@@ -97,20 +126,32 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
   useEffect(() => {
     if (!typing) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFilter(null);
+      if (event.key === "Escape") setFilter("");
       const field = event.target instanceof HTMLElement && event.target.closest("input:not([type=checkbox]), select, textarea");
       if (field || event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || event.key === " ") return;
       event.preventDefault();
-      setFilter((now) => (now ?? "") + event.key);
+      setFilter((now) => now + event.key);
       setTimeout(() => searchBox.current?.focus(), 0);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [typing]);
 
-  const rows = useMemo(() => (local ? cloudRows(local, remote, { showAll, needsSetup }) : []), [local, remote, showAll, needsSetup]);
+  const sync = setup?.sync;
+  const cloudKeeps = sync?.maxCloudBackupsEnabled ? sync.maxCloudBackupsCount : null;
+  const rows = useMemo(() => {
+    if (!local) return [];
+    const newest = new Map(profiles.map((row) => [row.id, row.lastBackup]));
+    const newestHere = new Map(
+      local.profiles.flatMap(({ id, isGroup, folders }) => {
+        const time = isGroup ? null : newest.get(id);
+        return time ? folders.map((folder) => [folder, time] as const) : [];
+      }),
+    );
+    return cloudRows(local, remote, { showAll, needsSetup, newestHere, cloudKeeps });
+  }, [local, remote, profiles, showAll, needsSetup, cloudKeeps]);
   const shown = useMemo(() => {
-    const term = (filter ?? "").trim().toLowerCase();
+    const term = filter.trim().toLowerCase();
     const sorted = sortRows(rows, order);
     return term ? sorted.filter((row) => row.name.toLowerCase().includes(term) || row.key.toLowerCase().includes(term)) : sorted;
   }, [rows, order, filter]);
@@ -120,13 +161,17 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
   const busy = transfer !== null;
   const uploads = connected && !busy ? checkedFolders(rows, checked, "local") : [];
   const inCloud = connected && !busy ? checkedFolders(rows, checked, "cloud") : [];
+  /** The ticked profiles; a group is its members. */
+  const selected = busy ? 0 : rows.filter((row) => !row.isGroup && checked.has(row.key)).length;
   const google = provider === "google_drive";
   const noGoogle = google && setup !== null && !setup.googleAvailable;
+
+  /** Where the backups go: a folder, a server; for Google nothing. */
+  const place = setup && { google_drive: "", smb: setup.smb.path, ftp: setup.ftp.host, webdav: setup.webdav.url, git: setup.git.repoPath }[provider];
 
   // ---- Connection --------------------------------------------------------
   const report = async (problem: ErrorView | null) => {
     if (!problem) return;
-    const place = setup && { google_drive: "", smb: setup.smb.path, ftp: setup.ftp.host, webdav: setup.webdav.url, git: setup.git.repoPath }[provider];
     const reason = cloudError(provider, problem);
     await ask({
       title: tr("Connection Failed"),
@@ -215,6 +260,17 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
     await cloud.transferNow(kind, folders);
   };
 
+  /** A double click presses the button of the row twice. */
+  const setUp = async (row: CloudRow) => {
+    if (settingUp.current || busy) return;
+    settingUp.current = true;
+    try {
+      await cloud.setUpFolder(row.key, true);
+    } finally {
+      settingUp.current = false;
+    }
+  };
+
   const saved = async (wantsConnection: boolean) => {
     setConfig(null);
     setStatus(tr("Settings saved."));
@@ -228,37 +284,19 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
     return <CloudSettingsPanel {...{ service, cloud, ask, addLog, setStatus }} onDone={onSettingsDone} />;
   }
 
-  const status = noGoogle ? (
-    <span className="cloud-status off">{tr("● Not Available")}</span>
-  ) : connecting || signIn ? (
-    <span className="cloud-status waiting">● {tr("Connecting...")}</span>
-  ) : connected ? (
-    <span className="cloud-status on">{tr("● Connected")}</span>
-  ) : (
-    <span className="cloud-status off">{tr("● Not Connected")}</span>
-  );
-
-  const connectButton = connecting ? (
-    <button type="button" className="panel-button" onClick={cloud.disconnect}>
-      {tr("Cancel")}
-    </button>
-  ) : google && connected ? (
-    <button
-      type="button"
-      className="panel-button"
-      disabled={busy}
-      title={tr("Delete saved credentials and logout from Google Drive")}
-      onClick={() => void logout()}
-    >
-      {tr("Logout")}
-    </button>
-  ) : (
-    (google || !connected) && (
-      <button type="button" className="panel-button" disabled={!setup || noGoogle || busy || signIn !== null} onClick={() => void connect()}>
-        {connectLabel(provider)}
-      </button>
-    )
-  );
+  const waiting = connecting || signIn !== null;
+  let status = { look: "off", text: bare(tr("● Not Connected")) };
+  if (noGoogle) status = { look: "off", text: bare(tr("● Not Available")) };
+  else if (waiting) status = { look: "waiting", text: tr("Connecting...") };
+  else if (connected) status = { look: "on", text: bare(tr("● Connected")) };
+  // Disconnecting leaves the sign-in here, signing out deletes it.
+  let detail = "";
+  if (setup && !noGoogle) {
+    if (google) detail = setup.googleSignedIn ? tr("Sign-in saved on this PC") : tr("No sign-in saved on this PC");
+    else detail = place || tr("Not set up yet");
+  }
+  const ready = setup !== null && (google ? setup.googleSignedIn : setup.configured.includes(provider));
+  const still = !setup || busy || waiting;
 
   const notes = [
     noGoogle && plainText(cloudError("google_drive", { code: "cloudNoGoogleClient", message: "", details: [] })),
@@ -269,16 +307,28 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
 
   const sortBy = (column: SortColumn) =>
     setOrder((now) => ({ column, ascending: now?.column === column ? !now.ascending : true }));
-  const header = (column: SortColumn, text: string) => (
+  const header = (column: SortColumn, text: string, hint?: string) => (
     <th
       className={`cloud-col-${column}`}
+      title={hint}
       aria-sort={order?.column === column ? (order.ascending ? "ascending" : "descending") : undefined}
-      onClick={() => sortBy(column)}
     >
-      {text}
-      {order?.column === column && <span className="sort-mark">{order.ascending ? "▲" : "▼"}</span>}
+      <button type="button" className="cloud-sort" onClick={() => sortBy(column)}>
+        {text}
+        {order?.column === column && <span className="sort-mark">{order.ascending ? "▲" : "▼"}</span>}
+      </button>
     </th>
   );
+  const usable = shown.filter((row) => row.usable);
+  const ticked = usable.filter((row) => checked.has(row.key)).length;
+  const howMany = (state: RowState) => rows.filter((row) => !row.isGroup && row.state === state).length;
+  const summary = connected
+    ? [
+        howMany("upload") > 0 && tr("To upload: {0}", howMany("upload")),
+        howMany("local") > 0 && tr("Only on this PC: {0}", howMany("local")),
+        howMany("cloud") > 0 && tr("Only in the cloud: {0}", howMany("cloud")),
+      ].filter(Boolean)
+    : [];
   const dialogProps = {
     service,
     ask,
@@ -287,17 +337,12 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
   };
 
   return (
-    <div className="panel-group cloud-panel">
-      <div className="cloud-top">
-        <h2>{tr("<h2>Cloud Save Manager</h2>").replace(/<\/?h2>/g, "")}</h2>
-        {status}
-      </div>
-      <div className="cloud-description">
-        {tr("Sync your save backups to cloud storage or network folders. Select backups to upload or download.")}
-      </div>
-      <div className="cloud-toolbar">
+    <fieldset className="group panel-group cloud-panel">
+      <legend>{tr("Cloud Sync")}</legend>
+      <div className="cloud-line">
         <select
           className="combo cloud-provider"
+          aria-label={tr("Cloud Storage")}
           value={provider}
           disabled={!setup || busy || signIn !== null}
           onChange={(event) => void cloud.setProvider(event.target.value as ProviderId)}
@@ -308,28 +353,61 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
             </option>
           ))}
         </select>
-        <span title={google ? tr("Google Drive uses OAuth authentication") : tr("Configure the selected storage provider")}>
+        <div className="cloud-words" role="status">
+          <span className={`cloud-status ${status.look}`}>{status.text}</span>
+          {detail && (
+            <span className="cloud-place" title={place || undefined}>
+              {detail}
+            </span>
+          )}
+        </div>
+        {!google && (
           <button
             type="button"
-            className="panel-button cloud-configure"
-            aria-label={tr("Configure the selected storage provider")}
-            disabled={google || !setup || busy}
+            className={`panel-button cloud-configure ${ready ? "" : "save-button"}`}
+            title={tr("Configure the selected storage provider")}
+            disabled={still}
             onClick={() => setConfig(provider)}
           >
-            <Icon name="configure" size={16} />
-          </button>
-        </span>
-        {connectButton}
-        {(google || connected) && (
-          <button type="button" className="panel-button" disabled={!connected || busy} onClick={cloud.disconnect}>
-            {tr("Disconnect")}
+            <CloudIcon name="configure" />
+            {tr("Configure...")}
           </button>
         )}
-        <span className="panel-stretch" />
-        <label className="check-row" title={tr("When enabled, shows all backup folders even if they don't match any profile")}>
-          <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
-          {tr("Show all backups")}
-        </label>
+        {google && ready && (
+          <button
+            type="button"
+            className="panel-button cloud-sign-out"
+            disabled={still}
+            title={tr("Delete saved credentials and logout from Google Drive")}
+            onClick={() => void logout()}
+          >
+            <CloudIcon name="signOut" />
+            {tr("Sign out...")}
+          </button>
+        )}
+        {connecting ? (
+          <button type="button" className="panel-button" data-pad-first onClick={cloud.disconnect}>
+            {tr("Cancel")}
+          </button>
+        ) : connected ? (
+          <button type="button" className="panel-button cloud-disconnect" disabled={busy} onClick={cloud.disconnect}>
+            <CloudIcon name="disconnect" />
+            {tr("Disconnect")}
+          </button>
+        ) : (
+          (google || ready) && (
+            <button
+              type="button"
+              className="panel-button save-button cloud-connect"
+              data-pad-first
+              disabled={still || noGoogle}
+              onClick={() => void connect()}
+            >
+              <CloudIcon name="connect" />
+              {ready || noGoogle ? tr("Connect") : tr("Sign in...")}
+            </button>
+          )
+        )}
       </div>
       {notes.map((note) => (
         <div key={String(note)} className="cloud-note">
@@ -337,77 +415,130 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
         </div>
       ))}
 
-      <fieldset className="group cloud-list-group">
-        <legend>{tr("Available Backups")}</legend>
-        <div className="cloud-table">
-          <table>
-            <thead>
-              <tr>
-                <th className="cloud-col-select">{tr("Select")}</th>
-                {header("state", tr("State"))}
-                {header("profile", tr("Profile"))}
-                {header("local", tr("Local Status"))}
-                {header("cloud", tr("Cloud Status"))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((row) => (
-                <Row
-                  key={row.key}
-                  row={row}
-                  checked={checked.has(row.key)}
-                  waiting={connecting}
-                  disabled={busy}
-                  onToggle={() => setChecked(toggleRow(rows, checked, row))}
-                  onSetUp={() => void cloud.setUpFolder(row.key, true)}
-                />
-              ))}
-            </tbody>
-          </table>
-          {shown.length === 0 && <div className="cloud-empty">{local ? tr("No Backups") : tr("Loading...")}</div>}
-        </div>
-      </fieldset>
-
-      <div className="cloud-buttons">
-        {filter === null ? (
-          <button type="button" className="panel-button" data-pad-key="Start" disabled={pause > 0 || busy} onClick={() => void refresh()}>
-            {pause > 0 ? tr("Wait {0}s...", pause) : tr("Refresh List")}
-          </button>
-        ) : (
+      <div className="cloud-tools">
+        <label className="cloud-search">
+          <CloudIcon name="search" size={15} />
           <input
             ref={searchBox}
-            className="text-input cloud-search"
+            className="text-input"
             value={filter}
-            placeholder={tr("Type to filter backups...")}
-            onChange={(event) => setFilter(event.target.value || null)}
-            onKeyDown={(event) => event.key === "Escape" && setFilter(null)}
+            placeholder={tr("Search...")}
+            aria-label={tr("Search...")}
+            onChange={(event) => setFilter(event.target.value)}
           />
+        </label>
+        <label className="check-row" title={tr("Also the backup folders with nothing inside and no profile")}>
+          <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
+          {tr("Show empty folders")}
+        </label>
+        <button type="button" className="panel-button cloud-refresh" data-pad-key="Start" disabled={pause > 0 || busy} onClick={() => void refresh()}>
+          <CloudIcon name="refresh" />
+          {pause > 0 ? tr("Wait {0}s...", pause) : tr("Refresh List")}
+        </button>
+      </div>
+
+      <div className="cloud-table">
+        <table>
+          <thead>
+            <tr>
+              <th className="cloud-col-select">
+                <input
+                  type="checkbox"
+                  className="cloud-check"
+                  aria-label={tr("Select All")}
+                  title={tr("Select All")}
+                  ref={(box) => {
+                    if (box) box.indeterminate = ticked > 0 && ticked < usable.length;
+                  }}
+                  checked={ticked > 0 && ticked === usable.length}
+                  disabled={busy || usable.length === 0}
+                  onChange={() => setChecked(toggleAll(rows, checked, shown))}
+                />
+              </th>
+              {header("profile", tr("Profile"))}
+              {header("state", tr("State"))}
+              {header("local", tr("This PC"), tr("Backups on this PC"))}
+              {header("cloud", tr("Cloud"), tr("Backups in the cloud"))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row, index) => (
+              <Row
+                key={row.key}
+                row={row}
+                first={index === 0}
+                checked={checked.has(row.key)}
+                alone={ticked === 1}
+                cloudSide={connected ? "known" : connecting ? "coming" : "unknown"}
+                disabled={busy}
+                onToggle={() => setChecked(toggleRow(rows, checked, row))}
+                onSetUp={() => void setUp(row)}
+              />
+            ))}
+          </tbody>
+        </table>
+        {shown.length === 0 && (
+          <div className="cloud-empty">{!local ? tr("Loading...") : rows.length > 0 ? tr("Nothing found") : tr("No Backups")}</div>
         )}
-        <span className="panel-stretch" />
-        <button type="button" className="panel-button" data-pad-key="X" disabled={uploads.length === 0} onClick={() => void start("upload", uploads)}>
-          {tr("Upload Selected")}
-        </button>
-        <button type="button" className="panel-button" data-pad-key="Y" disabled={inCloud.length === 0} onClick={() => void start("download", inCloud)}>
-          {tr("Download Selected")}
-        </button>
+      </div>
+
+      {/* One height for all three: the list never moves. */}
+      <div className="panel-buttons set-buttons cloud-buttons">
         {transfer ? (
-          <button type="button" className="panel-button danger-button" disabled={transfer.cancelling} onClick={cloud.cancelTransfer}>
-            {tr("Cancel Operation")}
-          </button>
+          <>
+            <div className="cloud-transfer" role="status">
+              <span className="cloud-transfer-words">
+                <span>{transfer.cancelling ? tr("Cancelling operation...") : transfer.label}</span>
+                <span>{transfer.percent}%</span>
+              </span>
+              <span className="usage-bar">
+                <span className="usage-fill" style={{ width: `${transfer.percent}%` }} />
+              </span>
+            </div>
+            <button type="button" className="panel-button" data-pad-first disabled={transfer.cancelling} onClick={cloud.cancelTransfer}>
+              {tr("Cancel")}
+            </button>
+          </>
+        ) : selected > 0 ? (
+          <>
+            <button type="button" className="cloud-selected" title={tr("Clear Selection")} onClick={() => setChecked(new Set())}>
+              <CloudIcon name="clear" size={14} />
+              {tr("Selection: {0}", selected)}
+            </button>
+            <span className="panel-stretch" />
+            {connected ? (
+              <>
+                <button type="button" className="panel-button" data-pad-key="X" disabled={uploads.length === 0} onClick={() => void start("upload", uploads)}>
+                  <CloudIcon name="send" />
+                  {withCount(tr("Upload"), uploads.length)}
+                </button>
+                <button type="button" className="panel-button" data-pad-key="Y" disabled={inCloud.length === 0} onClick={() => void start("download", inCloud)}>
+                  <CloudIcon name="fetch" />
+                  {withCount(tr("Download"), inCloud.length)}
+                </button>
+                {/* No letter of the controller: View/Select is the gear, always. */}
+                <button
+                  type="button"
+                  className="panel-button danger-button"
+                  disabled={inCloud.length === 0}
+                  onClick={() => void start("delete", inCloud)}
+                >
+                  <TrashIcon size={16} />
+                  {withCount(tr("Delete from cloud"), inCloud.length)}
+                </button>
+              </>
+            ) : (
+              <span className="cloud-summary">{tr("Connect to upload or download")}</span>
+            )}
+          </>
         ) : (
-          // No letter of the controller: View/Select is the gear, always.
-          <button
-            type="button"
-            className="panel-button danger-button"
-            disabled={inCloud.length === 0}
-            onClick={() => void start("delete", inCloud)}
-          >
-            <TrashIcon size={16} />
-            {tr("Delete Selected from Cloud")}
-          </button>
+          <>
+            <span className="cloud-summary">{summary.join("  ·  ")}</span>
+            <span className="panel-stretch" />
+          </>
         )}
-        <button type="button" className="panel-button cloud-exit" data-pad-key="B" title={tr("Exit Cloud Panel")} aria-label={tr("Exit Cloud Panel")} onClick={onExit}>
-          <Icon name="exit" size={32} />
+        <button type="button" className="panel-button cloud-close" data-pad-key="B" onClick={onExit}>
+          {tr("Close")}
         </button>
       </div>
 
@@ -416,54 +547,75 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
       {setup && config === "webdav" && <WebdavConfigDialog {...dialogProps} initial={setup.webdav} />}
       {setup && config === "git" && <GitConfigDialog {...dialogProps} initial={setup.git} />}
       {signIn && <GoogleSignInDialog service={service} address={signIn} onCancel={cloud.cancelSignIn} />}
-    </div>
+    </fieldset>
   );
 }
 
+const withCount = (text: string, count: number) => (count > 0 ? `${text} (${count})` : text);
+
 interface RowProps {
   row: CloudRow;
+  /** The controller starts here. */
+  first: boolean;
   checked: boolean;
-  /** The cloud side is still coming. */
-  waiting: boolean;
+  /** The only ticked row: its bar is under it, as in the Home. */
+  alone: boolean;
+  cloudSide: "known" | "coming" | "unknown";
   disabled: boolean;
   onToggle: () => void;
   onSetUp: () => void;
 }
 
-function stateIcon(row: CloudRow): ReactNode {
-  if (row.hasLocal && row.hasCloud) return <span title={tr("Available locally and in cloud")}><Icon name="cloudLocal" size={28} /></span>;
-  if (row.hasLocal) return <span title={tr("Available locally only")}><Icon name="local" size={28} /></span>;
-  if (row.hasCloud) return <span title={tr("Available in cloud only")}><Icon name="cloud" size={28} /></span>;
-  return <span title={tr("Unknown state")}>?</span>;
-}
-
-function Row({ row, checked, waiting, disabled, onToggle, onSetUp }: RowProps) {
-  const kind = row.isGroup ? "group-row" : row.needsSetup ? "setup-row" : row.known ? "" : "unknown-row";
-  let tooltip: string | undefined;
-  if (row.needsSetup) tooltip = tr("Double-click to choose a local Save Path");
-  else if (!row.usable) tooltip = tr("This system cannot use this folder name: it stays in the cloud.");
+function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetUp }: RowProps) {
+  const locked = disabled || !row.usable;
+  const look = checked ? `selected ${alone ? "" : "multi"}` : "";
+  const hint = row.usable ? stateHint(row.state) : tr("This system cannot use this folder name: it stays in the cloud.");
+  const words = (
+    <>
+      <CloudIcon name={row.state} size={18} />
+      <span>{stateText(row)}</span>
+    </>
+  );
   return (
-    <tr className={kind} data-pad-double={row.needsSetup || undefined} onDoubleClick={() => row.needsSetup && !disabled && onSetUp()}>
-      <td className="cloud-col-select" onDoubleClick={(event) => event.stopPropagation()}>
+    <tr
+      className={`cloud-row ${row.known ? "" : "unknown-row"} ${look}`}
+      data-pad-double={row.needsSetup || undefined}
+      onClick={(event) => {
+        if (!locked && !(event.target as HTMLElement).closest("input, button")) onToggle();
+      }}
+      onDoubleClick={(event) => {
+        if (row.needsSetup && !disabled && !(event.target as HTMLElement).closest("input")) onSetUp();
+      }}
+    >
+      <td className="cloud-col-select">
         <input
           type="checkbox"
           className="cloud-check"
           aria-label={row.name}
+          data-pad-first={first || undefined}
           checked={checked}
-          disabled={disabled || !row.usable}
+          disabled={locked}
           onChange={onToggle}
         />
       </td>
-      <td className="cloud-col-state">{stateIcon(row)}</td>
-      <td className="cloud-col-profile" title={tooltip}>
-        <span className="cloud-name">
-          {row.isGroup ? "📁 " : row.favorite ? "★ " : ""}
-          {row.name}
-          {row.needsSetup && tr(" (Needs setup)")}
+      <td className="cloud-col-profile">
+        <span className="cloud-name" title={row.name}>
+          {row.favorite && <Icon name="star" size={15} />}
+          {row.isGroup && <CloudIcon name="group" />}
+          <span>{row.name}</span>
         </span>
       </td>
-      <td className="cloud-col-local">{row.hasLocal ? trn("{0} file", "{0} files", row.localFiles) : tr("Not local")}</td>
-      <td className="cloud-col-cloud">{waiting ? "…" : row.hasCloud ? trn("{0} file", "{0} files", row.cloudFiles) : tr("Not synced")}</td>
+      <td className="cloud-col-state" title={hint}>
+        {row.needsSetup ? (
+          <button type="button" className="cloud-state setup" disabled={disabled} onClick={onSetUp}>
+            {words}
+          </button>
+        ) : (
+          <span className={`cloud-state ${row.state}`}>{words}</span>
+        )}
+      </td>
+      <td className="cloud-col-local">{row.localFiles}</td>
+      <td className="cloud-col-cloud">{cloudSide === "known" ? row.cloudFiles : cloudSide === "coming" ? "…" : "–"}</td>
     </tr>
   );
 }

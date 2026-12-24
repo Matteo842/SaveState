@@ -357,6 +357,26 @@ Altri: [tema chiaro](ui-3.4/settings-panel-light.png) ·
 
 ## 9. Cloud Sync
 
+**Nella 4.0 il pannello principale è diverso** (decisione 21). Gli stati di un
+profilo, e quando si possono dire:
+
+| Stato | Quando |
+|---|---|
+| Da caricare | nel cloud c'è qualcosa, ma **di sicuro** manca un backup di questo PC: qui ce ne sono di più, oppure l'ultimo di qui è più nuovo dell'ultimo nel cloud. Con "Limita i backup per profilo" i soli numeri non bastano: i più vecchi restano qui apposta |
+| Qui e nel cloud | ci sono da entrambe le parti e niente prova che manchi qualcosa. **Non vuol dire aggiornato** |
+| Solo nel cloud / Solo su questo PC | da una parte non c'è nessun backup |
+| Su questo PC | non collegato: del cloud non si sa niente |
+| Da configurare... | scaricato, ma nessun profilo lo può usare: è un pulsante (vale anche il doppio clic) |
+| Nessun backup | cartella vuota |
+
+Il confronto delle date non c'è per i profili dentro un gruppo (la pagina ha
+solo la data del gruppo). **Che cosa serve dal motore** per dire "Aggiornato":
+in `cloud_folders`, per ogni cartella, quanti backup sono da caricare e quanti
+da scaricare, con lo stesso confronto della sincronizzazione (nome e
+dimensione, `ss-cloud/src/sync/plan.rs`).
+
+La 3.4, per riferimento:
+
 ![Cloud](ui-3.4/cloud-panel.png)
 
 Altri: [tema chiaro](ui-3.4/cloud-panel-light.png) ·
@@ -720,6 +740,7 @@ Risposte del 2026-12-24, dopo la revisione di tutte le schermate della 4.0:
 | 18 | Home senza profili | Disegno, che cosa si può trascinare, e che cosa fare se non c'è niente da trascinare |
 | 19 | "Effetto globale di trascinamento" | **Tolta dalle impostazioni**: nella 4.0 non c'è |
 | 20 | Impostazioni, dell'applicazione e del cloud | **Rifatte, senza allargare la finestra**: sezioni a sinistra, una riga per opzione a destra con interruttore e spiegazione visibile (prima era nei suggerimenti del mouse). La parte destra scorre: c'è posto per opzioni nuove. Un numero (ore, GB, copie) si vede solo se la sua opzione è accesa. "Modifiche non salvate" in basso. Con il controller LB e RB cambiano sezione. Il primo avvio usa le stesse righe, senza "Accorcia i percorsi" |
+| 21 | Pannello Cloud | **Rifatto**, nello stile delle impostazioni (20). In una riga: servizio, stato del collegamento, dove vanno i backup, azioni. "Disconnetti" lascia l'accesso salvato, "Esci dall'account..." lo cancella, e la riga dice se c'è un accesso salvato. L'unico ingranaggio è quello della barra del titolo (impostazioni cloud); il servizio si imposta con "Configura...". Ogni profilo ha **uno stato in parole** e i numeri dei backup in grigio. Carica, Scarica ed Elimina si vedono solo con qualcosa di selezionato, con quanti; la lista non si sposta. **"Aggiornato" non si scrive mai**: il motore dà solo i numeri, non se i file sono gli stessi (vedi §9) |
 
 ## 21. Cose a cui stare attenti in React
 

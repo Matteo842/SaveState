@@ -117,19 +117,26 @@ export const SCENES = [
   { name: "update-busy", query: "update=busy", steps: UPDATE.replace(/}$/, `await h.press("Install and restart"); await h.sleep(100); }`) },
   ...["first", "first-found", "portable", "pointer", "pointer-new", "broken", "locked", "folder", "folder-other", "copy-failed", "old", "old-running", "old-open", "notes"].map((state) => ({ name: `start-${state}`, query: `start=${state}`, steps: START })),
   // ---- Cloud
-  { name: "cloud-pad", query: "cloud=ready&pad=on", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); for (const box of document.querySelectorAll(".cloud-table tbody input")) h.click(box); await h.sleep(700); pad.press("Down", 1); await h.sleep(300); }` },
+  { name: "cloud-pad", query: "cloud=ready&pad=on", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); h.click(await h.shown(".cloud-table thead input")); await h.sleep(700); pad.press("Down", 1); await h.sleep(300); }` },
   { name: "cloud", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); }` },
   { name: "cloud-off", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); }` },
+  { name: "cloud-off-selected", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); h.click(document.querySelector(".cloud-table thead input")); await h.shown(".cloud-selected"); }` },
+  { name: "cloud-one", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); h.click(document.querySelector(".cloud-table tbody input")); await h.shown(".cloud-selected"); }` },
+  { name: "cloud-all", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); h.click(document.querySelector(".cloud-table thead input")); h.click(document.querySelector(".cloud-refresh")); h.click(document.querySelector(".cloud-col-state .cloud-sort")); await h.shown(".cloud-selected"); }` },
+  { name: "cloud-not-found", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); h.key("z"); h.key("z"); await h.sleep(100); }` },
+  { name: "cloud-connecting", query: "cloud=slow", steps: CLOUD("ftp", `h.click(await h.shown(".cloud-connect:enabled")); await h.shown(".cloud-status.waiting");`) },
+  { name: "cloud-transfer", query: "cloud=ready", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-table tbody tr"); await h.sleep(2400); h.click(document.querySelector(".cloud-table tbody input")); h.click(await h.shown("[data-pad-key=X]:enabled")); await h.shown(".cloud-transfer"); await h.sleep(900); }`, settle: 0 },
+  { name: "cloud-new-service", steps: CLOUD("smb", "") },
   { name: "cloud-damaged", query: "cloud=damaged", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-note"); }` },
   { name: "cloud-nogoogle", query: "cloud=nogoogle", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-note"); }` },
   ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-${provider}`, query: "cloud=saved", steps: CLOUD(provider, "") })),
   ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-config-${provider}`, query: "cloud=saved", steps: CONFIG(provider) })),
   { name: "cloud-test-failed", query: "cloud=error", steps: CONFIG("ftp").replace(/ }$/, ` await h.press("Test Connection"); await h.shown(".cloud-test-text.failed"); }`) },
-  { name: "cloud-google", query: "cloud=nobrowser", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.press("Connect to Google Drive"); await h.shown(".google-dialog"); }` },
+  { name: "cloud-google", query: "cloud=nobrowser", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); h.click(await h.shown(".cloud-connect:enabled")); await h.shown(".google-dialog"); }` },
   { name: "cloud-settings", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Sync"); await h.tick("Enable periodic sync"); }` },
   { name: "cloud-settings-space", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Space"); await h.tick("Limit backups per profile"); await h.sleep(1100); }` },
   { name: "cloud-settings-connection", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Connection"); await h.tick("Limit bandwidth"); }` },
-  { name: "cloud-link", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); (await h.shown(".setup-row")).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); await h.shown(".link-paths"); }` },
+  { name: "cloud-link", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); (await h.shown("[data-pad-double]")).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); await h.shown(".link-paths"); }` },
 ];
 
 /** What `steps` gets: words in the language of the page, waits, clicks. */
@@ -206,7 +213,7 @@ export function helpers() {
 /** Every text on screen: is it whole, alone in its place, and readable? */
 export function scan() {
   // Names, paths and notes of the user can be longer than any window: dots.
-  const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
+  const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .cloud-place, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
   // A text must stay inside these, also when nothing cuts it.
   const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .set-row, .set-page, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
   const TOLERANCE = 1.5;
