@@ -28,6 +28,7 @@ export const SCENES = [
   { name: "home-several", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Lunar Farm", true); }` },
   { name: "home-all", steps: `async (h) => { await h.home(); h.click(document.querySelector(".backup-toggle")); }` },
   { name: "home-search", steps: `async (h) => { await h.home(); h.key("f", { ctrlKey: true }); await h.shown(".search-box"); }` },
+  { name: "home-search-typed", steps: `async (h) => { await h.home(); h.key("m"); await h.shown(".search-box"); }` },
   { name: "home-other-program", query: "auto=other", steps: `async (h) => { await h.home(); await h.sleep(300); }` },
   { name: "home-log", query: "log", steps: `async (h) => { await h.home(); h.click(document.querySelector(".log-button")); await h.shown(".log-panel"); }` },
   { name: "home-backup-running", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); h.click(await h.shown(".backup-button:enabled")); await h.shown(".cancel-mode"); }`, settle: 0 },

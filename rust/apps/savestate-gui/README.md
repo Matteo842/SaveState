@@ -23,8 +23,9 @@ primo avvio e log).
   preferiti, note), Backup (uno, selezionati, tutti, annullamento),
   Ripristino (profilo, gruppo, più profili, anche da uno zip di un
   profilo), Gestisci backup (elenco, blocco, cancellazione), Apri cartella
-  backup, doppio clic che apre la cartella dei salvataggi, ricerca con
-  Ctrl+F, notifiche di fine backup.
+  backup, doppio clic che apre la cartella dei salvataggi, ricerca
+  (si scrive e il campo compare, oppure Ctrl+F; Esc o testo vuoto lo
+  chiudono), notifiche di fine backup.
 - Drop (passo 3): trascinare un collegamento, un `.url` di un launcher o
   una cartella sulla finestra. Overlay "Drop Here", messaggi della 3.x,
   per un gioco la ricerca dei salvataggi (`ss-detect`): un percorso da
@@ -491,6 +492,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/common/markdown.ts` | le note di una versione: da Markdown a testo sicuro, mai HTML |
 | `ui/src/common/updates.ts`, `startup.ts`, `developer.ts` | testi e stati di aggiornamenti, domande e modalità sviluppatore |
 | `ui/src/gui_components/ProfileListManager.tsx` | la tabella dei profili |
+| `ui/src/gui_components/useProfileSearch.ts` | la ricerca della Home: che cosa apre e che cosa chiude il campo |
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
 | `ui/src/gui_components/SearchOverlay.tsx` | "Ricerca..." sopra tutta la finestra, con Annulla ed Esc |
 | `ui/src/gui_components/BusyIndicator.tsx` | la barra in basso mentre il programma lavora o cerca (3.x `BusyIndicator`) |

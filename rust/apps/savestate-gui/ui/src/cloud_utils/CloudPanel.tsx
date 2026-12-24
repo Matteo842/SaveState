@@ -10,7 +10,7 @@ import { asErrorView, type ErrorView, type ProfileRow, type ProviderId } from ".
 import { escapeHtml, plainText } from "../common/format";
 import { tr } from "../common/i18n";
 import { providerName } from "../common/notices";
-import { deleteOrCancel, type MessageOptions, yesNo } from "../dialogs/Dialog";
+import { deleteOrCancel, type MessageOptions, typedCharacter, yesNo } from "../dialogs/Dialog";
 import { Icon, TrashIcon } from "../gui_components/svg_icons";
 import { CloudIcon } from "./cloudIcons";
 import { cloudError, connectionLost } from "./cloudMessages";
@@ -155,8 +155,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
     if (!typing) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setFilter("");
-      const field = event.target instanceof HTMLElement && event.target.closest("input:not([type=checkbox]), select, textarea");
-      if (field || event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || event.key === " ") return;
+      if (!typedCharacter(event)) return;
       event.preventDefault();
       setFilter((now) => now + event.key);
       setTimeout(() => searchBox.current?.focus(), 0);

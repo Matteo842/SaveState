@@ -53,6 +53,7 @@ import { RowIcon } from "./gui_components/ProfileIcon";
 import { NO_SELECTION, ProfileListManager, type Selection } from "./gui_components/ProfileListManager";
 import { useSearch } from "./gui_components/SearchOverlay";
 import { UpdateIndicator } from "./gui_components/UpdateIndicator";
+import { useProfileSearch } from "./gui_components/useProfileSearch";
 import {
   CloseGlyph,
   Icon,
@@ -141,12 +142,10 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   /** The rows of "Upload to Cloud" while it runs. */
   const [uploadingIds, setUploadingIds] = useState<string[]>([]);
   const [showIcons, setShowIcons] = useState(info.showProfileIcons);
-  const [search, setSearch] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [update, setUpdate] = useState<UpdateState>({ state: "idle", release: null });
   const [updateOpen, setUpdateOpen] = useState(false);
   const [messageBox, ask] = useMessageBox();
-  const searchBox = useRef<HTMLInputElement>(null);
 
   // What the page did, for developer mode: the engine writes its own lines.
   const addLog = useCallback((line: string) => void service.logMessage("debug", line).catch(() => {}), [service]);
@@ -257,6 +256,13 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   /** The search of the "Manage Profiles" list, which shows its own progress. */
   const [analyzing, setAnalyzing] = useState(false);
 
+  const homeCovered = Boolean(modal || messageBox || panel || updateOpen || note?.editing || menu || searching);
+  // Also during a backup: it only changes which rows are on screen.
+  const { search, box: searchBox, write: writeSearch, close: closeSearch } = useProfileSearch({
+    covered: homeCovered,
+    hasProfiles: profiles.length > 0,
+  });
+
   /** A dialog over the window; resolves with its answer. */
   const showDialog = useCallback(
     <T,>(make: (done: (value: T) => void) => ReactNode) =>
@@ -276,7 +282,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   const showPage = useCallback(
     <T,>(name: string, make: (done: (value: T) => void) => ReactNode) =>
       new Promise<T>((resolve) => {
-        setSearch(null);
+        closeSearch();
         setPanel({
           kind: "step",
           name,
@@ -286,7 +292,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
           }),
         });
       }),
-    [],
+    [closeSearch],
   );
 
   const cloud = useCloud({ service, ask, addLog, setStatus, reloadProfiles: () => void reload(), showDialog });
@@ -362,22 +368,6 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
       for (const stop of stops) stop();
     };
   }, [service, addLog, reload]);
-
-  // Ctrl+F opens the search, Esc closes it (decision 8).
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (modal || messageBox || panel || updateOpen || note?.editing) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        setSearch((current) => current ?? "");
-        setTimeout(() => searchBox.current?.focus(), 0);
-      } else if (event.key === "Escape" && search !== null) {
-        setSearch(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [modal, messageBox, panel, updateOpen, note, search]);
 
   const visibleRows = useMemo(() => {
     const term = (search ?? "").trim().toLowerCase();
@@ -919,7 +909,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   });
   // ---- Edit Profile and Settings (inline panels) -------------------------
   const editProfile = (row: ProfileRow) => {
-    setSearch(null);
+    closeSearch();
     setPanel({ kind: "edit", id: row.id });
   };
 
@@ -1348,7 +1338,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
                 text={tr("Cloud Sync")}
                 disabled={busy}
                 onClick={() => {
-                  setSearch(null);
+                  closeSearch();
                   setPanel({ kind: "cloud", settings: false });
                 }}
                 padGeneral="context_menu"
@@ -1364,10 +1354,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
               className="search-box"
               value={search}
               placeholder={tr("Type to search profiles...")}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setSearch(null);
-              }}
+              onChange={(event) => writeSearch(event.target.value)}
             />
           )}
           <span className="bottom-spacer" />
