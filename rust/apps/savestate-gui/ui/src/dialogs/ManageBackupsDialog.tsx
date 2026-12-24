@@ -11,7 +11,7 @@ import { backupLabel, baseName, escapeHtml, formatSize } from "../common/format"
 import { tr } from "../common/i18n";
 import { logLine } from "../common/log";
 import { Icon, TrashIcon } from "../gui_components/svg_icons";
-import { Dialog, type MessageOptions, yesNo } from "./Dialog";
+import { Dialog, deleteOrCancel, type MessageOptions } from "./Dialog";
 
 interface Props {
   service: Service;
@@ -82,7 +82,7 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
       ),
       rich: true,
       icon: "warning",
-      buttons: yesNo(false),
+      buttons: deleteOrCancel(),
     });
     if (answer !== "yes") return;
     setWorking(true);
@@ -114,7 +114,7 @@ export function ManageBackupsDialog({ service, profile, ask, onClose }: Props) {
             escapeHtml(profile.name),
             backups.length,
           );
-    const answer = await ask({ title: tr("Confirm Delete All"), text, rich: true, icon: "warning", buttons: yesNo(false) });
+    const answer = await ask({ title: tr("Confirm Delete All"), text, rich: true, icon: "warning", buttons: deleteOrCancel() });
     if (answer !== "yes") return;
     setWorking(true);
     try {

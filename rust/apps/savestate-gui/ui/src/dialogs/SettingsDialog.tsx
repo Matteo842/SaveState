@@ -26,7 +26,6 @@ import { editOf, saveWithQuestions } from "./settingsSave";
 
 interface Props {
   service: Service;
-  notPorted: string;
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
   /** "Check for updates": also when the check at startup is off. */
@@ -37,32 +36,17 @@ interface Props {
 
 const WINDOWS = typeof navigator !== "undefined" && /windows/i.test(navigator.userAgent);
 
-/** A check box 4.0 cannot change yet: shown as saved, disabled. */
-function FrozenCheck({ checked, label, tooltip }: { checked: boolean; label: string; tooltip: string }) {
-  return (
-    <span className="not-ported check-row-slot" title={tooltip}>
-      <label className="check-row">
-        <input type="checkbox" checked={checked} disabled readOnly />
-        {label}
-      </label>
-    </span>
-  );
-}
-
 /** The boxes the settings panel and the first launch share. */
 export function SettingsBoxes({
   view,
   change,
   browse,
-  notPorted,
   locked = false,
   children,
 }: {
   view: SettingsView;
   change: (patch: Partial<SettingsView>) => void;
   browse: () => void;
-  /** The tooltip of the choices that are not in 4.0 yet; without it they are left out. */
-  notPorted?: string;
   /** The first launch found a configuration: only the folder can change. */
   locked?: boolean;
   children?: ReactNode;
@@ -174,9 +158,6 @@ export function SettingsBoxes({
       <fieldset className={box} disabled={locked}>
         <legend>{tr("UI Settings")}</legend>
         <div className="settings-box">
-          {notPorted && (
-            <FrozenCheck checked={view.globalDrag} label={tr("Enable global mouse drag-to-show effect")} tooltip={notPorted} />
-          )}
           <label className="check-row">
             <input type="checkbox" checked={view.shortenPaths} onChange={(event) => change({ shortenPaths: event.target.checked })} />
             {tr("Shorten save paths in selection dialogs")}
@@ -188,7 +169,7 @@ export function SettingsBoxes({
   );
 }
 
-export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates, onDone }: Props) {
+export function SettingsPanel({ service, ask, addLog, onCheckUpdates, onDone }: Props) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [selector, setSelector] = useState(false);
   /** As it is saved now. */
@@ -374,7 +355,7 @@ export function SettingsPanel({ service, notPorted, ask, addLog, onCheckUpdates,
     <fieldset className="group panel-group settings-group">
       <legend>{tr("Application Settings")}</legend>
       <div className="panel-body settings-body">
-        <SettingsBoxes view={view} change={change} browse={() => void pickBase()} notPorted={notPorted}>
+        <SettingsBoxes view={view} change={change} browse={() => void pickBase()}>
           <fieldset className="group sub-group">
             <legend>{tr("System Tray")}</legend>
             <div className="settings-box">

@@ -16,6 +16,9 @@ const START = `async (h) => { await h.shown(".dialog"); }`;
 export const SCENES = [
   // ---- Home
   { name: "home", steps: `async (h) => { await h.home(); }` },
+  { name: "home-empty", query: "empty", steps: `async (h) => { await h.shown(".empty-state"); }` },
+  { name: "home-empty-log", query: "empty&log", steps: `async (h) => { await h.shown(".empty-state"); h.click(document.querySelector(".log-button")); await h.shown(".log-panel"); }` },
+  { name: "ask-restore-zip", steps: HOME("Restore from ZIP", `await h.shown(".message-box");`) },
   { name: "home-one", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); }` },
   { name: "home-several", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Lunar Farm", true); }` },
   { name: "home-all", steps: `async (h) => { await h.home(); h.click(document.querySelector(".backup-toggle")); }` },
@@ -192,8 +195,6 @@ export function scan() {
   const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
   // A text must stay inside these, also when nothing cuts it.
   const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .settings-box, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
-  // Matteo's choice: the red titles stay as in 3.4 (08-ui-ux.md, decision 8).
-  const PALE_ON_PURPOSE = "legend, .cloud-heading";
   const TOLERANCE = 1.5;
   const problems = [];
   const pathOf = (element) => {
@@ -296,7 +297,7 @@ export function scan() {
 
     // ---- Readable
     const off = element.closest(":disabled, .disabled, .dimmed, [data-pad-section]") || element.closest("label:has(:disabled)");
-    if (!off && !element.matches(PALE_ON_PURPOSE)) {
+    if (!off) {
       const behind = backgroundOf(element);
       if (behind) {
         const [a, b] = [light(over(rgb(getComputedStyle(element).color), behind)), light(behind)];

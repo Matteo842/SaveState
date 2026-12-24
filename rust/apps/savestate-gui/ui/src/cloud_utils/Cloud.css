@@ -211,14 +211,14 @@
   height: 28px;
   margin: 0 auto;
   appearance: none;
-  background: #2b2b2b center / 18px no-repeat;
-  border: 2px solid #555555;
+  background: var(--checkbox-bg) center / 18px no-repeat;
+  border: 2px solid var(--checkbox-border);
   border-radius: 4px;
 }
 
 .cloud-check:hover:enabled {
-  background-color: #353535;
-  border-color: #888888;
+  background-color: var(--button-hover-bg);
+  border-color: var(--button-hover-border);
 }
 
 .cloud-check:checked {
@@ -418,7 +418,7 @@
 }
 
 .cloud-heading {
-  color: var(--accent);
+  color: var(--group-title);
   font-size: 16px;
   font-weight: 700;
 }

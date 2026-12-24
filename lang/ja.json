@@ -1589,7 +1589,6 @@
   "<b>No profile can be restored.</b>": "<b>復元できるプロファイルがありません。</b>",
   "<b>Replace the current saves of these profiles with their latest backup?</b>": "<b>これらのプロファイルの現在のセーブデータを、最新のバックアップで置き換えますか?</b>",
   "<b>Keep xemu closed while restoring.</b>": "<b>復元中は xemu を閉じたままにしてください。</b>",
-  "<b>Select a profile first,</b> then click Restore.": "<b>先にプロファイルを選択し、</b>「復元」をクリックしてください。",
   "<b>Groups are restored one at a time.</b> Select only one group, or only profiles.<br><br>Groups selected: {0}": "<b>グループは 1 つずつ復元します。</b>グループを 1 つだけ、またはプロファイルだけを選択してください。<br><br>選択中のグループ: {0}",
   "<b>Delete {0} profiles?</b><br><br>{1}{2}<br><br>The backups already made stay.": "<b>{0} 個のプロファイルを削除しますか?</b><br><br>{1}{2}<br><br>作成済みのバックアップは残ります。",
   "The profiles of a group are not deleted: they go back to the list.": "グループ内のプロファイルは削除されず、一覧に戻ります。",
@@ -1790,5 +1789,12 @@
   "{0} Folder": "{0} フォルダー",
   "New {0} folder": "{0} の新しいフォルダー",
   "Old {0} folder": "{0} の古いフォルダー",
-  "profile {0}": "プロファイル {0}"
+  "profile {0}": "プロファイル {0}",
+  "Restore from ZIP": "ZIP から復元",
+  "<b>A ZIP can be restored only into a profile, for now.</b> Select the profile, click {0}, then \"{1}\".": "<b>現在、ZIP はプロファイルにのみ復元できます。</b>プロファイルを選択し、「{0}」、「{1}」の順にクリックしてください。",
+  "SaveState looks for its saves by itself.": "セーブデータは SaveState が自動で探します。",
+  "Steam link": "Steam リンク",
+  "Shortcut": "ショートカット",
+  "Emulator": "エミュレーター",
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "ドラッグするものがない場合は、下の「{0}」か「{1}」を使ってください。"
 }

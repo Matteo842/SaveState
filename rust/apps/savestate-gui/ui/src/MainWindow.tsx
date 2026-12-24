@@ -32,7 +32,7 @@ import { notesKey, problemText } from "./common/startup";
 import { padFocus } from "./controller/focus";
 import { PROFILE_ACTIONS } from "./controller/model";
 import { logLine, oneLine } from "./common/log";
-import { type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
+import { deleteOrCancel, type MessageOptions, useMessageBox, yesNo } from "./dialogs/Dialog";
 import { GroupDialog, GroupMemberSelectionDialog } from "./dialogs/GroupDialog";
 import { ScriptDialog } from "./dialogs/ScriptDialog";
 import { SettingsPanel } from "./dialogs/SettingsDialog";
@@ -71,9 +71,6 @@ const LONG_BACKUP_TEXT = 15;
 
 /** 3.x connects half a second after the window is up. */
 const CLOUD_CONNECT_DELAY_MS = 500;
-
-/** Tooltip of every button whose feature is not in 4.0 yet. */
-export const NOT_PORTED = "Not Implemented";
 
 type Modal =
   | { kind: "restore"; profile: ProfileRow }
@@ -150,7 +147,6 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   const [updateOpen, setUpdateOpen] = useState(false);
   const [messageBox, ask] = useMessageBox();
   const searchBox = useRef<HTMLInputElement>(null);
-  const notPorted = tr(NOT_PORTED);
 
   // What the page did, for developer mode: the engine writes its own lines.
   const addLog = useCallback((line: string) => void service.logMessage("debug", line).catch(() => {}), [service]);
@@ -638,8 +634,18 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   const restoreRows = async (rows: ProfileRow[]) => {
     const [first] = rows;
     if (!first) {
-      // 3.x restores a loose ZIP here; the 4.0 engine needs a profile.
-      await ask({ title: tr("Restore"), text: tr("<b>Select a profile first,</b> then click Restore."), rich: true, icon: "information" });
+      // TODO before 4.0: restore a loose ZIP, for who lost the profiles (3.x
+      // does). The engine needs a profile, so for now this says the way round.
+      await ask({
+        title: tr("Restore from ZIP"),
+        text: tr(
+          "<b>A ZIP can be restored only into a profile, for now.</b> Select the profile, click {0}, then \"{1}\".",
+          tr("Restore"),
+          tr("  Load from ZIP...").trim(),
+        ),
+        rich: true,
+        icon: "information",
+      });
       return;
     }
     if (rows.length > 1) {
@@ -729,7 +735,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
         escapeHtml(first.name),
       );
     }
-    const answer = await ask({ title, text, rich: true, icon: "warning", buttons: yesNo(false) });
+    const answer = await ask({ title, text, rich: true, icon: "warning", buttons: deleteOrCancel() });
     if (answer !== "yes") return;
     try {
       const result = await service.deleteProfiles(targets.map((row) => row.id));
@@ -831,7 +837,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
       ),
       rich: true,
       icon: "question",
-      buttons: yesNo(false),
+      buttons: deleteOrCancel(),
     });
     if (answer !== "yes") return;
     try {
@@ -1174,7 +1180,6 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
         {panel?.kind === "settings" && (
           <SettingsPanel
             service={service}
-            notPorted={notPorted}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
             onCheckUpdates={() => {
@@ -1267,7 +1272,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
             <CenteredIconButton
               className="action-button restore-button"
               icon={<Icon name="restore" size={26} />}
-              text={tr("Restore")}
+              text={hasSelection ? tr("Restore") : tr("Restore from ZIP")}
               disabled={busy || cloudBusy}
               onClick={onRestore}
               padAction="restore"

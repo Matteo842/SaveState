@@ -1589,7 +1589,6 @@
   "<b>No profile can be restored.</b>": "<b>没有可以恢复的配置文件。</b>",
   "<b>Replace the current saves of these profiles with their latest backup?</b>": "<b>用最新备份替换这些配置文件的当前存档？</b>",
   "<b>Keep xemu closed while restoring.</b>": "<b>恢复期间请保持 xemu 关闭。</b>",
-  "<b>Select a profile first,</b> then click Restore.": "<b>请先选择一个配置文件，</b>然后点击“恢复”。",
   "<b>Groups are restored one at a time.</b> Select only one group, or only profiles.<br><br>Groups selected: {0}": "<b>群组只能逐个恢复。</b>请只选择一个群组，或只选择配置文件。<br><br>已选群组：{0}",
   "<b>Delete {0} profiles?</b><br><br>{1}{2}<br><br>The backups already made stay.": "<b>删除 {0} 个配置文件？</b><br><br>{1}{2}<br><br>已有的备份会保留。",
   "The profiles of a group are not deleted: they go back to the list.": "群组中的配置文件不会被删除，它们会回到列表中。",
@@ -1790,5 +1789,12 @@
   "{0} Folder": "{0} 文件夹",
   "New {0} folder": "{0} 的新文件夹",
   "Old {0} folder": "{0} 的旧文件夹",
-  "profile {0}": "配置文件 {0}"
+  "profile {0}": "配置文件 {0}",
+  "Restore from ZIP": "从 ZIP 恢复",
+  "<b>A ZIP can be restored only into a profile, for now.</b> Select the profile, click {0}, then \"{1}\".": "<b>目前 ZIP 只能恢复到配置中。</b>请选择配置，点击“{0}”，然后点击“{1}”。",
+  "SaveState looks for its saves by itself.": "SaveState 会自动查找它的存档。",
+  "Steam link": "Steam 链接",
+  "Shortcut": "快捷方式",
+  "Emulator": "模拟器",
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "没有可拖放的内容？请使用下方的“{0}”或“{1}”。"
 }

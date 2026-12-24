@@ -136,6 +136,18 @@ button:disabled .inline-svg {
   line-height: 18px;
 }
 
+/* The accent color is in this mark, the words stay readable. */
+.group > legend::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 1px;
+  background: var(--group-mark);
+  vertical-align: -1px;
+}
+
 .group-body {
   display: flex;
 }
@@ -651,35 +663,73 @@ button:disabled .inline-svg {
   box-shadow: inset 0 0 0 2px var(--scroll-handle-hover-border);
 }
 
-/* ---- Empty state ---- */
+/* ---- Empty state: the whole box is the place to drop on ---- */
 .empty-state {
   display: flex;
   flex: 1;
-  align-items: center;
-  justify-content: center;
+  min-width: 0;
+  container-type: size;
 }
 
 .empty-box {
-  padding: 24px 32px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 24px;
   border: 2px dashed var(--empty-border);
-  border-radius: 12px;
+  border-radius: 10px;
   text-align: center;
 }
 
-.empty-arrow {
-  color: var(--empty-arrow);
-  font-size: 28px;
+.empty-picture {
+  width: 108px;
+  height: 84px;
+  margin-bottom: 4px;
+  color: var(--illustration);
 }
 
 .empty-title {
   color: var(--empty-title);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
 }
 
-.empty-hint {
-  margin-top: 8px;
-  color: var(--empty-hint);
+.empty-text {
+  color: var(--empty-text);
+}
+
+.empty-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.empty-kind {
+  padding: 3px 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  color: var(--text);
+}
+
+/* The log is open: first the picture goes, then all but the title. */
+@container (max-height: 230px) {
+  .empty-picture {
+    display: none;
+  }
+}
+
+@container (max-height: 130px) {
+  .empty-text,
+  .empty-kinds {
+    display: none;
+  }
 }
 
 /* ---- "Drop Here" overlay (08-ui-ux.md §14) ---- */

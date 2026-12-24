@@ -410,6 +410,7 @@ export function mockService(): Service {
     }),
     // Members of a group are not rows of their own (as in 3.x).
     listProfiles: async (withoutBackups) => {
+      if (choice.has("empty")) return [];
       const rows = PROFILES.filter((profile) => !PROFILES.some((group) => group.members?.includes(profile.name)))
         .map(rowOf)
         .sort(

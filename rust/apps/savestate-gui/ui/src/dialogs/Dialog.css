@@ -387,7 +387,7 @@
 }
 
 .start-error h1 {
-  color: var(--accent);
+  color: var(--text);
   font-size: 20px;
 }
 

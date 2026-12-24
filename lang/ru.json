@@ -1589,7 +1589,6 @@
   "<b>No profile can be restored.</b>": "<b>Ни один профиль нельзя восстановить.</b>",
   "<b>Replace the current saves of these profiles with their latest backup?</b>": "<b>Заменить текущие сохранения этих профилей их последней копией?</b>",
   "<b>Keep xemu closed while restoring.</b>": "<b>Не открывайте xemu во время восстановления.</b>",
-  "<b>Select a profile first,</b> then click Restore.": "<b>Сначала выберите профиль,</b> затем нажмите 'Восстановить'.",
   "<b>Groups are restored one at a time.</b> Select only one group, or only profiles.<br><br>Groups selected: {0}": "<b>Группы восстанавливаются по одной.</b> Выберите только одну группу или только профили.<br><br>Выбрано групп: {0}",
   "<b>Delete {0} profiles?</b><br><br>{1}{2}<br><br>The backups already made stay.": "<b>Удалить профили ({0})?</b><br><br>{1}{2}<br><br>Уже сделанные копии останутся.",
   "The profiles of a group are not deleted: they go back to the list.": "Профили группы не удаляются: они возвращаются в список.",
@@ -1790,5 +1789,12 @@
   "{0} Folder": "Папка {0}",
   "New {0} folder": "Новая папка {0}",
   "Old {0} folder": "Старая папка {0}",
-  "profile {0}": "профиль {0}"
+  "profile {0}": "профиль {0}",
+  "Restore from ZIP": "Из ZIP",
+  "<b>A ZIP can be restored only into a profile, for now.</b> Select the profile, click {0}, then \"{1}\".": "<b>Пока ZIP можно восстановить только в профиль.</b> Выберите профиль, нажмите {0}, затем \"{1}\".",
+  "SaveState looks for its saves by itself.": "SaveState сам найдёт его сохранения.",
+  "Steam link": "Ссылка Steam",
+  "Shortcut": "Ярлык",
+  "Emulator": "Эмулятор",
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "Нечего перетащить? Используйте \"{0}\" или \"{1}\" ниже."
 }

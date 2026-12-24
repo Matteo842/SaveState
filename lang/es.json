@@ -1589,7 +1589,6 @@
   "<b>No profile can be restored.</b>": "<b>No se puede restaurar ningún perfil.</b>",
   "<b>Replace the current saves of these profiles with their latest backup?</b>": "<b>¿Reemplazar los guardados actuales de estos perfiles por su última copia?</b>",
   "<b>Keep xemu closed while restoring.</b>": "<b>Mantén xemu cerrado durante la restauración.</b>",
-  "<b>Select a profile first,</b> then click Restore.": "<b>Selecciona primero un perfil</b> y luego haz clic en Restaurar.",
   "<b>Groups are restored one at a time.</b> Select only one group, or only profiles.<br><br>Groups selected: {0}": "<b>Los grupos se restauran de uno en uno.</b> Selecciona un solo grupo, o solo perfiles.<br><br>Grupos seleccionados: {0}",
   "<b>Delete {0} profiles?</b><br><br>{1}{2}<br><br>The backups already made stay.": "<b>¿Eliminar {0} perfiles?</b><br><br>{1}{2}<br><br>Las copias ya hechas se conservan.",
   "The profiles of a group are not deleted: they go back to the list.": "Los perfiles de un grupo no se eliminan: vuelven a la lista.",
@@ -1790,5 +1789,12 @@
   "{0} Folder": "Carpeta de {0}",
   "New {0} folder": "Carpeta nueva de {0}",
   "Old {0} folder": "Carpeta antigua de {0}",
-  "profile {0}": "perfil {0}"
+  "profile {0}": "perfil {0}",
+  "Restore from ZIP": "Restaurar un ZIP",
+  "<b>A ZIP can be restored only into a profile, for now.</b> Select the profile, click {0}, then \"{1}\".": "<b>Por ahora, un ZIP solo se puede restaurar en un perfil.</b> Selecciona el perfil, haz clic en {0} y luego en \"{1}\".",
+  "SaveState looks for its saves by itself.": "SaveState busca sus guardados por sí solo.",
+  "Steam link": "Enlace de Steam",
+  "Shortcut": "Acceso directo",
+  "Emulator": "Emulador",
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "¿Nada que arrastrar? Usa \"{0}\" o \"{1}\" aquí abajo."
 }

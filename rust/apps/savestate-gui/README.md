@@ -801,6 +801,10 @@ uniti con `+`, o `cond ? "a" : "b"`) e tradotto in tutti i `lang/*.json`.
 Quelle che non chiedevano una scelta sono fatte (pezzo 7a). Restano queste:
 prima di farle decide Matteo.
 
+- **Da fare prima della 4.0:** "Ripristina da ZIP" senza un profilo
+  selezionato (nella 3.4 serve quando si perde la configurazione). Manca nel
+  motore; il pulsante c'è già e per ora mostra un messaggio
+  (`MainWindow.tsx`, `TODO before 4.0`).
 - Controller: una tastiera sullo schermo per i campi di testo (sullo Steam
   Deck c'è già quella di Steam).
 - Cloud: nella Home, l'icona dei profili non allineati al cloud.

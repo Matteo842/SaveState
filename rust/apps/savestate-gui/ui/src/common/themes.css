@@ -43,7 +43,9 @@
   --danger-text: #ffffff;
 
   --group-border: #555555;
-  --group-title: #a10808;
+  /* Light text with a red mark: #a10808 as text had a contrast of 1.67. */
+  --group-title: #e0e0e0;
+  --group-mark: #d32f2f;
   --group-title-bg: #2d2d2d;
 
   --header-bg: #1e1e1e;
@@ -70,7 +72,7 @@
   --titlebar-text: #f2f2f2;
   --titlebar-hover: rgba(255, 255, 255, 0.15);
   --titlebar-active: rgba(255, 255, 255, 0.2);
-  --titlebar-glyph: #353637;
+  --titlebar-glyph: #c8c8c8;
   --titlebar-close-hover: #b00020;
   --titlebar-close-hover-glyph: #ffffff;
 
@@ -237,6 +239,7 @@
 
   --group-border: #d6d9df;
   --group-title: #4f46e5;
+  --group-mark: #4f46e5;
   --group-title-bg: #f4f5f7;
 
   --header-bg: #ecedf0;
@@ -263,7 +266,7 @@
   --titlebar-text: #1f2024;
   --titlebar-hover: rgba(0, 0, 0, 0.08);
   --titlebar-active: rgba(0, 0, 0, 0.12);
-  --titlebar-glyph: #8a8d96;
+  --titlebar-glyph: #5a5d66;
   --titlebar-close-hover: #e5484d;
   --titlebar-close-hover-glyph: #ffffff;
 

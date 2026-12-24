@@ -6,7 +6,8 @@ Serve alla fase 5 (GUI Tauri 2 + React): dice com'è fatta ogni schermata della
 
 **Regola.** Matteo ha disegnato a mano ogni elemento (posizione, dimensione,
 colori). Nella 4.0 tutto resta identico, salvo i punti decisi da lui in §20.
-**La Home deve essere identica.** Le proposte di cambiamento sono in §19,
+**Dal 2026-12-24 la regola non vale più** (decisione 14 in §20): serviva a
+tenere ferma la grafica durante la riscrittura. Le proposte di cambiamento sono in §19,
 ciascuna come domanda; le risposte sono in §20.
 
 ## Indice
@@ -695,7 +696,7 @@ alla 3.4.
 | 5 | Testi tagliati | **Si allarga solo dove oggi taglia** (§18: colonne Cloud e Steam, AppID, casella delle impostazioni). In inglese le misure restano identiche |
 | 6 | Log nel tema scuro | **Sfondo `#2D2D2D`, testo `#F0F0F0`**, come voleva il codice. Nel tema chiaro resta bianco |
 | 7 | Ricerca | Si aggiunge **`Ctrl+F`** (apre la ricerca) ed `Esc` (la chiude). Scrivere direttamente funziona come oggi; la Home non cambia |
-| 8 | Rosso dei titoli | **Resta `#A10808`**: la Home resta identica |
+| 8 | Rosso dei titoli | Resta `#A10808`: la Home resta identica. **Sostituita dalla 15** |
 
 Risposte del 2026-12-22, su punti rimasti aperti nel README della GUI
 ("Rifiniture"):
@@ -707,6 +708,17 @@ Risposte del 2026-12-22, su punti rimasti aperti nel README della GUI
 | 11 | shadPS4 e RPCS3, due utenti con lo stesso gioco | **Si distinguono** con il nome dell'utente, se è scritto in chiaro, altrimenti "utente 1", "utente 2". Con un utente solo i nomi non cambiano |
 | 12 | xemu, ripristino | **Finestra Ripristina normale** (niente finestra speciale, niente disegni) con una riga: quale disco si usa e di tenere xemu chiuso. Se il disco manca o non si può usare, lo dice prima |
 | 13 | Nomi dei profili degli emulatori | **Restano come sono** nella 4.0 ("yuzu - Zelda (Cartella Yuzu)") |
+
+Risposte del 2026-12-24, dopo la revisione di tutte le schermate della 4.0:
+
+| # | Domanda | Decisione |
+|---|---|---|
+| 14 | "Identica alla 3.4" | **Regola tolta.** Serviva a non cambiare la grafica mentre si riscriveva il programma; ora la grafica si può migliorare |
+| 15 | Titoli dei riquadri nel tema scuro | **Testo chiaro con un segno rosso davanti** (`--group-title`, `--group-mark`): il rosso `#A10808` sul grigio aveva contrasto 1,67. Nel tema chiaro restano indaco, con lo stesso segno. Più visibili anche Riduci a icona e Chiudi |
+| 16 | Conferme che eliminano | **"Elimina" rosso e "Annulla"** al posto di "Sì" verde e "No". Tastiera e controller partono da "Annulla". Le altre conferme restano verdi |
+| 17 | Ripristina senza selezione | Resta acceso, di proposito: serve a ripristinare uno ZIP quando si perde la configurazione. Senza selezione si chiama **"Ripristina da ZIP"**. Il motore non lo sa ancora fare: **da scrivere prima della 4.0**, per ora un messaggio spiega come passare da un profilo |
+| 18 | Home senza profili | Disegno, che cosa si può trascinare, e che cosa fare se non c'è niente da trascinare |
+| 19 | "Effetto globale di trascinamento" | **Tolta dalle impostazioni**: nella 4.0 non c'è |
 
 ## 21. Cose a cui stare attenti in React
 

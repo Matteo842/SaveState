@@ -377,6 +377,10 @@
 }
 
 /* A group switched off is grey, title included (3.x "disabled_style"). */
+.sub-group.dimmed > legend::before {
+  background: var(--dimmed-text);
+}
+
 .sub-group.dimmed > legend,
 .sub-group.dimmed .field-label,
 .sub-group.dimmed .check-row {

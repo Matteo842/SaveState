@@ -9,7 +9,7 @@ import { asErrorView, type ErrorView, type ProviderId } from "../api/types";
 import { escapeHtml, plainText } from "../common/format";
 import { tr, trn } from "../common/i18n";
 import { providerName } from "../common/notices";
-import { type MessageOptions, yesNo } from "../dialogs/Dialog";
+import { deleteOrCancel, type MessageOptions, yesNo } from "../dialogs/Dialog";
 import { Icon, TrashIcon } from "../gui_components/svg_icons";
 import { cloudError, connectionLost } from "./cloudMessages";
 import { CloudSettingsPanel } from "./CloudSettingsPanel";
@@ -207,7 +207,7 @@ export function CloudPanel({ service, cloud, ask, addLog, setStatus, settingsOpe
         ),
         rich: true,
         icon: "warning",
-        buttons: yesNo(false),
+        buttons: deleteOrCancel(),
       });
       if (answer !== "yes") return;
     }

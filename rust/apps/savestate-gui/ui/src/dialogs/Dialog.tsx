@@ -135,6 +135,8 @@ export interface MessageButton {
   reject?: boolean;
   /** Enter answers this one. */
   isDefault?: boolean;
+  /** What it does cannot be taken back: red instead of green. */
+  danger?: boolean;
 }
 
 export interface MessageOptions {
@@ -162,6 +164,15 @@ export function yesNo(defaultYes: boolean): MessageButton[] {
   ];
 }
 
+/** A question that deletes: a red "Delete" and "Cancel", where Enter and Esc
+ * go. The ids are those of `yesNo`. */
+export function deleteOrCancel(): MessageButton[] {
+  return [
+    { id: "yes", label: tr("Delete"), danger: true },
+    { id: "no", label: tr("Cancel"), reject: true, isDefault: true },
+  ];
+}
+
 const ICON_TEXT: Record<MessageIcon, string> = {
   information: "i",
   warning: "!",
@@ -172,9 +183,11 @@ const ICON_TEXT: Record<MessageIcon, string> = {
 /** Buttons that confirm (3.x `_DialogConfirmButtonStyler`: Yes, OK). */
 const CONFIRM_IDS = new Set(["yes", "ok"]);
 
-/** Confirm buttons are green (Matteo's rule, 08-ui-ux.md §2.6). */
+/** Confirm buttons are green (Matteo's rule, 08-ui-ux.md §2.6), those that
+ * delete are red (decision 16). */
 function buttonClass(button: MessageButton): string | undefined {
-  const classes = [CONFIRM_IDS.has(button.id) && "save-button", button.isDefault && "default"].filter(Boolean);
+  const confirm = button.danger ? "danger-button" : CONFIRM_IDS.has(button.id) && "save-button";
+  const classes = [confirm, button.isDefault && "default"].filter(Boolean);
   return classes.length ? classes.join(" ") : undefined;
 }
 
