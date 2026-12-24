@@ -534,6 +534,19 @@ impl AppService {
             work.took()
         );
         let ctx = self.context();
+        let root = &ctx.settings.backup_base_dir;
+        let cloud_only: Vec<&str> = remote
+            .iter()
+            .map(|folder| folder.name.as_str())
+            .filter(|name| FolderName::from_stored(name).is_none_or(|_| !root.join(name).is_dir()))
+            .collect();
+        if !cloud_only.is_empty() {
+            tracing::info!(
+                "Cloud: {} only in the cloud: {}",
+                count(cloud_only.len(), "folder"),
+                cloud_only.join(", ")
+            );
+        }
         Ok(remote
             .iter()
             .map(|folder| {

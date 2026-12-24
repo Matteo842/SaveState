@@ -373,7 +373,9 @@ Altri: [tema chiaro](ui-3.4/cloud-panel-light.png) ·
   [WebDAV](ui-3.4/cloud-panel-provider-webdav.png) ·
   [Git](ui-3.4/cloud-panel-provider-git.png).
 - Tabella "Available Backups": Select (casella), State (icona), Profile (★ per
-  i preferiti), Local Status, Cloud Status.
+  i preferiti), Local Status, Cloud Status. Ordinando per State, la 4.0 mette
+  prima tutto quello che è in cloud (PC e cloud, poi solo cloud) e per ultimo
+  quello che è solo sul PC; la 3.x metteva "solo cloud" in fondo.
 - In basso: Refresh List, Upload Selected, Download Selected, "Delete Selected
   from Cloud" (rosso), uscita (`exit.svg`, 32×32).
 - **Impostazioni cloud** (ingranaggio della barra del titolo, nel pannello

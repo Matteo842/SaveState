@@ -87,10 +87,14 @@ export function cloudRows(
   return rows;
 }
 
+/**
+ * Everything in the cloud together, first what is on both sides. 3.x put
+ * "cloud only" last, under all the folders of this computer, where nobody
+ * found it.
+ */
 function stateRank(row: CloudRow): number {
-  if (row.hasLocal && row.hasCloud) return 0;
-  if (row.hasLocal) return 1;
-  return row.hasCloud ? 2 : 3;
+  if (row.hasCloud) return row.hasLocal ? 0 : 1;
+  return row.hasLocal ? 2 : 3;
 }
 
 /** `order` null = favorites first, then by name, as the Home. */

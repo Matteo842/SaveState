@@ -48,13 +48,13 @@ describe("sortRows", () => {
   it("puts favorites first, then the names", () => {
     expect(sortRows(rows, null).map((row) => row.name)).toEqual(["Beta:", "Alpha", "Far", "Orphan", "Pack"]);
   });
-  it("sorts by state: both sides, this computer, cloud", () => {
+  it("sorts by state: both sides, only the cloud, only this computer", () => {
     expect(sortRows(rows, { column: "state", ascending: true }).map((row) => row.name)).toEqual([
       "Beta:",
       "Pack",
+      "Far",
       "Alpha",
       "Orphan",
-      "Far",
     ]);
   });
   it("sorts by the number of files, the most first when reversed", () => {
