@@ -719,6 +719,7 @@ Risposte del 2026-12-24, dopo la revisione di tutte le schermate della 4.0:
 | 17 | Ripristina senza selezione | Resta acceso, di proposito: serve a ripristinare uno ZIP quando si perde la configurazione. Senza selezione si chiama **"Ripristina da ZIP"**. Il motore non lo sa ancora fare: **da scrivere prima della 4.0**, per ora un messaggio spiega come passare da un profilo |
 | 18 | Home senza profili | Disegno, che cosa si può trascinare, e che cosa fare se non c'è niente da trascinare |
 | 19 | "Effetto globale di trascinamento" | **Tolta dalle impostazioni**: nella 4.0 non c'è |
+| 20 | Impostazioni, dell'applicazione e del cloud | **Rifatte, senza allargare la finestra**: sezioni a sinistra, una riga per opzione a destra con interruttore e spiegazione visibile (prima era nei suggerimenti del mouse). La parte destra scorre: c'è posto per opzioni nuove. Un numero (ore, GB, copie) si vede solo se la sua opzione è accesa. "Modifiche non salvate" in basso. Con il controller LB e RB cambiano sezione. Il primo avvio usa le stesse righe, senza "Accorcia i percorsi" |
 
 ## 21. Cose a cui stare attenti in React
 

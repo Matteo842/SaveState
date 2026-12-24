@@ -282,34 +282,7 @@
   padding: 0;
 }
 
-/* ---- Cloud settings ---- */
-.cloud-settings {
-  gap: 6px;
-  padding: 7px 12px 6px;
-}
-
-.cloud-columns {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 304fr 358fr;
-  gap: 10px;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.cloud-column {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.cloud-column > .sub-group {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-}
-
+/* ---- A box of the provider dialogs ---- */
 .cloud-box {
   display: flex;
   flex: 1;
@@ -319,43 +292,28 @@
   padding: 4px 13px 11px;
 }
 
-.cloud-spin-row,
-.usage-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cloud-spin-row.indented {
-  padding-left: 20px;
-}
-
-.cloud-spin-row.dimmed .field-label {
-  color: var(--dimmed-text);
-}
-
+/* ---- Cloud settings: the space taken ---- */
 .usage-bar {
-  position: relative;
-  flex: 0 1 220px;
-  height: 17px;
+  flex: 1;
+  height: 8px;
   overflow: hidden;
-  background: var(--input-bg);
-  border: 1px solid var(--input-border);
+  background: var(--upload-track);
   border-radius: 4px;
 }
 
 .usage-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--usage-fill);
+  display: block;
+  height: 100%;
+  background: var(--space-fill);
+}
+
+.usage-fill.full {
+  background: var(--space-full);
 }
 
 .usage-text {
-  position: absolute;
-  inset: 0;
-  font-size: 12px;
-  line-height: 15px;
-  text-align: center;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

@@ -1522,7 +1522,6 @@
   "This system cannot use this folder name: it stays in the cloud.": "此系统无法使用该文件夹名称：它将保留在云端。",
   "Folder...": "文件夹...",
   "File...": "文件...",
-  "Unticked: only the profiles that already have a folder in the cloud.": "未勾选：仅同步云端已有文件夹的配置。",
   "The browser did not open. Copy the URL below and paste it into your browser.": "浏览器未打开。请复制下方的 URL 并粘贴到浏览器中。",
   "The password is kept in the password store of the system (Windows Credential Manager, GNOME Keyring, KWallet), never in a file.": "密码保存在系统的密码存储中（Windows 凭据管理器、GNOME Keyring、KWallet），绝不写入文件。",
   "Operation cancelled": "操作已取消",
@@ -1796,5 +1795,17 @@
   "Steam link": "Steam 链接",
   "Shortcut": "快捷方式",
   "Emulator": "模拟器",
-  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "没有可拖放的内容？请使用下方的“{0}”或“{1}”。"
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "没有可拖放的内容？请使用下方的“{0}”或“{1}”。",
+  "Updates": "更新",
+  "Unsaved changes": "有未保存的更改",
+  "Space": "空间",
+  "Google Drive only. The other services have this option in their own settings.": "仅限 Google Drive。其他服务在各自的设置中有此选项。",
+  "SaveState stays in the tray when you close the window.": "关闭窗口后，SaveState 仍保留在系统托盘中。",
+  "Automatic backup and periodic sync need it.": "自动备份和定期同步需要此选项。",
+  "Off: only the profiles that already have a folder in the cloud.": "关闭时：仅同步云端已有文件夹的配置。",
+  "Then the oldest one is deleted. Locked backups stay.": "超出后删除最旧的备份。已锁定的备份会保留。",
+  "Bigger saves are not backed up.": "更大的存档不会备份。",
+  "Not available: SaveState was started with {0}.": "不可用：SaveState 是用 {0} 启动的。",
+  "Automatic backup is on for: {0}. Turning this off turns it off there too.": "已为以下配置启用自动备份：{0}。关闭此项也会关闭它们的自动备份。",
+  "Sync": "同步"
 }

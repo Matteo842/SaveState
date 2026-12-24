@@ -10,7 +10,7 @@ const GAMES = (names) => DROP(names).replace(".dialog", ".games-page");
 const CLOUD = (provider, then) =>
   `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${JSON.stringify(provider)}); await h.sleep(100); ${then} }`;
 const CONFIG = (provider) => CLOUD(provider, `h.click(await h.shown(".cloud-configure:enabled")); await h.shown(".cloud-dialog");`);
-const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
+const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
 const START = `async (h) => { await h.shown(".dialog"); }`;
 
 export const SCENES = [
@@ -46,7 +46,7 @@ export const SCENES = [
   { name: "ask-nothing", query: "steam=none", steps: HOME("Manage Steam", `await h.shown(".message-box");`) },
   { name: "ask-minecraft-none", query: "minecraft=none", steps: HOME("New Profile...", `h.click(await h.shown(".minecraft-button")); await h.shown(".message-box");`) },
   { name: "ask-tray", query: "tray=off", steps: MENU("Neon Drift", "Edit Profile", `await h.tick("Enable automatic backup"); await h.shown(".message-box");`) },
-  { name: "ask-tray-off", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".settings-grid"); await h.tick("Minimize to tray on close"); await h.shown(".message-box"); }` },
+  { name: "ask-tray-off", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Minimize to tray on close"); await h.shown(".message-box"); }` },
   { name: "ask-sync", steps: MENU("Clockwork Garden", "Edit Profile", `await h.shown(".process-field"); await h.tick("Sync backups online (upload to cloud)"); await h.shown(".message-box");`) },
   // ---- Backups
   { name: "restore", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.press("Restore"); await h.shown(".list-item"); }` },
@@ -102,8 +102,12 @@ export const SCENES = [
   { name: "playnite", steps: MENU("Hollow Lantern", "Playnite Script", `await h.shown(".script-dialog");`) },
   { name: "heroic", steps: MENU("Hollow Lantern", "Heroic Script", `await h.shown(".script-dialog");`) },
   // ---- Settings
-  { name: "settings", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".settings-grid"); }` },
-  { name: "settings-portable", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); (await h.shown(".settings-grid")).querySelector("input[type=checkbox]").click(); await h.press("Save"); await h.sleep(100); }` },
+  { name: "settings", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".set-row"); }` },
+  { name: "settings-general", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Start with Windows (minimized to tray)").catch(() => {}); }` },
+  { name: "settings-interface", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("UI Settings"); }` },
+  { name: "settings-updates", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); }` },
+  { name: "settings-pad", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".set-row"); pad.press("Down"); pad.press("RB"); await h.sleep(60); pad.press("Right"); await h.sleep(60); }` },
+  { name: "settings-portable", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Portable Mode"); await h.press("Save"); await h.sleep(100); }` },
   { name: "settings-languages", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); h.click(await h.shown(".language-button")); await h.shown(".language-selector"); }` },
   { name: "controller", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".controller-button")); await h.shown(".pad-grid"); }` },
   { name: "controller-none", steps: `async (h) => { await h.home(); h.click(document.querySelector(".controller-button")); await h.shown(".pad-grid"); }` },
@@ -122,7 +126,9 @@ export const SCENES = [
   ...["smb", "ftp", "webdav", "git"].map((provider) => ({ name: `cloud-config-${provider}`, query: "cloud=saved", steps: CONFIG(provider) })),
   { name: "cloud-test-failed", query: "cloud=error", steps: CONFIG("ftp").replace(/ }$/, ` await h.press("Test Connection"); await h.shown(".cloud-test-text.failed"); }`) },
   { name: "cloud-google", query: "cloud=nobrowser", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.press("Connect to Google Drive"); await h.shown(".google-dialog"); }` },
-  { name: "cloud-settings", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.shown(".cloud-columns"); await h.sleep(1100); }` },
+  { name: "cloud-settings", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Sync"); await h.tick("Enable periodic sync"); }` },
+  { name: "cloud-settings-space", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Space"); await h.tick("Limit backups per profile"); await h.sleep(1100); }` },
+  { name: "cloud-settings-connection", query: "cloud=full", steps: `async (h) => { await h.home(); await h.sleep(1500); await h.press("Cloud Sync"); await h.shown(".cloud-table"); h.click(document.querySelector(".settings-slot button")); await h.section("Connection"); await h.tick("Limit bandwidth"); }` },
   { name: "cloud-link", steps: `async (h) => { await h.home(); await h.press("Cloud Sync"); (await h.shown(".setup-row")).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); await h.shown(".link-paths"); }` },
 ];
 
@@ -158,7 +164,15 @@ export function helpers() {
     /** The checkbox with this label. */
     tick: async (label) => {
       const boxes = () => [...document.querySelectorAll("label input[type=checkbox]")];
-      (await until(() => boxes().find((box) => box.closest("label").textContent.trim() === tr(label)), label)).click();
+      const words = (box) => (box.closest("label").querySelector(".set-title") ?? box.closest("label")).textContent.trim();
+      (await until(() => boxes().find((box) => words(box) === tr(label)), label)).click();
+      await sleep(20);
+    },
+    /** Opens a section of the settings. */
+    section: async (label) => {
+      await shown(".set-tab");
+      click([...document.querySelectorAll(".set-tab")].find((one) => one.textContent.trim() === tr(label)));
+      await sleep(20);
     },
     home: () => shown(".profile-row"),
     /** Presses the button (or menu line) with this English text. */
@@ -194,7 +208,7 @@ export function scan() {
   // Names, paths and notes of the user can be longer than any window: dots.
   const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
   // A text must stay inside these, also when nothing cuts it.
-  const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .settings-box, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
+  const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .set-row, .set-page, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
   const TOLERANCE = 1.5;
   const problems = [];
   const pathOf = (element) => {

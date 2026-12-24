@@ -1522,7 +1522,6 @@
   "This system cannot use this folder name: it stays in the cloud.": "Questo sistema non può usare questo nome di cartella: resta nel cloud.",
   "Folder...": "Cartella...",
   "File...": "File...",
-  "Unticked: only the profiles that already have a folder in the cloud.": "Senza spunta: solo i profili che hanno già una cartella nel cloud.",
   "The browser did not open. Copy the URL below and paste it into your browser.": "Il browser non si è aperto. Copia l'URL qui sotto e incollalo nel browser.",
   "The password is kept in the password store of the system (Windows Credential Manager, GNOME Keyring, KWallet), never in a file.": "La password è conservata nell'archivio password del sistema (Gestione credenziali di Windows, GNOME Keyring, KWallet), mai in un file.",
   "Operation cancelled": "Operazione annullata",
@@ -1796,5 +1795,17 @@
   "Steam link": "Link Steam",
   "Shortcut": "Collegamento",
   "Emulator": "Emulatore",
-  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "Niente da trascinare? Usa \"{0}\" o \"{1}\" qui sotto."
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "Niente da trascinare? Usa \"{0}\" o \"{1}\" qui sotto.",
+  "Updates": "Aggiornamenti",
+  "Unsaved changes": "Modifiche non salvate",
+  "Space": "Spazio",
+  "Google Drive only. The other services have this option in their own settings.": "Solo Google Drive. Gli altri servizi hanno questa opzione nelle loro impostazioni.",
+  "SaveState stays in the tray when you close the window.": "SaveState resta nell'area di notifica quando chiudi la finestra.",
+  "Automatic backup and periodic sync need it.": "Serve al backup automatico e alla sync periodica.",
+  "Off: only the profiles that already have a folder in the cloud.": "Se è spento: solo i profili che hanno già una cartella nel cloud.",
+  "Then the oldest one is deleted. Locked backups stay.": "Poi si elimina il più vecchio. I backup bloccati restano.",
+  "Bigger saves are not backed up.": "I salvataggi più grandi vengono saltati.",
+  "Not available: SaveState was started with {0}.": "Non disponibile: SaveState è stato avviato con {0}.",
+  "Automatic backup is on for: {0}. Turning this off turns it off there too.": "Il backup automatico è attivo su: {0}. Se spegni questa opzione, si spegne anche lì.",
+  "Sync": "Sync"
 }

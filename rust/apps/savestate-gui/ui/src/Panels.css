@@ -1,6 +1,6 @@
 /* Panels.css — the inline panels that replace the profile list: Edit
    Profile (08-ui-ux.md §6), Application Settings and the language selector
-   (§7), plus the right-click menu of the table (§5). Sizes measured on
+   (§7 and §20), plus the right-click menu of the table (§5). Sizes measured on
    docs/rust-rewrite/ui-3.4/profile-editor.png and settings-panel.png. */
 
 /* With a panel open, the Home parts stay mounted but hidden. */
@@ -398,68 +398,207 @@
   opacity: 0.7;
 }
 
-/* ---- Application Settings ---- */
-.settings-body {
-  gap: 8px;
-  padding: 0 12px 9px;
-}
-
-.settings-grid {
+/* ---- Settings, of the application and of the cloud (SettingsPages.tsx) ---- */
+.set-columns {
   display: grid;
   flex: 1;
+  grid-template-columns: 168px 1fr;
   min-height: 0;
-  /* 3.4: left column 355 px, right 289 px; rows 66, 61, 61, 78, 78 px. */
-  grid-template-columns: 355fr 289fr;
-  grid-template-rows: auto 61fr 61fr 78fr 78fr;
-  column-gap: 16px;
-  row-gap: 8px;
-  padding: 0 4px;
+  padding: 6px 0 0 10px;
 }
 
-.settings-wide {
-  grid-column: 1 / -1;
-}
-
-.settings-box {
+.set-side {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 4px 8px 10px 13px;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0 10px 10px 0;
+  border-right: 1px solid var(--group-border);
 }
 
-.settings-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-}
-
-.settings-grid > .sub-group {
+.set-rail {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.settings-grid .settings-box {
   flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.settings-box .check-row {
+.set-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 8px 4px 13px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--status-text);
+  text-align: left;
+}
+
+.set-tab svg {
+  flex: none;
+}
+
+.set-tab span {
+  min-width: 0;
   line-height: 1.15;
 }
 
-.settings-box .combo {
-  height: 26px;
+.set-tab:hover {
+  background: var(--set-hover);
+  color: var(--text);
 }
 
-.settings-box .settings-spin {
+.set-tab[aria-selected="true"] {
+  background: var(--set-open);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.set-tab[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 3px;
+  width: 3px;
+  border-radius: 1px;
+  background: var(--group-mark);
+}
+
+.set-page {
+  min-width: 0;
+  min-height: 0;
+  padding: 0 8px;
+  overflow-y: auto;
+}
+
+.set-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.set-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 56px;
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--header-separator);
+}
+
+.set-page > .set-row:last-child,
+.set-page > .set-fields:last-child > .set-row:last-child {
+  border-bottom: none;
+}
+
+.set-switch-row:not(.disabled):hover {
+  background: var(--set-hover);
+}
+
+.set-words {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.set-title {
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.set-hint {
+  color: var(--status-text);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.set-row.disabled .set-title,
+.set-fields:disabled :is(.set-title, .set-hint) {
+  color: var(--button-disabled-text);
+}
+
+/* The path takes the whole line under its title. */
+.set-below {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 8px;
+  min-width: 0;
+}
+
+.set-below .text-input {
+  height: 30px;
+}
+
+.panel-group .set-combo,
+.cloud-dialog .set-combo {
   flex: none;
-  width: 44px;
+  width: 216px;
 }
 
-.browse-wide {
-  min-width: 106px;
+.set-row .set-number {
+  flex: none;
+  width: 56px;
+}
+
+.set-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: var(--switch-off);
+  border-radius: 10px;
+}
+
+.set-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 120ms;
+}
+
+.set-switch:checked {
+  background: var(--switch-on);
+}
+
+.set-switch:checked::before {
+  transform: translateX(16px);
+}
+
+.set-switch:disabled {
+  opacity: 0.45;
+}
+
+.set-switch:focus-visible {
+  outline: 2px solid var(--pad-focus);
+  outline-offset: 2px;
+}
+
+.set-buttons {
+  padding: 9px 12px 9px;
+  border-top: 1px solid var(--group-border);
+}
+
+.set-changed {
+  color: var(--cloud-warning);
 }
 
 .language-button.panel-button {

@@ -15,7 +15,7 @@ import { errorBox } from "../common/errors";
 import { AUTO, currentLanguage, tr } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
 import { Dialog, type MessageOptions } from "./Dialog";
-import { SettingsBoxes } from "./SettingsDialog";
+import { BackupRows, PortableRow, UpdatesRow } from "./SettingsDialog";
 import { editOf, saveWithQuestions } from "./settingsSave";
 
 /** The typed folder is looked at when the typing pauses. */
@@ -124,7 +124,11 @@ export function FirstLaunchDialog({ service, ask, onLanguage, onDone }: Props) {
 
   return (
     <Dialog title={tr("Application Settings")} onClose={() => void cancel()} width={680} className="cloud-dialog first-launch">
-      <SettingsBoxes view={view} change={change} browse={() => void browse()} locked={restores} />
+      <div className="set-page">
+        <BackupRows view={view} change={change} browse={() => void browse()} locked={restores} />
+        <PortableRow view={view} change={change} locked={restores} />
+        <UpdatesRow view={view} change={change} locked={restores} />
+      </div>
       <div className="found-configuration" role="status">
         {restores && tr("✓ Existing configuration found! Your profiles and settings will be restored automatically.")}
       </div>

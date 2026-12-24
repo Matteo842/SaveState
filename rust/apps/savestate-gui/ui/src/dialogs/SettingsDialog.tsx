@@ -1,16 +1,15 @@
 // SettingsDialog.tsx — "Application Settings", shown in place of the profile
-// list (3.x SaveState_gui.py `settings_panel_group`, filled by
-// `show_settings_panel`, saved by gui_handlers.py `handle_settings_save`).
-// The first launch (FirstLaunchDialog.tsx) shows the same boxes
-// (`SettingsBoxes`).
+// list (3.x SaveState_gui.py `settings_panel_group`, saved by gui_handlers.py
+// `handle_settings_save`). The options are in sections (SettingsPages.tsx);
+// Save saves all of them. The first launch (FirstLaunchDialog.tsx) shows the
+// rows that matter there.
 //
 // 4.0 saves what its engine uses. Start at login is the real entry of the
 // system, not a value of settings.json. Portable mode moves the
 // configuration to the backup folder or back, so SaveState starts again
-// after it. The global drag effect is shown as it is in settings.json but
-// cannot be changed yet ("Not Implemented").
+// after it.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { AutostartState, SettingsEdit, SettingsView } from "../api/types";
 import { asErrorView } from "../api/types";
@@ -19,6 +18,7 @@ import { escapeHtml } from "../common/format";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
 import { sizeOptions } from "../gui_components/ProfileEditor";
+import { SettingRow, SettingsPages, SwitchRow } from "../gui_components/SettingsPages";
 import { SpinBox } from "../gui_components/SpinBox";
 import { Icon } from "../gui_components/svg_icons";
 import { type MessageOptions, yesNo } from "./Dialog";
@@ -26,6 +26,7 @@ import { editOf, saveWithQuestions } from "./settingsSave";
 
 interface Props {
   service: Service;
+  version: string;
   ask: (options: MessageOptions) => Promise<string | null>;
   addLog: (line: string) => void;
   /** "Check for updates": also when the check at startup is off. */
@@ -36,22 +37,13 @@ interface Props {
 
 const WINDOWS = typeof navigator !== "undefined" && /windows/i.test(navigator.userAgent);
 
-/** The boxes the settings panel and the first launch share. */
-export function SettingsBoxes({
-  view,
-  change,
-  browse,
-  locked = false,
-  children,
-}: {
+interface RowsProps {
   view: SettingsView;
   change: (patch: Partial<SettingsView>) => void;
-  browse: () => void;
-  /** The first launch found a configuration: only the folder can change. */
-  locked?: boolean;
-  children?: ReactNode;
-}) {
-  const box = `group sub-group ${locked ? "dimmed" : ""}`;
+}
+
+/** The section "Backup". The first launch shows it too. */
+export function BackupRows({ view, change, browse, locked = false }: RowsProps & { browse: () => void; locked?: boolean }) {
   const compressions = [
     { label: tr("Standard (Recommended)"), value: "standard" },
     { label: tr("Maximum (Slower)"), value: "maximum" },
@@ -61,41 +53,41 @@ export function SettingsBoxes({
     compressions.push({ label: view.compression, value: view.compression });
   }
   return (
-    <div className="settings-grid">
-      <fieldset className="group sub-group settings-wide">
-        <legend>{tr("Backup Base Path")}</legend>
-        <div className="settings-box settings-row">
-          <input
-            className="text-input"
-            value={view.backupBaseDir}
-            onChange={(event) => change({ backupBaseDir: event.target.value })}
-          />
-          <button type="button" className="panel-button browse-wide" onClick={browse}>
-            <Icon name="openFolder" size={16} />
-            {tr("Browse...")}
-          </button>
-        </div>
-      </fieldset>
-
-      <fieldset className={box} disabled={locked}>
-        <legend>{tr("Portable Mode")}</legend>
-        <div className="settings-box">
-          <label className="check-row" title={tr("Settings and profiles are kept in the backup folder, not on this computer.")}>
+    <>
+      <SettingRow
+        title={tr("Backup Base Path")}
+        below={
+          <>
             <input
-              type="checkbox"
-              checked={view.portable}
-              disabled={!view.portableAvailable || locked}
-              onChange={(event) => change({ portable: event.target.checked })}
+              className="text-input"
+              aria-label={tr("Backup Base Path")}
+              value={view.backupBaseDir}
+              onChange={(event) => change({ backupBaseDir: event.target.value })}
             />
-            {tr("Use only JSONs in backup folder (.savestate)")}
-          </label>
-        </div>
-      </fieldset>
-      <fieldset className={box} disabled={locked}>
-        <legend>{tr("Maximum Source Size for Backup")}</legend>
-        <div className="settings-box">
+            <button type="button" className="panel-button" onClick={browse}>
+              <Icon name="openFolder" size={16} />
+              {tr("Browse...")}
+            </button>
+          </>
+        }
+      />
+      {/* The first launch found a configuration: only the folder can change. */}
+      <fieldset className="set-fields" disabled={locked}>
+        <SettingRow
+          title={tr("Maximum Number of Backups per Profile")}
+          hint={tr("Then the oldest one is deleted. Locked backups stay.")}
+        >
+          <SpinBox
+            className="set-number"
+            value={view.maxBackups}
+            min={1}
+            max={99}
+            onChange={(maxBackups) => change({ maxBackups })}
+          />
+        </SettingRow>
+        <SettingRow title={tr("Maximum Source Size for Backup")} hint={tr("Bigger saves are not backed up.")}>
           <select
-            className="combo"
+            className="combo set-combo"
             value={view.maxSourceSizeMb}
             onChange={(event) => change({ maxSourceSizeMb: Number(event.target.value) })}
           >
@@ -105,71 +97,58 @@ export function SettingsBoxes({
               </option>
             ))}
           </select>
-        </div>
-      </fieldset>
-
-      <fieldset className={box} disabled={locked}>
-        <legend>{tr("Maximum Number of Backups per Profile")}</legend>
-        <div className="settings-box settings-row">
-          <SpinBox
-            className="settings-spin"
-            value={view.maxBackups}
-            min={1}
-            max={99}
-            onChange={(maxBackups) => change({ maxBackups })}
-          />
-          <span className="field-label">{tr("backups per profile (.zip)")}</span>
-        </div>
-      </fieldset>
-      <fieldset className={box} disabled={locked}>
-        <legend>{tr("Backup Compression (.zip)")}</legend>
-        <div className="settings-box">
-          <select className="combo" value={view.compression} onChange={(event) => change({ compression: event.target.value })}>
+        </SettingRow>
+        <SettingRow title={tr("Backup Compression (.zip)")}>
+          <select
+            className="combo set-combo"
+            value={view.compression}
+            onChange={(event) => change({ compression: event.target.value })}
+          >
             {compressions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </select>
-        </div>
+        </SettingRow>
+        <SwitchRow
+          title={tr("Enable space check before backup (2gb)")}
+          checked={view.checkFreeSpace}
+          onChange={(checkFreeSpace) => change({ checkFreeSpace })}
+        />
       </fieldset>
-
-      <fieldset className={box} disabled={locked}>
-        <legend>{tr("Space check/update")}</legend>
-        <div className="settings-box">
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={view.checkFreeSpace}
-              onChange={(event) => change({ checkFreeSpace: event.target.checked })}
-            />
-            {tr("Enable space check before backup (2gb)")}
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={view.checkUpdates}
-              onChange={(event) => change({ checkUpdates: event.target.checked })}
-            />
-            {tr("Check for updates on startup (via GitHub Releases)")}
-          </label>
-        </div>
-      </fieldset>
-      <fieldset className={box} disabled={locked}>
-        <legend>{tr("UI Settings")}</legend>
-        <div className="settings-box">
-          <label className="check-row">
-            <input type="checkbox" checked={view.shortenPaths} onChange={(event) => change({ shortenPaths: event.target.checked })} />
-            {tr("Shorten save paths in selection dialogs")}
-          </label>
-        </div>
-      </fieldset>
-      {children}
-    </div>
+    </>
   );
 }
 
-export function SettingsPanel({ service, ask, addLog, onCheckUpdates, onDone }: Props) {
+export function PortableRow({ view, change, locked = false }: RowsProps & { locked?: boolean }) {
+  return (
+    <SwitchRow
+      title={tr("Portable Mode")}
+      hint={
+        view.portableAvailable
+          ? tr("Settings and profiles are kept in the backup folder, not on this computer.")
+          : tr("Not available: SaveState was started with {0}.", "--config-dir")
+      }
+      checked={view.portable}
+      disabled={!view.portableAvailable || locked}
+      onChange={(portable) => change({ portable })}
+    />
+  );
+}
+
+export function UpdatesRow({ view, change, locked = false }: RowsProps & { locked?: boolean }) {
+  return (
+    <SwitchRow
+      title={tr("Check for updates on startup (via GitHub Releases)")}
+      checked={view.checkUpdates}
+      disabled={locked}
+      onChange={(checkUpdates) => change({ checkUpdates })}
+    />
+  );
+}
+
+export function SettingsPanel({ service, version, ask, addLog, onCheckUpdates, onDone }: Props) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [selector, setSelector] = useState(false);
   /** As it is saved now. */
@@ -242,28 +221,28 @@ export function SettingsPanel({ service, ask, addLog, onCheckUpdates, onDone }: 
     setDisableAutoBackup(true);
     change({ minimizeToTray: false });
   };
-  let trayTooltip = "";
+  let trayHint = tr("Automatic backup and periodic sync need it.");
   if (view.periodicSync) {
-    trayTooltip = tr("Forced ON because Periodic Sync is enabled in Cloud settings");
+    trayHint = tr("Forced ON because Periodic Sync is enabled in Cloud settings");
   } else if (autoProfiles.length > 0) {
     const names = autoProfiles.slice(0, 4).join(", ");
-    trayTooltip = tr(
-      "Required while automatic backup is enabled on: {0}. Uncheck to disable automatic backup on those profiles.",
+    trayHint = tr(
+      "Automatic backup is on for: {0}. Turning this off turns it off there too.",
       autoProfiles.length > 4 ? `${names}, +${autoProfiles.length - 4}` : names,
     );
   }
 
   const startReal = autostart?.view ?? null;
   const startOn = startChoice ?? startReal?.on ?? false;
-  let startTooltip = "";
+  let startHint = "";
   if (autostart?.problem?.code === "notWithSandbox" || autostart?.problem?.code === "outsideSandbox") {
-    startTooltip = tr("This is a test configuration: the real startup entry stays as it is.");
+    startHint = tr("This is a test configuration: the real startup entry stays as it is.");
   } else if (autostart?.problem) {
-    startTooltip = errorLine(autostart.problem);
+    startHint = errorLine(autostart.problem);
   } else if (startReal?.otherProgram) {
-    startTooltip = tr("Now another copy of SaveState starts:\n{0}", startReal.entry);
+    startHint = tr("Now another copy of SaveState starts:\n{0}", startReal.entry);
   } else if (startReal?.turnedOffBySystem) {
-    startTooltip = tr("Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab.");
+    startHint = tr("Windows keeps this entry turned off: turn it on in Task Manager, \"Startup\" tab.");
   }
 
   /** The startup entry is of the system, not of settings.json: saved apart. */
@@ -340,6 +319,7 @@ export function SettingsPanel({ service, ask, addLog, onCheckUpdates, onDone }: 
       return;
     }
     change({ language: choice });
+    setSaved({ ...saved, language: choice });
     const next = resolveLanguage(choice, navigator.languages ?? [navigator.language]);
     if (next !== currentLanguage()) {
       // Written in the language just chosen, so who chose it can read it.
@@ -351,72 +331,92 @@ export function SettingsPanel({ service, ask, addLog, onCheckUpdates, onDone }: 
     }
   };
 
+  const rows = { view, change };
+  const changed =
+    JSON.stringify(view) !== JSON.stringify(saved) || disableAutoBackup || (startReal !== null && startOn !== startReal.on);
   return (
-    <fieldset className="group panel-group settings-group">
-      <legend>{tr("Application Settings")}</legend>
-      <div className="panel-body settings-body">
-        <SettingsBoxes view={view} change={change} browse={() => void pickBase()}>
-          <fieldset className="group sub-group">
-            <legend>{tr("System Tray")}</legend>
-            <div className="settings-box">
-              <label className="check-row" title={trayTooltip}>
-                <input
-                  type="checkbox"
-                  checked={tray}
-                  disabled={view.periodicSync}
-                  onChange={(event) => void switchTray(event.target.checked)}
-                />
-                {tr("Minimize to tray on close")}
-              </label>
-              {autostart?.problem?.code !== "autostartUnsupported" && (
-                <label className="check-row" title={startTooltip}>
-                  <input
-                    type="checkbox"
-                    checked={startOn}
-                    disabled={!startReal || autostart?.problem !== null}
-                    onChange={(event) => setStartChoice(event.target.checked)}
-                  />
-                  {WINDOWS ? tr("Start with Windows (minimized to tray)") : tr("Start on login (minimized to tray)")}
-                </label>
-              )}
-            </div>
-          </fieldset>
-          <fieldset className="group sub-group">
-            <legend>{tr("Profile Appearance")}</legend>
-            <div className="settings-box">
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  checked={view.showProfileIcons}
-                  onChange={(event) => change({ showProfileIcons: event.target.checked })}
-                />
-                {tr("Show game icons in profile list")}
-              </label>
-            </div>
-          </fieldset>
-        </SettingsBoxes>
-
-        <div className="panel-buttons">
+    <SettingsPages
+      title={tr("Application Settings")}
+      changed={changed}
+      railFoot={
+        <>
           <LanguageButton language={currentLanguage()} onClick={() => setSelector(true)} />
-          <button type="button" className="panel-button wide-button" onClick={onCheckUpdates}>
-            {tr("Check for updates")}
-          </button>
-          <span className="panel-stretch" />
-          <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>
-            {tr("Save")}
-          </button>
-          <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
-            {tr("Exit")}
-          </button>
-        </div>
-      </div>
-      {selector && (
-        <LanguageSelector
-          savedChoice={view.language || AUTO}
-          onChoose={(code) => void chooseLanguage(code)}
-          onClose={() => setSelector(false)}
-        />
-      )}
-    </fieldset>
+          {selector && (
+            <LanguageSelector
+              savedChoice={view.language || AUTO}
+              onChoose={(code) => void chooseLanguage(code)}
+              onClose={() => setSelector(false)}
+            />
+          )}
+        </>
+      }
+      pages={[
+        { id: "backup", title: tr("Backup"), content: <BackupRows {...rows} browse={() => void pickBase()} /> },
+        {
+          id: "general",
+          title: tr("General"),
+          content: (
+            <>
+              {autostart?.problem?.code !== "autostartUnsupported" && (
+                <SwitchRow
+                  title={WINDOWS ? tr("Start with Windows (minimized to tray)") : tr("Start on login (minimized to tray)")}
+                  hint={startHint}
+                  checked={startOn}
+                  disabled={!startReal || autostart?.problem !== null}
+                  onChange={setStartChoice}
+                />
+              )}
+              <SwitchRow
+                title={tr("Minimize to tray on close")}
+                hint={trayHint}
+                checked={tray}
+                disabled={view.periodicSync}
+                onChange={(on) => void switchTray(on)}
+              />
+              <PortableRow {...rows} />
+            </>
+          ),
+        },
+        {
+          id: "interface",
+          title: tr("UI Settings"),
+          content: (
+            <>
+              <SwitchRow
+                title={tr("Show game icons in profile list")}
+                checked={view.showProfileIcons}
+                onChange={(showProfileIcons) => change({ showProfileIcons })}
+              />
+              <SwitchRow
+                title={tr("Shorten save paths in selection dialogs")}
+                checked={view.shortenPaths}
+                onChange={(shortenPaths) => change({ shortenPaths })}
+              />
+            </>
+          ),
+        },
+        {
+          id: "updates",
+          title: tr("Updates"),
+          content: (
+            <>
+              <SettingRow title={`SaveState ${version}`}>
+                <button type="button" className="panel-button" onClick={onCheckUpdates}>
+                  {tr("Check for updates")}
+                </button>
+              </SettingRow>
+              <UpdatesRow {...rows} />
+            </>
+          ),
+        },
+      ]}
+    >
+      <button type="button" className="panel-button save-button" disabled={saving} onClick={() => void save()}>
+        {tr("Save")}
+      </button>
+      <button type="button" className="panel-button" data-pad-key="B" onClick={() => onDone(null)}>
+        {tr("Exit")}
+      </button>
+    </SettingsPages>
   );
 }

@@ -176,6 +176,14 @@
   --cloud-warning: #ffa500;
   --upload-track: #444444;
   --usage-fill: #a10808;
+  --space-fill: #2980b9;
+  --space-full: #e67e22;
+
+  /* Settings: the sections and the switches. */
+  --set-hover: #353535;
+  --set-open: #3c3c3c;
+  --switch-off: #6a6a6a;
+  --switch-on: #229954;
 
   /* "Manage Steam" and "Manage Profiles" (3.x colors in the code). */
   --game-row-line: rgba(255, 255, 255, 0.08);
@@ -355,6 +363,13 @@
   --cloud-warning: #b45309;
   --upload-track: #dde0e5;
   --usage-fill: #a5b4fc;
+  --space-fill: #4f46e5;
+  --space-full: #d97706;
+
+  --set-hover: #eaecf0;
+  --set-open: #e0e4ff;
+  --switch-off: #a8adb7;
+  --switch-on: #4f46e5;
 
   --game-row-line: #e1e3e8;
   --game-path-found: #2e7d32;

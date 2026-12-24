@@ -55,7 +55,7 @@ const INSIDE = "[role=option], [data-pad-scroll]";
 const NOT_CONTROLS = ".dialog-close, .language-close, [data-pad-skip], input[type=hidden]";
 
 /** The lists: games, backups, the members of a group, shortcuts, the cloud. */
-const LISTS = "[role=listbox], [role=list], .check-list, .pad-shortcut-list, tbody";
+const LISTS = "[role=listbox], [role=list], .check-list, .pad-shortcut-list, .set-rail, tbody";
 /** What takes back a move. */
 const BACK = { up: "down", down: "up", left: "right", right: "left" } as const;
 const listOf = (element: Element) => element.closest<HTMLElement>(LISTS);
@@ -425,7 +425,7 @@ export class PadFocus {
     if (chosen) return chosen;
     const isSelected = (element: HTMLElement) =>
       element.matches("[aria-selected=true], .selected, .active, .language-tile.current");
-    const rows = controls.filter((element) => element.matches("[role=option], [data-pad-popup] li, .language-tile"));
+    const rows = controls.filter((element) => element.matches("[role=option], [data-pad-popup] li, .language-tile, .set-tab"));
     const first = rows.find(isSelected) ?? rows[0];
     if (first) return first;
     // The answer Enter gives: "No" for what cannot be undone.
@@ -460,7 +460,7 @@ export class PadFocus {
     }
     const inner = focused && isOption(focused) ? this.innerControl(focused) : null;
     if (inner) this.badge(inner.matches("button") ? inner : inner.parentElement, "X");
-    for (const button of ["X", "Y", "Start", "View/Select"]) {
+    for (const button of ["X", "Y", "LB", "RB", "Start", "View/Select"]) {
       this.badge(this.keyButton(root, button), button);
     }
     if (kind === "popup" || root.matches("[role=menu]")) return;
@@ -530,7 +530,8 @@ export class PadFocus {
     // From outside a list is one thing, as big as what is seen of it.
     const others = new Set(controls.map((element) => listOf(element) ?? element));
     others.delete(list ?? from);
-    const next = nearest(to, rect, [...others]);
+    // The options can be higher or lower than their section.
+    const next = nearest(to, rect, [...others]) ?? (list?.matches(".set-rail") ? nearest(to, shownRect(list), [...others]) : null);
     return next?.matches(LISTS) ? this.rowToEnter(to, next, rowsOf(next, controls)) : next;
   }
 
@@ -597,7 +598,10 @@ export class PadFocus {
       return;
     }
     if (button === "LB" || button === "RB") {
-      this.page(place, button === "LB" ? -1 : 1);
+      const section = this.keyButton(root, button);
+      if (section) section.click();
+      // At the first and the last section there is nowhere to go.
+      else if (!root.querySelector(".set-rail")) this.page(place, button === "LB" ? -1 : 1);
       return;
     }
     const focused = this.focused;

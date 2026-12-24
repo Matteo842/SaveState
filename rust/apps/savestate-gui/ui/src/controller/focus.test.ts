@@ -630,3 +630,39 @@ test("while a search covers the window only its Cancel can be pressed", () => {
   expect(clicks).toEqual(["stop"]);
   expect(home.move).not.toHaveBeenCalled();
 });
+
+test("the settings: LB and RB change section, the arrows go from the sections to the options and back", () => {
+  wake();
+  const panel = document.createElement("fieldset");
+  panel.className = "panel-group";
+  panel.innerHTML = `
+    <div class="set-rail" data-at="0 0 150 400">
+      <button id="one" class="set-tab" data-pad-key="LB" aria-selected="false" data-at="0 0 150 38">One</button>
+      <button id="two" class="set-tab" aria-selected="true" data-at="0 40 150 38">Two</button>
+      <button id="three" class="set-tab" data-pad-key="RB" aria-selected="false" data-at="0 80 150 38">Three</button>
+    </div>
+    <label id="row" data-at="170 200 500 50">
+      <input type="number" id="hours" min="1" max="9" value="3" data-at="500 210 60 30">
+      <input type="checkbox" id="periodic" checked data-at="600 210 36 20">
+    </label>
+    <div class="panel-buttons"><button id="save" class="save-button" data-at="500 420 80 20">Save</button></div>`;
+  document.body.append(panel);
+  settle();
+  pad.refresh();
+  const at = () => document.querySelector("[data-pad-focus]")?.id;
+  expect(at()).toBe("two");
+  press("RB");
+  press("LB");
+  expect(clicks).toEqual(["three", "one"]);
+  // The option is lower than every section: the list is one thing.
+  go("right");
+  expect(at()).toBe("row");
+  go("right");
+  expect(at()).toBe("hours");
+  go("left");
+  expect(at()).toBe("row");
+  press("A");
+  expect(document.querySelector<HTMLInputElement>("#periodic")?.checked).toBe(false);
+  go("left");
+  expect(at()).toBe("two");
+});

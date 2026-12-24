@@ -507,6 +507,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/gui_components/SpinBox.tsx` | la casella numerica |
 | `ui/src/dialogs/settingsSave.ts` | il salvataggio delle impostazioni con le sue domande, comune al primo avvio |
 | `ui/src/dialogs/SettingsDialog.tsx` | "Impostazioni applicazione" al posto della lista (3.x `show_settings_panel`, `handle_settings_save`) |
+| `ui/src/gui_components/SettingsPages.tsx` | la forma dei due pannelli di impostazioni (applicazione e cloud): sezioni a sinistra, una riga per opzione. Per un'opzione nuova basta una `SwitchRow` o una `SettingRow` in una sezione |
 | `ui/src/gui_components/LanguageSelector.tsx` | pulsante con la bandiera e scelta della lingua (3.x `language_selector.py`) |
 | `ui/src/Panels.css` | misure e colori dei pannelli, del menu e della scelta della lingua |
 | `ui/src/gui_components/CenteredIconButton.tsx` | i pulsanti grandi con icona |

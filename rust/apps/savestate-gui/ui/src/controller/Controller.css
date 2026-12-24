@@ -10,7 +10,7 @@
 }
 
 /* A row is as wide as its list: the line goes inside, or it would be cut. */
-:is([role="option"], tr, .context-item, .process-list li)[data-pad-focus] {
+:is([role="option"], tr, .context-item, .process-list li, .set-row, .set-tab)[data-pad-focus] {
   outline-offset: -2px;
 }
 

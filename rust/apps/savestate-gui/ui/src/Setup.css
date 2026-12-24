@@ -251,23 +251,20 @@
   flex: 1;
 }
 
-/* ---- Settings: "Check for updates" next to the language ---- */
+/* ---- A button as wide as its text ---- */
 .panel-buttons .panel-button.wide-button {
   width: auto;
 }
 
 /* ---- First launch ---- */
-.first-launch .settings-grid {
-  grid-template-rows: none;
+/* Rows a little closer than in the panel: all of them must be seen at once. */
+.first-launch .set-page {
   padding: 0;
 }
 
-.first-launch .settings-box {
-  min-height: 40px;
-}
-
-.first-launch .settings-box .check-row {
-  white-space: normal;
+.first-launch .set-row {
+  min-height: 44px;
+  padding: 5px 4px;
 }
 
 .found-configuration {

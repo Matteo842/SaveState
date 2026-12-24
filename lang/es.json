@@ -1522,7 +1522,6 @@
   "This system cannot use this folder name: it stays in the cloud.": "Este sistema no puede usar este nombre de carpeta: se queda en la nube.",
   "Folder...": "Carpeta...",
   "File...": "Archivo...",
-  "Unticked: only the profiles that already have a folder in the cloud.": "Sin marcar: solo los perfiles que ya tienen una carpeta en la nube.",
   "The browser did not open. Copy the URL below and paste it into your browser.": "El navegador no se abrió. Copia la URL de abajo y pégala en tu navegador.",
   "The password is kept in the password store of the system (Windows Credential Manager, GNOME Keyring, KWallet), never in a file.": "La contraseña se guarda en el almacén de contraseñas del sistema (Administrador de credenciales de Windows, GNOME Keyring, KWallet), nunca en un archivo.",
   "Operation cancelled": "Operación cancelada",
@@ -1796,5 +1795,17 @@
   "Steam link": "Enlace de Steam",
   "Shortcut": "Acceso directo",
   "Emulator": "Emulador",
-  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "¿Nada que arrastrar? Usa \"{0}\" o \"{1}\" aquí abajo."
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "¿Nada que arrastrar? Usa \"{0}\" o \"{1}\" aquí abajo.",
+  "Updates": "Actualizaciones",
+  "Unsaved changes": "Cambios sin guardar",
+  "Space": "Espacio",
+  "Google Drive only. The other services have this option in their own settings.": "Solo Google Drive. Los demás servicios tienen esta opción en sus propios ajustes.",
+  "SaveState stays in the tray when you close the window.": "SaveState sigue en la bandeja del sistema cuando cierras la ventana.",
+  "Automatic backup and periodic sync need it.": "Lo necesitan la copia automática y la sincronización periódica.",
+  "Off: only the profiles that already have a folder in the cloud.": "Desactivado: solo los perfiles que ya tienen una carpeta en la nube.",
+  "Then the oldest one is deleted. Locked backups stay.": "Después se elimina la más antigua. Las copias bloqueadas se conservan.",
+  "Bigger saves are not backed up.": "No se hace copia de los guardados más grandes.",
+  "Not available: SaveState was started with {0}.": "No disponible: SaveState se inició con {0}.",
+  "Automatic backup is on for: {0}. Turning this off turns it off there too.": "La copia automática está activa en: {0}. Si desactivas esto, también se desactiva ahí.",
+  "Sync": "Sincronización"
 }

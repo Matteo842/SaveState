@@ -1180,6 +1180,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
         {panel?.kind === "settings" && (
           <SettingsPanel
             service={service}
+            version={info.version}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
             onCheckUpdates={() => {

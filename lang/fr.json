@@ -1522,7 +1522,6 @@
   "This system cannot use this folder name: it stays in the cloud.": "Ce système ne peut pas utiliser ce nom de dossier : il reste dans le cloud.",
   "Folder...": "Dossier...",
   "File...": "Fichier...",
-  "Unticked: only the profiles that already have a folder in the cloud.": "Décoché : uniquement les profils qui ont déjà un dossier dans le cloud.",
   "The browser did not open. Copy the URL below and paste it into your browser.": "Le navigateur ne s'est pas ouvert. Copiez l'URL ci-dessous et collez-la dans votre navigateur.",
   "The password is kept in the password store of the system (Windows Credential Manager, GNOME Keyring, KWallet), never in a file.": "Le mot de passe est conservé dans le gestionnaire de mots de passe du système (Gestionnaire d'identification Windows, GNOME Keyring, KWallet), jamais dans un fichier.",
   "Operation cancelled": "Opération annulée",
@@ -1796,5 +1795,17 @@
   "Steam link": "Lien Steam",
   "Shortcut": "Raccourci",
   "Emulator": "Émulateur",
-  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "Rien à déposer ? Utilisez \"{0}\" ou \"{1}\" ci-dessous."
+  "Nothing to drag? Use \"{0}\" or \"{1}\" below.": "Rien à déposer ? Utilisez \"{0}\" ou \"{1}\" ci-dessous.",
+  "Updates": "Mises à jour",
+  "Unsaved changes": "Modifications non enregistrées",
+  "Space": "Espace",
+  "Google Drive only. The other services have this option in their own settings.": "Google Drive uniquement. Les autres services ont cette option dans leurs propres paramètres.",
+  "SaveState stays in the tray when you close the window.": "SaveState reste dans la zone de notification quand vous fermez la fenêtre.",
+  "Automatic backup and periodic sync need it.": "Nécessaire à la sauvegarde automatique et à la synchronisation périodique.",
+  "Off: only the profiles that already have a folder in the cloud.": "Désactivé : seulement les profils qui ont déjà un dossier dans le cloud.",
+  "Then the oldest one is deleted. Locked backups stay.": "Ensuite, la plus ancienne est supprimée. Les sauvegardes verrouillées restent.",
+  "Bigger saves are not backed up.": "Les données plus volumineuses ne sont pas sauvegardées.",
+  "Not available: SaveState was started with {0}.": "Indisponible : SaveState a été lancé avec {0}.",
+  "Automatic backup is on for: {0}. Turning this off turns it off there too.": "La sauvegarde automatique est active pour : {0}. Désactiver cette option la désactive aussi pour eux.",
+  "Sync": "Sync"
 }
