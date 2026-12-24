@@ -348,6 +348,40 @@ fn a_loose_zip_goes_back_without_its_profile() {
 }
 
 #[test]
+fn a_loose_zip_that_needs_a_profile_says_why() {
+    let fixture = Fixture::new();
+    let service = fixture.open();
+    let code = |manifest: Option<Value>| {
+        let archive = fixture.root.join("loose.zip");
+        let mut zip = zip::ZipWriter::new(fs::File::create(&archive).expect("zip"));
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("slot1.sav", options).expect("entry");
+        if let Some(manifest) = manifest {
+            zip.start_file("savestate/manifest.json", options)
+                .expect("entry");
+            zip.write_all(manifest.to_string().as_bytes())
+                .expect("manifest");
+        }
+        zip.finish().expect("finish");
+        service
+            .preview_restore(&RestoreRequest::Loose { archive })
+            .expect_err("refused")
+            .code()
+    };
+    let paths = json!([fixture.root.join("saves/alpha")]);
+    assert_eq!(code(None), "looseNoPlace");
+    assert_eq!(code(Some(json!({"paths": []}))), "looseNoPlace");
+    assert_eq!(
+        code(Some(json!({"paths": paths, "platform": "Elsewhere"}))),
+        "looseOtherSystem"
+    );
+    assert_eq!(
+        code(Some(json!({"paths": paths, "handler": "pcsx2"}))),
+        "looseEmulator"
+    );
+}
+
+#[test]
 fn a_loose_zip_never_writes_outside_the_sandbox() {
     let fixture = Fixture::new();
     let outside = tempfile::tempdir().expect("temp dir");

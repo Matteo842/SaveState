@@ -595,6 +595,35 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
     }
   };
 
+  // No profile selected: the ZIP itself says where its saves go, for who
+  // lost the profiles (3.x `_handle_standalone_zip_restore`).
+  const restoreLooseZip = async () => {
+    try {
+      const archive = await service.pickZip(null, tr("Select Backup ZIP File"));
+      if (!archive) return;
+      const [plan] = (await service.previewRestore({ kind: "loose", archive })).restores;
+      const answer = await ask({
+        title: tr("Restore from ZIP"),
+        text: tr(
+          "<b>Replace the current saves of '{0}' with the ones in this ZIP?</b><br><br>They go here:<br>{1}<br><br>ZIP: {2}",
+          escapeHtml(plan.profile),
+          plan.targets.map((target) => `• ${escapeHtml(target.destination)}`).join("<br>"),
+          escapeHtml(baseName(archive)),
+        ),
+        rich: true,
+        icon: "warning",
+        buttons: yesNo(false),
+      });
+      if (answer !== "yes") {
+        setStatus(tr("Restore cancelled."));
+        return;
+      }
+      await runRestore({ kind: "loose", archive }, tr("Starting restore for '{0}'...", plan.profile));
+    } catch (error) {
+      await showError(tr("Restore Failed"), error);
+    }
+  };
+
   const restoreLatest = async (ids: string[]) => {
     try {
       const preview = await service.previewRestore({ kind: "latest", profiles: ids });
@@ -634,18 +663,7 @@ export function MainWindow({ service, info, firstTheme, firstList, notes }: Prop
   const restoreRows = async (rows: ProfileRow[]) => {
     const [first] = rows;
     if (!first) {
-      // TODO before 4.0: restore a loose ZIP, for who lost the profiles (3.x
-      // does). The engine needs a profile, so for now this says the way round.
-      await ask({
-        title: tr("Restore from ZIP"),
-        text: tr(
-          "<b>A ZIP can be restored only into a profile, for now.</b> Select the profile, click {0}, then \"{1}\".",
-          tr("Restore"),
-          tr("  Load from ZIP...").trim(),
-        ),
-        rich: true,
-        icon: "information",
-      });
+      await restoreLooseZip();
       return;
     }
     if (rows.length > 1) {

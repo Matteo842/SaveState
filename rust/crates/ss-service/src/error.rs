@@ -8,7 +8,8 @@ use std::path::PathBuf;
 use serde::Serialize;
 use ss_archive::{ArchiveError, RestoreError, UnreadableFile};
 use ss_engine::{
-    CardError, PlanError, ProfileError, RestoreFailure, XemuDiskError, XemuError, YmirError,
+    CardError, LooseArchiveError, PlanError, ProfileError, RestoreFailure, XemuDiskError,
+    XemuError, YmirError,
 };
 use ss_store::{LocationError, StoreError};
 
@@ -315,7 +316,13 @@ pub(crate) fn profile_code(problem: &ProfileError) -> &'static str {
         ProfileError::Card { source, .. } => card_code(source),
         ProfileError::Xemu(problem) => xemu_code(problem),
         ProfileError::Ymir(problem) => ymir_code(problem),
-        ProfileError::LooseArchive(_) => "looseArchive",
+        ProfileError::LooseArchive(problem) => match problem {
+            LooseArchiveError::NoManifest
+            | LooseArchiveError::BadManifest(_)
+            | LooseArchiveError::NoPaths => "looseNoPlace",
+            LooseArchiveError::OtherSystem(_) => "looseOtherSystem",
+            LooseArchiveError::EmulatorBackup(_) => "looseEmulator",
+        },
     }
 }
 

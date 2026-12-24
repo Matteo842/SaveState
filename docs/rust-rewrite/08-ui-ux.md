@@ -424,6 +424,10 @@ Altri: [tema chiaro](ui-3.4/restore-light.png) ·
   icona nota per i backup con nota (passando sopra si legge la nota).
 - "Load from ZIP…" (bordo blu), "Restore Selected" (verde), Cancel.
 - Gruppo: "Restore from Group: <nome>" con l'elenco dei membri da scegliere.
+- 4.0, senza un profilo selezionato ("Restore from ZIP"): si apre subito la
+  scelta dello ZIP, poi una sola domanda dice di quale gioco è e in quali
+  cartelle vanno i salvataggi. Uno ZIP senza manifest, di un altro sistema o
+  di un emulatore viene rifiutato e la finestra dice cosa fare.
 - 4.0, solo profili xemu: una riga con il disco usato (decisione 12 in §20).
 
 ## 11. Gestione backup
@@ -736,7 +740,7 @@ Risposte del 2026-12-24, dopo la revisione di tutte le schermate della 4.0:
 | 14 | "Identica alla 3.4" | **Regola tolta.** Serviva a non cambiare la grafica mentre si riscriveva il programma; ora la grafica si può migliorare |
 | 15 | Titoli dei riquadri nel tema scuro | **Testo chiaro con un segno rosso davanti** (`--group-title`, `--group-mark`): il rosso `#A10808` sul grigio aveva contrasto 1,67. Nel tema chiaro restano indaco, con lo stesso segno. Più visibili anche Riduci a icona e Chiudi |
 | 16 | Conferme che eliminano | **"Elimina" rosso e "Annulla"** al posto di "Sì" verde e "No". Tastiera e controller partono da "Annulla". Le altre conferme restano verdi |
-| 17 | Ripristina senza selezione | Resta acceso, di proposito: serve a ripristinare uno ZIP quando si perde la configurazione. Senza selezione si chiama **"Ripristina da ZIP"**. Il motore non lo sa ancora fare: **da scrivere prima della 4.0**, per ora un messaggio spiega come passare da un profilo |
+| 17 | Ripristina senza selezione | Resta acceso, di proposito: serve a ripristinare uno ZIP quando si perde la configurazione. Senza selezione si chiama **"Ripristina da ZIP"**. Fatto il 2026-12-24: rimette i salvataggi nelle cartelle scritte nello ZIP |
 | 18 | Home senza profili | Disegno, che cosa si può trascinare, e che cosa fare se non c'è niente da trascinare |
 | 19 | "Effetto globale di trascinamento" | **Tolta dalle impostazioni**: nella 4.0 non c'è |
 | 20 | Impostazioni, dell'applicazione e del cloud | **Rifatte, senza allargare la finestra**: sezioni a sinistra, una riga per opzione a destra con interruttore e spiegazione visibile (prima era nei suggerimenti del mouse). La parte destra scorre: c'è posto per opzioni nuove. Un numero (ore, GB, copie) si vede solo se la sua opzione è accesa. "Modifiche non salvate" in basso. Con il controller LB e RB cambiano sezione. Il primo avvio usa le stesse righe, senza "Accorcia i percorsi" |

@@ -18,7 +18,12 @@ export const SCENES = [
   { name: "home", steps: `async (h) => { await h.home(); }` },
   { name: "home-empty", query: "empty", steps: `async (h) => { await h.shown(".empty-state"); }` },
   { name: "home-empty-log", query: "empty&log", steps: `async (h) => { await h.shown(".empty-state"); h.click(document.querySelector(".log-button")); await h.shown(".log-panel"); }` },
-  { name: "ask-restore-zip", steps: HOME("Restore from ZIP", `await h.shown(".message-box");`) },
+  { name: "ask-restore-zip", query: "zip", steps: HOME("Restore from ZIP", `await h.shown(".message-box");`) },
+  ...["looseNoPlace", "looseOtherSystem", "looseEmulator"].map((code) => ({
+    name: `ask-restore-zip-${code}`,
+    query: `zip=${code}`,
+    steps: HOME("Restore from ZIP", `await h.shown(".message-box");`),
+  })),
   { name: "home-one", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); }` },
   { name: "home-several", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Lunar Farm", true); }` },
   { name: "home-all", steps: `async (h) => { await h.home(); h.click(document.querySelector(".backup-toggle")); }` },

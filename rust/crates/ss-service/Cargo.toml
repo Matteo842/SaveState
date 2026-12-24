@@ -47,6 +47,8 @@ ss-xemu = { path = "../ss-xemu" }
 tempfile.workspace = true
 # Writes the gzip `level.dat` of the Minecraft test worlds.
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+# Writes the zips without a profile that a restore refuses.
+zip.workspace = true
 # A local WebDAV server for the cloud commands' tests.
 ss-cloud-testkit = { path = "../ss-cloud-testkit" }
 # The fake GitHub and test key of the update tests (test builds only).

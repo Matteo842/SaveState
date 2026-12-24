@@ -132,7 +132,9 @@ export interface BackupRequest {
 
 export type RestoreRequest =
   | { kind: "archive"; profile: string; archive: string }
-  | { kind: "latest"; profiles: string[] };
+  | { kind: "latest"; profiles: string[] }
+  /** A ZIP without a profile: it goes where its manifest says. */
+  | { kind: "loose"; archive: string };
 
 export type JobKind = "backup" | "restore" | "cloud";
 

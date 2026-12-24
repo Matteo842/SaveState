@@ -339,6 +339,13 @@ export function mockService(): Service {
   const names = (ids: string[]) =>
     ids.flatMap((id) => PROFILES.find((profile) => profile.name === id)?.members ?? [id]);
 
+  const zipTargets = (request: RestoreRequest): string[] => {
+    if (request.kind === "latest") return names(request.profiles);
+    if (request.kind === "archive") return [request.profile];
+    const code = choice.get("zip");
+    if (code) throw { code, message: "mock" };
+    return ["Comet Harbor"];
+  };
   const job = async (kind: "backup" | "restore", profiles: string[], work: (name: string) => ProfileOutcome) => {
     emit({ type: "jobStarted", kind, profiles, bytes: profiles.length * 200_000 });
     const results: ProfileOutcome[] = [];
@@ -455,13 +462,13 @@ export function mockService(): Service {
       });
     },
     previewRestore: async (request: RestoreRequest) => {
-      const targets = request.kind === "archive" ? [request.profile] : names(request.profiles);
+      const targets = zipTargets(request);
       return {
         restores: targets
-          .filter((name) => request.kind === "archive" || (backups.get(name) ?? []).length > 0)
+          .filter((name) => request.kind !== "latest" || (backups.get(name) ?? []).length > 0)
           .map((name) => ({
             profile: name,
-            archive: request.kind === "archive" ? request.archive : (backups.get(name)?.[0]?.path ?? ""),
+            archive: request.kind === "latest" ? (backups.get(name)?.[0]?.path ?? "") : request.archive,
             files: 3,
             bytes: 200_000,
             targets: [{ destination: `C:\\Users\\Player\\Saved Games\\${name}`, files: 3, replaced: true }],
@@ -484,9 +491,9 @@ export function mockService(): Service {
       };
     },
     runRestore: async (request) => {
-      const targets = request.kind === "archive" ? [request.profile] : names(request.profiles);
+      const targets = zipTargets(request);
       return job("restore", targets, (name) =>
-        outcome(name, request.kind === "archive" ? request.archive : (backups.get(name)?.[0]?.path ?? "")),
+        outcome(name, request.kind === "latest" ? (backups.get(name)?.[0]?.path ?? "") : request.archive),
       );
     },
     ...mockController(choice.get("pad"), () => settings.minimizeToTray || autoProfiles().length > 0),
@@ -513,7 +520,8 @@ export function mockService(): Service {
     }),
     openBackupFolder: async () => {},
     openSaveFolder: async () => {},
-    pickZip: async () => null,
+    // `?zip`: a ZIP of a profile that is not here, `?zip=<code>`: refused.
+    pickZip: async () => (choice.get("zip") === null ? null : "D:\\Old Backups\\Backup_Comet Harbor_20261103_211500.zip"),
     pickFolder: async () => "C:\\Users\\Player\\Saved Games\\Mock Game",
     // The browser gives no paths: the file names stand for them.
     droppedPaths: async (files) => files.map((file) => file.name),

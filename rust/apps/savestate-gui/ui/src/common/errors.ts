@@ -103,8 +103,24 @@ export function errorHtml(problem: ProblemFacts): string {
       return tr("<b>This backup holds other saves than the ones of this profile.</b> The saves are as they were.");
     case "restorePaths":
       return tr("<b>The save paths of this profile cannot be restored.</b> Check them in \"Edit Profile\".");
-    case "looseArchive":
-      return tr("<b>This backup can only be restored from its profile.</b>");
+    case "looseNoPlace":
+      return tr(
+        "<b>This ZIP does not say where its saves go.</b> Select its profile, click {0}, then \"{1}\".",
+        tr("Restore"),
+        tr("  Load from ZIP...").trim(),
+      );
+    case "looseOtherSystem":
+      return tr(
+        "<b>This ZIP was made on another system,</b> where the folders are different. Create a profile with the folder of the saves on this computer, select it, click {0}, then \"{1}\".",
+        tr("Restore"),
+        tr("  Load from ZIP...").trim(),
+      );
+    case "looseEmulator":
+      return tr(
+        "<b>This ZIP holds the saves of an emulator: it needs its profile.</b> Select the profile, click {0}, then \"{1}\".",
+        tr("Restore"),
+        tr("  Load from ZIP...").trim(),
+      );
 
     // Emulators
     case "card":

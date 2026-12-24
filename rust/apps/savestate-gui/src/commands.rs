@@ -213,12 +213,14 @@ pub async fn run_backup(
     .await
 }
 
-/// `{ kind: "archive", profile, archive }` or `{ kind: "latest", profiles }`.
+/// `{ kind: "archive", profile, archive }`, `{ kind: "latest", profiles }` or
+/// `{ kind: "loose", archive }`.
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum RestoreArgs {
     Archive { profile: String, archive: String },
     Latest { profiles: Vec<String> },
+    Loose { archive: String },
 }
 
 impl From<RestoreArgs> for RestoreRequest {
@@ -229,6 +231,9 @@ impl From<RestoreArgs> for RestoreRequest {
                 archive: PathBuf::from(archive),
             },
             RestoreArgs::Latest { profiles } => Self::Latest { profiles },
+            RestoreArgs::Loose { archive } => Self::Loose {
+                archive: PathBuf::from(archive),
+            },
         }
     }
 }
