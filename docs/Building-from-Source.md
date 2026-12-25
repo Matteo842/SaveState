@@ -4,53 +4,65 @@ For development or advanced users. Most people should use a [Release](https://gi
 
 > **Note:** Code pull requests are **not** accepted at this time. See [CONTRIBUTING.md](../CONTRIBUTING.md). Issues and feedback are welcome.
 
+SaveState 4 is written in **Rust**; its window is a **React** page shown by [Tauri 2](https://tauri.app).
+
 ## Prerequisites
 
-- **Windows** 10/11, or **Linux** (tested on Ubuntu 24.x LTS)
-- **Python** 3.10+ (3.13 works fine)
-- **pip** (usually included with Python)
 - **Git**
+- **Rust** 1.100 or newer ([rustup](https://rustup.rs))
+- **Node.js** 22 or newer, and **pnpm** 12 (`npm install -g pnpm`)
+- **Windows** 10/11: the *Desktop development with C++* tools of Visual Studio
+- **Linux** (Ubuntu 22.04 or newer):
 
-## Setup
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev libudev-dev patchelf file
+```
+
+## Build
 
 ```bash
 git clone https://github.com/Matteo842/SaveState.git
-cd SaveState
+cd SaveState/apps/savestate-gui
+pnpm install --frozen-lockfile
+pnpm tauri build --no-bundle
 ```
 
-Create and activate a virtual environment:
+The program is `target/release/SaveState.exe` (`target/release/SaveState` on Linux). For the Linux AppImage use `pnpm tauri build` instead.
+
+Two things need keys that are not in the repository, so a build of yours does not have them: **Google Drive** and the **automatic update**. Everything else works.
+
+## Develop
+
+A development build never opens your real profiles: it works on a copy with pretended games.
 
 ```bash
-python -m venv venv
-# Windows
-.\venv\Scripts\activate
-# Linux/macOS
-source venv/bin/activate
+pnpm sandbox:create
+pnpm sandbox
 ```
 
-Install dependencies and run:
+Checks, from the main folder:
 
 ```bash
-pip install -r requirements.txt
-python main.py
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-## Dependencies
+and from `apps/savestate-gui`:
 
-**Required:**
+```bash
+pnpm check
+```
 
-| Package | Role |
-|---------|------|
-| [PySide6](https://pypi.org/project/PySide6/) | GUI (Qt for Python) |
-| [winshell](https://pypi.org/project/winshell/) | `.lnk` shortcuts and special folders (Windows) |
-| [pywin32](https://pypi.org/project/pywin32/) | Used with winshell / COM shortcuts (Windows) |
+## Where things are
 
-**Optional (enhanced features):**
+| Folder | Content |
+|--------|---------|
+| `apps/savestate-gui` | The window: Tauri in `src/`, the React page in `ui/` |
+| `apps/savestate-cli` | The same functions from the command line, for tests |
+| `crates/` | The parts of the program: backups, emulators, save search, cloud, ... ([list](../crates/README.md)) |
+| `lang/`, `icons/` | Translations and icons |
+| `docs/rust-rewrite/` | Design notes (in Italian) |
 
-| Package | Role |
-|---------|------|
-| [vdf](https://pypi.org/project/vdf/) | More accurate Steam names/libraries |
-| [nbtlib](https://pypi.org/project/nbtlib/) | Minecraft world names from `level.dat` |
-| [thefuzz](https://pypi.org/project/thefuzz/) | Fuzzy string matching for save detection |
+## SaveState 3 (Python)
 
-Without the optional packages, core backup/restore still works; Steam/Minecraft naming and fuzzy matching may be less precise.
+The Python code of SaveState 3 is in the branch [`3.x`](https://github.com/Matteo842/SaveState/tree/3.x). It gets no new features.

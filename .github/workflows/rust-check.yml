@@ -1,16 +1,24 @@
-# Checks for the SaveState 4.0 Rust workspace in rust/.
-# Separate from build-and-sign.yml (3.x release): it never builds, signs or publishes anything.
+# Checks of the code at every push.
+# Separate from build-and-sign.yml (the release): it never signs or publishes anything.
 name: rust-check
 
 on:
   push:
-    paths:
-      - "rust/**"
-      - ".github/workflows/rust-check.yml"
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "images/**"
+      - "packaging/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/workflows/build-and-sign.yml"
   pull_request:
-    paths:
-      - "rust/**"
-      - ".github/workflows/rust-check.yml"
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "images/**"
+      - "packaging/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/workflows/build-and-sign.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,7 +30,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # Same compiler as on Matteo's PC; bump together with rust-version in rust/Cargo.toml.
+  # Same compiler as on Matteo's PC; bump together with rust-version in Cargo.toml and
+  # with build-and-sign.yml.
   RUST_TOOLCHAIN: "1.100.0"
 
 jobs:
@@ -34,9 +43,6 @@ jobs:
         # ubuntu-22.04 for glibc 2.35, the same base as the 3.x Linux build.
         os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: rust
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -49,8 +55,6 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
 
       - name: Linux libraries for the 4.0 window (Tauri)
         if: runner.os == 'Linux'
@@ -72,6 +76,13 @@ jobs:
 
       # ss-detect: the real 3.x Linux finder regenerates its parity files,
       # which must not change (the Rust tests above compare 4.0 with them).
+      - name: Code of SaveState 3.4 (Python), in legacy/
+        if: runner.os == 'Linux'
+        uses: actions/checkout@v4
+        with:
+          ref: v3.4
+          path: legacy
+
       - name: Python for the 3.x Linux finder (ss-detect parity)
         if: runner.os == 'Linux'
         uses: actions/setup-python@v5
@@ -95,7 +106,7 @@ jobs:
       - name: cargo deny check
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
-          manifest-path: rust/Cargo.toml
+          manifest-path: Cargo.toml
           command: check
 
   frontend:
@@ -103,7 +114,7 @@ jobs:
     runs-on: ubuntu-22.04
     defaults:
       run:
-        working-directory: rust/apps/savestate-gui
+        working-directory: apps/savestate-gui
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -118,10 +129,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: rust/apps/savestate-gui/pnpm-lock.yaml
+          cache-dependency-path: apps/savestate-gui/pnpm-lock.yaml
 
       - name: Install packages
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck, lint, test
         run: pnpm check
+
+      - name: Every text of the page is translated
+        working-directory: .
+        run: python3 tools/i18n_check.py

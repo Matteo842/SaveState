@@ -8,6 +8,11 @@ Questi file servono a chi lavorerà alla riscrittura (Matteo e le sessioni di
 Claude): spiegano cosa fa oggi l'app, come va riorganizzata, in che ordine
 lavorare e come provare che la versione Rust fa le stesse cose (o meglio).
 
+> **Dal 2026-12-25** il codice Rust è nella radice del repository e la 3.x in
+> Python sta nel branch `3.x`. Nei documenti scritti prima, `rust/<cartella>`
+> vuol dire `<cartella>`, e i file `.py` si trovano nel branch `3.x`. Si
+> pubblica direttamente la 4.0.0, senza beta (scelta di Matteo).
+
 ## Indice
 
 | File | Contenuto |

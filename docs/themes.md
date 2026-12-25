@@ -1,6 +1,6 @@
 # Make a theme for SaveState
 
-*For SaveState 4.0.*
+*For SaveState 4.0 or newer.*
 
 A theme changes the colors of SaveState, and if you like also its icons. You
 make it inside the program, with no code, and give it to somebody as one small

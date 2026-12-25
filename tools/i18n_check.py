@@ -6,18 +6,17 @@ Run it from the project folder:
 
     python tools/i18n_check.py            report what is missing or wrong
     python tools/i18n_check.py --export   also write lang/_missing_<code>.json
+    python tools/i18n_check.py --unused   also list the translations no longer used
 
-It reads every tr("...") and trn("...", "...") in the code (the Python 3.x
-and the React page of 4.0 in rust/apps/savestate-gui/ui/src) and compares
-them with the files in the "lang" folder. It never changes the code or the
-translation files.
+It reads every tr("...") and trn("...", "...") of the page
+(apps/savestate-gui/ui/src) and compares them with the files in the "lang"
+folder. It never changes the code or the translation files.
 
 What it reports, per language:
   MISSING      text used in the code, no translation yet (shown in English)
   UNUSED       translation whose English text is no longer in the code
   PLACEHOLDER  translation whose {0} {1} ... do not match the English text
 """
-import ast
 import json
 import os
 import re
@@ -25,58 +24,15 @@ import string
 import sys
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, PROJECT_DIR)
-
-from common.i18n import ENGLISH, LANG_FOLDER, LANGUAGES, QT_STANDARD_TEXTS  # noqa: E402
-
-SKIP_FOLDERS = {"__pycache__", ".git", "tests", "tester", "tools", "scripts", "build", "dist", "venv", ".venv"}
+LANG_DIR = os.path.join(PROJECT_DIR, "lang")
 
 
-def find_python_files():
-    for folder, subfolders, files in os.walk(PROJECT_DIR):
-        subfolders[:] = [name for name in subfolders if name not in SKIP_FOLDERS]
-        for name in files:
-            if name.endswith(".py") and not name.startswith("test_") and name != "i18n.py":
-                yield os.path.join(folder, name)
-
-
-def collect_texts():
-    """Return {english text: "file:line" of its first use} and a list of problems."""
-    texts = {}
-    problems = []
-    for path in sorted(find_python_files()):
-        relative = os.path.relpath(path, PROJECT_DIR).replace("\\", "/")
-        with open(path, "rb") as f:
-            tree = ast.parse(f.read())
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
-                continue
-            if node.func.id == "tr":
-                text_args = node.args[:1]
-            elif node.func.id == "tr_for":
-                text_args = node.args[1:2]
-            elif node.func.id == "trn":
-                text_args = node.args[:2]
-            else:
-                continue
-            for arg in text_args:
-                where = f"{relative}:{node.lineno}"
-                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                    texts.setdefault(arg.value, where)
-                else:
-                    problems.append(f"{where}: the text inside tr() must be written directly, "
-                                    f"not built from variables")
-    for text in QT_STANDARD_TEXTS:
-        texts.setdefault(text, "Qt standard button")
-    return texts, problems
-
-
-# ---- SaveState 4.0 page (TypeScript) --------------------------------------
-PAGE_DIR = os.path.join(PROJECT_DIR, "rust", "apps", "savestate-gui", "ui", "src")
+PAGE_DIR = os.path.join(PROJECT_DIR, "apps", "savestate-gui", "ui", "src")
 PAGE_STRING = r"""(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')"""
 PAGE_CONCAT = re.compile(rf"\s*{PAGE_STRING}(?:\s*\+\s*{PAGE_STRING})*\s*$")
 PAGE_TERNARY = re.compile(rf"[^?]*\?\s*({PAGE_STRING})\s*:\s*({PAGE_STRING})\s*$", re.S)
 PAGE_CONST = re.compile(rf"\bconst\s+([A-Z_][A-Z0-9_]*)\s*=\s*({PAGE_STRING})\s*;")
+LANGUAGE_NAMES = re.compile(r"LANGUAGE_NAMES[^{]*\{(.*?)\};", re.S)
 PAGE_CALL = re.compile(r"(?<![\w.$])(trn?)\(")
 
 
@@ -118,7 +74,7 @@ def page_arguments(source, start):
 
 
 def collect_page_texts():
-    """tr()/trn() of the 4.0 page: {text: "file:line"}, texts with values, problems.
+    """tr()/trn() of the page: {text: "file:line"}, texts with values, problems.
 
     A text is a string, strings joined with +, a ternary between two strings,
     or a const NAME = "..." of the same file. Tests and i18n.ts are skipped.
@@ -164,43 +120,26 @@ def placeholders(text):
         return None
 
 
-def collect_texts_with_arguments():
-    """English texts that are filled with values, e.g. tr("Hello {0}", name)."""
-    with_args = set()
-    for path in find_python_files():
-        with open(path, "rb") as f:
-            tree = ast.parse(f.read())
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
-                continue
-            if node.func.id == "tr" and (len(node.args) > 1 or node.keywords):
-                if isinstance(node.args[0], ast.Constant):
-                    with_args.add(node.args[0].value)
-            elif node.func.id == "trn":
-                for arg in node.args[:2]:
-                    if isinstance(arg, ast.Constant):
-                        with_args.add(arg.value)
-    return with_args
+def languages():
+    """The languages of the page, code -> name (LANGUAGE_NAMES in i18n.ts)."""
+    with open(os.path.join(PAGE_DIR, "common", "i18n.ts"), "r", encoding="utf-8") as f:
+        body = LANGUAGE_NAMES.search(f.read()).group(1)
+    return dict(re.findall(r'(\w+): "([^"]+)"', body))
 
 
 def main():
     export = "--export" in sys.argv
-    texts, problems = collect_texts()
-    with_args = collect_texts_with_arguments()
-    page_texts, page_with_args, page_problems = collect_page_texts()
-    for text, where in page_texts.items():
-        texts.setdefault(text, where)
-    with_args |= page_with_args
-    problems += page_problems
+    list_unused = "--unused" in sys.argv
+    texts, with_args, problems = collect_page_texts()
     print(f"Texts found in the code: {len(texts)}")
     for problem in problems:
         print("  PROBLEM", problem)
 
     exit_code = 1 if problems else 0
-    for code, name in LANGUAGES.items():
-        if code == ENGLISH:
+    for code, name in languages().items():
+        if code == "en":
             continue
-        path = os.path.join(PROJECT_DIR, LANG_FOLDER, f"{code}.json")
+        path = os.path.join(LANG_DIR, f"{code}.json")
         try:
             with open(path, "r", encoding="utf-8") as f:
                 translations = json.load(f)
@@ -222,7 +161,9 @@ def main():
         print(f"\n{name} ({code}): {len(texts) - len(missing)} of {len(texts)} translated")
         for text in missing:
             print(f"  MISSING      {text!r}   ({texts[text]})")
-        for text in unused:
+        if unused:
+            print(f"  {len(unused)} no longer used" + ("" if list_unused else " (--unused lists them)"))
+        for text in unused if list_unused else []:
             print(f"  UNUSED       {text!r}")
         for text in wrong:
             print(f"  PLACEHOLDER  {text!r} -> {translations[text]!r}")
@@ -230,7 +171,7 @@ def main():
             exit_code = 1
 
         if export and missing:
-            out_path = os.path.join(PROJECT_DIR, LANG_FOLDER, f"_missing_{code}.json")
+            out_path = os.path.join(LANG_DIR, f"_missing_{code}.json")
             with open(out_path, "w", encoding="utf-8") as f:
                 json.dump({text: "" for text in missing}, f, ensure_ascii=False, indent=2)
             print(f"  -> written {out_path}")

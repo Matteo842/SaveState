@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SaveState",
+  "mainBinaryName": "SaveState",
+  "version": "4.0.0",
+  "identifier": "io.github.matteo842.savestate",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1421",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "dist"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: icon: http://icon.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "publisher": "SaveState[OSS]",
+    "copyright": "Copyright (C) 2024-2026 Matteo842 - Licensed under GPL-3.0 - https://github.com/Matteo842/SaveState",
+    "license": "GPL-3.0-only",
+    "homepage": "https://github.com/Matteo842/SaveState",
+    "category": "Utility",
+    "shortDescription": "Game save backup manager",
+    "icon": ["icons/icon.png", "icons/icon.ico"]
+  }
+}

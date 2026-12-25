@@ -26,7 +26,9 @@ A user-friendly GUI for **Windows** and **Linux** to back up and restore video g
 - **Smart save detection** — Steam awareness, deep scan, and fuzzy matching when paths aren't obvious
 - **Cloud sync** (optional) — Google Drive, WebDAV, FTP/FTPS, SMB/NAS, or Git
 - **Deep emulator support** — RetroArch, Dolphin, ares, and many more with guided setup where it helps
-- **Per-profile settings**, minimize to tray, portable mode, and Linux AppImage
+- **Automatic backup** of a game when you close it, or at regular intervals
+- **Themes** — dark, light, OLED black, or [your own](docs/themes.md)
+- **Per-profile settings**, controller support, minimize to tray, portable mode, 9 languages, and Linux AppImage
 
 ## Supported Emulators
 
@@ -38,23 +40,21 @@ SaveState automatically detects save data locations for a wide range of emulator
 | **Dolphin** ★ | **ares** ★ | DuckStation | PPSSPP |
 | Citra | Azahar | mGBA | Snes9x |
 | DeSmuME | Cemu | Flycast | ShadPs4 |
-| SameBoy | PCSX2 \* | Xenia | Eden (yuzu) |
+| SameBoy | PCSX2 | Xenia | Eden (yuzu) |
 | melonDS | Gopher64 | Citron | Vita3K |
-| Mednafen/Mednaffe | ymir | **xemu** † | KytyPS5 |
+| Mednafen/Mednaffe | ymir | **xemu** \* | KytyPS5 |
 | Eglantine (Eden) | Lichii (Eden) | xbased | |
 
 ★ *Enhanced integration with guided setup*
 
 ---
-\* PlayStation 2 memory card functionality in `SaveState` utilizes and adapts code from the [mymcplusplus](https://github.com/Adubbz/mymcplusplus) project, which is based on mymc+ by Florian Märkl and the original mymc by Ross Ridge. The mymcplusplus source code is distributed under the GNU General Public License v3.0. `SaveState`, including these derived components, is also licensed under GPLv3.
-
-† Original Xbox (**xemu**) support uses a surgical QCOW2/FATX backup engine developed for this project. The research lab, method notes, and engine that made title-level extract/restore possible (including on HDDs where a game was never launched) are published separately as [**xemu_tools**](https://github.com/Matteo842/xemu_tools) by the same author ([Matteo842](https://github.com/Matteo842)).
+\* Original Xbox (**xemu**) support uses a surgical QCOW2/FATX backup engine developed for this project. The research lab, method notes, and engine that made title-level extract/restore possible (including on HDDs where a game was never launched) are published separately as [**xemu_tools**](https://github.com/Matteo842/xemu_tools) by the same author ([Matteo842](https://github.com/Matteo842)).
 
 ---
 
 ## Install
 
-**Windows (recommended)** — download `SaveState_vX.X.X_Win.zip` from [Releases](https://github.com/Matteo842/SaveState/releases/latest), extract, and run. No installer.
+**Windows (recommended)** — download `SaveState_vX.X.X_Win.zip` from [Releases](https://github.com/Matteo842/SaveState/releases/latest), extract, and run. No installer. Needs Windows 10 or 11 with [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which almost every PC already has: SaveState tells you if it is missing.
 
 Or via WinGet:
 
@@ -62,12 +62,14 @@ Or via WinGet:
 winget install Matteo842.SaveState
 ```
 
-**Linux** — download `SaveState.tar.gz` from [Releases](https://github.com/Matteo842/SaveState/releases/latest), extract the AppImage, then:
+**Linux** — download `SaveState_vX.X.X.AppImage` from [Releases](https://github.com/Matteo842/SaveState/releases/latest) (glibc 2.35 or newer: Ubuntu 22.04, Fedora 36, ...), then:
 
 ```bash
 chmod +x SaveState*.AppImage
 ./SaveState*.AppImage
 ```
+
+**Coming from SaveState 3?** Replace the old program with the new one: your profiles, backups and settings are kept. See [what changes](docs/release-notes/4.0.0.md#coming-from-savestate-3).
 
 **From source:** see [Building from Source](docs/Building-from-Source.md).
 
@@ -86,7 +88,8 @@ More detail without bloating this page:
 - [Usage](docs/Usage.md) — profiles, restore, launchers, UI screenshots
 - [Cloud Sync](docs/Cloud-Sync.md) — providers and setup
 - [How Save Search Works](docs/How-Save-Search-Works.md) — heuristics & flowchart
-- [Building from Source](docs/Building-from-Source.md) — Python / dependencies
+- [Themes](docs/themes.md) — make your own colors and share them
+- [Building from Source](docs/Building-from-Source.md) — Rust, Node, commands
 
 Feedback & ideas → [Issues](https://github.com/Matteo842/SaveState/issues). Code PRs are not accepted; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -100,7 +103,7 @@ The artifact is signed by **SignPath.io** using a certificate from the SignPath 
 
 ## Legal
 
-* [Privacy Policy](https://matteo842.github.io/SaveState/privacy.html)
+* [Privacy Policy](https://matteo842.github.io/SaveState/docs/privacy.html)
 * [Terms of Service](https://github.com/Matteo842/SaveState/blob/main/docs/TERMS.md)
 
 ## License

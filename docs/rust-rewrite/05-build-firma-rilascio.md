@@ -141,3 +141,44 @@ Passi per la 4.0:
 | Segreti SignPath | già presenti | — |
 | `CLIENT_SECRET_JSON` | già presente | — |
 | `WINGET_TOKEN`, `VIRUSTOTAL_API_KEY`, `MY_RELEASE_TOKEN` | già presenti | — |
+
+## 8. Come si pubblica (dal 2026-12-25)
+
+Il workflow è `.github/workflows/build-and-sign.yml`. Stesso file, stessi
+nomi dei pacchetti e stesse impostazioni di SignPath della 3.x.
+
+### Una volta sola: la chiave degli aggiornamenti
+
+I comandi sono in `crates/ss-updater/README.md`. Servono due segreti,
+`MINISIGN_KEY` e `MINISIGN_PASSWORD`, e una **variabile** (non segreta),
+`MINISIGN_PUBLIC_KEY`, con la seconda riga del file `.pub`. Senza, il
+workflow si ferma nei primi secondi: una versione senza la chiave pubblica
+non potrebbe mai aggiornarsi da sola.
+
+### Ogni volta
+
+1. Versione nuova in tre file: `Cargo.toml` (`[workspace.package]`),
+   `apps/savestate-gui/tauri.conf.json`, `apps/savestate-gui/package.json`.
+   Solo numeri, `4.0.1`: le lettere della 3.x (`2.6b`) non sono ammesse da Cargo.
+2. Note in `docs/release-notes/<versione>.md`. Se manca il file, GitHub fa
+   l'elenco dei commit.
+3. Prova: Actions, "Run workflow", versione, spunta **test_build**. Compila e
+   avvia i due programmi; non firma con le chiavi vere e non pubblica.
+4. Rilascio: la stessa cosa senza spunte. Alla fine c'è una **bozza**.
+5. Si prova lo zip della bozza, poi si pubblica a mano. Partono VirusTotal e
+   WinGet.
+
+### Che cosa controlla da solo
+
+Versione uguale nei tre file, tag nuovo, chiavi presenti, client Google
+valido, proprietà dell'exe, firma Authenticode valida, finestra che si apre
+su Windows e su Linux con una configurazione vuota, ogni `.minisig`
+verificato con la chiave pubblica che è dentro il programma.
+
+### Dalla 3.x alla 4.0
+
+La 3.4 pubblicata **propone e installa la 4.0 da sola** se l'utente accetta:
+il suo updater prende qualunque release stabile più nuova con uno zip
+`*_Win.zip`. Al primo avvio la 4.0 copia le impostazioni in `backup-v3/` e lo
+dice. Chi usa la 3.x dal codice (`python main.py`) riceverebbe i sorgenti
+della 4.0 sopra i suoi: deve passare al programma pubblicato.

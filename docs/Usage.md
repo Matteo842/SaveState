@@ -2,12 +2,12 @@
 
 > **First launch?** The app works immediately with sensible defaults. You can optionally customize settings, but it's not required.
 
-1. **Launch** `SaveState.exe` (or the AppImage / `python main.py` if running from source).
-2. **Configure Settings (Optional):** Click the Settings button to customize the Base Backup Path (defaults to a `SaveState_Backups` folder). You can also adjust max backups, compression, etc. — defaults work fine for most users.
+1. **Launch** `SaveState.exe` (or the AppImage).
+2. **Configure Settings (Optional):** Click the Settings button to customize the Base Backup Path (defaults to a `GameSaveBackups` folder). You can also adjust max backups, compression, etc. — defaults work fine for most users.
 3. **Add Profiles:**
    * **Drag & Drop (Recommended):** Drag any game shortcut (`.lnk`, `.url`, `.desktop`) from your Desktop or launcher onto the main window. SaveState will detect the game and automatically search for its save location.
    * **Multi Profile:** Drop a folder containing multiple games onto the main window. You can review, filter, and add all detected profiles at once.
-   * **Steam:** Click **Manage Steam** to see your installed Steam games. Select a game and click Configure — SaveState will automatically detect the save path for most titles.
+   * **Steam:** Click **Manage Steam** to see your installed Steam games. Select one or more games and click **Configure** — SaveState will automatically detect the save path for most titles.
    * **Minecraft:** Click **New Profile...** and select **"Select from Minecraft World..."** to choose a world directly. A profile will be created using the world name and folder path.
    * **Manual Entry (Fallback):** If automatic detection fails, click **New Profile...**, enter a name, and provide the full path to the game's save folder manually.
 4. **Manage Profiles:**
@@ -33,7 +33,7 @@ Those shortcuts use a silent backup mode under the hood. You can invoke the same
 SaveState.exe --backup "Profile Name"
 ```
 
-Use the exact profile name as it appears in SaveState. From source, the equivalent is `python main.py --backup "Profile Name"`. The process exits when the backup finishes (no GUI).
+Use the exact profile name as it appears in SaveState. On Linux use the AppImage in the same way. The process exits when the backup finishes (no GUI).
 
 ## Supported Launchers
 

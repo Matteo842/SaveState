@@ -1,347 +1,405 @@
-name: 🚀 Build, Package, and Release (Nuitka & SignPath)
+# The release of SaveState.
+#
+# "Run workflow" has three uses:
+# - test_build: builds and starts both programs, signs nothing with the real
+#   keys, publishes nothing. The files stay in the run as artifacts.
+# - nothing ticked: the same, signed (SignPath + minisign), then a DRAFT
+#   release. Publishing the draft by hand starts VirusTotal and WinGet.
+# - post_release_only: only VirusTotal and WinGet, for a published release.
+#
+# The names of the files, the layout of the Windows zip and the SignPath
+# settings are the same as in 3.x: the updaters, WinGet and VirusTotal need
+# them. Setup of the keys: docs/rust-rewrite/05-build-firma-rilascio.md.
+name: 🚀 Build, Package, and Release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version Number (e.g., 2.8.1 or 2.4B)'
+        description: 'Version, the same as in Cargo.toml (e.g. 4.0.0)'
         required: true
-        default: '2.5.0'
+      test_build:
+        description: 'Test only: build and start the programs, no signature, no release'
+        type: boolean
+        default: false
       post_release_only:
-        description: 'Solo VirusTotal + WinGet (release già pubblicata, usa workflow aggiornato)'
+        description: 'Only VirusTotal + WinGet (release already published)'
         type: boolean
         default: false
   release:
     types: [published]
 
-env:
-  RELEASE_VERSION: ${{ github.event.inputs.version }}
-
 permissions:
-  contents: write
-  id-token: write
-  actions: read
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RELEASE_VERSION: ${{ inputs.version }}
+  # The same as in rust-check.yml.
+  RUST_TOOLCHAIN: "1.100.0"
 
 jobs:
   # =========================================================
-  # 1. WINDOWS BUILD (Nuitka + Firma)
+  # 1. CHECKS (in seconds, before the long builds)
+  # =========================================================
+  preflight:
+    if: github.event_name == 'workflow_dispatch' && inputs.post_release_only != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: The version is the one of the code
+        run: |
+          set -euo pipefail
+          if ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$RELEASE_VERSION' is not a version like 4.0.0"
+            exit 1
+          fi
+          cargo_version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          tauri_version=$(jq -r .version apps/savestate-gui/tauri.conf.json)
+          page_version=$(jq -r .version apps/savestate-gui/package.json)
+          echo "Cargo.toml $cargo_version, tauri.conf.json $tauri_version, package.json $page_version"
+          for found in "$cargo_version" "$tauri_version" "$page_version"; do
+            if [ "$found" != "$RELEASE_VERSION" ]; then
+              echo "::error::the code says $found, the release says $RELEASE_VERSION"
+              exit 1
+            fi
+          done
+
+      - name: The Google client is there
+        env:
+          GOOGLE_CLIENT: ${{ secrets.CLIENT_SECRET_JSON }}
+        run: |
+          if ! jq -e '.installed.client_id and .installed.client_secret' <<< "$GOOGLE_CLIENT" > /dev/null; then
+            echo "::error::the secret CLIENT_SECRET_JSON is not a Google client: Google Drive would not work"
+            exit 1
+          fi
+
+      - name: The keys are there and the release is new
+        if: inputs.test_build != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+          MINISIGN_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          MY_RELEASE_TOKEN: ${{ secrets.MY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in MINISIGN_KEY MINISIGN_PASSWORD MINISIGN_PUBLIC_KEY SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID MY_RELEASE_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set in the settings of the repository"
+              missing=1
+            fi
+          done
+          [ -z "${missing:-}" ]
+          # Without the right public key inside, this version could never update itself.
+          # U0w: SLH-DSA (minisign 2), RW: Ed25519.
+          if ! [[ "$MINISIGN_PUBLIC_KEY" =~ ^(U0w[A-Za-z0-9+/]{53}|RW[A-Za-z0-9+/]{54})$ ]]; then
+            echo "::error::MINISIGN_PUBLIC_KEY must be the second line of the .pub file (it starts with U0w or RW)"
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$RELEASE_VERSION" > /dev/null 2>&1; then
+            echo "::error::the tag v$RELEASE_VERSION already exists"
+            exit 1
+          fi
+
+  # =========================================================
+  # 2. WINDOWS (Tauri + SignPath)
   # =========================================================
   build-windows:
-    if: github.event_name == 'workflow_dispatch' && inputs.post_release_only != true
+    needs: preflight
     runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     steps:
-    - name: Checkout
-      uses: actions/checkout@v4
-                
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.13'
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    # MODIFICA 1: Installiamo Nuitka e Zstandard
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install nuitka zstandard ordered-set
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
-    - name: Restore Secret JSON
-      shell: bash
-      env:
-        SECRET_CONTENT: ${{ secrets.CLIENT_SECRET_JSON }}
-      run: |
-        python -c "import os; open('cloud_utils/client_secret.json', 'w', encoding='utf-8').write(os.environ['SECRET_CONTENT'])"
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
 
-    # MODIFICA: Nuitka con TUTTI gli asset (Icone, DB Giochi e SECRET DI GOOGLE)
-    - name: Run Nuitka Build
-      shell: powershell
-      run: |
-        # 1. Pulizia della versione (supporta lettere opzionali come 2.4B)
-        $rawVersion = "${{ env.RELEASE_VERSION }}"
-        # Extract version: digits and dots, optionally followed by a letter (A-Z)
-        if ($rawVersion -match '(\d+(\.\d+)+[A-Za-z]?)') {
-            $fullVersion = $matches[0]
-            # For Nuitka's file-version (expects numeric only), strip the letter
-            if ($fullVersion -match '(\d+(\.\d+)+)') {
-                $cleanVersion = $matches[0]
-            } else {
-                $cleanVersion = "1.0.0"
-            }
-        } else {
-            $fullVersion = "1.0.0"
-            $cleanVersion = "1.0.0"
-        }
-        Write-Host "Versione completa: $fullVersion"
-        Write-Host "Versione numerica per Nuitka: $cleanVersion"
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-        # 2. Comando Nuitka Finale
-        # Rimosso: --nofollow-import-to
-        # Metadata e --onefile-no-compression aggiunti per ridurre falsi positivi AV
-        
-        python -m nuitka --onefile --standalone `
-          --enable-plugin=pyside6 `
-          --windows-console-mode=disable `
-          --onefile-tempdir-spec="%TEMP%\SaveState" `
-          --onefile-no-compression `
-          --company-name="SaveState[OSS]" `
-          --product-name="SaveState" `
-          --file-description="SaveState - Game Save Backup Manager. Open source tool for backing up and restoring video game saves." `
-          --file-version="$cleanVersion" `
-          --product-version="$cleanVersion" `
-          --copyright="Copyright (C) 2024-2026 Matteo842 - Licensed under GPL-3.0 - https://github.com/Matteo842/SaveState" `
-          --trademark="SaveState is free and open source software distributed under the GNU General Public License v3.0" `
-          --windows-icon-from-ico=icon.ico `
-          --output-dir=dist `
-          --output-filename=SaveState.exe `
-          --assume-yes-for-downloads `
-          --include-module=winshell `
-          --include-module=win32com `
-          --include-module=vdf `
-          --include-module=nbtlib `
-          --include-module=thefuzz `
-          --include-module=psutil `
-          --include-module=xml.etree.ElementTree `
-          --include-module=configparser `
-          --include-package-data=googleapiclient `
-          --include-data-dir=icons=icons `
-          --include-data-dir=lang=lang `
-          --include-data-file=icon.png=icon.png `
-          --include-data-file=backup/backup_runner.py=backup_runner.py `
-          --include-data-file=emulator_utils/citra_titles_map.pkl=emulator_utils/citra_titles_map.pkl `
-          --include-data-file=emulator_utils/switch_game_map.pkl=emulator_utils/switch_game_map.pkl `
-          --include-data-file=emulator_utils/ps4_game_map.pkl=emulator_utils/ps4_game_map.pkl `
-          --include-data-file=emulator_utils/xenia_title_map.pkl=emulator_utils/xenia_title_map.pkl `
-          --include-data-file=cloud_utils/client_secret.json=cloud_utils/client_secret.json `
-          main.py
+      # No build cache: a release is built from the sources only.
+      - name: Build SaveState.exe
+        shell: bash
+        working-directory: apps/savestate-gui
+        env:
+          SAVESTATE_GOOGLE_CLIENT_SECRET_JSON: ${{ secrets.CLIENT_SECRET_JSON }}
+          SAVESTATE_MINISIGN_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tauri build --no-bundle -- --locked
+          mkdir -p ../../dist
+          cp ../../target/release/SaveState.exe ../../dist/
 
-    # --- SIGNPATH (Nessuna modifica necessaria qui) ---
-    - name: Upload Unsigned EXE
-      id: upload_step
-      uses: actions/upload-artifact@v4
-      with:
-        name: unsigned-exe
-        path: dist/SaveState.exe
-        retention-days: 1
+      # What SignPath, SmartScreen and the antivirus programs read.
+      - name: Check the properties of the exe
+        shell: pwsh
+        run: |
+          $info = (Get-Item dist/SaveState.exe).VersionInfo
+          $info | Format-List CompanyName, ProductName, FileDescription, FileVersion, ProductVersion, LegalCopyright
+          if ($info.ProductName -ne 'SaveState') { throw "ProductName is '$($info.ProductName)'" }
+          if ($info.CompanyName -ne 'SaveState[OSS]') { throw "CompanyName is '$($info.CompanyName)'" }
+          if ($info.FileVersion -ne $env:RELEASE_VERSION) { throw "FileVersion is '$($info.FileVersion)'" }
 
-    - name: Sign with SignPath
-      uses: signpath/github-action-submit-signing-request@v1
-      with:
-        api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-        organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-        project-slug: "SaveState"
-        signing-policy-slug: "release-signing"
-        artifact-configuration-slug: "zip-with-exe"
-        github-artifact-id: ${{ steps.upload_step.outputs.artifact-id }}
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-        wait-for-completion: true 
-        output-artifact-directory: "dist_signed_temp"
+      - name: Upload Unsigned EXE
+        id: upload_step
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-exe
+          path: dist/SaveState.exe
+          retention-days: 1
 
-    - name: Handle Signed Artifact
-      shell: powershell
-      run: |
-        New-Item -ItemType Directory -Force -Path dist_signed_final
-        $exeFile = Get-ChildItem dist_signed_temp\*.exe | Select-Object -First 1
-        $zipFile = Get-ChildItem dist_signed_temp\*.zip | Select-Object -First 1
+      - name: Sign with SignPath
+        if: inputs.test_build != true
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: "SaveState"
+          signing-policy-slug: "release-signing"
+          artifact-configuration-slug: "zip-with-exe"
+          github-artifact-id: ${{ steps.upload_step.outputs.artifact-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-for-completion: true
+          output-artifact-directory: "dist_signed_temp"
 
-        if ($exeFile) {
-            Move-Item -Path $exeFile.FullName -Destination dist_signed_final\SaveState.exe
-        }
-        elseif ($zipFile) {
-            Expand-Archive -Path $zipFile.FullName -DestinationPath dist_signed_final
-        }
-        else {
-            exit 1
-        }
+      - name: Take the signed exe
+        if: inputs.test_build != true
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist_signed_temp/*.exe | Select-Object -First 1
+          if (-not $exe) {
+            $zip = Get-ChildItem dist_signed_temp/*.zip | Select-Object -First 1
+            if (-not $zip) { throw 'SignPath gave back neither an exe nor a zip' }
+            Expand-Archive $zip.FullName -DestinationPath dist_signed_zip
+            $exe = Get-Item dist_signed_zip/SaveState.exe
+          }
+          # The updater of 4.0 refuses an exe without a valid signature.
+          $signature = Get-AuthenticodeSignature $exe.FullName
+          "$($signature.Status): $($signature.SignerCertificate.Subject)"
+          if ($signature.Status -ne 'Valid') { throw "the signature is $($signature.Status)" }
+          Copy-Item $exe.FullName dist/SaveState.exe -Force
 
-    # --- IMPACCHETTAMENTO WINDOWS ---
-    - name: Create Release Zip Package
-      shell: powershell
-      run: |
-        $zipName = "SaveState_v${{ env.RELEASE_VERSION }}_Win.zip"
-        mkdir release_pack
-        copy dist_signed_final\SaveState.exe release_pack\
-        copy LICENSE release_pack\
-        copy README.md release_pack\
-        Compress-Archive -Path release_pack\* -DestinationPath $zipName
-        
-    - name: Upload Windows Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: SaveState-Windows-Package
-        path: SaveState_v${{ env.RELEASE_VERSION }}_Win.zip
+      # A new user: empty configuration. The program ends by itself once its
+      # window is drawn, so a page that does not load is a failure here.
+      - name: Start it
+        shell: pwsh
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'savestate-config'
+          New-Item -ItemType Directory $config | Out-Null
+          $program = Start-Process dist/SaveState.exe -ArgumentList '--config-dir', $config, '--exit-when-ready' -PassThru
+          $null = $program.Handle
+          $ended = $program.WaitForExit(120000)
+          Get-ChildItem $config -Recurse -Filter *.log | Get-Content
+          if (-not $ended) { $program.Kill(); throw 'the window was not ready after 2 minutes' }
+          if ($program.ExitCode -ne 0) { throw "it ended with code $($program.ExitCode)" }
+
+      # The root of the zip holds these three files: WinGet, VirusTotal and
+      # both updaters (3.x and 4.0) expect them.
+      - name: Create the zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory release_pack | Out-Null
+          Copy-Item dist/SaveState.exe, LICENSE, README.md release_pack
+          Compress-Archive release_pack/* "SaveState_v$($env:RELEASE_VERSION)_Win.zip"
+
+      - name: Upload Windows Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaveState-Windows-Package
+          path: SaveState_v*_Win.zip
+          if-no-files-found: error
 
   # =========================================================
-  # 2. LINUX BUILD (Nuitka standalone dentro l'AppImage)
+  # 3. LINUX (AppImage made by Tauri)
   # =========================================================
   build-linux:
-    if: github.event_name == 'workflow_dispatch' && inputs.post_release_only != true
-    # Build on the oldest supported LTS: the AppImage only runs on systems with
-    # a glibc at least as new as the build machine's (22.04 = glibc 2.35).
+    needs: preflight
+    # The oldest supported LTS: the AppImage only runs on systems with a glibc
+    # at least as new as the one of this machine (22.04 = glibc 2.35).
     runs-on: ubuntu-22.04
+    timeout-minutes: 90
     steps:
-    - name: ⬇️ Checkout Repository
-      uses: actions/checkout@v4
-      
-    - name: 🐍 Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.13'
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: 📦 Install Dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y python3-dev fuse libfuse2 file patchelf
-        python3 -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install nuitka zstandard ordered-set
+      - name: Install the libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev libudev-dev \
+            patchelf file xdg-utils xvfb dbus-x11
 
-    - name: 🔐 Restore Secret JSON
-      shell: bash  
-      env:
-        SECRET_CONTENT: ${{ secrets.CLIENT_SECRET_JSON }}
-      run: |
-        python -c "import os; open('cloud_utils/client_secret.json', 'w', encoding='utf-8').write(os.environ['SECRET_CONTENT'])"
+      - name: Install Rust ${{ env.RUST_TOOLCHAIN }}
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
-    # Stessi moduli e file dati della build Windows. --standalone e non
-    # --onefile: l'AppImage è già il file unico, così all'avvio non viene
-    # estratto niente in /tmp. Il risultato è la cartella dist/main.dist/.
-    - name: 🔨 Run Nuitka Build (Linux)
-      run: |
-        python -m nuitka --standalone \
-          --enable-plugin=pyside6 \
-          --output-dir=dist \
-          --output-filename=SaveState \
-          --assume-yes-for-downloads \
-          --include-module=vdf \
-          --include-module=nbtlib \
-          --include-module=thefuzz \
-          --include-module=psutil \
-          --include-module=xml.etree.ElementTree \
-          --include-module=configparser \
-          --include-package-data=googleapiclient \
-          --include-data-dir=icons=icons \
-          --include-data-dir=lang=lang \
-          --include-data-file=icon.png=icon.png \
-          --include-data-file=backup/backup_runner.py=backup_runner.py \
-          --include-data-file=emulator_utils/citra_titles_map.pkl=emulator_utils/citra_titles_map.pkl \
-          --include-data-file=emulator_utils/switch_game_map.pkl=emulator_utils/switch_game_map.pkl \
-          --include-data-file=emulator_utils/ps4_game_map.pkl=emulator_utils/ps4_game_map.pkl \
-          --include-data-file=emulator_utils/xenia_title_map.pkl=emulator_utils/xenia_title_map.pkl \
-          --include-data-file=cloud_utils/client_secret.json=cloud_utils/client_secret.json \
-          main.py
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
 
-    # --- CREAZIONE APPIMAGE (Logica Icone Avanzata) ---
-    - name: 🖼️ Prepare AppDir Structure
-      run: |
-        rm -rf AppDir
-        mkdir -p AppDir/usr/bin
-        mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps/
-        mkdir -p AppDir/usr/share/pixmaps/
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-        cp -a dist/main.dist/. AppDir/usr/bin/
-        cp icon.png AppDir/SaveState.png
-        cp icon.png AppDir/usr/share/pixmaps/SaveState.png
-        ln -s ../../../../../../SaveState.png AppDir/usr/share/icons/hicolor/256x256/apps/SaveState.png
-        cd AppDir
-        ln -s SaveState.png .DirIcon
-        cd ..
+      - name: Build the AppImage
+        working-directory: apps/savestate-gui
+        env:
+          SAVESTATE_GOOGLE_CLIENT_SECRET_JSON: ${{ secrets.CLIENT_SECRET_JSON }}
+          SAVESTATE_MINISIGN_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+          # The tools that make the AppImage are AppImages: no FUSE here.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm tauri build --bundles appimage -- --locked
+          cd ../..
+          ls -lh target/release/bundle/appimage/*.AppImage
+          cp target/release/bundle/appimage/*.AppImage "SaveState_v${RELEASE_VERSION}.AppImage"
+          chmod +x "SaveState_v${RELEASE_VERSION}.AppImage"
 
-    - name: 📝 Create .desktop file
-      run: |
-        cat > AppDir/SaveState.desktop <<EOF
-        [Desktop Entry]
-        Type=Application
-        Name=SaveState
-        Exec=SaveState
-        Icon=SaveState
-        Categories=Utility;
-        Terminal=false
-        StartupWMClass=SaveState
-        EOF
+      - name: Start it
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          set -euo pipefail
+          config="$RUNNER_TEMP/savestate-config"
+          mkdir -p "$config"
+          code=0
+          timeout 120 dbus-run-session -- xvfb-run -a \
+            "./SaveState_v${RELEASE_VERSION}.AppImage" --config-dir "$config" --exit-when-ready || code=$?
+          find "$config" -name '*.log' -exec cat {} +
+          [ "$code" = 0 ] || { echo "::error::it ended with code $code (124 = no window after 2 minutes)"; exit 1; }
 
-    - name: 🚀 Build AppImage
-      run: |
-        wget -O appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
-        chmod +x appimagetool
-        ln -s usr/bin/SaveState AppDir/AppRun
-        ARCH=x86_64 ./appimagetool AppDir SaveState.AppImage
-        cp SaveState.AppImage "SaveState_v${{ env.RELEASE_VERSION }}.AppImage"
+      - name: Create the tarball
+        run: |
+          set -euo pipefail
+          mkdir SaveState
+          cp "SaveState_v${RELEASE_VERSION}.AppImage" SaveState/SaveState.AppImage
+          cp LICENSE README.md SaveState/
+          tar -cf - SaveState | xz -9e --threads=0 > "SaveState_v${RELEASE_VERSION}_Linux.tar.xz"
+          ls -lh SaveState_v*
 
-    - name: 🗄️ Create Release Tarball Package
-      run: |
-        DIR_NAME="SaveState" 
-        TARBALL_NAME="SaveState_v${{ env.RELEASE_VERSION }}_Linux.tar.xz"
-        mkdir -p "$DIR_NAME"
-        mv "SaveState.AppImage" "$DIR_NAME/"
-        cp LICENSE "$DIR_NAME/"
-        cp README.md "$DIR_NAME/"
-        # Use XZ with maximum compression (-9e) for better compression on already-compressed AppImage
-        tar -cvf - "$DIR_NAME" | xz -9e --threads=0 > "$TARBALL_NAME"
-        echo "📦 Dimensione pacchetto finale:"
-        ls -lh "$TARBALL_NAME"
-
-    - name: ⬆️ Upload Linux Tarball Package
-      uses: actions/upload-artifact@v4
-      with:
-        name: SaveState-Linux-Package
-        path: "SaveState_v${{ env.RELEASE_VERSION }}_Linux.tar.xz"
-
-    - name: ⬆️ Upload Standalone AppImage
-      uses: actions/upload-artifact@v4
-      with:
-        name: SaveState-AppImage-Standalone
-        path: "SaveState_v${{ env.RELEASE_VERSION }}.AppImage"
+      - name: Upload Linux Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaveState-Linux-Package
+          path: |
+            SaveState_v*.AppImage
+            SaveState_v*_Linux.tar.xz
+          if-no-files-found: error
 
   # =========================================================
-  # 3. RELEASE CREATION
+  # 4. SIGNATURES FOR THE UPDATER + DRAFT RELEASE
   # =========================================================
   create-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.post_release_only != true
     needs: [build-windows, build-linux]
     runs-on: ubuntu-latest
     permissions:
-      contents: write 
+      contents: write
     steps:
-      - name: ⬇️ Checkout Code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: ⬇️ Download all artifacts
+      - name: Download the packages
         uses: actions/download-artifact@v4
+        with:
+          pattern: SaveState-*-Package
+          merge-multiple: true
+          path: files
 
-      - name: 🚀 Create Release with GitHub CLI
+      # The one of Ubuntu is too old: SaveState's key is SLH-DSA (minisign 2).
+      - name: Install minisign
+        env:
+          MINISIGN_VERSION: "2.0.1"
+          MINISIGN_SHA256: a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o minisign.tar.gz \
+            "https://github.com/jedisct1/minisign/releases/download/$MINISIGN_VERSION/minisign-$MINISIGN_VERSION-linux.tar.gz"
+          echo "$MINISIGN_SHA256  minisign.tar.gz" | sha256sum --check
+          mkdir minisign
+          tar -xzf minisign.tar.gz -C minisign
+          program=$(find minisign -type f -name minisign -path '*x86_64*')
+          sudo install -m 755 "$program" /usr/local/bin/minisign
+          minisign -v
+
+      # The updater of 4.0 installs a file only with its .minisig, checked
+      # with the public key built into the program. No -t: the trusted comment
+      # must be the default one, with the name of the file. -x: minisign 2
+      # would call the signature .minisig2.
+      - name: Sign the files for the updater
+        env:
+          TEST_BUILD: ${{ inputs.test_build }}
+          MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+          MINISIGN_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/release.key"
+          trap 'rm -f "$key"' EXIT
+          if [ "$TEST_BUILD" = true ]; then
+            # A key for this run only, to try the same steps.
+            MINISIGN_PASSWORD=test
+            printf 'test\ntest\n' | minisign -G -p "$RUNNER_TEMP/test.pub" -s "$key"
+            MINISIGN_PUBLIC_KEY=$(sed -n 2p "$RUNNER_TEMP/test.pub")
+          else
+            printf '%s\n' "$MINISIGN_KEY" | tr -d '\r' > "$key"
+          fi
+          cd files
+          for file in SaveState_v*; do
+            printf '%s\n' "$MINISIGN_PASSWORD" | minisign -S -s "$key" -x "$file.minisig" -m "$file"
+            minisign -V -P "$MINISIGN_PUBLIC_KEY" -x "$file.minisig" -m "$file"
+            grep -q "file:$file" "$file.minisig"
+          done
+          sha256sum SaveState_v*.zip SaveState_v*.AppImage SaveState_v*.tar.xz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh
+
+      - name: Create the draft release
+        if: inputs.test_build != true
         env:
           GH_TOKEN: ${{ secrets.MY_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-
-          AUTO_NOTES=$(gh api repos/${{ github.repository }}/releases/generate-notes \
-            -f tag_name="v${{ env.RELEASE_VERSION }}" \
-            -f target_commitish="${{ github.sha }}" \
-            --jq .body)
-
-          {
-            echo "### Windows"
-            echo ""
-            echo "Scarica **SaveState_v${{ env.RELEASE_VERSION }}_Win.zip** (contiene SaveState.exe, LICENSE e README)."
-            echo ""
-            echo "_Il badge VirusTotal dell'exe viene aggiunto automaticamente alla pubblicazione._"
-            echo ""
-            echo "---"
-            echo ""
-            echo "$AUTO_NOTES"
-          } > release_notes.md
-
-          echo "Creating Release v${{ env.RELEASE_VERSION }}..."
-          gh release create "v${{ env.RELEASE_VERSION }}" \
-            SaveState-Windows-Package/* \
-            SaveState-Linux-Package/* \
-            SaveState-AppImage-Standalone/* \
-            --title "SaveState v${{ env.RELEASE_VERSION }}" \
+          tag="v$RELEASE_VERSION"
+          notes="docs/release-notes/$RELEASE_VERSION.md"
+          if [ -f "$notes" ]; then
+            cp "$notes" release_notes.md
+          else
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" --jq .body > release_notes.md
+          fi
+          gh release create "$tag" files/* \
+            --target "$GITHUB_SHA" \
+            --title "SaveState $tag" \
             --draft \
             --notes-file release_notes.md
 
   # =========================================================
-  # 4. VIRUSTOTAL (estrae l'exe dallo zip pubblico — niente exe sfuso in release)
+  # 5. VIRUSTOTAL (takes the exe out of the public zip: no loose exe in the release)
   # =========================================================
   scan-virustotal:
     if: >-
@@ -546,7 +604,7 @@ jobs:
           echo "Release notes updated with VirusTotal badge."
 
   # =========================================================
-  # 5. WINGET (solo quando la release viene pubblicata)
+  # 6. WINGET (only when the release is published)
   # =========================================================
   submit-winget:
     if: >-

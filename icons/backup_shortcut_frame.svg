@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SaveState backup shortcut: the blue floppy of backup.svg around the icon of the game.
        The hole (x 10.5, y 15.5, 43 x 43) is where 4.0 draws the game's icon, under this
-       drawing (rust/crates/ss-platform/src/game_icon/framed.rs has the same numbers).
+       drawing (crates/ss-platform/src/game_icon/framed.rs has the same numbers).
        Dark outline on every element (#1B1F27). -->
   <defs>
     <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="62">

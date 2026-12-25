@@ -1,0 +1,48 @@
+# Fuzz targets for ss-saturn-bup (cargo-fuzz, needs a nightly toolchain):
+#   cargo +nightly fuzz run patched_image
+# Its own workspace, so the SaveState build never compiles libFuzzer.
+[package]
+name = "ss-saturn-bup-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ss-saturn-bup = { path = ".." }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[workspace]
+members = ["."]
+
+# The SaveState lints (Cargo.toml), repeated: this is another workspace.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+
+[[bin]]
+name = "raw_image"
+path = "fuzz_targets/raw_image.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "patched_image"
+path = "fuzz_targets/patched_image.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "save_file"
+path = "fuzz_targets/save_file.rs"
+test = false
+doc = false
+bench = false

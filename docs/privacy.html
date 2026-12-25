@@ -16,7 +16,7 @@
 <body>
 
     <h1>Privacy Policy for SaveState</h1>
-    <p><strong>Last Updated:</strong> November 26, 2025</p>
+    <p><strong>Last Updated:</strong> December 25, 2026</p>
     
     <p>SaveState ("the Application") is an open-source application developed by Matteo842. This Privacy Policy explains how the Application handles your data, specifically regarding Google Drive integration.</p>
     
@@ -30,7 +30,7 @@
     <h2>2. Google Drive Integration</h2>
     <p>The Application offers an optional feature to synchronize your save files with your personal Google Drive account.</p>
     <ul>
-        <li><strong>Authentication:</strong> Authentication is handled directly via Google's OAuth 2.0 servers. The Application receives an access token which is stored locally on your device (in a <code>token.pickle</code> file). This token is never sent to the developer.</li>
+        <li><strong>Authentication:</strong> Authentication is handled directly via Google's OAuth 2.0 servers. The Application receives a token which is stored locally on your device, in the password store of your system (Windows Credential Manager, or the keyring on Linux). This token is never sent to the developer.</li>
         <li><strong>Limited Access (Scopes):</strong> The Application requests the restricted scope <code>https://www.googleapis.com/auth/drive.file</code>. This ensures that SaveState can <strong>only</strong> access and modify files and folders that it has created itself. It <strong>cannot</strong> view, modify, or delete any other files in your Google Drive.</li>
         <li><strong>Data Transmission:</strong> Backup files are encrypted (HTTPS) during transmission directly between your device and Google Drive. No intermediate servers are used.</li>
     </ul>

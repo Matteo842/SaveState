@@ -1,50 +1,35 @@
 ---
-name: Bug report
-about: Create a report to help us improve
-title: ''
-labels: ''
-assignees: ''
-
----
-
----
 name: 🐞 Bug Report
 about: Create a report to help us improve
 title: "[BUG] "
 labels: bug
+assignees: ''
+
 ---
 
 ### Describe the bug
+
 ### To Reproduce
+
 ### Expected behavior
+
 ### Screenshots
+
 ---
 
 ### Environment (Please complete this information)
-* **OS:** [e.g. Windows 11, macOS Sonoma]
-* **Program Version:** [e.g. v1.2.3]
-* **Version Type:** (Choose one)
-    - [ ] Official Release (Packaged)
-    - [ ] "Preview" from GitHub (Script)
+* **OS:** [e.g. Windows 11, Ubuntu 24.04]
+* **SaveState version:** [e.g. 4.0.0]
+* **From:** [zip, WinGet, AppImage, built from source]
 
 ---
 
 ### ❗ Logs (Essential)
-**How to get logs (Official/Packaged Version):**
-1.  Open the app.
-2.  Click the **blue button** in the bottom right corner.
-3.  The log window will open.
-4.  Press **Ctrl + A** to select all text, then copy and paste it into the box below.
+1.  Open SaveState and click the **blue button** in the bottom right corner: the log opens.
+2.  Click the **folder icon** at the top right of the log.
+3.  Drag the newest file of that folder here. It contains no passwords, but it does contain the names of your games and folders.
 
-**How to get logs ("Preview" Version from GitHub):**
-* Paste the entire output you see in your terminal/console when running the script.
-
-<details>
-  <summary>CLICK HERE TO PASTE LOGS</summary>
-
-(Paste your logs here)
-
-</details>
+If SaveState does not open at all, say so and tell us what happens when you start it.
 
 ---
 
