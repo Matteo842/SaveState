@@ -3,8 +3,6 @@
 resolver = "3"
 # xtask: development tasks (`cargo xtask ...`), never shipped.
 members = ["crates/*", "apps/*", "xtask"]
-# Throwaway prototypes have their own Cargo project and are not built by CI.
-exclude = ["spikes"]
 
 [workspace.package]
 version = "4.0.0"

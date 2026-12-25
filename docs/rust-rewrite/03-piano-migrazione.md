@@ -344,8 +344,8 @@ Aggiornare a fine sessione: data, cosa è stato fatto, cosa resta, decisioni.
 
 ### 7.1 Risultati del prototipo di fase 0 (Windows 10, 2026-12-12)
 
-Prototipo: `rust/spikes/dnd-tauri` (codice da buttare, istruzioni nel suo
-`README.md`). Due finestre: **A** con il gestore di drop nativo di Tauri,
+Prototipo: `rust/spikes/dnd-tauri` (codice da buttare, tolto dal repository il
+2026-12-25: si ritrova nel commit `af0664d`, in `spikes/`). Due finestre: **A** con il gestore di drop nativo di Tauri,
 **B** con il gestore nativo spento (`dragDropEnabled: false`): la pagina legge
 il drop HTML5 e chiede a WebView2 i percorsi veri dei file con
 `postMessageWithAdditionalObjects`. Prove fatte da Matteo sul suo PC; dati
@@ -416,3 +416,30 @@ tempo dal lancio alla prima finestra visibile):
 - Attenzione per chi misura: il plugin di istanza singola crea una finestra
   di servizio (titolo che finisce con `-siw`) che Windows considera
   "visibile"; lo script cerca quindi la finestra per titolo.
+
+### 7.2 La 3.4 pubblicata contro la 4.0.0 firmata (Windows 10, 2026-12-25)
+
+Sono i numeri delle note di rilascio ([4.0.0.md](../release-notes/4.0.0.md)).
+Stesso PC, i due `SaveState.exe` scaricati da GitHub, 10 profili inventati con
+5 backup ognuno, stesse impostazioni, chiusura normale dopo ogni avvio.
+
+| Misura | 3.4 | 4.0.0 |
+|---|---|---|
+| Avvio normale, fino alla finestra vera | mediana 1,85 s (1,73–1,99 s, 6 avvii) | mediana 0,63 s (0,59–0,78 s, 7 avvii) |
+| Primo avvio (3.4: file da estrarre in `%TEMP%`; 4.0: dati di WebView2 da creare) | 4,5 / 5,2 / 6,3 s | 2,8 / 2,8 / 3,9 s |
+| Ricerca di 1 gioco | 3,8–4,2 s | 1,1–1,3 s |
+| Ricerca di 10 giochi | 9,8–10,3 s | 1,1–1,3 s |
+| Ricerca di una cartella con 55 giochi | 55,9 e 56,4 s, primo risultato dopo 40 s | 3,1–3,3 s |
+| `--backup`, salvataggio piccolo | 0,61 s | 0,16 s |
+| `--backup`, 302 MB in 600 file | 8,3 s | 7,4 s |
+| Memoria a riposo, tutti i processi | 101 MB | 93 MB |
+| Eseguibile / zip Windows / AppImage | 326 MB (più 313 MB in `%TEMP%`) / 95,5 MB / 111,5 MB | 31 MB / 12,1 MB / 92,6 MB |
+
+- **I 4,3 s della tabella 7.1** erano quasi certamente avvii con
+  l'estrazione dei file: la 3.4 li tiene in `%TEMP%\SaveState` e, quando ci
+  sono già, parte in 1,85 s.
+- **La ricerca** è misurata senza finestra: il codice della 3.4 dai sorgenti
+  (`DragDropHandler`, con i suoi thread), quello della 4.0 con
+  `savestate-cli detect`. I giochi sono quelli della cartella di prova di
+  Matteo, solo letti. Cartelle proposte: 51 su 52 uguali;
+  l'altra (Horizon) cambia, forse per il nome che lo script di prova dà al gioco.

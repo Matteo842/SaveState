@@ -25,7 +25,6 @@ nel branch `3.x` (vedi in fondo).
 | `xtask` | attività di sviluppo (`cargo xtask ...`), non finisce nell'app | `parity-export`, `parity-ps2mc`, `parity-xemu`, `parity-bup`, `parity-sources`, `parity-emulators`, `convert-title-maps` |
 | `tests/fixtures/` | file di prova condivisi dai crate (configurazioni 3.x inventate) | fase 1 |
 | `tests/parity/` | risultati del Python 3.x sulle fixture, per i test differenziali | fase 1 |
-| `spikes/` | prototipi da buttare (non fanno parte del workspace) | fase 0 |
 
 Gli altri crate del piano (`ss-handlers`, `ss-formats`, `ss-detect`, ...)
 nascono nella fase in cui servono. Ogni crate ha il suo `README.md` in italiano.

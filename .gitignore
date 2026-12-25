@@ -3,9 +3,6 @@ target/
 node_modules/
 /apps/savestate-gui/dist/
 /apps/savestate-gui/gen/
-/spikes/*/dist/
-/spikes/*/src-tauri/gen/
-/spikes/dnd-tauri/drop-results.jsonl
 
 # SaveState 3.x (Python), branch 3.x: `git worktree add legacy 3.x`
 /legacy/
