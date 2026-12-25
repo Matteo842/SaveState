@@ -103,10 +103,10 @@ function controlsOf(root: HTMLElement): HTMLElement[] {
 const rowsOf = (list: HTMLElement, controls: HTMLElement[]) => controls.filter((element) => listOf(element) === list);
 const isOption = (element: Element) => element.matches("[role=option]") && !element.closest("[data-pad-popup]");
 const isTyped = (element: Element) =>
-  element.matches("textarea, input:not([type=checkbox], [type=radio], [type=button], [type=number])");
+  element.matches("textarea, input:not([type=checkbox], [type=radio], [type=button], [type=number], [type=range])");
 /** The browser opens its list of choices only for the mouse and the keyboard. */
 const isChoice = (element: Element): element is HTMLInputElement | HTMLSelectElement =>
-  element.matches("select, input[type=number]");
+  element.matches("select, input[type=number], input[type=range]");
 
 /** The label with its check box, or the row of the cloud table (the box over
  *  the list is only itself: the titles next to it sort). */
@@ -722,7 +722,9 @@ function changeValue(element: HTMLInputElement | HTMLSelectElement, to: Controll
     if (next) setValue(element, next.value);
     return;
   }
-  const value = Number(element.value) + (to === "up" || to === "right" ? 1 : -1);
+  // A slider goes from end to end in about 60 steps.
+  const step = element.type === "range" ? Math.ceil((Number(element.max) - Number(element.min)) / 60) : 1;
+  const value = Number(element.value) + (to === "up" || to === "right" ? step : -step);
   const [min, max] = [element.min === "" ? -Infinity : Number(element.min), element.max === "" ? Infinity : Number(element.max)];
   if (value >= min && value <= max) setValue(element, String(value));
 }

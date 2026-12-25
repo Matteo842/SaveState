@@ -12,7 +12,11 @@
 }
 
 /* ===== Dark (DARK_THEME_QSS) ===== */
+/* `[data-theme]`: inside a window with another theme, a part of the page that
+   has a side of its own (a preview, the editor of the themes) starts from here
+   again. Light writes only what is not the same. */
 :root,
+[data-theme],
 [data-theme="dark"] {
   --window-bg: #1e1e1e;
   --widget-bg: #2d2d2d;

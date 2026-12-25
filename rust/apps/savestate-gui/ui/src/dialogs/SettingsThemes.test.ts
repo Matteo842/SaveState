@@ -58,6 +58,8 @@ function Window({ themes }: { themes: ThemeChoice }) {
     triedTheme,
     onTryTheme: setTriedTheme,
     onSaveTheme,
+    onThemesInUse: () => {},
+    onThemeEditor: () => {},
     onCheckUpdates: () => {},
     onDone: (saved) => {
       onDone(saved);
@@ -121,7 +123,7 @@ test("so does anything else that closes the settings", async () => {
   await press("OLED");
   // As the gear of the title bar does: the panel goes away without a word.
   const onTryTheme = vi.fn();
-  const props = { version: "4.0", ask, addLog: () => {}, onSaveTheme, onCheckUpdates: () => {}, onDone, onTryTheme };
+  const props = { version: "4.0", ask, addLog: () => {}, onSaveTheme, onThemesInUse: () => {}, onThemeEditor: () => {}, onCheckUpdates: () => {}, onDone, onTryTheme };
   const service = { settingsForEdit: async () => VIEW, autostartState: async () => ({ view: null, problem: null }) } as unknown as Service;
   const themes: ThemeChoice = { side: "dark", dark: "dark", light: "light" };
   await act(async () => root.render(createElement(SettingsPanel, { ...props, service, themes, triedTheme: null })));

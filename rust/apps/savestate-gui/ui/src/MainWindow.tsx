@@ -28,7 +28,7 @@ import { baseName, escapeHtml, formatDateTime } from "./common/format";
 import { tr } from "./common/i18n";
 import { backupProblem, skippedTexts } from "./common/notices";
 import { notesKey, problemText } from "./common/startup";
-import { choiceOf, showTheme, type ThemeChoice, themeOf } from "./common/theme";
+import { choiceOf, DARK, LIGHT, showTheme, type ThemeChoice, themeName, themeOf, useShownTheme, useUserThemes } from "./common/theme";
 import type { Theme } from "./common/themeFile";
 import { padFocus } from "./controller/focus";
 import { PROFILE_ACTIONS } from "./controller/model";
@@ -53,6 +53,7 @@ import { ProfileEditor } from "./gui_components/ProfileEditor";
 import { RowIcon } from "./gui_components/ProfileIcon";
 import { NO_SELECTION, ProfileListManager, type Selection, visibleSelection } from "./gui_components/ProfileListManager";
 import { useSearch } from "./gui_components/SearchOverlay";
+import { ThemeNotice } from "./gui_components/ThemeNotice";
 import { UpdateIndicator } from "./gui_components/UpdateIndicator";
 import { useProfileSearch } from "./gui_components/useProfileSearch";
 import {
@@ -125,6 +126,7 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
   const [themes, setThemes] = useState<ThemeChoice>(() => choiceOf(info));
   /** The theme being tried in the settings, not saved yet. */
   const [triedTheme, setTriedTheme] = useState<Theme | null>(null);
+  const [themeEditor, setThemeEditor] = useState<"closed" | "open" | "look">("closed");
   const [profiles, setProfiles] = useState<ProfileRow[]>(firstList.rows);
   /** The backups of the first rows are still being counted. */
   const [counting, setCounting] = useState(firstList.counted !== null);
@@ -402,14 +404,19 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
   };
 
   // ---- Theme -----------------------------------------------------------
-  // Startup.tsx drew the first one: here only what changes it.
-  const theme = useMemo(() => triedTheme ?? themeOf(themes), [triedTheme, themes]);
+  // Startup.tsx drew the first one: here only what changes it. `ofUser`: the
+  // file of the one in use can be written again.
+  const ofUser = useUserThemes();
+  const theme = useMemo(() => triedTheme ?? themeOf(themes, ofUser), [triedTheme, themes, ofUser]);
   const drawnTheme = useRef(theme);
   useLayoutEffect(() => {
     if (drawnTheme.current === theme) return;
     drawnTheme.current = theme;
     showTheme(theme);
   }, [theme]);
+
+  /** Also the one being made in the editor. */
+  const shownTheme = useShownTheme();
 
   /** The sun and the moon: the other side, with the theme chosen for it. */
   const toggleTheme = () => {
@@ -423,6 +430,16 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
   const saveTheme = async (chosen: Theme) => {
     await service.setTheme(chosen.base, chosen.id);
     setThemes((before) => ({ ...before, side: chosen.base, [chosen.base]: chosen.id }));
+  };
+
+  /** From a theme that cannot be read: the saved one, or the plain one of
+   *  the side when it is the saved one that cannot. */
+  const leaveTheme = () => {
+    if (triedTheme) {
+      setTriedTheme(null);
+      return;
+    }
+    saveTheme(theme.base === "dark" ? DARK : LIGHT).catch((error) => addLog(`theme: ${asErrorView(error).message}`));
   };
 
   // ---- Backup ------------------------------------------------------------
@@ -1143,7 +1160,8 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
       : status || runnerText;
   const cloudPanel = panel?.kind === "cloud" ? panel : null;
   /** The buttons of the title bar would close it without an answer. */
-  const inStep = panel?.kind === "step";
+  const editingTheme = panel?.kind === "settings" ? themeEditor : "closed";
+  const inStep = panel?.kind === "step" || editingTheme !== "closed";
   const toggleSettings = () => {
     if (cloudPanel) setPanel({ kind: "cloud", settings: !cloudPanel.settings });
     else setPanel(panel?.kind === "settings" ? null : { kind: "settings" });
@@ -1171,8 +1189,8 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
         >
           <Icon name="controller" size={20} />
         </button>
-        <button type="button" className="title-button" onClick={toggleTheme} disabled={busy}>
-          <Icon name={theme.base === "dark" ? "sun" : "moon"} size={16} />
+        <button type="button" className="title-button" onClick={toggleTheme} disabled={busy || editingTheme !== "closed"}>
+          <Icon name={shownTheme.base === "dark" ? "sun" : "moon"} size={16} />
         </button>
         <span className="title-slot settings-slot">
           <button
@@ -1195,7 +1213,7 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
       </div>
 
       {/* With a panel open the Home parts stay mounted but hidden (CSS). */}
-      <div className={`content ${panel ? "panel-open" : ""}`}>
+      <div className={`content ${panel && editingTheme !== "look" ? "panel-open" : ""}`} inert={editingTheme === "look"}>
         {panel?.kind === "edit" && (
           <ProfileEditor
             service={service}
@@ -1215,6 +1233,8 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
             triedTheme={triedTheme}
             onTryTheme={setTriedTheme}
             onSaveTheme={saveTheme}
+            onThemesInUse={(inUse) => setThemes(choiceOf(inUse))}
+            onThemeEditor={setThemeEditor}
             ask={ask as (options: MessageOptions) => Promise<string | null>}
             addLog={addLog}
             onCheckUpdates={() => {
@@ -1388,6 +1408,7 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
         {logOpen && !panel && <ConsoleLog service={service} onClose={() => setLogOpen(false)} />}
       </div>
 
+      {editingTheme === "closed" && <ThemeNotice back={themeName(triedTheme ? themeOf(themes) : theme.base === "dark" ? DARK : LIGHT)} onBack={leaveTheme} />}
       <div className="status-bar">
         <span className="status-text">{statusText}</span>
         {(busy || cloudBusy || searching || analyzing) && <BusyIndicator />}

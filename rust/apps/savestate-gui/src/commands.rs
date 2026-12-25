@@ -189,8 +189,7 @@ pub async fn set_theme(
     service
         .set_theme(&theme, id.as_deref())
         .map_err(|error| error.view())?;
-    // What is seen around the page while the window is resized.
-    let _ = window.set_background_color(Some(theme::window_color(&service.info())));
+    theme::color_window(&window, &service);
     Ok(())
 }
 

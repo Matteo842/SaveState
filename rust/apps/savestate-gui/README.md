@@ -462,7 +462,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `src/drop_payload.rs` | dal drop della pagina al formato di `ss-sources`; cartella di Steam dal registro |
 | `src/webview2_files.rs` | Windows: i percorsi veri dei file trascinati, chiesti a WebView2 (gestore "ibrido" della fase 0) |
 | `src/icon_protocol.rs` | le icone dei giochi per la pagina (`http://icon.localhost/<id>?size=..`) |
-| `src/theme.rs` | il colore della finestra prima che la pagina sia disegnata, dagli stessi file dei temi |
+| `src/theme.rs` | il colore della finestra prima che la pagina sia disegnata, dagli stessi file dei temi; i comandi dei temi dell'utente |
 | `src/toast.rs` | le notifiche in basso a destra: contenuto, posto, coda (3.x `NotificationPopup`) |
 | `src/background.rs` | i backup automatici mentre la finestra è aperta o nel tray |
 | `src/cloud.rs` | i comandi del cloud: collegamento, trasferimenti, accesso a Google nel browser |
@@ -519,7 +519,11 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/gui_components/EmptyStateWidget.tsx` | la tabella vuota |
 | `ui/src/gui_components/svg_icons.tsx` | le icone (da `icons/*.svg` della 3.x), e quale disegno usa ogni tema: si decide solo qui |
 | `ui/src/gui_components/lineIcons.tsx` | i disegni a linee: griglia 20 × 20, tratto 1,5, un colore |
-| `ui/src/gui_components/ThemesPage.tsx` | la sezione "Temi" delle impostazioni, con le anteprime |
+| `ui/src/gui_components/ThemesPage.tsx` | la sezione "Temi" delle impostazioni, con le anteprime e le azioni |
+| `ui/src/gui_components/ThemeEditor.tsx`, `ColorField.tsx`, `ThemeSample.tsx` | l'editor dei temi: i campi, un colore con i suoi cursori, i pezzi del programma accanto |
+| `ui/src/gui_components/ThemeNotice.tsx` | "Torna a ...", quando un tema non si riesce a leggere |
+| `ui/src/dialogs/userThemes.ts` | importare, esportare ed eliminare un tema, con le domande |
+| `ui/src/Themes.css` | misure della sezione "Temi" e dell'editor |
 | `ui/src/dialogs/RestoreDialog.tsx` | scelta del backup da ripristinare |
 | `ui/src/dialogs/GroupDialog.tsx` | crea e modifica gruppo; scelta dei membri da ripristinare (3.x `group_dialog.py`) |
 | `ui/src/dialogs/ScriptDialog.tsx` | istruzioni e script per Playnite e Heroic |
@@ -548,10 +552,12 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/common/themeFile.ts` | il formato di un tema e i suoi controlli ([12-temi.md](../../../docs/rust-rewrite/12-temi.md)) |
 | `ui/src/common/themeColors.ts`, `colors.ts` | dai colori principali a tutte le variabili; mescolare e misurare i colori |
 | `ui/src/common/lines.css` | che cosa cambia oltre ai colori: caselle e segni a linee, la luce della riga selezionata |
+| `ui/src/common/userThemes.ts`, `themeReading.ts` | il file di un tema, i nomi liberi, che cosa fare di uno importato; che cosa si legge male |
 | `ui/src/themes/*.json` | i temi nostri fatti di un file (OLED) |
 | `ui/src/api/service.ts` | le chiamate a Rust |
 | `ui/src/api/types.ts` | i dati che arrivano da Rust (uguali a `ss-service/src/views.rs`) |
 | `ui/src/api/mock.ts` | servizio finto per l'anteprima nel browser |
+| `ui/src/api/mockThemes.ts` | i temi finti dell'anteprima (`?themes=many`, `?pick=...`) |
 | `ui/src/api/mockCloud.ts` | il cloud finto dell'anteprima |
 | `ui/src/api/mockGames.ts` | Steam, Minecraft, librerie, RetroArch e ares finti dell'anteprima |
 | `ui/src/api/mockSetup.ts` | aggiornamenti, primo avvio, portatile e log finti dell'anteprima |

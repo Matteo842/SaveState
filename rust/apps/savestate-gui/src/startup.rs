@@ -100,7 +100,15 @@ pub async fn startup_done(app: AppHandle, state: State<'_, AppState>) -> Answer<
 /// "Quit" and "Cancel" of the questions.
 #[tauri::command]
 pub async fn quit_app(app: AppHandle) -> Answer<()> {
-    crate::quit(&app, "the user chose to quit at a question of the start");
+    crate::quit(&app, "the user chose to quit at a question");
+    Ok(())
+}
+
+/// The page has changes that are not saved: it wants to ask before the end
+/// (`close-asked`).
+#[tauri::command]
+pub async fn set_unsaved(on: bool, state: State<'_, AppState>) -> Answer<()> {
+    state.unsaved.store(on, Ordering::SeqCst);
     Ok(())
 }
 

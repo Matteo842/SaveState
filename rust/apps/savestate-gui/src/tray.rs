@@ -12,7 +12,7 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::{AppState, quit, show_main_window};
+use crate::{AppState, ask_or_quit, show_main_window};
 
 const SHOW: &str = "show";
 const EXIT: &str = "exit";
@@ -56,7 +56,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             SHOW => show_main_window(app),
-            EXIT => quit(app, "Exit in the menu of the tray"),
+            EXIT => ask_or_quit(app, "Exit in the menu of the tray"),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

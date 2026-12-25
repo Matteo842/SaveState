@@ -35,6 +35,13 @@ export function errorHtml(problem: ProblemFacts): string {
     case "cancelled":
       return tr("<b>The operation was stopped.</b>");
 
+    // The themes of the user
+    case "themeTooBig":
+    case "notATheme":
+      return tr("<b>This is not a theme of SaveState.</b>");
+    case "themeTooMany":
+      return tr("<b>There are too many themes.</b> Delete one you do not use, then try again.");
+
     // The profile and its saves
     case "unknownProfile":
       return tr("<b>This profile does not exist any more.</b>");

@@ -8,11 +8,11 @@
 
 import { useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { ToastContent, ToastGame } from "./api/types";
+import type { ThemeFile, ToastContent, ToastGame } from "./api/types";
 import { initLanguage } from "./common/i18n";
 import { oneLine } from "./common/log";
 import { cloudText, noticeText } from "./common/notices";
-import { choiceOf, showTheme, themeOf } from "./common/theme";
+import { choiceOf, setUserThemes, showTheme, themeOf, THEMES } from "./common/theme";
 import { NotificationPopup } from "./gui_components/NotificationPopup";
 import "./common/themes.css";
 import "./common/lines.css";
@@ -33,7 +33,11 @@ async function start() {
     return;
   }
   await initLanguage(first.language);
-  showTheme(themeOf(choiceOf(first)));
+  const choice = choiceOf(first);
+  if (!THEMES.some(({ id }) => id === choice[choice.side])) {
+    setUserThemes(await invoke<ThemeFile[]>("user_themes").catch(() => []));
+  }
+  showTheme(themeOf(choice));
 
   const { title, message } = noticeText(first);
   void invoke("log_message", { level: "info", text: `Notification: "${title}": ${oneLine(message)}` });

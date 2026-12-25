@@ -13,6 +13,19 @@ const CONFIG = (provider, then = "") => CLOUD(provider, `h.click(await h.shown("
 const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
 const START = `async (h) => { await h.shown(".dialog"); }`;
 
+const THEMES = (then) =>
+  `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); ${then} }`;
+const THEME = (name, then) =>
+  THEMES(`h.click([...document.querySelectorAll(".theme-card")].find((one) => one.querySelector(".theme-title").textContent.startsWith(${JSON.stringify(name)}))); await h.sleep(60); ${then}`);
+const EDITOR = (then = "") => THEMES(`await h.press("Create theme..."); await h.shown(".theme-editor"); ${then}`);
+/** Opens the sliders of a color, in view. */
+const COLOR = (name) =>
+  `{ const field = document.querySelector('[data-color="${name}"]'); h.click(field.querySelector(".color-open")); await h.sleep(60); field.scrollIntoView({ block: "center" }); }`;
+const HEX = (name, hex) =>
+  `h.choose('[data-color="${name}"] .color-hex', "${hex}"); await h.sleep(60);`;
+
+/** `hard`: its own theme cannot be read on purpose (mockThemes.ts). It is
+ *  looked at only so, and only what must be readable in any case counts. */
 export const SCENES = [
   // ---- Home
   { name: "home", steps: `async (h) => { await h.home(); }` },
@@ -112,6 +125,35 @@ export const SCENES = [
   { name: "settings-general", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Start with Windows (minimized to tray)").catch(() => {}); }` },
   { name: "settings-interface", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("UI Settings"); }` },
   { name: "settings-themes", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); }` },
+  { name: "themes-many", query: "themes=many", steps: THEME("Deep forest", "") },
+  { name: "themes-long-name", query: "themes=many", steps: THEME("Arcade", "") },
+  { name: "themes-ask-delete", query: "themes=many&theme=forest", steps: THEMES(`await h.press("Delete"); await h.shown(".message-box");`) },
+  { name: "themes-export", query: "themes=many", steps: THEMES(`await h.press("Export..."); await h.shown(".message-box");`) },
+  { name: "themes-import", query: "themes=many", steps: THEMES(`await h.press("Import..."); await h.sleep(100);`) },
+  ...["partly", "broken", "newer", "big", "same", "other", "several"].map((pick) => ({
+    name: `themes-import-${pick}`,
+    query: `themes=many&pick=${pick}`,
+    steps: THEMES(`await h.press("Import..."); await h.shown(".message-box");`),
+  })),
+  { name: "themes-import-fails", query: "themefail", steps: THEMES(`await h.press("Import..."); await h.shown(".message-box");`) },
+  { name: "theme-editor", steps: EDITOR() },
+  { name: "theme-editor-middle", steps: EDITOR(`document.querySelector('[data-color="text"]').scrollIntoView();`) },
+  { name: "theme-editor-bottom", query: "theme=oled", steps: EDITOR(`document.querySelector(".editor-tools").scrollTop = 9999;`) },
+  { name: "theme-editor-picker", steps: EDITOR(COLOR("accent")) },
+  { name: "theme-editor-apart", query: "theme=oled", steps: EDITOR(COLOR("ok")) },
+  { name: "theme-editor-glow", query: "theme=oled", steps: EDITOR(COLOR("glow")) },
+  { name: "theme-editor-warnings", steps: EDITOR(`${HEX("text", "8a8a8a")} ${HEX("mutedText", "555555")} ${HEX("border", "2d2d2d")} ${HEX("button", "2d2d2d")} document.querySelector('[data-color="field"]').scrollIntoView();`) },
+  { name: "theme-editor-warnings-text", steps: EDITOR(`${HEX("text", "8a8a8a")} ${HEX("mutedText", "555555")} ${HEX("border", "2d2d2d")} ${HEX("button", "2d2d2d")} document.querySelector('[data-color="text"]').scrollIntoView();`) },
+  { name: "theme-editor-no-name", steps: EDITOR(`h.choose(".editor-line .text-input", ""); await h.press("Save theme"); await h.sleep(60);`) },
+  { name: "theme-editor-leave", steps: EDITOR(`${HEX("window", "203040")} await h.press("Cancel"); await h.shown(".message-box");`) },
+  { name: "theme-editor-fails", query: "themefail", steps: EDITOR(`await h.press("Save theme"); await h.shown(".message-box");`) },
+  { name: "theme-editor-look", steps: EDITOR(`await h.press("See the window"); await h.shown(".look-bar");`) },
+  { name: "theme-editor-pad", query: "pad=on", steps: EDITOR(`${COLOR("window")} pad.press("Down"); pad.press("Down"); await h.sleep(60);`) },
+  { name: "theme-saved", steps: EDITOR(`${HEX("window", "203040")} await h.press("Save theme"); await h.shown(".theme-card");`) },
+  { name: "theme-hard", query: "themes=hard&theme=mist", hard: true, steps: `async (h) => { await h.home(); await h.shown(".theme-notice"); }` },
+  { name: "theme-hard-ask", query: "themes=hard&theme=mist", hard: true, steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); h.click(await h.shown(".delete-profile")); await h.shown(".message-box"); }` },
+  { name: "theme-hard-editor", query: "themes=hard&theme=mist", hard: true, steps: THEMES(`await h.press("Edit..."); await h.shown(".editor-safe"); ${COLOR("window")}`) },
+  { name: "theme-hard-look", query: "themes=hard&theme=mist", hard: true, steps: THEMES(`await h.press("Edit..."); await h.press("See the window"); await h.shown(".look-bar");`) },
   { name: "settings-themes-pad", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); pad.press("Down"); pad.press("Right"); await h.sleep(60); pad.press("Down"); await h.sleep(60); }` },
   { name: "settings-updates", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); }` },
   { name: "settings-pad", query: "pad=on", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".set-row"); pad.press("Down"); pad.press("RB"); await h.sleep(60); pad.press("Right"); await h.sleep(60); }` },
@@ -226,9 +268,9 @@ export function helpers() {
 }
 
 /** Every text on screen: is it whole, alone in its place, and readable? */
-export function scan() {
+export function scan(hard) {
   // Names, paths and notes of the user can be longer than any window: dots.
-  const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .cloud-place, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card";
+  const USER_TEXT = ".profile-name, .game-row-path, .emu-rom-path, .cloud-name, .cloud-place, .note-name, .path-combo-text, .path-combo-item, .process-list li, .game-card, .item-text, .log-line, .notification-card, .theme-title, .theme-author, .sample-name, .sample-when";
   // A text must stay inside these, also when nothing cuts it.
   const FRAMES = "button, fieldset, legend, th, td, .cell, .dialog, .dialog-title, .set-row, .set-page, .sub-body, .group-body, .pad-slot, .pad-button-name, .panel-body";
   const TOLERANCE = 1.5;
@@ -243,7 +285,7 @@ export function scan() {
   const report = (kind, element, text, detail) => problems.push({ kind, element: pathOf(element), text: text.trim().replace(/\s+/g, " ").slice(0, 90), detail });
 
   // ---- Text drawn by the page
-  const layerOf = (element) => element.closest(".dialog-backdrop, .context-menu, .language-selector, .note-popup, .drop-overlay, .path-combo-list, .process-list, .notification-card") ?? document.body;
+  const layerOf = (element) => element.closest(".dialog-backdrop, .context-menu, .language-selector, .note-popup, .drop-overlay, .path-combo-list, .process-list, .notification-card, .look-bar") ?? document.body;
   const rgb = (value) => {
     const [r, g, b, a = 1] = (value.match(/[\d.]+/g) ?? [0, 0, 0, 0]).map(Number);
     return { r, g, b, a };
@@ -340,7 +382,9 @@ export function scan() {
       if (behind) {
         const [a, b] = [light(over(rgb(getComputedStyle(element).color), behind)), light(behind)];
         const contrast = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        if (contrast < 2.5) report("pale", element, text, `contrast ${contrast.toFixed(2)}`);
+        // The sample shows the theme as it is; so does the window of a hard one.
+        const counts = !element.closest(".theme-sample") && (!hard || element.closest(".safe-part, .dialog-backdrop"));
+        if (contrast < 2.5 && counts) report("pale", element, text, `contrast ${contrast.toFixed(2)}`);
       }
     }
   }

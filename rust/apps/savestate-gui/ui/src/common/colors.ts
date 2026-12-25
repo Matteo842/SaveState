@@ -15,9 +15,13 @@ export const HEX_ALPHA = /^#[0-9a-f]{8}$/i;
 const WHITE: Rgb = { r: 255, g: 255, b: 255 };
 const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 
+/** `#rgb` as `#rrggbb`; the others as they are. */
+export function fullHex(hex: string): string {
+  return hex.length === 4 ? `#${[...hex.slice(1)].map((one) => one + one).join("")}` : hex;
+}
+
 export function rgbOf(hex: string): Rgb {
-  const digits = hex.length === 4 ? [...hex.slice(1)].map((one) => one + one).join("") : hex.slice(1, 7);
-  const number = Number.parseInt(digits, 16);
+  const number = Number.parseInt(fullHex(hex).slice(1, 7), 16);
   return { r: number >> 16, g: (number >> 8) & 255, b: number & 255 };
 }
 
@@ -34,6 +38,38 @@ export function mix(first: string, second: string, percent: number): string {
 export function seeThrough(hex: string, solid: number): string {
   const { r, g, b } = rgbOf(hex);
   return `rgba(${r}, ${g}, ${b}, ${solid})`;
+}
+
+/** `#rrggbbaa` as it is seen over another color. */
+export function over(top: string, below: string): string {
+  return top.length === 9 ? mix(below, top, Number.parseInt(top.slice(7), 16) / 2.55) : top;
+}
+
+/** A color as people choose it: which one (0-360), how strong and how light
+ *  (0-100). */
+export interface Hsl {
+  hue: number;
+  strength: number;
+  light: number;
+}
+
+export function hslOf(hex: string): Hsl {
+  const { r, g, b } = rgbOf(hex);
+  const [red, green, blue] = [r / 255, g / 255, b / 255];
+  const [most, least] = [Math.max(red, green, blue), Math.min(red, green, blue)];
+  const [sum, range] = [most + least, most - least];
+  if (range === 0) return { hue: 0, strength: 0, light: sum * 50 };
+  const turn = most === red ? (green - blue) / range : most === green ? (blue - red) / range + 2 : (red - green) / range + 4;
+  return { hue: (turn * 60 + 360) % 360, strength: (range / (1 - Math.abs(sum - 1))) * 100, light: sum * 50 };
+}
+
+export function hexOfHsl({ hue, strength, light }: Hsl): string {
+  const reach = (strength / 100) * Math.min(light / 100, 1 - light / 100);
+  const part = (turn: number) => {
+    const at = (turn + hue / 30) % 12;
+    return (light / 100 - reach * Math.max(-1, Math.min(at - 3, 9 - at, 1))) * 255;
+  };
+  return hexOf({ r: part(0), g: part(8), b: part(4) });
 }
 
 /** How bright it looks, from 0 (black) to 1 (white). */

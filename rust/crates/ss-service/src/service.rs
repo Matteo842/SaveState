@@ -33,6 +33,7 @@ use crate::library::{
     BackupNotes, read_favorites, read_profile_notes, set_read_only, write_favorite, write_lock,
     write_profile_note,
 };
+use crate::themes::is_theme_id;
 use crate::views::{
     AppInfo, BackupRow, DeleteReport, JobReport, MemberRow, NoteKind, OutcomeNote, OutcomeStatus,
     ProfileOutcome, ProfileRow, RestoreDiskState, RestoreDiskView, RestorePlanView, RestorePreview,
@@ -72,18 +73,8 @@ pub enum RestoreRequest {
 
 /// `settings.json`: which theme is used on each side. 3.x does not know
 /// them, and keeps them when it saves.
-const THEME_DARK: &str = "theme_dark";
-const THEME_LIGHT: &str = "theme_light";
-
-/// The id of a theme is also the name of its file: a-z, 0-9 and `-`, 40 at
-/// most, as `readTheme` of the page (`ui/src/common/themeFile.ts`).
-fn is_theme_id(id: &str) -> bool {
-    (1..=40).contains(&id.len())
-        && !id.starts_with('-')
-        && id
-            .bytes()
-            .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-'))
-}
+pub(crate) const THEME_DARK: &str = "theme_dark";
+pub(crate) const THEME_LIGHT: &str = "theme_light";
 
 /// The running programs as the engine asks for them.
 struct RunningPrograms(Box<dyn ProcessList>);

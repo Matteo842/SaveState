@@ -43,6 +43,7 @@ mod safety;
 mod service;
 mod startup;
 mod steam;
+mod themes;
 mod update;
 mod views;
 
@@ -133,6 +134,9 @@ pub use startup::{ConfigProblem, FirstSetup, StartupQuestion, StartupView};
 pub use steam::{
     ExistingProfile, MinecraftSourceView, MinecraftWorldView, SteamAccountView, SteamCloudRow,
     SteamCloudStep, SteamGameRow, SteamStore, minecraft_worlds_with, steam_folder,
+};
+pub use themes::{
+    MAX_THEME_BYTES, MAX_THEMES, PickedTheme, ThemeFile, ThemesInUse, read_picked_themes,
 };
 pub use update::{
     CHECK_UPDATES_DEFAULT, CHECK_UPDATES_KEY, DownloadedUpdate, InstallView,

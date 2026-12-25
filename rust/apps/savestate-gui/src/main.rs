@@ -71,6 +71,9 @@ pub struct AppState {
     pub instance: Mutex<Option<InstanceServer>>,
     /// No question of the start is open any more.
     pub ready: AtomicBool,
+    /// The page has something that would be lost at the end (the editor of
+    /// a theme): it asks before.
+    pub unsaved: AtomicBool,
     /// WebView2 data folder: every window must use the same one.
     pub webview_data_dir: PathBuf,
     /// Where the window position and size are remembered.
@@ -104,6 +107,7 @@ impl AppState {
             env: place.env,
             instance: Mutex::new(None),
             ready: AtomicBool::new(false),
+            unsaved: AtomicBool::new(false),
             service,
             started: Instant::now(),
             exit_when_ready: args.exit_when_ready,
@@ -136,7 +140,7 @@ fn open_service(place: &Place) -> Result<AppService, ErrorView> {
 /// The window has the color of the theme before the page is drawn.
 fn background_color(state: &AppState) -> tauri::window::Color {
     match &state.service {
-        Ok(service) => theme::window_color(&service.info()),
+        Ok(service) => theme::window_color(service),
         Err(_) => theme::DARK,
     }
 }
@@ -229,6 +233,21 @@ fn show_shortcut_result(app: &AppHandle, result: &serde_json::Value) {
     toast::show(app, notice, game, toast::DURATION_MS, None);
 }
 
+/// [`quit`], but the page asks first when something would be lost. Only
+/// once: a page that does not answer cannot keep SaveState open.
+pub fn ask_or_quit(app: &AppHandle, why: &'static str) {
+    if app
+        .state::<AppState>()
+        .unsaved
+        .swap(false, Ordering::SeqCst)
+    {
+        show_main_window(app);
+        let _ = app.emit("close-asked", ());
+    } else {
+        quit(app, why);
+    }
+}
+
 /// Ends SaveState ("Exit" of the tray menu, or closing the window when
 /// nothing needs it): the scheduler and a running job stop first. `why`
 /// goes to the log.
@@ -294,7 +313,7 @@ fn close_main_window(window: &Window, api: &tauri::CloseRequestApi) {
             // The page says why SaveState is still there.
             let _ = app.emit("hidden-to-tray", background);
         }
-        None => quit(app, "the user closed the window"),
+        None => ask_or_quit(app, "the user closed the window"),
     }
 }
 
@@ -429,6 +448,12 @@ fn builder(state: AppState) -> tauri::Builder<tauri::Wry> {
             commands::set_lock,
             commands::delete_backups,
             commands::set_theme,
+            theme::user_themes,
+            theme::pick_themes,
+            theme::export_theme,
+            theme::save_user_theme,
+            theme::delete_user_theme,
+            startup::set_unsaved,
             commands::run_backup,
             commands::preview_restore,
             commands::restore_disk,

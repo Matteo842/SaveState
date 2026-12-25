@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLogWriter } from "./log";
-import { choiceOf, DARK, findTheme, LIGHT, showTheme, themeOf, THEMES } from "./theme";
+import { choiceOf, DARK, dropUserTheme, findTheme, isOfUser, LIGHT, putUserTheme, setUserThemes, showTheme, takenIds, themeOf, THEMES, userThemes } from "./theme";
 
 const OLED = THEMES.find(({ id }) => id === "oled")!;
 const page = document.documentElement;
@@ -46,6 +46,62 @@ describe("the saved choice", () => {
 
   it("never puts a dark theme on the light side", () => {
     expect(findTheme("oled", "light")).toBe(LIGHT);
+  });
+});
+
+describe("the themes of the user", () => {
+  const file = (id: string, change: object = {}) => ({
+    id,
+    text: JSON.stringify({ format: 1, id, name: id.toUpperCase(), base: "dark", colors: { window: "#112233" }, ...change }),
+  });
+  const names = () => userThemes().map(({ id }) => id);
+  afterEach(() => setUserThemes([]));
+
+  it("are the good files, by name; each of the others leaves one line in the log", () => {
+    setUserThemes([
+      file("b"),
+      file("a"),
+      { id: "locked", text: null },
+      { id: "photo", text: "{ not json" },
+      { id: "empty", text: "" },
+      { id: "list", text: "[1, 2]" },
+      file("future", { format: 9 }),
+      file("nameless", { name: "" }),
+      file("partly", { colors: { window: "red", text: "#ffffff" } }),
+    ]);
+    expect(names()).toEqual(["a", "b", "partly"]);
+    // "locked": Rust has already written why.
+    expect(log.mock.calls.map(([, text]) => text)).toEqual([
+      "The theme file photo.json is not used: it is not valid JSON",
+      "The theme file empty.json is not used: it is not valid JSON",
+      "The theme file list.json is not used: it is not a JSON object",
+      "The theme file future.json is not used: it was made for a newer SaveState",
+      'The theme file nameless.json is not used: "name" is missing',
+      'The theme file partly.json is used, but the color "window" is not a hex color and is left out',
+    ]);
+  });
+
+  it("go by the name of their file, and never in place of ours", () => {
+    setUserThemes([file("copy", { id: "original" }), file("oled")]);
+    expect(names()).toEqual(["copy"]);
+    expect(findTheme("oled", "dark")).toBe(OLED);
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it("can be chosen; one that is gone is the plain one of its side", () => {
+    setUserThemes([file("mine")]);
+    const saved = () => themeOf(choiceOf({ theme: "dark", themeDark: "mine", themeLight: "light" }));
+    expect([saved().id, isOfUser(saved())]).toEqual(["mine", true]);
+    dropUserTheme("mine");
+    expect(saved()).toBe(DARK);
+  });
+
+  it("keep their names, also of the files that cannot be used", () => {
+    setUserThemes([{ id: "locked", text: null }]);
+    putUserTheme({ ...DARK, id: "new", name: "New" });
+    putUserTheme({ ...DARK, id: "new", name: "Newer" });
+    expect(userThemes().map(({ name }) => name)).toEqual(["Newer"]);
+    expect([...takenIds()].sort()).toEqual(["dark", "light", "locked", "new", "oled"]);
   });
 });
 

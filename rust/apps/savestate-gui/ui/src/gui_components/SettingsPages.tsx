@@ -29,6 +29,7 @@ export function SettingsPages({
   pages,
   railFoot,
   changed,
+  startAt,
   children,
 }: {
   title: string;
@@ -37,10 +38,12 @@ export function SettingsPages({
   railFoot?: ReactNode;
   /** Something is not saved yet. */
   changed: boolean;
+  /** The section open at the beginning, when it is not the first one. */
+  startAt?: SettingsPage["id"];
   /** The buttons at the bottom. */
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(() => Math.max(0, pages.findIndex(({ id }) => id === startAt)));
   const page = pages[open];
   const pageId = useId();
   return (
@@ -71,7 +74,7 @@ export function SettingsPages({
           {railFoot}
         </div>
         {/* A new page starts from its top. */}
-        <div key={page?.id} id={pageId} className="set-page" role="tabpanel" aria-label={page?.title}>
+        <div key={page?.id} id={pageId} className="set-page" data-page={page?.id} role="tabpanel" aria-label={page?.title}>
           {page?.content}
         </div>
       </div>

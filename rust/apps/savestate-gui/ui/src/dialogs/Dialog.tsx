@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { tr } from "../common/i18n";
 import { logLine, oneLine } from "../common/log";
+import { useSafeSide } from "../common/theme";
 import { useLayer } from "../controller/layers";
 import { CloseGlyph } from "../gui_components/svg_icons";
 
@@ -101,7 +102,7 @@ export function Dialog({ title, onClose, minWidth, width, height, children, clas
     };
   }, [pressedRef]);
   return (
-    <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()}>
+    <div className="dialog-backdrop" data-theme={useSafeSide()} onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()}>
       <div
         ref={box}
         className={`dialog ${className ?? ""}`}

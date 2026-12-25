@@ -12,6 +12,28 @@ export interface ErrorView {
   sizes?: number[];
 }
 
+/** A file of the folder of the themes. */
+export interface ThemeFile {
+  id: string;
+  /** null: it cannot be read, the log says why. */
+  text: string | null;
+}
+
+/** A file chosen in "Import...". */
+export interface PickedTheme {
+  name: string;
+  text: string | null;
+  /** The code of an error, when there is no text. */
+  problem: string | null;
+}
+
+/** The side in use, dark or light, and the theme of each. */
+export interface ThemesInUse {
+  theme: string;
+  themeDark: string;
+  themeLight: string;
+}
+
 export interface AppInfo {
   version: string;
   configDir: string;

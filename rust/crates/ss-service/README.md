@@ -101,6 +101,7 @@ in lettura.
 | `src/error.rs` | gli errori: un codice fisso più i dettagli in inglese |
 | `src/profiles.rs` | cancellazione di profili e gruppi; gruppi: crea, rinomina, membri, impostazioni (3.x `handle_delete_profile`, `create_group_profile`, `update_group_profile`) |
 | `src/icons.rs` | da dove viene l'icona di un profilo, icona scelta dall'utente (`custom_icons`), cache (`icon_cache`), icone dei collegamenti (`shortcut_icons`) |
+| `src/themes.rs` | la cartella dei temi dell'utente: elenco, lettura con i limiti, scrittura, cancellazione |
 | `src/config_files.rs` | importazione della configurazione dallo specchio `.savestate` e modalità portable sì/no (3.x `handle_import_config_from_backup`, `save_settings`) |
 | `src/startup.rs` | le domande prima della Home: primo avvio, modalità portatile senza file, file rotti, cartella dei backup che manca (3.x `main.py`, `backup_dir_validator.py`) |
 | `src/update.rs` | aggiornamenti: controllo, scaricamento, installazione, versione saltata |
@@ -110,6 +111,7 @@ in lettura.
 | `tests/real_configuration.rs` | senza sandbox, su un computer finto con i file della 3.x: copia al primo avvio, copia che non riesce, ritorno alla 3.x byte per byte, 3.x aperta, modalità portatile |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |
 | `tests/games.rs` | Steam (account, stato cloud), Minecraft, più giochi insieme, computer finto della sandbox, pagine di RetroArch e ares |
+| `tests/themes.rs` | i temi dell'utente: nomi, collegamenti, file grandi, quanti, sandbox, modalità portatile |
 | `tests/startup.rs` | le domande all'avvio e la modalità portatile, con dischi finti |
 | `tests/update.rs` | aggiornamenti contro un GitHub finto |
 | `tests/controller.rs` | impostazioni del controller, valori sconosciuti tenuti, profilo rinominato |

@@ -9,14 +9,14 @@
 // configuration to the backup folder or back, so SaveState starts again
 // after it.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import type { AutostartState, SettingsEdit, SettingsView } from "../api/types";
+import type { AutostartState, SettingsEdit, SettingsView, ThemesInUse } from "../api/types";
 import { asErrorView } from "../api/types";
 import { errorHtml, errorLine } from "../common/errors";
 import { escapeHtml } from "../common/format";
 import { logLine } from "../common/log";
-import { type ThemeChoice, themeOf } from "../common/theme";
+import { choiceOf, DARK, LIGHT, type ThemeChoice, themeName, themeOf } from "../common/theme";
 import type { Theme } from "../common/themeFile";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
@@ -24,9 +24,11 @@ import { sizeOptions } from "../gui_components/ProfileEditor";
 import { SettingRow, SettingsPages, SwitchRow } from "../gui_components/SettingsPages";
 import { SpinBox } from "../gui_components/SpinBox";
 import { Icon } from "../gui_components/svg_icons";
+import { copyOf, type Edited, ThemeEditor } from "../gui_components/ThemeEditor";
 import { ThemesPage } from "../gui_components/ThemesPage";
 import { type MessageOptions, yesNo } from "./Dialog";
 import { editOf, saveWithQuestions } from "./settingsSave";
+import { deleteTheme, exportTheme, importThemes, writeTheme } from "./userThemes";
 
 interface Props {
   service: Service;
@@ -38,6 +40,11 @@ interface Props {
   triedTheme: Theme | null;
   onTryTheme: (theme: Theme | null) => void;
   onSaveTheme: (theme: Theme) => Promise<void>;
+  /** A theme of the user changed or is gone: what is in use now. */
+  onThemesInUse: (inUse: ThemesInUse) => void;
+  /** The editor of the themes takes the place of the settings: only its own
+   *  buttons close it. `look`: it shows the Home for a moment. */
+  onThemeEditor: (state: "closed" | "open" | "look") => void;
   /** "Check for updates": also when the check at startup is off. */
   onCheckUpdates: () => void;
   /** The saved values, or null for Cancel. */
@@ -166,6 +173,8 @@ export function SettingsPanel({
   triedTheme,
   onTryTheme,
   onSaveTheme,
+  onThemesInUse,
+  onThemeEditor,
   onCheckUpdates,
   onDone,
 }: Props) {
@@ -179,6 +188,17 @@ export function SettingsPanel({
   const [startChoice, setStartChoice] = useState<boolean | null>(null);
   /** The user agreed to turn automatic backup off everywhere. */
   const [disableAutoBackup, setDisableAutoBackup] = useState(false);
+  /** The editor of the themes is open. The rest of the settings waits as it is. */
+  const [edited, setEdited] = useState<Edited | null>(null);
+  /** The section open when the editor closes. */
+  const [backFromEditor, setBackFromEditor] = useState(false);
+  const [themesBusy, setThemesBusy] = useState(false);
+  const look = useCallback((on: boolean) => onThemeEditor(on ? "look" : "open"), [onThemeEditor]);
+  /** `themes`, also in the middle of a step that changed them. */
+  const latestThemes = useRef(themes);
+  useEffect(() => {
+    latestThemes.current = themes;
+  }, [themes]);
   const callbacks = useRef({ onDone, addLog, onTryTheme });
   useEffect(() => {
     callbacks.current = { onDone, addLog, onTryTheme };
@@ -292,6 +312,47 @@ export function SettingsPanel({
     logLine("info", `Theme shown: ${theme.id}${theme === savedTheme ? "" : " (not saved yet)"}`);
     onTryTheme(theme === savedTheme ? null : theme);
   };
+  const currentTheme = triedTheme ?? savedTheme;
+
+  const themeDeps = {
+    service,
+    ask,
+    onInUse: (inUse: ThemesInUse) => {
+      latestThemes.current = choiceOf(inUse);
+      onThemesInUse(inUse);
+    },
+  };
+  /** One at a time: the system window can stay open. */
+  const themeWork = async (work: () => Promise<void>) => {
+    setThemesBusy(true);
+    await work().finally(() => setThemesBusy(false));
+  };
+  const openEditor = (what: Edited) => {
+    setEdited(what);
+    onThemeEditor("open");
+  };
+  const themeActions = {
+    create: () => openEditor({ theme: copyOf(currentTheme), isNew: true }),
+    edit: () => openEditor({ theme: currentTheme, isNew: false }),
+    exportFile: () => void themeWork(() => exportTheme(themeDeps, currentTheme)),
+    importFiles: () =>
+      void themeWork(async () => {
+        const last = await importThemes(themeDeps);
+        if (last) showWritten(last);
+      }),
+    remove: () =>
+      void themeWork(async () => {
+        const used = themes[currentTheme.base] === currentTheme.id;
+        const back = used ? themeName(currentTheme.base === "dark" ? DARK : LIGHT) : null;
+        if (await deleteTheme(themeDeps, currentTheme, back)) onTryTheme(null);
+      }),
+  };
+  /** Made, changed or imported just now: on screen at once. When it is the
+   *  one in use the window already follows its file. */
+  const showWritten = (theme: Theme) => {
+    const { side, [side]: id } = latestThemes.current;
+    onTryTheme(theme.base === side && theme.id === id ? null : theme);
+  };
 
   const save = async () => {
     const portable = view.portable === saved.portable ? null : view.portable;
@@ -364,6 +425,26 @@ export function SettingsPanel({
     }
   };
 
+  if (edited) {
+    return (
+      <ThemeEditor
+        service={service}
+        ask={ask}
+        edited={edited}
+        onSave={async (theme) => {
+          await writeTheme(themeDeps, theme);
+          showWritten(theme);
+        }}
+        onLook={look}
+        onClose={() => {
+          setEdited(null);
+          setBackFromEditor(true);
+          onThemeEditor("closed");
+        }}
+      />
+    );
+  }
+
   const rows = { view, change };
   const changed =
     JSON.stringify(view) !== JSON.stringify(saved) || disableAutoBackup || triedTheme !== null || (startReal !== null && startOn !== startReal.on);
@@ -371,6 +452,7 @@ export function SettingsPanel({
     <SettingsPages
       title={tr("Application Settings")}
       changed={changed}
+      startAt={backFromEditor ? "themes" : undefined}
       railFoot={
         <>
           <LanguageButton language={currentLanguage()} onClick={() => setSelector(true)} />
@@ -431,7 +513,16 @@ export function SettingsPanel({
         {
           id: "themes",
           title: tr("Themes"),
-          content: <ThemesPage choice={themes} current={triedTheme ?? savedTheme} onChoose={tryTheme} />,
+          content: (
+            <ThemesPage
+              choice={themes}
+              current={currentTheme}
+              inUse={triedTheme === null}
+              onChoose={tryTheme}
+              actions={themeActions}
+              busy={themesBusy || saving}
+            />
+          ),
         },
         {
           id: "updates",

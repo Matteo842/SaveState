@@ -116,15 +116,15 @@ async function look(call, { scene, lang }) {
   await run(`new Promise((done) => { const look = () => location.search.includes("lang=${lang}") && document.querySelector("#root > *") ? done() : setTimeout(look, 20); look(); })`);
   await run(`(async () => { const h = (${helpers})(); await (${scene.steps ?? (() => {})})(h); await h.sleep(${scene.settle ?? 120}); })()`);
   // A theme changes only colors and icons: the same window, looked at once for each.
-  for (const theme of themes) {
-    await run(`window.showTheme("${theme}")`);
+  for (const theme of scene.hard ? ["hard"] : themes) {
+    if (!scene.hard) await run(`window.showTheme("${theme}")`);
     if (shots) {
       // The light of the selected row comes up in 180 ms.
       await wait(200);
       const { data } = await call("Page.captureScreenshot", { format: "png" });
       writeFileSync(join(shots, `${scene.name}-${lang}-${theme}.png`), Buffer.from(data, "base64"));
     }
-    for (const { kind, element, text, detail } of await run(`(${scan})()`)) {
+    for (const { kind, element, text, detail } of await run(`(${scan})(${Boolean(scene.hard)})`)) {
       const key = `${kind} | ${element} | ${text}`;
       if (!found.has(key)) found.set(key, { detail, seen: [] });
       found.get(key).seen.push(`${scene.name}/${lang}/${theme}`);
@@ -150,7 +150,7 @@ async function worker() {
   }
 }
 
-const total = jobs.length * themes.length;
+const total = jobs.reduce((sum, { scene }) => sum + (scene.hard ? 1 : themes.length), 0);
 const began = Date.now();
 try {
   await Promise.all(Array.from({ length: PAGES }, worker));

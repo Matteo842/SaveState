@@ -1,10 +1,10 @@
 // themeColors.ts — from the few colors of a theme to all the variables of
 // themes.css. A theme says 14 main colors at most; the table RULES says how
 // each variable comes from them. A variable changes only when the theme has
-// one of the colors it is made of: without colors nothing changes, and the
-// theme looks as its base.
+// another color than its base for one of those it is made of: without them
+// nothing changes, and the theme looks as its base.
 
-import { mix as mixOf, readable, seeThrough, textOn } from "./colors";
+import { fullHex, mix as mixOf, readable, seeThrough, textOn } from "./colors";
 
 /** The main colors, as they are in Dark and Light: the variable of
  *  themes.css they come from is in MAIN_VARIABLES. */
@@ -359,19 +359,38 @@ interface Colored {
   details: Partial<Record<DetailName, string>>;
 }
 
+/** The color of one variable by its rule, also when the theme does not touch
+ *  it: Dark and Light have there about the same one. */
+export function byRule(name: keyof typeof RULES, { base, colors }: Pick<Colored, "base" | "colors">): string {
+  return RULES[name].make({ ...BASE_COLORS[base], ...ownColors({ base, colors }) });
+}
+
 /** The variables to put over those of the base: `--name` and its color. */
 export function variablesOf({ base, colors, details }: Colored): Record<string, string> {
-  const palette: Palette = { ...BASE_COLORS[base], ...withoutGaps(colors) };
+  const own = ownColors({ base, colors });
+  const palette: Palette = { ...BASE_COLORS[base], ...own };
   const variables: Record<string, string> = {};
   for (const [name, rule] of Object.entries<Rule>(RULES)) {
-    if (rule.from.some((color) => colors[color] !== undefined)) variables[`--${name}`] = rule.make(palette);
+    if (rule.from.some((color) => own[color] !== undefined)) variables[`--${name}`] = rule.make(palette);
   }
   if (colors.glow) variables["--glow"] = colors.glow;
   for (const [name, color] of Object.entries(details)) variables[`--${name}`] = color;
   return variables;
 }
 
-function withoutGaps(colors: Partial<Record<ColorName | "glow", string>>): Partial<Palette> {
-  const { glow: _, ...main } = colors;
-  return Object.fromEntries(Object.entries(main).filter(([, color]) => color !== undefined));
+/** The details that take the place of what comes from this main color. */
+export function detailsOver(name: ColorName, details: Colored["details"]): DetailName[] {
+  const rules: Partial<Record<DetailName, Rule>> = RULES;
+  return (Object.keys(details) as DetailName[]).filter((detail) => rules[detail]?.from.includes(name));
+}
+
+/** The main colors that are not those of the base, whole (`#rrggbb`): so
+ *  Dark exported with all its colors is still Dark. */
+export function ownColors({ base, colors }: Pick<Colored, "base" | "colors">): Partial<Palette> {
+  const own: Partial<Palette> = {};
+  for (const [name, plain] of Object.entries(BASE_COLORS[base]) as [ColorName, string][]) {
+    const color = colors[name] && fullHex(colors[name]);
+    if (color && color !== plain) own[name] = color;
+  }
+  return own;
 }

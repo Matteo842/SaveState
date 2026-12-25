@@ -135,7 +135,8 @@
 /* ---- Light: a thin line that is on under the selected row, and what it
    lights of the row. Two gradients, no blur to compute. ---- */
 :root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected:not(.multi)::after,
-.mini[data-glow] .mini-row.selected::after {
+.mini[data-glow] .mini-row.selected::after,
+:root[data-glow] .sample-row.selected::after {
   height: 100%;
   background:
     linear-gradient(90deg, transparent, var(--glow) 18%, var(--glow) 82%, transparent) bottom / 100% 1.5px no-repeat,

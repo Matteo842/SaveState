@@ -19,6 +19,7 @@
 //! - portable mode also moves the profile notes and backup notes (3.x
 //!   moved favorites, cloud settings and locks only, so the notes stayed
 //!   behind);
+//! - the themes of the user (4.0) go along too;
 //! - a file already at the destination with other content is kept as
 //!   `.bak-<time>` before it is replaced (3.x overwrote it).
 
@@ -40,6 +41,7 @@ use crate::error::{ConfigRefusal, ServiceError, config_error};
 use crate::guard::check;
 use crate::library::{BACKUP_NOTES_FILE_NAME, FAVORITES_FILE_NAME, PROFILE_NOTES_FILE_NAME};
 use crate::service::AppService;
+use crate::themes::{THEMES_DIR_NAME, json_files, read_from_folder};
 
 /// `cloud_settings.json` (owned by `ss-cloud`).
 const CLOUD_SETTINGS: &str = ss_cloud::CLOUD_SETTINGS_FILE_NAME;
@@ -276,6 +278,13 @@ impl AppService {
                 {
                     write_file(&target, &bytes)?;
                     report.copied.push(name.to_owned());
+                }
+            }
+            for (name, text) in theme_files(&mirror) {
+                let target = config_dir.join(&name);
+                if !target.exists() {
+                    write_file(&target, text.as_bytes())?;
+                    report.copied.push(name);
                 }
             }
         }
@@ -518,8 +527,36 @@ fn copy_configuration(
             copy(name, &bytes)?;
         }
     }
+    let themes = theme_files(from);
+    for (name, text) in &themes {
+        copy(name, text.as_bytes())?;
+    }
     copy(SETTINGS_FILE_NAME, text.as_bytes())?;
+    // A theme deleted since the last move must not come back.
+    for path in json_files(&to.join(THEMES_DIR_NAME)) {
+        let name = theme_name(&path);
+        if !themes.iter().any(|(kept, _)| *kept == name)
+            && let Some(copy) = keep_copy(&path, now)?
+        {
+            let _ = fs::remove_file(&path);
+            report.kept.push(copy.display().to_string());
+        }
+    }
     Ok(text)
+}
+
+/// The themes of the user in a configuration folder, `themes/<id>.json`,
+/// and their text. What is no theme file stays where it is.
+fn theme_files(folder: &Path) -> Vec<(String, String)> {
+    json_files(&folder.join(THEMES_DIR_NAME))
+        .into_iter()
+        .filter_map(|path| Some((theme_name(&path), read_from_folder(&path).ok()?)))
+        .collect()
+}
+
+fn theme_name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    format!("{THEMES_DIR_NAME}/{name}")
 }
 
 fn trim_bom(bytes: &[u8]) -> &[u8] {

@@ -9,6 +9,8 @@
   align-items: center;
   justify-content: center;
   background: var(--dialog-backdrop);
+  /* Over a theme that cannot be read this is another one (Dialog.tsx). */
+  color: var(--text);
 }
 
 .dialog {

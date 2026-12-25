@@ -1,0 +1,505 @@
+/* Themes.css — the section "Themes" of the settings and the editor of a
+   theme (ThemesPage.tsx, ThemeEditor.tsx). The cards and the small window in
+   them are in Panels.css. */
+
+/* What must be read over any theme: with `data-theme` it has the plain colors
+   of a side, also behind it. */
+.safe-part[data-theme] {
+  background: var(--widget-bg);
+  color: var(--text);
+}
+
+/* ---- The section: only the cards scroll ---- */
+.set-page[data-page="themes"] {
+  display: flex;
+  flex-direction: column;
+  padding-right: 0;
+  overflow: hidden;
+}
+
+.set-page[data-page="themes"] .theme-cards {
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The names come from strangers: they never make a card wider. */
+.theme-title,
+.theme-author {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-title.chosen {
+  font-weight: 700;
+}
+
+.theme-author {
+  flex: 1 1 0;
+  color: var(--status-text);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.theme-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 10px 8px;
+  border-top: 1px solid var(--header-separator);
+}
+
+.theme-chosen,
+.theme-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-more .panel-button {
+  flex: 1;
+}
+
+/* ---- The editor: the tools on the left, the sample on the right ---- */
+.theme-editor[hidden] {
+  display: none;
+}
+
+.editor-columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  min-height: 0;
+}
+
+.editor-tools {
+  min-height: 0;
+  padding: 4px 10px 12px 12px;
+  overflow-y: auto;
+}
+
+.editor-safe {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-top: 1px solid var(--group-border);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.editor-line {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  margin-bottom: 8px;
+}
+
+.editor-line > .set-hint {
+  grid-column: 2;
+}
+
+.panel-group .editor-line :is(.text-input, .combo) {
+  width: 100%;
+  height: 28px;
+}
+
+.panel-group .editor-line .text-input[aria-invalid="true"] {
+  border-color: var(--path-error-border);
+}
+
+.editor-group h3 {
+  margin: 14px 0 2px;
+  color: var(--group-title);
+  font-size: inherit;
+  font-weight: 700;
+}
+
+.editor-group .set-switch-row {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-bottom: none;
+}
+
+.color-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px 26px;
+  align-items: center;
+  gap: 0 6px;
+  border-bottom: 1px solid var(--header-separator);
+}
+
+.color-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+  text-align: left;
+}
+
+.color-open:hover {
+  background: var(--set-hover);
+}
+
+/* Its border keeps it in view also over its own color. */
+.color-swatch {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--status-text);
+  border-radius: 4px;
+}
+
+.color-field.open .color-swatch {
+  outline: 2px solid var(--pad-focus);
+  outline-offset: 1px;
+}
+
+.panel-group .color-hex {
+  width: 78px;
+  font-variant-numeric: tabular-nums;
+}
+
+.color-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.color-back:hover:enabled {
+  background: var(--set-open);
+}
+
+.color-back:disabled {
+  visibility: hidden;
+}
+
+.color-warning {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 6px 42px;
+  color: var(--cloud-warning);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.color-warning > svg {
+  flex: none;
+}
+
+.color-picker {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 4px 12px 42px;
+}
+
+.color-slider {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.color-slider input {
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  background: var(--track);
+  border: 1px solid var(--status-text);
+  border-radius: 7px;
+}
+
+/* White in a dark ring: seen on every color of the track. */
+.color-slider input::-webkit-slider-thumb {
+  width: 12px;
+  height: 20px;
+  appearance: none;
+  background: #ffffff;
+  border: 2px solid #1b1f27;
+  border-radius: 4px;
+}
+
+.color-near {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.color-near > span {
+  flex: 1 0 100%;
+}
+
+.color-chip {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--status-text);
+  border-radius: 4px;
+}
+
+:is(.color-open, .color-back, .color-chip, .color-slider input):focus-visible {
+  outline: 2px solid var(--pad-focus);
+  outline-offset: 2px;
+}
+
+.color-apart,
+.editor-details {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-apart > .set-hint {
+  flex: 1;
+}
+
+.editor-details {
+  margin-top: 14px;
+}
+
+.theme-editor .set-buttons .panel-button {
+  width: auto;
+  min-width: 105px;
+}
+
+/* ---- The sample ---- */
+.theme-sample {
+  min-height: 0;
+  padding: 8px 12px 12px 10px;
+  overflow: hidden auto;
+  border-left: 1px solid var(--group-border);
+}
+
+.theme-sample span {
+  min-width: 0;
+}
+
+.sample-window {
+  display: flex;
+  flex-direction: column;
+  background: var(--widget-bg);
+  border: 1px solid var(--group-border);
+  border-radius: 5px;
+}
+
+.sample-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  border-radius: 4px 4px 0 0;
+  color: var(--titlebar-glyph);
+}
+
+.sample-bar b {
+  flex: 1;
+  color: var(--titlebar-text);
+}
+
+.sample-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 9px;
+}
+
+.sample-list {
+  display: block;
+  background: var(--input-bg);
+  border: 1px solid var(--group-border);
+  border-radius: 4px;
+}
+
+.sample-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 7px;
+  border-bottom: 1px solid var(--row-line);
+}
+
+.sample-row:last-child {
+  border-bottom: none;
+}
+
+.sample-row.selected {
+  background: var(--row-selected-bg);
+}
+
+.sample-row.selected::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--row-selected-bar);
+  pointer-events: none;
+}
+
+.sample-name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sample-when,
+.sample-field,
+.sample-status {
+  color: var(--status-text);
+}
+
+.sample-when {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sample-buttons,
+.sample-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sample-answers {
+  justify-content: flex-end;
+}
+
+.sample-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 8px;
+  background: var(--action-bg);
+  border: 1px solid var(--action-border);
+  border-radius: 4px;
+  color: var(--manage-text);
+  white-space: nowrap;
+}
+
+.theme-sample .sample-button {
+  min-width: auto;
+}
+
+.sample-button.info,
+.sample-button.ok {
+  flex: 1 1 auto;
+  font-weight: 700;
+}
+
+.sample-button.info {
+  color: var(--backup-text);
+}
+
+.sample-button.ok {
+  color: var(--restore-text);
+}
+
+.sample-button.save {
+  background: var(--save-bg);
+  border-color: var(--save-border);
+  color: var(--save-text);
+  font-weight: 700;
+}
+
+.sample-button.delete {
+  background: var(--danger-bg);
+  border-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.sample-field {
+  padding: 5px 8px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+}
+
+.sample-message {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  background: var(--dialog-bg);
+  border: 1px solid var(--dialog-border);
+  border-radius: 5px;
+}
+
+.sample-words {
+  color: var(--text);
+}
+
+.sample-warning {
+  color: var(--count-warning);
+  font-size: 12px;
+}
+
+.sample-status {
+  padding: 4px 9px;
+  border-top: 1px solid var(--status-border);
+  font-size: 12px;
+}
+
+/* Where the color under the pointer is: two rings, one is always seen. */
+.theme-sample .marked {
+  outline: 2px solid #ffffff;
+  box-shadow: 0 0 0 4px #1b1f27;
+}
+
+/* ---- "See the window", and the way back from a theme nobody can read ---- */
+.look-bar {
+  position: fixed;
+  bottom: 6px;
+  left: 50%;
+  z-index: 20;
+  padding: 8px;
+  background: var(--dialog-bg);
+  border: 1px solid var(--dialog-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+}
+
+.theme-notice {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--group-border);
+}

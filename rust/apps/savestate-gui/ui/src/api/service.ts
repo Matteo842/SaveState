@@ -57,6 +57,7 @@ import type {
   RestorePreview,
   RestoreRequest,
   ForgetRomFolder,
+  PickedTheme,
   RomFolderRequest,
   RestoreDiskView,
   RunnerState,
@@ -71,6 +72,8 @@ import type {
   SteamCloudStep,
   SteamGameRow,
   ToastArgs,
+  ThemeFile,
+  ThemesInUse,
   UpdateState,
 } from "./types";
 import type { Side } from "../common/themeFile";
@@ -91,6 +94,18 @@ export interface Service {
   deleteBackups(profile: string, archives: string[]): Promise<DeleteReport>;
   /** The side in use; with `id` also the theme of that side. */
   setTheme(side: Side, id?: string): Promise<void>;
+  /** The files as they are: common/theme.ts says which are themes. */
+  userThemes(): Promise<ThemeFile[]>;
+  /** The system window to open files; null for Cancel. */
+  pickThemes(title: string, kind: string): Promise<PickedTheme[] | null>;
+  /** Asks where to save it: the path, or null for Cancel. */
+  exportTheme(title: string, kind: string, name: string, text: string): Promise<string | null>;
+  /** New, or in place of the one with this id. */
+  saveUserTheme(id: string, side: Side, text: string): Promise<ThemesInUse>;
+  deleteUserTheme(id: string): Promise<ThemesInUse>;
+  /** Before it closes, SaveState asks the page (`onCloseAsked`). */
+  setUnsaved(on: boolean): Promise<void>;
+  onCloseAsked(listener: () => void): Promise<() => void>;
   runBackup(request: BackupRequest): Promise<JobReport>;
   previewRestore(request: RestoreRequest): Promise<RestorePreview>;
   /** The disk an xemu profile is restored into; null for the other profiles. */
@@ -328,6 +343,13 @@ async function tauriService(): Promise<Service> {
     setLock: (profile, archive) => call("set_lock", { profile, archive }),
     deleteBackups: (profile, archives) => call("delete_backups", { profile, archives }),
     setTheme: (side, id) => call("set_theme", { theme: side, id: id ?? null }),
+    userThemes: () => call("user_themes"),
+    pickThemes: (title, kind) => call("pick_themes", { title, kind }),
+    exportTheme: (title, kind, name, text) => call("export_theme", { title, kind, name, text }),
+    saveUserTheme: (id, side, text) => call("save_user_theme", { id, side, text }),
+    deleteUserTheme: (id) => call("delete_user_theme", { id }),
+    setUnsaved: (on) => call("set_unsaved", { on }),
+    onCloseAsked: (listener) => listen("close-asked", () => listener()),
     runBackup: (request) => call("run_backup", { request }),
     previewRestore: (request) => call("preview_restore", { request }),
     restoreDisk: (profile) => call("restore_disk", { profile }),

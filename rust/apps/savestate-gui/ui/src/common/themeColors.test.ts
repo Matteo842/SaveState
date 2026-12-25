@@ -2,7 +2,7 @@
 // well everything reads, measured in every theme there is.
 
 import { describe, expect, it } from "vitest";
-import { brightness, contrast, HEX, mix, readable, textOn } from "./colors";
+import { brightness, contrast, HEX, hexOfHsl, hslOf, mix, over, readable, textOn } from "./colors";
 import { THEMES } from "./theme";
 import { BASE_COLORS, type ColorName, DETAILS, FROM_BASE, MAIN_VARIABLES, MARK_CONTRAST, RULES, TEXT_CONTRAST, variablesOf } from "./themeColors";
 import type { Theme } from "./themeFile";
@@ -34,6 +34,17 @@ describe("colors", () => {
     expect(textOn("#ffee00")).toBe("#000000");
     expect(textOn("#000")).toBe("#ffffff");
   });
+  it("go to hue, strength and light and back", () => {
+    for (const hex of ["#000000", "#ffffff", "#808080", "#e5242b", "#0a0b0c", "#4f46e5", "#ffa500", "#123456", "#00ff7f"]) {
+      expect(hexOfHsl(hslOf(hex)), hex).toBe(hex);
+    }
+    expect(hslOf("#ff0000")).toEqual({ hue: 0, strength: 100, light: 50 });
+  });
+  it("seen through are measured over what is behind", () => {
+    expect(over("#ffffff00", "#123456")).toBe("#123456");
+    expect(over("#ffffffff", "#123456")).toBe("#ffffff");
+    expect(over("#abcdef", "#123456")).toBe("#abcdef");
+  });
   it("change only as much as they need to be read", () => {
     expect(readable("#ffffff", "#000000", 4.5)).toBe("#ffffff");
     const blue = readable("#0000ff", "#000000", 4.5);
@@ -63,6 +74,13 @@ describe("the variables of a theme", () => {
     expect(DETAILS.filter((name) => !(name in known))).toEqual([]);
     expect(Object.keys(block("light")).filter((name) => !(name in dark))).toEqual([]);
     expect(FROM_BASE.filter((name) => name in RULES)).toEqual([]);
+  });
+
+  it("do not change when the theme says a color its base already has", () => {
+    for (const base of ["dark", "light"] as const) {
+      expect(variablesOf({ base, colors: { ...BASE_COLORS[base] }, details: {} }), base).toEqual({});
+    }
+    expect(variablesOf({ base: "light", colors: { bar: "#fff" }, details: {} })).toEqual({});
   });
 
   it("change only where a color of the theme is used", () => {

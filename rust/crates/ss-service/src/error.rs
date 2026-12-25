@@ -131,6 +131,14 @@ pub enum ServiceError {
     /// The Steam window: the game was uninstalled in the meantime.
     #[error("the Steam game {0} is not installed")]
     SteamGameNotInstalled(String),
+    /// A theme file longer than a theme can be; it was not read.
+    #[error("{0} is too big for a theme")]
+    ThemeTooBig(PathBuf),
+    /// Not a plain file with text in it, or a name no theme can have.
+    #[error("{0} is not a theme file")]
+    NotATheme(PathBuf),
+    #[error("there are already {0} themes")]
+    TooManyThemes(usize),
     /// Importing the configuration from the `.savestate` mirror, or
     /// switching portable mode, cannot be done (the reason in English, for
     /// the log).
@@ -251,6 +259,9 @@ impl ServiceError {
             Self::GroupWithoutMembers => "groupWithoutMembers",
             Self::SteamNotFound => "steamNotFound",
             Self::SteamGameNotInstalled(_) => "steamGameNotInstalled",
+            Self::ThemeTooBig(_) => "themeTooBig",
+            Self::NotATheme(_) => "notATheme",
+            Self::TooManyThemes(_) => "themeTooMany",
             Self::Config { problem, .. } => problem.code(),
         }
     }

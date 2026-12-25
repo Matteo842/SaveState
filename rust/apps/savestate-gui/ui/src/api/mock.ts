@@ -15,14 +15,16 @@
 //   ?tray=off          "Minimize to tray" starts off
 //   ?auto=other|failed another SaveState holds the scheduler, or it broke
 //   ?autostart=sandbox|unsupported|taskmanager|copy   the startup entry
+//   ?themes=... ?pick=...   the themes of the user: mockThemes.ts
 //   ?start=... ?update=... ?log   the start, the updates, the log: mockSetup.ts
 
 import { tr } from "../common/i18n";
-import { DARK, showTheme, type ThemeChoice, THEMES } from "../common/theme";
+import { DARK, showTheme, type ThemeChoice, THEMES, userThemes } from "../common/theme";
 import { mockCloud } from "./mockCloud";
 import { mockController } from "./mockController";
 import { mockGames, mockGamesDrop } from "./mockGames";
 import { mockSetup } from "./mockSetup";
+import { mockThemes } from "./mockThemes";
 import { mockToasts } from "./mockToasts";
 import type { Service } from "./service";
 import type {
@@ -146,11 +148,13 @@ function makeBackup(name: string, time: number): BackupRow {
   };
 }
 
+const themeCalled = (id: string | null) => [...THEMES, ...userThemes()].find((one) => one.id === id) ?? DARK;
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function mockService(): Service {
   // For tools/cut-texts.mjs, which looks for buttons by their English text.
-  Object.assign(window, { tr, showTheme: (id: string) => showTheme(THEMES.find((one) => one.id === id) ?? DARK) });
+  Object.assign(window, { tr, showTheme: (id: string) => showTheme(themeCalled(id)) });
   const backups = new Map<string, BackupRow[]>();
   const favorites = new Map<string, boolean>();
   for (const profile of PROFILES) {
@@ -188,9 +192,11 @@ export function mockService(): Service {
   };
   const savePath = (name: string) => `C:\\Users\\Player\\AppData\\Roaming\\${name}`;
   const emit = (event: ServiceEvent) => listeners.forEach((listener) => listener(event));
+  const themes: ThemeChoice = { side: "dark", dark: "dark", light: "light" };
+  const ownThemes = mockThemes(choice, themes);
   // ?theme=light, or the id of another theme (?theme=oled).
-  const askedTheme = THEMES.find((one) => one.id === new URLSearchParams(location.search).get("theme")) ?? DARK;
-  const themes: ThemeChoice = { side: askedTheme.base, dark: "dark", light: "light", [askedTheme.base]: askedTheme.id };
+  const askedTheme = themeCalled(choice.get("theme"));
+  Object.assign(themes, { side: askedTheme.base, [askedTheme.base]: askedTheme.id });
 
   const rowOf = (profile: MockProfile): ProfileRow => {
     const own = (name: string) => backups.get(name) ?? [];
@@ -407,6 +413,7 @@ export function mockService(): Service {
   });
 
   return {
+    ...ownThemes,
     real: false,
     windowReady: async () => {
       if (choice.get("notify") === "missing") showMissingNotices();

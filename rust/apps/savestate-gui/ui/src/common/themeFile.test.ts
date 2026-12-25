@@ -8,6 +8,8 @@ describe("a theme file", () => {
   it("needs only a format, an id, a name and a base", () => {
     expect(readTheme(GOOD)).toEqual({
       theme: { id: "night", name: "Night", author: null, base: "dark", icons: "classic", colors: {}, details: {} },
+      refusal: null,
+      leftOut: 0,
       problems: [],
     });
   });

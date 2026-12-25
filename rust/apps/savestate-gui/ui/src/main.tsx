@@ -12,6 +12,7 @@ import "./MainWindow.css";
 import "./dialogs/Dialog.css";
 import "./dialogs/GameDialogs.css";
 import "./Panels.css";
+import "./Themes.css";
 import "./cloud_utils/Cloud.css";
 import "./Setup.css";
 import "./controller/Controller.css";
@@ -21,7 +22,7 @@ import { errorHtml } from "./common/errors";
 import { picturesInView } from "./common/firstDrawing";
 import { initLanguage } from "./common/i18n";
 import { setLogWriter } from "./common/log";
-import { choiceOf, showTheme, themeOf } from "./common/theme";
+import { choiceOf, setUserThemes, showTheme, themeOf } from "./common/theme";
 import { followController } from "./gui_components/ControllerPanel";
 import { firstList, Startup } from "./Startup";
 
@@ -65,7 +66,15 @@ async function start() {
   let asks = true;
   let home = false;
   try {
-    const info = await service.appInfo();
+    const [info, themeFiles] = await Promise.all([
+      service.appInfo(),
+      // Without them SaveState starts all the same, Dark or Light.
+      service.userThemes().catch((error) => {
+        service.logMessage("error", `themes: ${asErrorView(error).message}`).catch(() => {});
+        return [];
+      }),
+    ]);
+    setUserThemes(themeFiles);
     showTheme(themeOf(choiceOf(info)));
     // Together: none needs the others. The rows are used only when there is
     // nothing to ask.
