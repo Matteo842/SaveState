@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Service } from "../api/service";
 import type { ProfileRow } from "../api/types";
-import { LIST_WAIT_MS, picturesInView, PICTURES_WAIT_MS, readFirstList } from "./firstDrawing";
+import { LIST_WAIT_MS, PAINT_WAIT_MS, painted, picturesInView, PICTURES_WAIT_MS, readFirstList } from "./firstDrawing";
 
 const row = (backupCount: number): ProfileRow => ({
   id: "1",
@@ -34,6 +34,30 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
   document.body.replaceChildren();
+});
+
+describe("the first drawing", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // WebKit on Linux: the window stayed hidden for ever.
+  it("does not wait for ever when a hidden window is not drawn", async () => {
+    let done = 0;
+    vi.stubGlobal("requestAnimationFrame", (draw: () => void) => setTimeout(draw, 10));
+    void painted().then(() => (done = 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(done).toBe(1);
+
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    void painted().then(() => (done = 2));
+    await vi.advanceTimersByTimeAsync(PAINT_WAIT_MS - 1);
+    expect(done).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(2);
+    // Known by now: no second wait.
+    void painted().then(() => (done = 3));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(3);
+  });
 });
 
 describe("the list of the first drawing", () => {

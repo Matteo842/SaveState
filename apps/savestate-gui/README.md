@@ -728,6 +728,8 @@ chiama `window_ready`. Quello che può andare piano non la trattiene
 
 - backup non contati entro 400 ms (disco lento): l'elenco compare senza i
   numeri, che arrivano dopo nel posto già tenuto libero;
+- pagina non disegnata entro 250 ms: su Linux WebKit non disegna una finestra
+  nascosta, quindi la finestra compare lo stesso (prima restava nascosta);
 - icone non pronte entro 400 ms (la prima volta si leggono dal programma del
   gioco): arrivano dopo, anche loro nel loro posto;
 - backup automatico, controllo degli aggiornamenti e cloud partono quando la

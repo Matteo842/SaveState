@@ -11,6 +11,8 @@ import type { ProfileRow } from "../api/types";
 export const LIST_WAIT_MS = 400;
 /** The icon of a game is read from its program the first time. */
 export const PICTURES_WAIT_MS = 400;
+/** The page is drawn in some milliseconds, where a hidden window is drawn. */
+export const PAINT_WAIT_MS = 250;
 
 /** The rows the Home starts with. */
 export interface FirstList {
@@ -29,6 +31,17 @@ export async function readFirstList(service: Service, asked = service.listProfil
   const rows = await Promise.race([asked, later(LIST_WAIT_MS)]);
   if (rows) return { rows, counted: null };
   return { rows: await service.listProfiles(true), counted: asked };
+}
+
+let hiddenIsDrawn = true;
+
+/** Waits until the page is drawn. On Linux WebKit draws nothing while the
+ *  window is hidden, and the window waits for this to appear: after
+ *  `PAINT_WAIT_MS` it appears anyway, and nobody waits a second time. */
+export async function painted(): Promise<void> {
+  if (!hiddenIsDrawn) return;
+  const drawn = new Promise<true>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+  hiddenIsDrawn = (await Promise.race([drawn, later(PAINT_WAIT_MS)])) === true;
 }
 
 /** Waits for the pictures in view. A picture that cannot be read counts as

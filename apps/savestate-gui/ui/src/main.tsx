@@ -19,7 +19,7 @@ import "./controller/Controller.css";
 import { getService, type Service } from "./api/service";
 import { asErrorView, type ErrorView } from "./api/types";
 import { errorHtml } from "./common/errors";
-import { picturesInView } from "./common/firstDrawing";
+import { painted, picturesInView } from "./common/firstDrawing";
 import { initLanguage } from "./common/i18n";
 import { setLogWriter } from "./common/log";
 import { choiceOf, setUserThemes, showTheme, themeOf } from "./common/theme";
@@ -38,10 +38,6 @@ function StartError({ error }: { error: ErrorView }) {
       ))}
     </div>
   );
-}
-
-function afterFirstPaint(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
 /** The errors of the page go to the log too. */
@@ -99,9 +95,9 @@ async function start() {
     asks = true;
     root.render(<StartError error={asErrorView(error)} />);
   }
-  await afterFirstPaint();
+  await painted();
   const pictures = await picturesInView();
-  await afterFirstPaint();
+  await painted();
   phase(`the page is drawn, ${pictures.ready} of ${pictures.all} pictures ready`);
   const millis = await service.windowReady(asks).catch(() => -1);
   console.info(`window ready after ${millis} ms`);
