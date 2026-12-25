@@ -10,6 +10,7 @@ import {
   formatDateTime,
   formatSize,
   parseLocal,
+  withoutTags,
 } from "./format";
 import { initLanguage } from "./i18n";
 
@@ -126,5 +127,15 @@ describe("the age of a backup", () => {
       expect(age("2026-12-12T10:00:00")).toBe(justNow);
       expect(age("2026-12-11T09:00:00")).toBe(yesterday);
     });
+  });
+});
+
+describe("withoutTags", () => {
+  it("keeps the text between the tags, and what is not a tag", () => {
+    expect(withoutTags("<b>Restore</b> 3 < 5 files<br>now")).toBe("Restore 3 < 5 filesnow");
+  });
+
+  it("leaves no tag made of the pieces around another one", () => {
+    expect(withoutTags("<scr<i>ipt>text</scr</i>ipt>")).toBe("text");
   });
 });

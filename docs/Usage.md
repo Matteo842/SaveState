@@ -15,7 +15,7 @@
    * Click **Backup** to back it up.
    * Click **Restore** to restore from a previous backup.
    * Click **Manage Backups** to view and delete specific backup archives for that profile.
-   * **Right-click** on a profile to access the context menu: edit profile settings or create a desktop shortcut for quick backups (see below).
+   * **Right-click** on a profile to access the context menu: edit profile settings, upload its backups to the cloud (once a cloud service is set up) or create a desktop shortcut for quick backups (see below).
    * To delete a profile, select it and click the **trash icon** that appears on the right (this does not delete existing backup files).
 5. **Other Actions:**
    * Use **Open Backup Folder** to quickly open the base backup location in your file manager.

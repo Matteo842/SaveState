@@ -35,6 +35,8 @@ export function visibleSelection(rows: ProfileRow[], selection: Selection): Sele
 
 interface Props {
   rows: ProfileRow[];
+  /** Also the rows the search hides: the columns do not move with it. */
+  allRows?: ProfileRow[];
   /** The backups of the rows are still being counted: their texts come later. */
   counting?: boolean;
   selection: Selection;
@@ -80,6 +82,7 @@ export function nextSelection(
 
 export function ProfileListManager({
   rows,
+  allRows,
   counting,
   selection,
   onSelectionChange,
@@ -97,7 +100,7 @@ export function ProfileListManager({
   const scroller = useRef<HTMLDivElement>(null);
   const multi = selection.ids.length > 1;
   const infos = useBackupInfo(rows);
-  useInfoWidth(scroller, infos);
+  useInfoWidth(scroller, useBackupInfo(allRows ?? rows));
 
   // Keep the anchor row in view when the arrow keys move it.
   useEffect(() => {

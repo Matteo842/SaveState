@@ -1,14 +1,17 @@
 // What cut-texts.mjs looks at. `steps`, `helpers` and `scan` run in the page
 // (they are sent as text), so they use nothing from outside themselves.
 
-const DROP = (names) => `async (h) => { await h.home(); h.drop(${JSON.stringify(names)}); await h.shown(".dialog"); }`;
+/** A value as JavaScript source: safe also inside a page. */
+const quoted = (value) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (one) => `\\u${one.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+const DROP = (names) => `async (h) => { await h.home(); h.drop(${quoted(names)}); await h.shown(".dialog"); }`;
 const MENU = (row, label, then = "") =>
-  `async (h) => { await h.home(); await h.menu(${JSON.stringify(row)}); await h.press(${JSON.stringify(label)}); ${then} }`;
-const HOME = (label, then = "") => `async (h) => { await h.home(); await h.press(${JSON.stringify(label)}); ${then} }`;
+  `async (h) => { await h.home(); await h.menu(${quoted(row)}); await h.press(${quoted(label)}); ${then} }`;
+const HOME = (label, then = "") => `async (h) => { await h.home(); await h.press(${quoted(label)}); ${then} }`;
 const GAMES = (names) => DROP(names).replace(".dialog", ".games-page");
 /** The cloud panel with a service chosen. */
 const CLOUD = (provider, then) =>
-  `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${JSON.stringify(provider)}); await h.sleep(100); ${then} }`;
+  `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${quoted(provider)}); await h.sleep(100); ${then} }`;
 const CONFIG = (provider, then = "") => CLOUD(provider, `h.click(await h.shown(".cloud-configure:enabled")); await h.shown(".cloud-dialog"); ${then}`);
 const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
 const START = `async (h) => { await h.shown(".dialog"); }`;
@@ -16,7 +19,7 @@ const START = `async (h) => { await h.shown(".dialog"); }`;
 const THEMES = (then) =>
   `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); ${then} }`;
 const THEME = (name, then) =>
-  THEMES(`h.click([...document.querySelectorAll(".theme-card")].find((one) => one.querySelector(".theme-title").textContent.startsWith(${JSON.stringify(name)}))); await h.sleep(60); ${then}`);
+  THEMES(`h.click([...document.querySelectorAll(".theme-card")].find((one) => one.querySelector(".theme-title").textContent.startsWith(${quoted(name)}))); await h.sleep(60); ${then}`);
 const EDITOR = (then = "") => THEMES(`await h.press("Create theme..."); await h.shown(".theme-editor"); ${then}`);
 /** Opens the sliders of a color, in view. */
 const COLOR = (name) =>

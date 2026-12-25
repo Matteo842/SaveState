@@ -4,6 +4,8 @@
 // its own (dialogs/ReleaseNotes.tsx). HTML tags are left out, pictures are
 // not loaded, and only `https` links can be clicked.
 
+import { withoutTags } from "./format";
+
 export type Inline =
   | { type: "text"; text: string }
   | { type: "code"; text: string }
@@ -31,8 +33,7 @@ export function isWebPage(url: string): boolean {
 
 /** Comments, tags (their text stays) and the usual entities. */
 function withoutHtml(line: string): string {
-  return line
-    .replace(/<\/?[a-z][^<>]*>/gi, "")
+  return withoutTags(line)
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')

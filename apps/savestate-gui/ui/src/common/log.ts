@@ -3,6 +3,7 @@
 // go through ss-log, which removes the secrets.
 
 import type { LogLevel } from "../api/types";
+import { withoutTags } from "./format";
 
 type Write = (level: LogLevel, text: string) => void;
 
@@ -19,9 +20,7 @@ export function logLine(level: LogLevel, text: string): void {
 
 /** A text of a message box as one line: no tags, no line breaks. */
 export function oneLine(text: string): string {
-  return text
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<\/?[a-z][^>]*>/gi, "")
+  return withoutTags(text.replace(/<br\s*\/?>/gi, " "))
     .replace(/\s+/g, " ")
     .trim();
 }

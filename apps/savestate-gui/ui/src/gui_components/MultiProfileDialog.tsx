@@ -11,7 +11,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import type { ExistingProfile, GameAnalyzed, GameSource } from "../api/types";
+import type { ExistingProfile, FoundPath, GameAnalyzed, GameSource } from "../api/types";
 import { asErrorView } from "../api/types";
 import { errorBox } from "../common/errors";
 import { folderKey, pathParts } from "../common/format";
@@ -140,15 +140,18 @@ function explanation(phase: Phase, source: GameSource): string {
     : tr("Click 'Start Analysis' to scan for save paths. You can remove items you don't want before starting.");
 }
 
-function FoundPathText({ path, warning }: { path: string; warning: string }) {
-  const [head, tail] = pathParts(path);
+/** Shortened as in "Confirm Save Path" (setting "Shorten paths"): the service
+ *  splits the path, the whole one is in the tooltip. */
+function FoundPathText({ found, warning }: { found: FoundPath; warning: string }) {
+  const [head, tail] = pathParts(found.rest);
   return (
-    <span className="game-row-path" title={path}>
+    <span className="game-row-path" title={found.path}>
       {warning && (
         <span className="game-row-warning" role="img" title={warning} aria-label={warning}>
           <WarningGlyph size={16} />
         </span>
       )}
+      {found.prefix && <b className="path-prefix">{found.prefix}</b>}
       <span className="path-head">{head}</span>
       <span className="path-tail">{tail}</span>
     </span>
@@ -196,7 +199,7 @@ const Row = memo(function Row({
           </span>
         )}
       </span>
-      {result?.found && <FoundPathText path={result.found.path} warning={warning} />}
+      {result?.found && <FoundPathText found={result.found} warning={warning} />}
       {started && !result?.found && (
         <span className={`game-row-path ${result ? "missing" : "waiting"}`}>
           {result ? tr("(No path found)") : searching ? tr("Analyzing...") : ""}

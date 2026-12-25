@@ -15,7 +15,7 @@ SaveState 4 is written in **Rust**; its window is a **React** page shown by [Tau
 - **Linux** (Ubuntu 22.04 or newer):
 
 ```bash
-sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev libudev-dev patchelf file
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev libudev-dev libayatana-appindicator3-dev patchelf file
 ```
 
 ## Build

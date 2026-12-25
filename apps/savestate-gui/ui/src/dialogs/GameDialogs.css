@@ -257,6 +257,10 @@
   flex: 0 1 auto;
 }
 
+.path-prefix {
+  flex: none;
+}
+
 .path-tail {
   flex: none;
   max-width: 75%;

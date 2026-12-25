@@ -20,6 +20,7 @@ import type {
   UpdateState,
 } from "./api/types";
 import { asErrorView } from "./api/types";
+import { cloudError } from "./cloud_utils/cloudMessages";
 import { CloudPanel } from "./cloud_utils/CloudPanel";
 import { useCloud } from "./cloud_utils/useCloud";
 import type { FirstList } from "./common/firstDrawing";
@@ -1100,6 +1101,15 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
         await ask({ title: tr("No Backups"), text: tr("<b>The selected profiles have no backups yet.</b> Make a backup, then upload it."), rich: true, icon: "information" });
         return;
       }
+      if (cloud.connection !== "on") {
+        setStatus(tr("Connecting..."));
+        const problem = await cloud.connect();
+        if (problem) {
+          setStatus(tr("Connection Failed"));
+          await ask({ title: tr("Connection Failed"), text: cloudError(cloud.provider, problem), rich: true, icon: "warning" });
+          return;
+        }
+      }
       setUploadingIds(selectedRows.map((row) => row.id));
       await cloud.transferNow("upload", folders);
     } catch (error) {
@@ -1279,6 +1289,7 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
             ) : (
               <ProfileListManager
                 rows={visibleRows}
+                allRows={profiles}
                 counting={counting}
                 selection={selection}
                 onSelectionChange={setSelection}
@@ -1450,7 +1461,7 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
         <ProfileContextMenu
           row={menu.row}
           selectionCount={selection.ids.includes(menu.row.id) ? selection.ids.length : 1}
-          cloud={cloud.connection !== "on" ? "off" : cloudBusy ? "busy" : "ready"}
+          cloud={!cloud.usable ? "off" : cloudBusy || cloud.connection === "connecting" ? "busy" : "ready"}
           x={menu.x}
           y={menu.y}
           actions={menuActions}

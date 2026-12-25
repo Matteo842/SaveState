@@ -65,6 +65,8 @@ export interface Cloud {
   setup: CloudSetupView | null;
   provider: ProviderId;
   connection: Connection;
+  /** The active service is set up: connected, or ready to connect. */
+  usable: boolean;
   /** The backup folders of this computer; null while they are read. */
   local: CloudLocalView | null;
   /** The folders in the cloud; null when not connected. */
@@ -101,6 +103,13 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
   const [signIn, setSignIn] = useState<GoogleAddress | null>(null);
   /** Grows at each change of connection: an answer of an older one is dropped. */
   const turn = useRef(0);
+  /** `remote` at once, also for who called `connect` before the page was
+   *  drawn again: "Upload to Cloud" checks the room right after it. */
+  const listed = useRef<CloudFolderRow[] | null>(null);
+  const showRemote = useCallback((folders: CloudFolderRow[] | null) => {
+    listed.current = folders;
+    setRemote(folders);
+  }, []);
   const readings = useRef({ asked: 0, shown: 0 });
   const running = useRef(false);
   const signInCancelled = useRef(false);
@@ -157,8 +166,8 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
   const drop = useCallback(() => {
     turn.current += 1;
     setConnection("off");
-    setRemote(null);
-  }, []);
+    showRemote(null);
+  }, [showRemote]);
 
   const connect = useCallback(async () => {
     const mine = ++turn.current;
@@ -168,7 +177,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       if (mine !== turn.current) return null;
       await loadLocal();
       if (mine !== turn.current) return null;
-      setRemote(folders);
+      showRemote(folders);
       setConnection("on");
       return null;
     } catch (error) {
@@ -176,10 +185,10 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       addLog(`cloud: ${problem.message}`);
       if (mine !== turn.current) return null;
       setConnection("off");
-      setRemote(null);
+      showRemote(null);
       return problem;
     }
-  }, [service, addLog, loadLocal]);
+  }, [service, addLog, loadLocal, showRemote]);
 
   const refresh = async () => {
     void loadLocal();
@@ -188,7 +197,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     try {
       const folders = await service.cloudFolders();
       await loadLocal();
-      if (mine === turn.current) setRemote(folders);
+      if (mine === turn.current) showRemote(folders);
       return null;
     } catch (error) {
       const problem = asErrorView(error);
@@ -261,7 +270,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
   /** Enough room under the limit of the cloud settings, or a yes. */
   const roomForUpload = async (settings: CloudSetupView | null) => {
     const sync = settings?.sync;
-    const check = storageCheck(remote, sync?.maxCloudStorageEnabled ? sync.maxCloudStorageGb : null);
+    const check = storageCheck(listed.current, sync?.maxCloudStorageEnabled ? sync.maxCloudStorageGb : null);
     if (check.state === "ok") return true;
     if (check.state === "reached") {
       await ask({
@@ -408,7 +417,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       running.current = false;
       setTransfer(null);
     }
-    void refresh();
+    void latestRefresh.current();
     if (kind === "download") reloadProfiles();
     const result = await words();
     const text = plainText(result.text);
@@ -435,6 +444,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     setup,
     provider,
     connection,
+    usable: connection === "on" || (setup?.configured.includes(provider) ?? false),
     local,
     remote,
     needsSetup,

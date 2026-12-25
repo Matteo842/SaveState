@@ -32,6 +32,16 @@ export function pathParts(path: string): [string, string] {
   return [parts.join(""), tail];
 }
 
+/** Without the HTML tags; the text between them stays. Again until nothing
+ *  changes: what is left around a tag must not become a new one. */
+export function withoutTags(text: string): string {
+  for (let left = text; ; ) {
+    const next = left.replace(/<\/?[a-z][^<>]*>/gi, "");
+    if (next === left) return next;
+    left = next;
+  }
+}
+
 /** A folder to compare, as Windows does: capital letters, the kind of slash
  *  and one at the end do not count. The folders above it are its starts at
  *  each "/". */

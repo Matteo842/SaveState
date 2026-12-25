@@ -36,7 +36,8 @@ interface Props {
   row: ProfileRow;
   /** Number of selected rows (3.x shows "Create Group" with more than one). */
   selectionCount: number;
-  /** "Upload to Cloud": missing without a connection, grey during a transfer. */
+  /** "Upload to Cloud": missing when no cloud is set up, grey during a
+   *  transfer. Without a connection it connects first (3.x hid it). */
   cloud: "off" | "ready" | "busy";
   x: number;
   y: number;

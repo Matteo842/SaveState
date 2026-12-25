@@ -470,7 +470,8 @@ button:disabled .inline-svg {
   overflow-x: hidden;
   /* The sticky header covers the top: a row scrolled into view stops below it. */
   scroll-padding-top: 36px;
-  padding: 2px 3px;
+  /* Nothing above the header: it would move by that much when the list scrolls. */
+  padding: 0 3px 2px;
   background: var(--input-bg);
   border: 1px solid var(--list-border);
   border-radius: 3px;
@@ -488,7 +489,7 @@ button:disabled .inline-svg {
 
 .profile-header {
   position: sticky;
-  top: -2px;
+  top: 0;
   z-index: 1;
   height: 36px;
   background: var(--header-bg);
