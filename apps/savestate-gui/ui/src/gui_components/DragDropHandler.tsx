@@ -7,6 +7,7 @@
 // and leave events are counted, so moving over child elements does not make
 // it flicker (the 3.x problem, 08 §21).
 
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
 import type { DropArgs } from "../api/types";
@@ -86,11 +87,38 @@ export function DragDropOverlay({ service, enabled, onDrop }: Props) {
     document.addEventListener("dragover", onOver);
     document.addEventListener("dragleave", onLeave);
     document.addEventListener("drop", onDropEvent);
+
+    // On Linux (WebKit2GTK 4.1), Tauri's native drag-and-drop handler stays
+    // enabled so real file paths arrive even when HTML5 DataTransfer is empty.
+    let unlistenPromise = getCurrentWebview().onDragDropEvent((event) => {
+      if (!state.enabled || state.handling) return;
+      if (event.payload.type === "enter" || event.payload.type === "over") {
+        setVisible(true);
+      } else if (event.payload.type === "leave") {
+        setVisible(false);
+      } else if (event.payload.type === "drop") {
+        state.depth = 0;
+        setVisible(false);
+        const paths = event.payload.paths;
+        if (paths.length === 0) return;
+        state.handling = true;
+        void service.showWindow().catch(() => {});
+        void (async () => {
+          try {
+            await state.onDrop({ text: null, paths, uris: [] });
+          } finally {
+            state.handling = false;
+          }
+        })();
+      }
+    }).catch(() => () => {});
+
     return () => {
       document.removeEventListener("dragenter", onEnter);
       document.removeEventListener("dragover", onOver);
       document.removeEventListener("dragleave", onLeave);
       document.removeEventListener("drop", onDropEvent);
+      void unlistenPromise.then((unlisten) => unlisten());
     };
   }, [service]);
 
