@@ -14,6 +14,8 @@ pub mod urlsplit;
 
 use std::collections::BTreeMap;
 
+use crate::flatpak;
+
 /// The environment variables a function may read, passed in explicitly so
 /// tests never depend on the real environment (`os.environ` in 3.x).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -25,7 +27,8 @@ pub struct Environ {
 
 impl Environ {
     /// The variables of this process. Names or values that are not valid
-    /// UTF-8 are skipped.
+    /// UTF-8 are skipped. Inside a Flatpak the folders are the user's, not
+    /// the private ones of the sandbox (see [`crate::flatpak`]).
     pub fn from_process() -> Self {
         let mut environ = Self {
             vars: BTreeMap::new(),
@@ -34,6 +37,16 @@ impl Environ {
         for (name, value) in std::env::vars_os() {
             if let (Some(name), Some(value)) = (name.to_str(), value.to_str()) {
                 environ.set(name, value);
+            }
+        }
+        if flatpak::is_inside() {
+            for name in flatpak::PRIVATE_FOLDERS {
+                environ.remove(name);
+                if let Some(value) = flatpak::host_var(name)
+                    && let Some(value) = value.to_str()
+                {
+                    environ.set(name, value);
+                }
             }
         }
         environ

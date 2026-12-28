@@ -93,6 +93,9 @@ impl UpdateError {
             Self::NotInstallable(NotInstallable::Managed {
                 manager: Manager::MicrosoftStore,
             }) => "updateStore",
+            Self::NotInstallable(NotInstallable::Managed {
+                manager: Manager::Flatpak,
+            }) => "updateFlatpak",
             Self::NotInstallable(NotInstallable::Managed { .. }) => "updateManaged",
             Self::NotInstallable(_) => "updateNotInstallable",
             Self::NoPublicKey | Self::BadPublicKey(_) => "updateNoKey",

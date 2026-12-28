@@ -28,7 +28,7 @@ A user-friendly GUI for **Windows** and **Linux** to back up and restore video g
 - **Deep emulator support** — RetroArch, Dolphin, ares, and many more with guided setup where it helps
 - **Automatic backup** of a game when you close it, or at regular intervals
 - **Themes** — dark, light, OLED black, or [your own](docs/themes.md)
-- **Per-profile settings**, controller support, minimize to tray, portable mode, 9 languages, and Linux AppImage
+- **Per-profile settings**, controller support, minimize to tray, portable mode, 9 languages, and Linux AppImage and Flatpak
 
 ## Supported Emulators
 
@@ -68,6 +68,14 @@ winget install Matteo842.SaveState
 chmod +x SaveState*.AppImage
 ./SaveState*.AppImage
 ```
+
+Or as a Flatpak: download `SaveState_vX.X.X.flatpak` from the same page, then:
+
+```bash
+flatpak install --user ./SaveState*.flatpak
+```
+
+The Flatpak version cannot see which programs are open, so the automatic backup "When the game is closed" does not work there: use "When save files change". It sees your home folder and the disks in `/media`, `/run/media` and `/mnt`; for another folder run `flatpak override --user --filesystem=/your/folder io.github.Matteo842.SaveState`.
 
 **Coming from SaveState 3?** Replace the old program with the new one: your profiles, backups and settings are kept. See [what changes](docs/release-notes/4.0.0.md#coming-from-savestate-3).
 

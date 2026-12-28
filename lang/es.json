@@ -1539,6 +1539,7 @@
   "The new version is not ready for this computer yet. Try again later.": "La nueva versión aún no está lista para este equipo. Inténtalo más tarde.",
   "This copy of SaveState cannot verify updates, so it never installs them by itself.": "Esta copia de SaveState no puede verificar las actualizaciones, así que nunca las instala por sí misma.",
   "SaveState was installed from the Microsoft Store, which updates it by itself. A new version can arrive there a few days later.": "SaveState se instaló desde Microsoft Store, que lo actualiza por sí sola. Una nueva versión puede llegar allí unos días después.",
+  "SaveState was installed from a .flatpak file. To update it, download the new .flatpak from the GitHub page and open it.": "SaveState se instaló desde un archivo .flatpak. Para actualizarlo, descarga el nuevo .flatpak desde la página de GitHub y ábrelo.",
   "SaveState was installed with a package manager. To update it, run this command:": "SaveState se instaló con un gestor de paquetes. Para actualizarlo, ejecuta este comando:",
   "SaveState cannot replace itself in this folder.": "SaveState no puede reemplazarse a sí mismo en esta carpeta.",
   "The downloaded file is damaged or not genuine, so it was not installed.": "El archivo descargado está dañado o no es auténtico, así que no se ha instalado.",

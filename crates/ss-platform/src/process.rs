@@ -8,7 +8,8 @@
 //! - Linux: `/proc/<pid>/comm` and the program of `/proc/<pid>/cmdline`,
 //!   so both the short name and the full executable name match. Wine and
 //!   Proton games show up with Windows paths (`Z:\Games\Game.exe`).
-//! - Other systems: [`ProcessError::Unsupported`].
+//! - Inside a Flatpak only the programs of the sandbox can be seen, never a
+//!   game: [`ProcessError::Unsupported`], as on other systems.
 //!
 //! Every name is normalized with [`normalize_process_name`].
 
@@ -118,8 +119,8 @@ pub fn normalize_process_name(name: &str) -> String {
 }
 
 /// Whether [`SystemProcesses`] can read the list on this system.
-pub const fn is_supported() -> bool {
-    cfg!(any(windows, target_os = "linux"))
+pub fn is_supported() -> bool {
+    cfg!(any(windows, target_os = "linux")) && !ss_sources::flatpak::is_inside()
 }
 
 /// The real process list of this computer.
@@ -214,11 +215,17 @@ impl ProcessList for SystemProcesses {
 
     #[cfg(target_os = "linux")]
     fn running_names(&self) -> Result<BTreeSet<String>, ProcessError> {
+        if !is_supported() {
+            return Err(ProcessError::Unsupported);
+        }
         ProcFs::system().running_names()
     }
 
     #[cfg(target_os = "linux")]
     fn running_programs(&self) -> Result<Vec<RunningProgram>, ProcessError> {
+        if !is_supported() {
+            return Err(ProcessError::Unsupported);
+        }
         ProcFs::system().running_programs()
     }
 

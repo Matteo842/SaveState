@@ -1539,6 +1539,7 @@
   "The new version is not ready for this computer yet. Try again later.": "このコンピューター向けの新しいバージョンはまだ用意されていません。しばらくしてからもう一度お試しください。",
   "This copy of SaveState cannot verify updates, so it never installs them by itself.": "この SaveState は更新の正当性を確認できないため、自動ではインストールしません。",
   "SaveState was installed from the Microsoft Store, which updates it by itself. A new version can arrive there a few days later.": "SaveState は Microsoft Store からインストールされており、ストアが自動で更新します。新しいバージョンは数日遅れて届くことがあります。",
+  "SaveState was installed from a .flatpak file. To update it, download the new .flatpak from the GitHub page and open it.": "SaveState は .flatpak ファイルからインストールされています。更新するには、GitHub のページから新しい .flatpak をダウンロードして開いてください。",
   "SaveState was installed with a package manager. To update it, run this command:": "SaveState はパッケージマネージャーでインストールされています。更新するには次のコマンドを実行してください：",
   "SaveState cannot replace itself in this folder.": "このフォルダーでは SaveState 自身を置き換えられません。",
   "The downloaded file is damaged or not genuine, so it was not installed.": "ダウンロードしたファイルが破損しているか正規のものではないため、インストールしませんでした。",

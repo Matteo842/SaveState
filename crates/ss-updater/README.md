@@ -15,8 +15,9 @@ nessuna firma (analisi 01, Sicurezza 3).
 2. **Tipo di installazione** (`install::detect`):
    - Windows, `SaveState.exe` in una cartella scrivibile → si aggiorna da solo;
    - Linux, file `.AppImage` (`$APPIMAGE`) in una cartella scrivibile → si aggiorna da solo;
-   - Flatpak, Snap, WinGet → no: si indica il comando
-     (`flatpak update …`, `snap refresh`, `winget upgrade Matteo842.SaveState`);
+   - Snap, WinGet → no: si indica il comando
+     (`snap refresh`, `winget upgrade Matteo842.SaveState`);
+   - Flatpak → no: è un file della release, si scarica e si apre quello nuovo;
    - build di sviluppo, nome diverso, cartella in sola lettura → no, con il motivo.
 3. **Preparazione** (`Updater::prepare`): scarica il file del sistema
    (`SaveState_v<versione>_Win.zip` o `SaveState_v<versione>.AppImage`) e la

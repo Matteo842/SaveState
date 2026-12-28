@@ -147,7 +147,8 @@ primo avvio e log).
   Il controllo automatico parte dopo che la finestra è pronta e tace se non
   c'è rete. "Installa e riavvia" si rifiuta, dicendolo, durante un backup, un
   ripristino o un trasferimento. Se la versione nuova non parte, torna
-  quella di prima. Flatpak, Snap e WinGet mostrano il loro comando.
+  quella di prima. Snap e WinGet mostrano il loro
+  comando, il Flatpak dice di scaricare il file nuovo.
 - Primo avvio: cartella dei backup, lingua e impostazioni; se nella cartella
   c'è già una configurazione propone di riprenderla. Una configurazione della
   3.x non è un primo avvio.

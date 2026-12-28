@@ -153,9 +153,9 @@ export function mockSetup(
         ? {
             canInstall: false,
             program: "/app/bin/savestate",
-            problemCode: "updateManaged",
+            problemCode: "updateFlatpak",
             problem: "installed with Flatpak",
-            managerCommand: "flatpak update io.github.Matteo842.SaveState",
+            managerCommand: null,
           }
         : wanted === "nokey"
           ? { canInstall: false, program: null, problemCode: "updateNoKey", problem: "no key", managerCommand: null }

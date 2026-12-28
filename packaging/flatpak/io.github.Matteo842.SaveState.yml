@@ -1,0 +1,69 @@
+# The Flatpak of SaveState. It packs the program already built for the
+# AppImage: build.sh puts it, and the other files, next to this one.
+id: io.github.Matteo842.SaveState
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: SaveState
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # Graphics and controllers. "input", only for the controllers, does not
+  # exist in the Flatpak 1.14 of Ubuntu 24.04 and Mint 22.
+  - --device=all
+  # Steam store, cloud services, updates.
+  - --share=network
+
+  # The saves are anywhere in the home folder, and are written back by a restore.
+  - --filesystem=home
+  # The saves of the games and emulators installed as Flatpaks ("home" leaves them out).
+  - --filesystem=~/.var/app
+  # Other disks and memory cards.
+  - --filesystem=/run/media
+  - --filesystem=/media
+  - --filesystem=/mnt
+
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # "Open the folder".
+  - --talk-name=org.freedesktop.FileManager1
+  # Passwords of the cloud services.
+  - --talk-name=org.freedesktop.secrets
+  # Cloud: Windows shares (gio mount) and Git over SSH.
+  - --talk-name=org.gtk.vfs.*
+  - --filesystem=xdg-run/gvfs
+  - --socket=ssh-auth
+  - --env=GIT_EXEC_PATH=/app/libexec/git-core
+  - --env=GIT_TEMPLATE_DIR=/app/share/git-core/templates
+
+modules:
+  # Cloud: the runtime has no Git, the SDK does.
+  - name: git
+    buildsystem: simple
+    build-commands:
+      - install -D /usr/bin/git /app/bin/git
+      - mkdir -p /app/libexec /app/share/git-core
+      - cp -r /usr/libexec/git-core /app/libexec/
+      - cp -r /usr/share/git-core/templates /app/share/git-core/
+
+  - name: savestate
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 SaveState -t /app/bin
+      - install -Dm644 ${FLATPAK_ID}.desktop -t /app/share/applications
+      - install -Dm644 ${FLATPAK_ID}.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 ${FLATPAK_ID}.png -t /app/share/icons/hicolor/256x256/apps
+      - install -Dm644 LICENSE -t /app/share/licenses/${FLATPAK_ID}
+    sources:
+      - type: file
+        path: SaveState
+      - type: file
+        path: io.github.Matteo842.SaveState.desktop
+      - type: file
+        path: io.github.Matteo842.SaveState.metainfo.xml
+      - type: file
+        path: io.github.Matteo842.SaveState.png
+      - type: file
+        path: LICENSE

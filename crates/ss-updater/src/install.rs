@@ -5,10 +5,12 @@
 //!   user can write to → self-update.
 //! - Linux `AppImage`: the `.AppImage` file (`$APPIMAGE`) in a folder the
 //!   user can write to → self-update.
-//! - Flatpak, Snap, `WinGet`: the package manager owns the files and the
+//! - Snap, `WinGet`: the package manager owns the files and the
 //!   version number → no self-update, the user is told which command
 //!   updates it.
 //! - Microsoft Store: the same, and the Store updates it without a command.
+//! - Flatpak: SaveState is a `.flatpak` file of the GitHub release, with no
+//!   remote behind it. No command updates it: the user installs the new file.
 //! - Anything else (a development build, a program renamed, a read-only
 //!   folder) → no self-update, with the reason.
 //!
@@ -39,13 +41,21 @@ pub enum Manager {
 }
 
 impl Manager {
-    /// The command that updates SaveState (`None`: the Store does it).
+    /// The command that updates SaveState (`None`: the Store does it, or
+    /// the user installs a new `.flatpak` file).
     pub fn update_command(self) -> Option<&'static str> {
         match self {
-            Self::Flatpak => Some("flatpak update io.github.Matteo842.SaveState"),
             Self::Snap => Some("snap refresh"),
             Self::WinGet => Some("winget upgrade Matteo842.SaveState"),
-            Self::MicrosoftStore => None,
+            Self::Flatpak | Self::MicrosoftStore => None,
+        }
+    }
+
+    /// The same for the error text.
+    fn update_with(self) -> &'static str {
+        match self {
+            Self::Flatpak => "the new .flatpak file",
+            _ => self.update_command().unwrap_or("the Store"),
         }
     }
 }
@@ -54,7 +64,7 @@ impl Manager {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, thiserror::Error)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum NotInstallable {
-    #[error("installed with {manager:?}: update it with `{}`", manager.update_command().unwrap_or("the Store"))]
+    #[error("installed with {manager:?}: update it with {}", manager.update_with())]
     Managed { manager: Manager },
     /// Not the released program (a development build, another name, not
     /// an `AppImage` on Linux).

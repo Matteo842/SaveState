@@ -74,6 +74,8 @@ export function updateProblem(code: string): string {
       return tr("SaveState was installed with a package manager. To update it, run this command:");
     case "updateStore":
       return tr("SaveState was installed from the Microsoft Store, which updates it by itself. A new version can arrive there a few days later.");
+    case "updateFlatpak":
+      return tr("SaveState was installed from a .flatpak file. To update it, download the new .flatpak from the GitHub page and open it.");
     case "updateNotInstallable":
       return tr("SaveState cannot replace itself in this folder.");
     case "updateBadSignature":

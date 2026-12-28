@@ -74,7 +74,7 @@ pub fn shortcut_icon() -> ShortcutIcon {
     }
     #[cfg(not(windows))]
     {
-        data_home(&|name| std::env::var_os(name))
+        data_home(&ss_sources::flatpak::host_var)
             .and_then(|home| ensure_icon(&home, APP_ICON_PNG).ok())
             .map_or_else(
                 || ShortcutIcon::Theme("document-save".to_owned()),

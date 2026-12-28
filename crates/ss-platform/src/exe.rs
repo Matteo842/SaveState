@@ -10,6 +10,8 @@
 //! - Inside an `AppImage` (Linux): the `.AppImage` file (`$APPIMAGE`), not
 //!   the program inside it. That one lives in a temporary mount that is
 //!   gone once SaveState closes.
+//! - Inside a Flatpak: the script Flatpak makes to start it from outside
+//!   ([`ss_sources::flatpak::launcher`]).
 //! - From the Microsoft Store: the alias Windows keeps for the package
 //!   (`%LOCALAPPDATA%\Microsoft\WindowsApps\<package family>\SaveState.exe`).
 //!   The real folder has the version in its name and is gone after an update.
@@ -111,6 +113,16 @@ pub fn app_exe(
 pub fn current_app_exe() -> Result<PathBuf, AppExeError> {
     let current = std::env::current_exe().map_err(AppExeError::CurrentExe)?;
     app_exe(&current, &|name| std::env::var_os(name))
+}
+
+/// The program that shortcuts, scripts and the start with the system launch:
+/// [`current_app_exe`], or in a Flatpak the script that starts it from
+/// outside.
+///
+/// # Errors
+/// See [`app_exe`].
+pub fn current_launcher() -> Result<PathBuf, AppExeError> {
+    ss_sources::flatpak::launcher().map_or_else(current_app_exe, Ok)
 }
 
 /// The folder the program starts in: the program's own folder, as 3.x

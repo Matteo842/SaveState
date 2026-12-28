@@ -438,17 +438,15 @@ pub fn xdg_autostart_dir(var: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Op
         .map(|config| config.join("autostart"))
 }
 
-/// Inside Flatpak or Snap (3.x `_is_flatpak`, `_is_snap`).
-pub fn in_app_sandbox(var: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> bool {
-    var("FLATPAK_ID").is_some_and(|v| !v.is_empty())
-        || var("SNAP").is_some_and(|v| !v.is_empty())
-        || (cfg!(target_os = "linux") && Path::new("/.flatpak-info").exists())
+/// Inside Snap (3.x `_is_snap`).
+pub fn in_snap(var: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> bool {
+    var("SNAP").is_some_and(|v| !v.is_empty())
 }
 
 /// The entry of this system.
 ///
 /// # Errors
-/// [`AutostartError::Unsupported`]: Flatpak, Snap, no home folder, or a
+/// [`AutostartError::Unsupported`]: Snap, no home folder, or a
 /// system other than Windows and Linux.
 pub fn system_autostart() -> Result<Box<dyn Autostart>, AutostartError> {
     #[cfg(windows)]
@@ -459,11 +457,9 @@ pub fn system_autostart() -> Result<Box<dyn Autostart>, AutostartError> {
     }
     #[cfg(target_os = "linux")]
     {
-        let var = |name: &str| std::env::var_os(name);
-        if in_app_sandbox(&var) {
-            return Err(AutostartError::Unsupported(
-                "Flatpak and Snap need the background portal",
-            ));
+        let var = ss_sources::flatpak::host_var;
+        if in_snap(&var) {
+            return Err(AutostartError::Unsupported("Snap does not allow it"));
         }
         let dir = xdg_autostart_dir(&var).ok_or(AutostartError::Unsupported("no home folder"))?;
         Ok(Box::new(XdgAutostart { dir }))
@@ -651,11 +647,9 @@ mod tests {
     }
 
     #[test]
-    fn sandboxes_and_folders() {
-        let flatpak = |name: &str| (name == "FLATPAK_ID").then(|| "io.github.x".into());
-        assert!(in_app_sandbox(&flatpak));
+    fn snap_and_folders() {
         let snap = |name: &str| (name == "SNAP").then(|| "/snap/x".into());
-        assert!(in_app_sandbox(&snap));
+        assert!(in_snap(&snap));
         let home = |name: &str| (name == "HOME").then(|| "/home/me".into());
         assert_eq!(
             xdg_autostart_dir(&home),

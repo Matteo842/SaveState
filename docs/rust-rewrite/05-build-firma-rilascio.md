@@ -101,17 +101,9 @@ Passi per la 4.0:
 - Se la GUI è Tauri, l'AppImage contiene WebKitGTK: provarlo su Mint, Fedora,
   Arch, Steam Deck (modalità desktop) già nel prototipo; impostare
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` se serve per alcune GPU.
-- **Flatpak** (issue #70): file `.desktop` e icona esistono già
-  (`packaging/io.github.Matteo842.SaveState.desktop`,
-  `io.github.Matteo842.SaveState.png`). Permessi necessari:
-  `--filesystem=home` (i salvataggi sono ovunque), accesso a
-  `~/.var/app` (emulatori Flatpak), `org.freedesktop.Notifications`,
-  `org.freedesktop.secrets` (portachiavi). Limite noto: dentro Flatpak non si
-  vedono i processi dell'host, quindi l'auto-backup "alla chiusura del gioco"
-  non funziona senza `flatpak-spawn --host` (che Flathub di solito non
-  accetta). Va scritto nella pagina dell'app.
-- Il pacchetto Flathub vive in un repository separato sotto l'organizzazione
-  Flathub; si prepara dopo la 4.0.
+- **Flatpak** (issue #70): file `.flatpak` nella release, fatto dal job
+  `build-flatpak` con il programma dell'AppImage. Permessi, limiti e perché non
+  è su Flathub: `packaging/flatpak/README.md`.
 
 ## 6. Updater
 
@@ -124,8 +116,8 @@ Passi per la 4.0:
      incorporata, su Windows controlla anche la firma Authenticode;
   4. sostituisce l'eseguibile con `self-replace` e riavvia.
 - AppImage: stessa verifica, poi sostituzione del file `$APPIMAGE`.
-- Flatpak e WinGet: l'updater interno si spegne e rimanda al gestore di
-  pacchetti (come fa oggi `detect_install_type`).
+- WinGet: l'updater interno si spegne e rimanda al gestore di pacchetti
+  (come fa oggi `detect_install_type`). Flatpak: dice di scaricare il file nuovo.
 - Velopack (usato da Anker Launcher) è stato valutato e scartato il
   2026-12-12: richiede un installer in AppData e più file da firmare con
   SignPath, e cambierebbe il manifest WinGet. Lo zip portatile resta.

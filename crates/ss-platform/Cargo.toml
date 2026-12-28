@@ -39,6 +39,10 @@ dirs = "7"
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["process"] }
 
+# Linux: the user id of an instance message (gilrs already brings this crate).
+[target.'cfg(target_os = "linux")'.dependencies]
+nix = { version = "0.32", default-features = false, features = ["socket"] }
+
 [dev-dependencies]
 # Reads the 3.x texts recorded by `cargo xtask parity-platform`.
 serde_json.workspace = true

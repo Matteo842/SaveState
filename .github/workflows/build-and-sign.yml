@@ -313,10 +313,59 @@ jobs:
           if-no-files-found: error
 
   # =========================================================
+  # 3b. FLATPAK (the program of the AppImage, in another package)
+  # =========================================================
+  build-flatpak:
+    needs: build-linux
+    # flatpak-builder of 22.04 is too old for this runtime.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder xvfb dbus-x11
+          # Ubuntu 24.04 does not let programs make a sandbox.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Download the AppImage
+        uses: actions/download-artifact@v4
+        with:
+          name: SaveState-Linux-Package
+
+      - name: Build the Flatpak
+        run: |
+          set -euo pipefail
+          chmod +x SaveState_v*.AppImage
+          "./SaveState_v${RELEASE_VERSION}.AppImage" --appimage-extract usr/bin/SaveState
+          packaging/flatpak/build.sh squashfs-root/usr/bin/SaveState \
+            "$RELEASE_VERSION" "SaveState_v${RELEASE_VERSION}.flatpak"
+
+      - name: Install it and start it
+        run: |
+          set -euo pipefail
+          flatpak install --user -y --noninteractive "SaveState_v${RELEASE_VERSION}.flatpak"
+          code=0
+          timeout 120 dbus-run-session -- xvfb-run -a \
+            flatpak run io.github.Matteo842.SaveState --exit-when-ready || code=$?
+          find "$HOME/.var/app/io.github.Matteo842.SaveState" -name '*.log' -exec cat {} +
+          [ "$code" = 0 ] || { echo "::error::it ended with code $code (124 = no window after 2 minutes)"; exit 1; }
+
+      - name: Upload the Flatpak
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaveState-Flatpak-Package
+          path: SaveState_v*.flatpak
+          if-no-files-found: error
+
+  # =========================================================
   # 4. SIGNATURES FOR THE UPDATER + DRAFT RELEASE
   # =========================================================
   create-release:
-    needs: [build-windows, build-linux]
+    needs: [build-windows, build-linux, build-flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -377,7 +426,7 @@ jobs:
             minisign -V -P "$MINISIGN_PUBLIC_KEY" -x "$file.minisig" -m "$file"
             grep -q "file:$file" "$file.minisig"
           done
-          sha256sum SaveState_v*.zip SaveState_v*.AppImage SaveState_v*.tar.xz > SHA256SUMS.txt
+          sha256sum SaveState_v*.zip SaveState_v*.AppImage SaveState_v*.tar.xz SaveState_v*.flatpak > SHA256SUMS.txt
           cat SHA256SUMS.txt
           ls -lh
 

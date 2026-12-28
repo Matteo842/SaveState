@@ -223,7 +223,7 @@ pub fn desktop_dir() -> Option<PathBuf> {
     #[cfg(not(windows))]
     {
         let home = std::env::var_os("HOME").map(PathBuf::from)?;
-        let config_home = std::env::var_os("XDG_CONFIG_HOME")
+        let config_home = ss_sources::flatpak::host_var("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute())
             .unwrap_or_else(|| home.join(".config"));

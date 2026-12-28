@@ -13,7 +13,14 @@ pub fn system_name() -> String {
 /// See the Windows one.
 #[cfg(not(windows))]
 pub fn system_name() -> String {
-    std::fs::read_to_string("/etc/os-release")
+    // Inside a Flatpak `/etc` is the one of the runtime.
+    let flatpak = ss_sources::flatpak::is_inside();
+    let file = if flatpak {
+        "/run/host/os-release"
+    } else {
+        "/etc/os-release"
+    };
+    let name = std::fs::read_to_string(file)
         .ok()
         .and_then(|text| {
             let line = text
@@ -21,5 +28,10 @@ pub fn system_name() -> String {
                 .find_map(|line| line.strip_prefix("PRETTY_NAME="))?;
             Some(line.trim_matches('"').to_owned())
         })
-        .unwrap_or_else(|| std::env::consts::OS.to_owned())
+        .unwrap_or_else(|| std::env::consts::OS.to_owned());
+    if flatpak {
+        format!("{name}, Flatpak")
+    } else {
+        name
+    }
 }

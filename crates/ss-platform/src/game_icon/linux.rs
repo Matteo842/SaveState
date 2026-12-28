@@ -29,7 +29,7 @@ pub struct Places {
 impl Places {
     #[cfg(unix)]
     pub fn system() -> Self {
-        let var = |name: &str| std::env::var_os(name);
+        let var = ss_sources::flatpak::host_var;
         let home = var("HOME").map(PathBuf::from);
         let mut data: Vec<PathBuf> = crate::icon::data_home(&var).into_iter().collect();
         let dirs = var("XDG_DATA_DIRS").unwrap_or_default();

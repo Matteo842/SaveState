@@ -19,6 +19,7 @@ pub mod desktop;
 pub mod drop;
 #[doc(hidden)]
 pub mod fixture;
+pub mod flatpak;
 pub mod fsx;
 pub mod heroic;
 pub mod launcher_url;

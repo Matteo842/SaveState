@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use ss_platform::autostart::{Autostart, AutostartStatus};
-use ss_platform::exe::current_app_exe;
+use ss_platform::exe::current_launcher;
 use ss_platform::scripts::{
     ScriptOs, heroic_script, playnite_script, scripts_dir, write_heroic_script,
 };
@@ -68,7 +68,7 @@ impl From<AutostartStatus> for AutostartView {
 fn program(exe: Option<&Path>) -> Result<PathBuf, ServiceError> {
     match exe {
         Some(exe) => Ok(std::path::absolute(exe).unwrap_or_else(|_| exe.to_path_buf())),
-        None => Ok(current_app_exe()?),
+        None => Ok(current_launcher()?),
     }
 }
 

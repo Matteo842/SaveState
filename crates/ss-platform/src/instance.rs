@@ -310,17 +310,30 @@ fn same_user(stream: &LocalSocketStream) -> bool {
     #[cfg(unix)]
     {
         let own = rustix::process::geteuid().as_raw();
-        stream
-            .peer_creds()
-            .ok()
-            .and_then(|creds| creds.euid())
-            .is_some_and(|peer| peer == own)
+        peer_uid(stream).is_some_and(|peer| peer == own)
     }
     #[cfg(not(unix))]
     {
         let _ = stream;
         true
     }
+}
+
+/// Asked to the system and not to `interprocess`: that one refuses a client
+/// without a process id, which is what Linux says of a program in another
+/// Flatpak sandbox (each `--backup` of a shortcut, each second start).
+#[cfg(target_os = "linux")]
+fn peer_uid(stream: &LocalSocketStream) -> Option<u32> {
+    use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
+    let LocalSocketStream::UdSocket(socket) = stream;
+    getsockopt(socket, PeerCredentials)
+        .ok()
+        .map(|creds| creds.uid())
+}
+
+#[cfg(all(unix, not(target_os = "linux")))]
+fn peer_uid(stream: &LocalSocketStream) -> Option<u32> {
+    stream.peer_creds().ok()?.euid()
 }
 
 #[cfg(test)]

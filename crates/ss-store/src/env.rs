@@ -16,7 +16,9 @@ pub const DEFAULT_BACKUP_DIR_NAME: &str = "GameSaveBackups";
 pub struct Env {
     /// `--config-dir` given on the command line.
     pub config_dir_arg: Option<PathBuf>,
-    /// Folder of the running program.
+    /// Folder of the running program. In a Flatpak nothing can be written
+    /// there: the private data folder of the Flatpak (`XDG_DATA_HOME`), so
+    /// portable mode has a place for its pointer file.
     pub exe_dir: Option<PathBuf>,
     /// Value of the `APPIMAGE` variable: on Linux, the path of the
     /// `.AppImage` file (the program itself runs from a read-only mount).
@@ -34,9 +36,13 @@ impl Env {
     pub fn from_system(config_dir_arg: Option<PathBuf>) -> Self {
         Self {
             config_dir_arg,
-            exe_dir: std::env::current_exe()
-                .ok()
-                .and_then(|exe| exe.parent().map(Path::to_path_buf)),
+            exe_dir: if cfg!(target_os = "linux") && Path::new("/.flatpak-info").exists() {
+                non_empty_var("XDG_DATA_HOME").map(PathBuf::from)
+            } else {
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| exe.parent().map(Path::to_path_buf))
+            },
             appimage: non_empty_var("APPIMAGE").map(PathBuf::from),
             app_data_dir: system_app_data_dir(),
             default_backup_dir: default_backup_dir(),

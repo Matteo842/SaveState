@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- build.sh writes the version and the date. -->
+<component type="desktop-application">
+  <id>io.github.Matteo842.SaveState</id>
+  <name>SaveState</name>
+  <summary>Back up and restore game saves</summary>
+  <developer id="io.github.Matteo842">
+    <name>Matteo842</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description>
+    <p>SaveState backs up the save files of your games and puts them back when you need them. It finds the saves of Steam, Heroic and other games by itself, and those of many emulators.</p>
+    <ul>
+      <li>Automatic backups on a schedule or when the saves change</li>
+      <li>Cloud copies on Google Drive, WebDAV, FTP, network folders and Git</li>
+      <li>Controller support, themes and 9 languages</li>
+    </ul>
+    <p>In the Flatpak version SaveState cannot see which programs are open, so the automatic backup "When the game is closed" does not work: use "When save files change".</p>
+  </description>
+  <launchable type="desktop-id">io.github.Matteo842.SaveState.desktop</launchable>
+  <url type="homepage">https://github.com/Matteo842/SaveState</url>
+  <url type="bugtracker">https://github.com/Matteo842/SaveState/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Matteo842/SaveState/main/images/gui.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

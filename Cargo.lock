@@ -3012,6 +3012,7 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -4737,6 +4738,7 @@ dependencies = [
  "dirs",
  "image",
  "interprocess",
+ "nix 0.32.0",
  "resvg",
  "rustix",
  "serde_json",
