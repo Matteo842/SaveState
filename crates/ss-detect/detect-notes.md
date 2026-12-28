@@ -10,7 +10,8 @@ Il crate copia 1:1 la ricerca dei salvataggi di 3.x. Qui trovi:
 ## 1. Bug di 3.x trovati durante il porting
 
 **Decisione di Matteo, 2026-12-20: a, b, d, e, f sono corretti in 4.0.** Il
-punto c era già deterministico in 4.0. Sono le uniche differenze volute dalla
+punto c era già deterministico in 4.0. Con la g, aggiunta il 2026-12-28, sono
+le uniche differenze volute dalla
 ricerca di 3.x. Ognuna ha un test `differs_from_3x_*` che spiega il motivo, e
 i test di parità le dichiarano (vedi "Come i test di parità trattano le
 correzioni" in fondo a questa sezione). Tutto il resto resta identico a 3.x.
@@ -101,6 +102,30 @@ senza valore e il resto del file si legge normalmente. Test:
 `differs_from_3x_continuation_after_option_without_value` (`configparser.rs`)
 e `differs_from_3x_file_with_continuation_after_option_without_value`
 (`ini_scan.rs`).
+
+**g. Windows: salvataggi dentro una cartella `Users`**
+(`_deep_check_save_content`). Trovato da Matteo il 2026-12-28 con "Professor
+Layton and the New World of Steam". Il gioco salva in
+`Remote\Users\<id>\Slot0.sav` e tiene le impostazioni in
+`Users\<id>\UserSettings0.sav`. Il controllo approfondito delle tre cartelle
+migliori sbagliava due volte:
+
+- saltava ogni cartella di nome `Users`, che è tra i nomi vietati per via di
+  `C:\Users`. Così non vedeva i salvataggi né in `Remote` né nella cartella
+  del gioco;
+- contava `UserSettings0.sav` come un salvataggio. Così `Users` prendeva da
+  sola gli 800 punti e finiva prima.
+
+*Corretto in 4.0 (decisione di Matteo, 2026-12-28), solo in quel controllo:*
+
+- entra nelle cartelle `Users` e non le conta come livello, perché dentro
+  c'è solo una cartella per ogni account;
+- un file di salvataggio con `settings` nel nome non conta, se un'altra delle
+  tre cartelle ha salvataggi veri. Se nessuna li ha, conta come in 3.x.
+
+La lista dei nomi vietati e tutti i punteggi restano uguali. Test:
+`differs_from_3x_saves_below_a_users_folder` e
+`settings_count_when_no_folder_has_real_saves` (`windows.rs`).
 
 ### Come i test di parità trattano le correzioni
 

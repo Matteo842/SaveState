@@ -4,7 +4,8 @@
 //! `PathScore`, `GameContext`, `SavePathFinder`, `guess_save_path`. Each
 //! function names its Python original. Logging is left out; everything
 //! else (checks, lists, thresholds, scores, order, cancellation points) is
-//! the same.
+//! the same, except for the deep check of the best folders (point g of
+//! `detect-notes.md`).
 
 use std::collections::HashSet;
 
@@ -1599,6 +1600,15 @@ struct PathCandidate {
     contains_saves: bool,
 }
 
+/// What a deep check of a folder found.
+#[derive(Clone, Copy, Default)]
+struct DeepCheck {
+    /// Files with a save extension that hold a game.
+    saves: usize,
+    /// A file with a save extension that only holds the settings.
+    settings: bool,
+}
+
 /// `SavePathFinder`.
 struct SavePathFinder<'a> {
     context: GameContext,
@@ -1859,47 +1869,53 @@ impl<'a> SavePathFinder<'a> {
         names.contains("gamedata") && names.contains("savedata")
     }
 
-    /// `_deep_check_save_content`.
-    fn deep_check_save_content(&self, path: &str, max_depth: usize) -> (bool, usize) {
-        let mut save_files_found = 0usize;
-        fsx::walk(
-            path,
-            join2,
-            &mut save_files_found,
-            |found, root, dirs, files| {
-                if self.is_cancelled() {
+    /// `_deep_check_save_content`, with two differences from 3.x (point g of
+    /// `detect-notes.md`):
+    /// - a `Users` folder is looked into and does not count as a level: it
+    ///   only holds one folder for each account. 3.x skipped it, because the
+    ///   banned names have it for `C:\Users`;
+    /// - a file like `UserSettings0.sav` is told apart from the real saves.
+    fn deep_check_save_content(&self, path: &str, max_depth: usize) -> DeepCheck {
+        let mut check = DeepCheck::default();
+        fsx::walk(path, join2, &mut check, |check, root, dirs, files| {
+            if self.is_cancelled() {
+                return Walk::Stop;
+            }
+            let rel_path = relpath(root, path).unwrap_or_default();
+            let current_depth = if rel_path == "." {
+                0
+            } else {
+                rel_path
+                    .split(SEP)
+                    .filter(|name| py::lower(name) != "users")
+                    .count()
+            };
+            if current_depth >= max_depth {
+                dirs.clear();
+                return Walk::Continue;
+            }
+            dirs.retain(|d| {
+                let lower = py::lower(d);
+                lower == "users" || !self.context.banned_folder_names_lower.contains(&lower)
+            });
+            for file_name in files {
+                let lower = py::lower(file_name);
+                let (stem, ext) = splitext(&lower);
+                if !contains(STRICT_SAVE_EXTENSIONS, ext) {
+                    continue;
+                }
+                if stem.contains("settings") {
+                    check.settings = true;
+                    continue;
+                }
+                check.saves += 1;
+                if check.saves >= 5 {
                     return Walk::Stop;
                 }
-                let rel_path = relpath(root, path).unwrap_or_default();
-                let current_depth = if rel_path == "." {
-                    0
-                } else {
-                    rel_path.matches(SEP).count() + 1
-                };
-                if current_depth >= max_depth {
-                    dirs.clear();
-                    return Walk::Continue;
-                }
-                dirs.retain(|d| {
-                    !self
-                        .context
-                        .banned_folder_names_lower
-                        .contains(&py::lower(d))
-                });
-                for file_name in files {
-                    let lower = py::lower(file_name);
-                    let ext = splitext(&lower).1;
-                    if contains(STRICT_SAVE_EXTENSIONS, ext) {
-                        *found += 1;
-                        if *found >= 5 {
-                            return Walk::Stop;
-                        }
-                    }
-                }
-                Walk::Continue
-            },
-        );
-        (save_files_found > 0, save_files_found)
+            }
+            Walk::Continue
+        });
+        check
     }
 
     /// `_check_steam_userdata`.
@@ -2682,15 +2698,27 @@ impl<'a> SavePathFinder<'a> {
                 .map(|(i, _)| i)
                 .collect();
             if !top_candidates.is_empty() {
-                let mut deep_scan_results: Vec<(usize, bool, String)> = Vec::new();
+                let mut deep_scan_results: Vec<(usize, DeepCheck, String)> = Vec::new();
                 for idx in top_candidates {
                     if self.is_cancelled() {
                         break;
                     }
                     let path = results[idx].path.clone();
-                    let (found_saves, _) = self.deep_check_save_content(&path, 3);
-                    deep_scan_results.push((idx, found_saves, path));
+                    let check = self.deep_check_save_content(&path, 3);
+                    deep_scan_results.push((idx, check, path));
                 }
+                // The files of the settings count, as in 3.x, only while no
+                // other folder has real saves.
+                let real_saves = deep_scan_results
+                    .iter()
+                    .any(|(_, check, path)| check.saves > 0 && !self.is_steam_userdata_path(path));
+                let deep_scan_results: Vec<(usize, bool, String)> = deep_scan_results
+                    .into_iter()
+                    .map(|(i, check, path)| {
+                        let found = check.saves > 0 || (check.settings && !real_saves);
+                        (i, found, path)
+                    })
+                    .collect();
                 let has_saves: Vec<usize> = deep_scan_results
                     .iter()
                     .filter(|(_, found, path)| *found && !self.is_steam_userdata_path(path))
@@ -2884,5 +2912,85 @@ mod tests {
         ));
         assert!(matches_acronym_plus_word("GTA5", "Grand Theft Auto 5"));
         assert!(!matches_acronym_plus_word("ACMirage", "Mirage"));
+    }
+
+    /// The folders found for "Professor Layton and the New World of Steam"
+    /// with these files in its folder: name, score, saves inside.
+    #[cfg(windows)]
+    fn layton(files: &[&str]) -> Vec<(String, i64, bool)> {
+        const GAME: &str = "Professor Layton and the New World of Steam";
+        let home = tempfile::tempdir().expect("tempdir");
+        let home = home.path();
+        let game = home.join("AppData/LocalLow/LEVEL5 Inc_").join(GAME);
+        for file in files {
+            let file = game.join(file);
+            std::fs::create_dir_all(file.parent().expect("parent")).expect("folder");
+            std::fs::write(file, b"x").expect("file");
+        }
+        // Another game, so that one of the three best folders has no saves.
+        let other = home.join("Documents/My Games/FINAL FANTASY PR/Steam");
+        std::fs::create_dir_all(other).expect("folder");
+        for folder in ["AppData/Local", "AppData/Roaming"] {
+            std::fs::create_dir_all(home.join(folder)).expect("folder");
+        }
+        let text = |path: std::path::PathBuf| path.to_string_lossy().replace('/', "\\");
+        let env = DetectEnv {
+            environ: Environ::from_pairs([
+                ("USERPROFILE", text(home.to_owned()).as_str()),
+                ("APPDATA", text(home.join("AppData/Roaming")).as_str()),
+                ("LOCALAPPDATA", text(home.join("AppData/Local")).as_str()),
+                ("PUBLIC", text(home.join("Public")).as_str()),
+            ]),
+            steam_install_path: None,
+        };
+        let request = Request {
+            game_name: GAME.to_owned(),
+            ..Request::default()
+        };
+        guess_save_path(&request, &env, None)
+            .expect("search")
+            .into_iter()
+            .map(|c| (basename(&c.path).to_owned(), c.score, c.has_saves))
+            .collect()
+    }
+
+    #[cfg(windows)]
+    fn row(name: &str, score: i64, has_saves: bool) -> (String, i64, bool) {
+        (name.to_owned(), score, has_saves)
+    }
+
+    /// Point g of `detect-notes.md`, found by Matteo on 2026-12-28: the
+    /// saves are in `Remote\Users\<id>`, and `Users` only has the settings.
+    /// 3.x put `Users` first and saw no saves in the other two.
+    #[cfg(windows)]
+    #[test]
+    fn differs_from_3x_saves_below_a_users_folder() {
+        assert_eq!(
+            layton(&[
+                "Remote/Users/76561197960271872/Auto0.sav",
+                "Remote/Users/76561197960271872/Slot0.sav",
+                "Users/ffffffcce75affe7/UserSettings0.sav",
+            ]),
+            [
+                row("Professor Layton and the New World of Steam", 2850, true),
+                row("Remote", 2300, true),
+                row("Users", 1500, false),
+                row("Steam", 1400, false),
+            ]
+        );
+    }
+
+    /// Point g: a file of the settings still counts when it is all there is.
+    #[cfg(windows)]
+    #[test]
+    fn settings_count_when_no_folder_has_real_saves() {
+        assert_eq!(
+            layton(&["Users/ffffffcce75affe7/UserSettings0.sav"]),
+            [
+                row("Professor Layton and the New World of Steam", 2850, true),
+                row("Users", 2300, true),
+                row("Steam", 1400, false),
+            ]
+        );
     }
 }

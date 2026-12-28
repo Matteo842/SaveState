@@ -27,7 +27,8 @@ che con una.
 
 Unica eccezione: cinque bug di 3.x trovati durante il porting sono corretti
 in 4.0 (decisione di Matteo del 2026-12-20, lettere a, b, d, e, f). Sono
-elencati in [detect-notes.md](detect-notes.md) §1, insieme ai pochi casi in
+elencati in [detect-notes.md](detect-notes.md) §1, con la correzione g del
+2026-12-28 (salvataggi dentro una cartella `Users`), insieme ai pochi casi in
 cui 4.0 può ancora differire e alla chiamata che la GUI deve usare. Ogni
 correzione ha un test `differs_from_3x_*`.
 

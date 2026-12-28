@@ -761,20 +761,13 @@ button:disabled .inline-svg {
 /* The bar at the bottom moves meanwhile: it stays in sight. */
 .search-overlay {
   bottom: 23px;
-  flex-direction: column;
-  gap: 24px;
-  transition: none;
+  transition: none; /* a search can take less than a fade: seen at once */
 }
 
-/* Most looks at a dropped file end at once: no flash of the words. */
-.search-overlay > * {
-  animation: search-words 150ms 250ms both;
-}
-
-@keyframes search-words {
-  from {
-    opacity: 0;
-  }
+/* Below the words, which stay in the middle as "Drop Here" does. */
+.search-overlay .panel-buttons {
+  position: absolute;
+  top: calc(50% + 40px);
 }
 
 .drop-overlay-text {
