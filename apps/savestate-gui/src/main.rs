@@ -185,7 +185,9 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<()> {
         .visible(false)
         // Seen for a moment around the page, for example while resizing.
         .background_color(background_color(&state))
-        .data_directory(state.webview_data_dir.clone())
+        .data_directory(state.webview_data_dir.clone());
+    #[cfg(windows)]
+    let builder = builder
         // Drops are read by the page (HTML5), the file paths come from
         // WebView2: the hybrid handler of phase 0 (also gets dragged links).
         .disable_drag_drop_handler();

@@ -7,8 +7,9 @@
 // and leave events are counted, so moving over child elements does not make
 // it flicker (the 3.x problem, 08 §21).
 
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useEffect, useRef, useState } from "react";
-import type { Service } from "../api/service";
+import { insideTauri, type Service } from "../api/service";
 import type { DropArgs } from "../api/types";
 import { tr } from "../common/i18n";
 
@@ -86,11 +87,42 @@ export function DragDropOverlay({ service, enabled, onDrop }: Props) {
     document.addEventListener("dragover", onOver);
     document.addEventListener("dragleave", onLeave);
     document.addEventListener("drop", onDropEvent);
+
+    // On Linux (WebKit2GTK 4.1), Tauri's native drag-and-drop handler stays
+    // enabled so real file paths arrive even when HTML5 DataTransfer is empty.
+    // Not in the tests and in the browser preview: there is no Tauri there.
+    const unlistenPromise = insideTauri() ? getCurrentWebview().onDragDropEvent((event) => {
+      if (event.payload.type === "leave" || event.payload.type === "drop") {
+        state.depth = 0;
+        setVisible(false);
+      }
+      if (!state.enabled || state.handling) return;
+      if (event.payload.type === "enter" || event.payload.type === "over") {
+        setVisible(true);
+      } else if (event.payload.type === "drop") {
+        // Dragged links (steam://...) come in the same list as the files.
+        const isLink = (item: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(item);
+        const paths = event.payload.paths.filter((item) => !isLink(item));
+        const uris = event.payload.paths.filter(isLink);
+        if (paths.length === 0 && uris.length === 0) return;
+        state.handling = true;
+        void service.showWindow().catch(() => {});
+        void (async () => {
+          try {
+            await state.onDrop({ text: null, paths, uris });
+          } finally {
+            state.handling = false;
+          }
+        })();
+      }
+    }).catch(() => () => {}) : null;
+
     return () => {
       document.removeEventListener("dragenter", onEnter);
       document.removeEventListener("dragover", onOver);
       document.removeEventListener("dragleave", onLeave);
       document.removeEventListener("drop", onDropEvent);
+      void unlistenPromise?.then((unlisten) => unlisten());
     };
   }, [service]);
 
