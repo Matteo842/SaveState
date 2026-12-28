@@ -16,14 +16,14 @@ finish-args:
   # Steam store, cloud services, updates.
   - --share=network
 
-  # The saves are anywhere in the home folder, and are written back by a restore.
-  - --filesystem=home
-  # The saves of the games and emulators installed as Flatpaks ("home" leaves them out).
+  # The saves are anywhere, on any disk, and are written back by a restore.
+  - --filesystem=host
+  # The saves of the games and emulators installed as Flatpaks ("host" leaves them out).
   - --filesystem=~/.var/app
-  # Other disks and memory cards.
-  - --filesystem=/run/media
-  - --filesystem=/media
-  - --filesystem=/mnt
+  # The open programs, for the backup "When the game is closed" (`flatpak-spawn
+  # --host`, only in crates/ss-platform/src/process/flatpak.rs). With this
+  # permission a program can run any command outside the sandbox.
+  - --talk-name=org.freedesktop.Flatpak
 
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.kde.StatusNotifierWatcher

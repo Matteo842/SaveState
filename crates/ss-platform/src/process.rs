@@ -8,8 +8,8 @@
 //! - Linux: `/proc/<pid>/comm` and the program of `/proc/<pid>/cmdline`,
 //!   so both the short name and the full executable name match. Wine and
 //!   Proton games show up with Windows paths (`Z:\Games\Game.exe`).
-//! - Inside a Flatpak only the programs of the sandbox can be seen, never a
-//!   game: [`ProcessError::Unsupported`], as on other systems.
+//! - Inside a Flatpak: the same files, read outside the sandbox.
+//! - Other systems: [`ProcessError::Unsupported`].
 //!
 //! Every name is normalized with [`normalize_process_name`].
 
@@ -18,6 +18,9 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+
+#[cfg(any(target_os = "linux", test))]
+mod flatpak;
 
 /// Why the list could not be read. The caller must treat it as "unknown",
 /// never as "nothing is running" (3.x returned an empty set on errors, so a
@@ -119,8 +122,8 @@ pub fn normalize_process_name(name: &str) -> String {
 }
 
 /// Whether [`SystemProcesses`] can read the list on this system.
-pub fn is_supported() -> bool {
-    cfg!(any(windows, target_os = "linux")) && !ss_sources::flatpak::is_inside()
+pub const fn is_supported() -> bool {
+    cfg!(any(windows, target_os = "linux"))
 }
 
 /// The real process list of this computer.
@@ -215,16 +218,16 @@ impl ProcessList for SystemProcesses {
 
     #[cfg(target_os = "linux")]
     fn running_names(&self) -> Result<BTreeSet<String>, ProcessError> {
-        if !is_supported() {
-            return Err(ProcessError::Unsupported);
+        if ss_sources::flatpak::is_inside() {
+            return flatpak::running_names();
         }
         ProcFs::system().running_names()
     }
 
     #[cfg(target_os = "linux")]
     fn running_programs(&self) -> Result<Vec<RunningProgram>, ProcessError> {
-        if !is_supported() {
-            return Err(ProcessError::Unsupported);
+        if ss_sources::flatpak::is_inside() {
+            return flatpak::running_programs();
         }
         ProcFs::system().running_programs()
     }

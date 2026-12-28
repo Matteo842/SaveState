@@ -32,11 +32,16 @@ prova.
 - Le impostazioni sono in `~/.var/app/io.github.Matteo842.SaveState/data/SaveState`,
   non in `~/.local/share/SaveState` dell'AppImage. I backup restano in
   `~/GameSaveBackups`.
-- Il backup automatico "Quando il gioco viene chiuso" non funziona: dalla
-  sandbox non si vedono i programmi aperti. SaveState lo dice; "Quando i
-  salvataggi cambiano" funziona.
-- Si vedono la cartella home e i dischi in `/media`, `/run/media` e `/mnt`. Per
-  altre cartelle: `flatpak override --user --filesystem=/percorso io.github.Matteo842.SaveState`.
+- La sandbox è aperta, per scelta (28-12-2026): SaveState deve funzionare come
+  l'AppImage, che non ne ha una.
+  - `--filesystem=host`: tutte le cartelle e i dischi, tranne quelle di sistema
+    (`/usr`, `/etc`, `/var`, `/tmp`, ...).
+  - `--talk-name=org.freedesktop.Flatpak`: serve al backup "Quando il gioco
+    viene chiuso", perché dalla sandbox non si vedono i programmi aperti.
+    Permette di eseguire qualsiasi comando fuori dalla sandbox; SaveState lo
+    usa solo per leggere l'elenco (`crates/ss-platform/src/process/flatpak.rs`).
+  - Chi toglie questo permesso (per esempio con Flatseal) perde solo quel tipo di
+    backup, e SaveState lo dice.
 - Non si aggiorna da solo: SaveState avvisa della nuova versione e il nuovo
   `.flatpak` si installa sopra il vecchio.
 

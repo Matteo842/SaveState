@@ -75,7 +75,7 @@ Or as a Flatpak: download `SaveState_vX.X.X.flatpak` from the same page, then:
 flatpak install --user ./SaveState*.flatpak
 ```
 
-The Flatpak version cannot see which programs are open, so the automatic backup "When the game is closed" does not work there: use "When save files change". It sees your home folder and the disks in `/media`, `/run/media` and `/mnt`; for another folder run `flatpak override --user --filesystem=/your/folder io.github.Matteo842.SaveState`.
+The Flatpak version works like the AppImage, so its sandbox is open: it can read and write your files on every disk, and it reads the list of the open programs outside the sandbox (for the automatic backup "When the game is closed").
 
 **Coming from SaveState 3?** Replace the old program with the new one: your profiles, backups and settings are kept. See [what changes](docs/release-notes/4.0.0.md#coming-from-savestate-3).
 
