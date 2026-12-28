@@ -8,6 +8,7 @@
 //! - Flatpak, Snap, `WinGet`: the package manager owns the files and the
 //!   version number → no self-update, the user is told which command
 //!   updates it.
+//! - Microsoft Store: the same, and the Store updates it without a command.
 //! - Anything else (a development build, a program renamed, a read-only
 //!   folder) → no self-update, with the reason.
 //!
@@ -34,15 +35,17 @@ pub enum Manager {
     Flatpak,
     Snap,
     WinGet,
+    MicrosoftStore,
 }
 
 impl Manager {
-    /// The command that updates SaveState.
-    pub fn update_command(self) -> &'static str {
+    /// The command that updates SaveState (`None`: the Store does it).
+    pub fn update_command(self) -> Option<&'static str> {
         match self {
-            Self::Flatpak => "flatpak update io.github.Matteo842.SaveState",
-            Self::Snap => "snap refresh",
-            Self::WinGet => "winget upgrade Matteo842.SaveState",
+            Self::Flatpak => Some("flatpak update io.github.Matteo842.SaveState"),
+            Self::Snap => Some("snap refresh"),
+            Self::WinGet => Some("winget upgrade Matteo842.SaveState"),
+            Self::MicrosoftStore => None,
         }
     }
 }
@@ -51,7 +54,7 @@ impl Manager {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, thiserror::Error)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum NotInstallable {
-    #[error("installed with {manager:?}: update it with `{}`", manager.update_command())]
+    #[error("installed with {manager:?}: update it with `{}`", manager.update_command().unwrap_or("the Store"))]
     Managed { manager: Manager },
     /// Not the released program (a development build, another name, not
     /// an `AppImage` on Linux).
@@ -140,6 +143,11 @@ fn detect_for(
             manager: Manager::WinGet,
         });
     }
+    if os == Os::Windows && is_store_path(program) {
+        return Err(NotInstallable::Managed {
+            manager: Manager::MicrosoftStore,
+        });
+    }
     let package = match os {
         Os::Windows => Package::WindowsZip,
         Os::Linux => Package::AppImage,
@@ -188,6 +196,13 @@ fn is_winget_path(program: &Path) -> bool {
     names
         .windows(2)
         .any(|pair| pair[0] == "winget" && pair[1] == "packages")
+}
+
+/// The Microsoft Store keeps its packages in `...\WindowsApps\<package>\`
+/// (the program under `Program Files`, its alias under `%LOCALAPPDATA%`).
+fn is_store_path(program: &Path) -> bool {
+    let text = program.to_string_lossy().to_ascii_lowercase();
+    text.split(['/', '\\']).any(|name| name == "windowsapps")
 }
 
 /// Really creates (and removes) a file in `folder`.
@@ -283,8 +298,24 @@ mod tests {
         );
         assert_eq!(
             Manager::WinGet.update_command(),
-            "winget upgrade Matteo842.SaveState"
+            Some("winget upgrade Matteo842.SaveState")
         );
+    }
+
+    #[test]
+    fn the_store_updates_its_own_package() {
+        for exe in [
+            r"C:\Program Files\WindowsApps\Matteo842.SaveState_4.0.0.0_x64__ys6p6wycj15f8\SaveState.exe",
+            r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\Matteo842.SaveState_ys6p6wycj15f8\SaveState.exe",
+        ] {
+            assert_eq!(
+                detect_for(Path::new(exe), &view(&no_env), Os::Windows),
+                Err(NotInstallable::Managed {
+                    manager: Manager::MicrosoftStore
+                })
+            );
+        }
+        assert_eq!(Manager::MicrosoftStore.update_command(), None);
     }
 
     #[test]

@@ -129,7 +129,22 @@ impl AppState {
 
 fn open_service(place: &Place) -> Result<AppService, ErrorView> {
     let sandbox = place.sandbox.as_ref().map_err(Clone::clone)?.as_deref();
+    // The log has no file before the configuration is open.
+    let imported = match sandbox {
+        None => ss_service::import_store_configuration(&place.env),
+        Some(_) => Ok(None),
+    };
     let service = AppService::open_in(place.env.clone(), sandbox).map_err(|error| error.view())?;
+    match imported {
+        Ok(None) => {}
+        Ok(Some(from)) => tracing::info!(
+            "Configuration of the Microsoft Store's 2.6.0 copied from {}",
+            from.display()
+        ),
+        Err(error) => {
+            tracing::error!("The configuration of the Store's 2.6.0 was not copied: {error}");
+        }
+    }
     if let Some(root) = sandbox {
         tracing::info!(
             "Sandbox, nothing outside is written: {}",

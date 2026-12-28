@@ -2,6 +2,7 @@
 target/
 node_modules/
 /apps/savestate-gui/dist/
+/dist/
 /apps/savestate-gui/gen/
 
 # SaveState 3.x (Python), branch 3.x: `git worktree add legacy 3.x`

@@ -10,6 +10,9 @@
 //! - Inside an `AppImage` (Linux): the `.AppImage` file (`$APPIMAGE`), not
 //!   the program inside it. That one lives in a temporary mount that is
 //!   gone once SaveState closes.
+//! - From the Microsoft Store: the alias Windows keeps for the package
+//!   (`%LOCALAPPDATA%\Microsoft\WindowsApps\<package family>\SaveState.exe`).
+//!   The real folder has the version in its name and is gone after an update.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -44,6 +47,37 @@ pub fn is_app_exe(path: &Path) -> bool {
     has_exe && APP_NAMES.iter().any(|name| stem.eq_ignore_ascii_case(name))
 }
 
+/// The Microsoft Store package `program` belongs to, as the "package family"
+/// (`Matteo842.SaveState_ys6p6wycj15f8`); `None` outside a package.
+/// Windows keeps the packages in
+/// `...\WindowsApps\<name>_<version>_<architecture>__<publisher>\`.
+pub fn store_package_family(program: &Path) -> Option<String> {
+    // Split by hand: a Windows path read on Linux (tests) has `\` inside
+    // one component.
+    let text = program.to_string_lossy();
+    let mut names = text.split(['/', '\\']);
+    names.find(|name| name.eq_ignore_ascii_case("WindowsApps"))?;
+    let package = names.next()?;
+    // A program follows: `package` is a folder.
+    names.next()?;
+    let (name, rest) = package.split_once('_')?;
+    let publisher = rest.rsplit('_').next()?;
+    Some(format!("{name}_{publisher}"))
+}
+
+/// The alias of the Store package, when the user did not turn it off
+/// (Settings > Apps > App execution aliases).
+fn store_alias(current_exe: &Path, var: &dyn Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
+    let family = store_package_family(current_exe)?;
+    let alias = PathBuf::from(var("LOCALAPPDATA")?)
+        .join("Microsoft")
+        .join("WindowsApps")
+        .join(family)
+        .join(current_exe.file_name()?);
+    // Not `is_file`: an alias is a link only the system can follow.
+    std::fs::symlink_metadata(&alias).is_ok().then_some(alias)
+}
+
 /// The program to launch, given the running program and the environment
 /// (`var` reads one variable; tests pass their own).
 ///
@@ -60,7 +94,7 @@ pub fn app_exe(
         return Ok(appimage);
     }
     if is_app_exe(current_exe) {
-        return Ok(current_exe.to_path_buf());
+        return Ok(store_alias(current_exe, var).unwrap_or_else(|| current_exe.to_path_buf()));
     }
     let folder = current_exe.parent().unwrap_or_else(|| Path::new("."));
     APP_NAMES
@@ -125,6 +159,47 @@ mod tests {
         std::fs::write(&release, b"").expect("write");
         // The release name is looked for first.
         assert_eq!(app_exe(&cli, &no_env).expect("found"), release);
+    }
+
+    #[test]
+    fn the_store_package_is_recognised() {
+        let family = |path: &str| store_package_family(Path::new(path));
+        let expected = Some("Matteo842.SaveState_ys6p6wycj15f8".to_owned());
+        assert_eq!(
+            family(
+                r"C:\Program Files\WindowsApps\Matteo842.SaveState_4.0.0.0_x64__ys6p6wycj15f8\SaveState.exe"
+            ),
+            expected
+        );
+        // The alias itself.
+        assert_eq!(
+            family(
+                r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\Matteo842.SaveState_ys6p6wycj15f8\SaveState.exe"
+            ),
+            expected
+        );
+        assert_eq!(family(r"C:\Apps\SaveState\SaveState.exe"), None);
+        assert_eq!(family(r"C:\WindowsApps\SaveState.exe"), None);
+    }
+
+    #[test]
+    fn from_the_store_the_alias_is_launched() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let local = dir.path().to_path_buf();
+        let env = |name: &str| (name == "LOCALAPPDATA").then(|| local.clone().into_os_string());
+        let exe = Path::new(
+            "C:/Program Files/WindowsApps/Matteo842.SaveState_4.0.0.0_x64__ys6p6wycj15f8/SaveState.exe",
+        );
+        // The alias is turned off: the program itself.
+        assert_eq!(app_exe(exe, &env).expect("exe"), exe);
+        let folder = local
+            .join("Microsoft")
+            .join("WindowsApps")
+            .join("Matteo842.SaveState_ys6p6wycj15f8");
+        std::fs::create_dir_all(&folder).expect("folder");
+        let alias = folder.join("SaveState.exe");
+        std::fs::write(&alias, b"").expect("write");
+        assert_eq!(app_exe(exe, &env).expect("exe"), alias);
     }
 
     #[cfg(target_os = "linux")]

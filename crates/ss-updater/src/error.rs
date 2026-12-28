@@ -5,7 +5,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use crate::install::NotInstallable;
+use crate::install::{Manager, NotInstallable};
 use crate::release::AssetProblem;
 
 #[derive(Debug, thiserror::Error)]
@@ -90,6 +90,9 @@ impl UpdateError {
             Self::UnknownVersion(_) => "updateUnknownVersion",
             Self::Asset(AssetProblem::Missing(_)) => "updateNoAsset",
             Self::Asset(AssetProblem::Unsigned(_)) => "updateUnsigned",
+            Self::NotInstallable(NotInstallable::Managed {
+                manager: Manager::MicrosoftStore,
+            }) => "updateStore",
             Self::NotInstallable(NotInstallable::Managed { .. }) => "updateManaged",
             Self::NotInstallable(_) => "updateNotInstallable",
             Self::NoPublicKey | Self::BadPublicKey(_) => "updateNoKey",

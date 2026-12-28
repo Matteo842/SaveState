@@ -72,6 +72,8 @@ export function updateProblem(code: string): string {
       return tr("The update was stopped.");
     case "updateManaged":
       return tr("SaveState was installed with a package manager. To update it, run this command:");
+    case "updateStore":
+      return tr("SaveState was installed from the Microsoft Store, which updates it by itself. A new version can arrive there a few days later.");
     case "updateNotInstallable":
       return tr("SaveState cannot replace itself in this folder.");
     case "updateBadSignature":

@@ -1538,6 +1538,7 @@
   "GitHub answered too many requests from this connection. Try again later.": "GitHub hat zu viele Anfragen von dieser Verbindung erhalten. Versuche es später erneut.",
   "The new version is not ready for this computer yet. Try again later.": "Die neue Version ist für diesen Computer noch nicht bereit. Versuche es später erneut.",
   "This copy of SaveState cannot verify updates, so it never installs them by itself.": "Diese Kopie von SaveState kann Updates nicht überprüfen und installiert sie daher nie selbst.",
+  "SaveState was installed from the Microsoft Store, which updates it by itself. A new version can arrive there a few days later.": "SaveState wurde aus dem Microsoft Store installiert, der es selbst aktualisiert. Eine neue Version kann dort einige Tage später erscheinen.",
   "SaveState was installed with a package manager. To update it, run this command:": "SaveState wurde mit einer Paketverwaltung installiert. Führe zum Aktualisieren diesen Befehl aus:",
   "SaveState cannot replace itself in this folder.": "SaveState kann sich in diesem Ordner nicht selbst ersetzen.",
   "The downloaded file is damaged or not genuine, so it was not installed.": "Die heruntergeladene Datei ist beschädigt oder nicht echt und wurde daher nicht installiert.",

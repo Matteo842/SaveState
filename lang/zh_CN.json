@@ -1538,6 +1538,7 @@
   "GitHub answered too many requests from this connection. Try again later.": "此网络向 GitHub 发送的请求过多。请稍后再试。",
   "The new version is not ready for this computer yet. Try again later.": "适用于此电脑的新版本尚未就绪。请稍后再试。",
   "This copy of SaveState cannot verify updates, so it never installs them by itself.": "此 SaveState 副本无法验证更新，因此不会自行安装更新。",
+  "SaveState was installed from the Microsoft Store, which updates it by itself. A new version can arrive there a few days later.": "SaveState 是从 Microsoft Store 安装的，由商店自动更新。新版本可能会晚几天在商店上架。",
   "SaveState was installed with a package manager. To update it, run this command:": "SaveState 是通过包管理器安装的。要更新，请运行此命令：",
   "SaveState cannot replace itself in this folder.": "SaveState 无法在此文件夹中替换自身。",
   "The downloaded file is damaged or not genuine, so it was not installed.": "下载的文件已损坏或不是正版，因此未安装。",

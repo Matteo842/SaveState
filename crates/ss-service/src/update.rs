@@ -143,7 +143,7 @@ fn install_view(updater: &Updater, program: Option<&Path>) -> InstallView {
         }
         Err(problem) => {
             let manager_command = match &problem {
-                NotInstallable::Managed { manager } => Some(manager.update_command()),
+                NotInstallable::Managed { manager } => manager.update_command(),
                 _ => None,
             };
             let error = ss_updater::UpdateError::NotInstallable(problem);
@@ -160,8 +160,13 @@ fn install_view(updater: &Updater, program: Option<&Path>) -> InstallView {
 
 impl AppService {
     /// The automatic check at startup is allowed (`check_updates_on_startup`).
+    /// Never from the Microsoft Store: it brings the updates itself, some
+    /// days after GitHub.
     pub fn update_check_on_startup(&self) -> bool {
-        flag(self.store().settings(), CHECK_UPDATES_KEY).unwrap_or(CHECK_UPDATES_DEFAULT)
+        let from_store = std::env::current_exe()
+            .is_ok_and(|exe| ss_platform::exe::store_package_family(&exe).is_some());
+        !from_store
+            && flag(self.store().settings(), CHECK_UPDATES_KEY).unwrap_or(CHECK_UPDATES_DEFAULT)
     }
 
     /// The release tag the user chose to skip, if any.
