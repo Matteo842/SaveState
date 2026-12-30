@@ -47,7 +47,8 @@ Commands:
   detect <folder|program|shortcut>  what dropping it on the window finds: the game
                              and its save folders, or the emulator and its games
       --add                  also create the profile(s) the window offers first
-      --steam-dir <folder>   detect, steam-games: this Steam folder (default: Steam's own)
+      --steam-dir <folder>   detect, games, steam-games: this Steam folder (default:
+                             Steam's own)
   new-profile <name> <save folder>  create a profile
   delete-profile <profile>   delete a profile or a group (backups and members stay)
       --yes                  really delete; without it nothing is changed
@@ -63,6 +64,9 @@ Commands:
   portable on|off            keep the configuration in <backup folder>/.savestate
                              (pointer next to the program) or in the per-user folder;
                              --yes to do it, --exe <program> for the pointer's folder
+  games                      installed games of every launcher (Steam, GOG, Epic, Ubisoft,
+                             EA, Xbox, Heroic, Playnite), and which have a profile
+      --saves                also search the saves of the ones without a profile
   steam-games                installed Steam games, with the known Steam Cloud status
       --cloud                ask the Steam store for the games it does not know yet
       --refresh              ask again for every game

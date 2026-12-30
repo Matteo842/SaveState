@@ -107,6 +107,7 @@ in lettura.
 | `src/update.rs` | aggiornamenti: controllo, scaricamento, installazione, versione saltata |
 | `src/log.rs` | cosa si scrive nel log: configurazione all'avvio, inizio ed esito dei lavori, cloud, backup automatici, errori mostrati all'utente |
 | `src/log_games.rs` | lo stesso per drop e ricerche: che cosa è stato trascinato, come è stato riconosciuto, dove si cerca, risultati e tempi |
+| `src/installed.rs` | i giochi installati di tutti i launcher, con il profilo che ognuno ha già (4.1, "Find Games") |
 | `src/steam.rs` | cartella di Steam, giochi installati, account, profilo che un gioco ha già, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/real_configuration.rs` | senza sandbox, su un computer finto con i file della 3.x: copia al primo avvio, copia che non riesce, ritorno alla 3.x byte per byte, 3.x aperta, modalità portatile |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |

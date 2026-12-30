@@ -32,6 +32,7 @@ mod events;
 mod game_process;
 mod guard;
 mod icons;
+mod installed;
 mod launch;
 mod library;
 mod log;
@@ -92,6 +93,7 @@ pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use game_process::pickable_programs;
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
 pub use icons::IconChange;
+pub use installed::{InstalledGameView, InstalledGamesView, InstalledStoreView};
 pub use launch::{
     InstanceListener, InstanceMessage, InstanceServer, InstanceStart, LaunchArgs,
     ShortcutBackupView, ShortcutRun, instance_name, launch_args, run_shortcut_backup,

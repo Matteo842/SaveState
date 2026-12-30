@@ -15,6 +15,15 @@ pub(crate) const STEAM_NOT_INSTALLED: &str = "a Steam game that is not installed
 pub(crate) const EMULATOR: &str = "an emulator: drop it alone";
 pub(crate) const LINK_WITH_OTHERS: &str = "a link dropped together with other items";
 
+// The games of the launchers (`installed.rs`).
+pub(crate) const ADD_ON: &str = "an add-on of another game";
+pub(crate) const NOT_A_GAME: &str = "a program of the launcher that is not a game";
+pub(crate) const NOT_FINISHED: &str = "a game that is not fully installed";
+pub(crate) const FOLDER_GONE: &str = "a game whose folder is not there any more";
+pub(crate) const OTHER_LAUNCHER: &str = "a game that another launcher already has";
+pub(crate) const SHARED_FOLDER: &str = "a game in a folder with others (ROMs)";
+pub(crate) const TWICE: &str = "a game that is in the list of the launcher twice";
+
 /// How many names a line of the log shows.
 const NAMES: usize = 5;
 

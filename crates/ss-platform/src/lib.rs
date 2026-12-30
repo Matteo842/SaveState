@@ -29,6 +29,7 @@ mod fsx;
 pub mod game_icon;
 pub mod icon;
 pub mod instance;
+pub mod launchers;
 #[cfg(windows)]
 mod lnk_windows;
 pub mod notify;

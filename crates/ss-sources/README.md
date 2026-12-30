@@ -17,6 +17,11 @@
 - Playnite: i giochi del suo database (LiteDB 4, letto pagina per pagina).
   Se Playnite è aperto e blocca il file, lo dice con un errore preciso
   (`PlayniteError::Locked`).
+- GOG, Epic, Ubisoft Connect, EA e Xbox (solo Windows, dalla 4.1): i
+  giochi installati, senza DLC e senza programmi che non sono giochi.
+- Tutti i launcher insieme (`installed.rs`): un gioco che sta in due
+  launcher compare una volta, nel primo. Due giochi dello stesso launcher
+  restano due anche con lo stesso nome o la stessa cartella.
 - Il risultato di un trascinamento: un gioco da cercare
   (`DetectionRequest`), un elenco da rivedere, o il messaggio da mostrare.
 
@@ -33,7 +38,7 @@ su Linux `rustix` (per sapere se un file è eseguibile). Nei test:
   `EmulatorProbe` (le regole vere saranno `ss-emulators`; per ora c'è
   `NoEmulators`);
 - non legge il registro di Windows: riceve i valori già letti
-  (`SteamRegistryKey`), li leggerà `ss-platform`;
+  (`SteamRegistryKey`, `LauncherPlaces`), li legge `ss-platform`;
 - non mostra finestre: restituisce cosa mostrare.
 
 ## File
@@ -56,6 +61,8 @@ su Linux `rustix` (per sapere se un file è eseguibile). Nei test:
 | `src/heroic.rs` | Heroic e i suoi quattro negozi |
 | `src/playnite.rs` | Playnite e il suo database (BSON) |
 | `src/litedb.rs` | lettore delle pagine di un file LiteDB 4 (il database di Playnite) |
+| `src/stores.rs` | GOG, Epic, Ubisoft Connect, EA e Xbox: i giochi installati, come li scrive ogni negozio (4.1) |
+| `src/installed.rs` | i giochi di tutti i launcher insieme, ognuno una volta sola (4.1) |
 | `src/names.rs` | nomi dei profili (regole della 3.x) |
 | `src/fsx.rs` | controlli sul disco (esiste, è una cartella, è eseguibile) |
 | `src/py/` | percorsi Windows e Linux calcolati come la 3.x, per avere gli stessi testi |
@@ -154,6 +161,13 @@ Queste sono decisioni di prodotto, non difetti, e restano uguali:
   `differs_from_3x_prism_instances_use_their_name_and_folder_setting`).
 
 ## Limiti
+
+- Xbox: solo i giochi nella cartella dell'app Xbox (`XboxGames`), non
+  quelli vecchi in `WindowsApps`, che Windows non lascia leggere.
+- Epic, Ubisoft e EA: scritti sul formato noto dei loro file e provati con
+  dati inventati, non ancora su un PC con quei giochi installati.
+- Le ROM elencate da Playnite, tutte nella stessa cartella, non sono
+  giochi installati: le trovano gli emulatori.
 
 - Playnite: si leggono i file LiteDB 4 (Playnite 10). Un formato diverso
   (per esempio un futuro LiteDB 5) si cerca come faceva la 3.x, e un gioco

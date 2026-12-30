@@ -182,7 +182,7 @@ impl<'a> KnownProfiles<'a> {
     }
 
     /// The save profile called `name`, or the one of the game in `folder`.
-    fn find(&self, name: &str, folder: Option<&str>) -> Option<ExistingProfile> {
+    pub(crate) fn find(&self, name: &str, folder: Option<&str>) -> Option<ExistingProfile> {
         let by_folder = || {
             let folder = comparable(folder?)?;
             let (_, profile) = self.folders.iter().find(|(known, _)| *known == folder)?;
@@ -221,7 +221,7 @@ pub(crate) fn comparable(folder: &str) -> Option<PathBuf> {
 }
 
 /// The name of a new profile: cleaned as 3.x, unless nothing is left.
-fn cleaned(name: &str) -> String {
+pub(crate) fn cleaned(name: &str) -> String {
     let clean = sanitize_profile_name(name);
     if clean.is_empty() || clean == INVALID_NAME_FALLBACK {
         name.trim().to_string()

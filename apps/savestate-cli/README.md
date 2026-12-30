@@ -12,7 +12,7 @@ Fase 4: `lock`, `unlock`, `delete-backup`, `cloud ...`, `auto-backup ...`,
 `--backup`, `shortcut`, `playnite-script`, `heroic-script`, `autostart`,
 `open-folder`, `update ...`, `detect`, `new-profile`, `delete-profile`,
 `group ...`, `restore --archive` senza profilo, `import-config`, `portable`,
-`steam-games`, `steam-cloud`, `minecraft` (l'elenco completo con `--help`;
+`games`, `steam-games`, `steam-cloud`, `minecraft` (l'elenco completo con `--help`;
 cosa fa la CLI rispetto alla 3.x: `docs/rust-rewrite/10-uscita-fase-4.md`).
 `migrate` non serve: la 4.0 legge e scrive i file della 3.x così come sono.
 
@@ -53,6 +53,7 @@ librerie esterne (`src/args.rs`).
 | `group delete <gruppo>` | come `delete-profile <gruppo>` |
 | `import-config` | **mostra** cosa farebbe; con `--yes` prende la configurazione da `<cartella backup>/.savestate` (i file sostituiti restano come `.bak-<data>`) |
 | `portable on\|off` | **mostra** cosa farebbe; con `--yes` sposta la configurazione in `<cartella backup>/.savestate` (con il puntatore accanto al programma, o accanto a `--exe`) o di nuovo nella cartella per utente |
+| `games` | i giochi installati di tutti i launcher (Steam, GOG, Epic, Ubisoft, EA, Xbox, Heroic, Playnite), ognuno una volta sola, con il profilo che hanno già; `--saves` cerca anche i salvataggi di quelli senza profilo. Non cambia niente |
 | `steam-games` | i giochi Steam installati, con lo stato Steam Cloud già noto; `--cloud` chiede allo store Steam quelli che non conosce, `--refresh` li richiede tutti; `--steam-dir` per un'altra cartella di Steam |
 | `steam-cloud <app id>...` | lo stato Steam Cloud di quei giochi (chiede allo store solo quelli non noti; `--refresh` tutti) |
 | `minecraft` | i mondi di Minecraft: launcher ufficiale e istanze di Prism Launcher |
@@ -130,7 +131,7 @@ Stampa:
 | `src/export.rs` | `export-json` |
 | `src/doctor.rs` | `doctor` |
 | `src/manage.rs` | `lock`, `unlock`, `delete-backup` (tramite `ss-service`) |
-| `src/profiles.rs` | `detect`, `new-profile`, `delete-profile`, `group ...`, `import-config`, `portable`, `steam-games`, `steam-cloud`, `minecraft` |
+| `src/profiles.rs` | `detect`, `new-profile`, `delete-profile`, `group ...`, `import-config`, `portable`, `games`, `steam-games`, `steam-cloud`, `minecraft` |
 | `src/text.rs` | dimensioni (`1.5 MB`), date, motivi dei profili saltati |
 | `tests/cli.rs` | avvia il programma vero in una cartella temporanea e controlla cosa stampa e cosa cambia sul disco |
 | `tests/manage.rs` | `lock`, `unlock`, `delete-backup` su una sandbox temporanea |

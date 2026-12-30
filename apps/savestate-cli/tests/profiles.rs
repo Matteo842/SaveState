@@ -1,5 +1,5 @@
 //! `detect`, `new-profile`, `delete-profile`, `group`, `import-config`,
-//! `portable`, `steam-games`, `steam-cloud`, `minecraft` and the restore of
+//! `portable`, `games`, `steam-games`, `steam-cloud`, `minecraft` and the restore of
 //! a loose zip, run as the real binary on a temporary sandbox.
 //!
 //! Every folder the commands look at (the per-user folders, Steam, the
@@ -346,6 +346,44 @@ fn steam_games_and_their_cloud_status_from_the_cache() {
     // Known in the cache: the store is not asked.
     let printed = sandbox.run(&["steam-cloud", "70"], 0);
     assert!(printed.contains("70  yes"), "{printed}");
+}
+
+/// Steam and Heroic of the sandbox: the registry of the computer that runs
+/// the test is not read, because `APPDATA` is another folder.
+#[test]
+fn games_lists_the_installed_games_of_every_launcher() {
+    let sandbox = Sandbox::new();
+    let steam = fake_steam(&sandbox);
+    let games = sandbox.root().join("games");
+    for folder in ["Alpha", "Tiny Harbor", "Half-Life"] {
+        fs::create_dir_all(games.join(folder)).expect("mkdir");
+    }
+    sandbox.write(
+        "appdata/heroic/gog_store/installed.json",
+        &json!({"installed": [
+            {"title": "Tiny Harbor", "install_path": games.join("Tiny Harbor"), "appName": "1"},
+            {"title": "Alpha", "install_path": games.join("Alpha"), "appName": "2"},
+            {"title": "Half-Life", "install_path": games.join("Half-Life"), "appName": "3"},
+            {"title": "Removed", "install_path": games.join("Removed"), "appName": "4"}
+        ]}),
+    );
+    let saves = sandbox.root().join("appdata").join("Tiny Harbor");
+    fs::create_dir_all(&saves).expect("mkdir");
+    fs::write(saves.join("save1.sav"), "sea").expect("save");
+
+    let printed = sandbox.run(&["games", "--steam-dir", text(&steam)], 0);
+    assert!(printed.contains("Steam (1)"), "{printed}");
+    // Half-Life is of Steam, Removed is gone.
+    assert!(printed.contains("Heroic (2)"), "{printed}");
+    assert!(!printed.contains("Removed"), "{printed}");
+    assert!(printed.contains("[profile: Alpha]"), "{printed}");
+    assert!(!printed.contains(text(&saves)), "{printed}");
+
+    let printed = sandbox.run(&["games", "--saves", "--steam-dir", text(&steam)], 0);
+    let found = format!("Tiny Harbor  {}", text(&saves));
+    assert!(printed.contains(&found), "{printed}");
+    assert!(printed.contains("Nothing was changed"), "{printed}");
+    assert_eq!(sandbox.profile_names(), ["Alpha", "Beta"]);
 }
 
 /// A gzip `level.dat` with `Data.LevelName`.

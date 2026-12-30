@@ -1,6 +1,6 @@
 //! Profiles and groups (`detect`, `new-profile`, `delete-profile`, `group`),
 //! the configuration as a whole (`import-config`, `portable`), Steam
-//! (`steam-games`, `steam-cloud`) and Minecraft (`minecraft`): through
+//! (`games`, `steam-games`, `steam-cloud`) and Minecraft (`minecraft`): through
 //! `ss-service`, the same code as the window program.
 
 use std::path::{Path, PathBuf};
@@ -96,6 +96,9 @@ pub fn run(
         ),
         ProfileCommand::ImportConfig { yes } => import_config(&service, yes),
         ProfileCommand::Portable { on, yes, exe } => portable(&service, on, yes, exe.as_deref()),
+        ProfileCommand::Games { saves, steam_dir } => {
+            installed_games(&service, steam_dir.as_deref(), saves)
+        }
         ProfileCommand::SteamGames {
             cloud,
             refresh,
@@ -546,6 +549,75 @@ fn portable(service: &AppService, on: bool, yes: bool, exe: Option<&Path>) -> Re
     if report.restart_needed {
         println!("Restart SaveState if it is open.");
     }
+    Ok(true)
+}
+
+/// `games`: what "Find Games" lists; `saves` also searches the saves of the
+/// games without a profile, as the page does. Nothing is changed.
+fn installed_games(
+    service: &AppService,
+    steam_dir: Option<&Path>,
+    saves: bool,
+) -> Result<bool, String> {
+    let steam = steam_path(steam_dir);
+    let found = service.installed_games(steam.as_deref(), &service.launcher_places());
+    if found.stores.is_empty() {
+        println!("No installed games found.");
+    }
+    let mut from_steam = Vec::new();
+    let mut others = Vec::new();
+    for store in &found.stores {
+        println!("{} ({})", store.name, store.games.len());
+        for game in &store.games {
+            let profile = game
+                .existing
+                .as_ref()
+                .map_or_else(String::new, |known| format!("  [profile: {}]", known.name));
+            println!("  {}  {}{profile}", game.name, game.path);
+            if game.existing.is_some() {
+                continue;
+            }
+            let list = if game.app_id.is_some() {
+                &mut from_steam
+            } else {
+                &mut others
+            };
+            list.push(GameToAnalyze {
+                id: u32::try_from(list.len()).unwrap_or(u32::MAX),
+                name: game.name.clone(),
+                path: game.path.clone(),
+                app_id: game.app_id.clone(),
+            });
+        }
+    }
+    if found.playnite_locked {
+        println!("Playnite is open and keeps its games locked: close it to see them too.");
+    }
+    if !saves {
+        return Ok(true);
+    }
+    println!("Save folders of the games without a profile:");
+    for (source, games) in [
+        (GameSource::Steam { account: None }, from_steam),
+        (GameSource::Items, others),
+    ] {
+        if games.is_empty() {
+            continue;
+        }
+        service
+            .analyze_games(&source, &games, steam.as_deref(), &NEVER, &mut |step| {
+                let AnalysisStep::Finished { game } = step else {
+                    return;
+                };
+                let name = &games[game.id as usize].name;
+                match game.found {
+                    Some(found) => println!("  {name}  {}", found.path),
+                    None => println!("  {name}  (no save folder found)"),
+                }
+            })
+            .map_err(|e| message(&e))?;
+    }
+    println!("Nothing was changed.");
     Ok(true)
 }
 

@@ -92,6 +92,12 @@ pub enum ProfileCommand {
         yes: bool,
         exe: Option<PathBuf>,
     },
+    /// `games [--saves]`: the installed games of every launcher.
+    Games {
+        /// Also search the saves of the games without a profile.
+        saves: bool,
+        steam_dir: Option<PathBuf>,
+    },
     /// `steam-games [--cloud] [--refresh]`.
     SteamGames {
         cloud: bool,
@@ -105,13 +111,14 @@ pub enum ProfileCommand {
 }
 
 /// First words of the [`ProfileCommand`]s.
-const PROFILE_COMMANDS: [&str; 9] = [
+const PROFILE_COMMANDS: [&str; 10] = [
     "detect",
     "new-profile",
     "delete-profile",
     "group",
     "import-config",
     "portable",
+    "games",
     "steam-games",
     "steam-cloud",
     "minecraft",
@@ -378,8 +385,8 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     if !is_platform && (folder.is_some() || (exe.is_some() && !is_update && !is_portable)) {
         return Err(FOLDER_EXE_ONLY.to_owned());
     }
-    if steam_dir.is_some() && !matches!(first, Some("detect" | "steam-games")) {
-        return Err("--steam-dir goes with detect and steam-games only".to_owned());
+    if steam_dir.is_some() && !matches!(first, Some("detect" | "games" | "steam-games")) {
+        return Err("--steam-dir goes with detect, games and steam-games only".to_owned());
     }
     let mut command = if is_cloud {
         Command::Cloud(cloud(&words[1..], &flags, values)?)
@@ -786,6 +793,14 @@ fn profile_command(
                 exe,
             })
         }
+        "games" => {
+            allow(flags, &["--saves"])?;
+            no_words(rest)?;
+            Ok(ProfileCommand::Games {
+                saves: has(flags, "--saves"),
+                steam_dir,
+            })
+        }
         "steam-games" => {
             allow(flags, &["--cloud", "--refresh"])?;
             no_words(rest)?;
@@ -795,28 +810,31 @@ fn profile_command(
                 steam_dir,
             })
         }
-        "steam-cloud" => {
-            allow(flags, &["--refresh"])?;
-            if rest.is_empty() {
-                return Err("steam-cloud needs one or more Steam app ids".to_owned());
-            }
-            if let Some(bad) = rest
-                .iter()
-                .find(|id| id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()))
-            {
-                return Err(format!("not a Steam app id: {bad}"));
-            }
-            Ok(ProfileCommand::SteamCloud {
-                app_ids: rest.to_vec(),
-                refresh: has(flags, "--refresh"),
-            })
-        }
+        "steam-cloud" => steam_cloud(rest, flags),
         _ => {
             allow(flags, &[])?;
             no_words(rest)?;
             Ok(ProfileCommand::Minecraft)
         }
     }
+}
+
+/// `steam-cloud <app id>... [--refresh]`.
+fn steam_cloud(rest: &[String], flags: &[String]) -> Result<ProfileCommand, String> {
+    allow(flags, &["--refresh"])?;
+    if rest.is_empty() {
+        return Err("steam-cloud needs one or more Steam app ids".to_owned());
+    }
+    if let Some(bad) = rest
+        .iter()
+        .find(|id| id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return Err(format!("not a Steam app id: {bad}"));
+    }
+    Ok(ProfileCommand::SteamCloud {
+        app_ids: rest.to_vec(),
+        refresh: has(flags, "--refresh"),
+    })
 }
 
 /// `group create|rename|members|settings|delete ...` (`group delete` is
