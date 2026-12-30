@@ -180,3 +180,33 @@ fn the_test_of_the_connection_wants_the_library_too() {
     let refused = fixture.open().cloud_test(&form(server.url(), TOKEN));
     assert_eq!(refused.unwrap_err().code(), "cloudForbidden");
 }
+
+/// A PC game that is not in the library: created, linked, and its backup
+/// goes there.
+#[test]
+fn a_profile_without_a_game_gets_a_new_one() {
+    let server = FakeRomm::start(&[7]);
+    server.add_platform(3, "gba", "Game Boy Advance");
+    let fixture = Fixture::new(&json!({}));
+    let service = fixture.open();
+    set_up(&service, &server);
+    let name = back_up_alpha(&service, &fixture);
+
+    let platforms = service.romm_platforms().expect("platforms");
+    let windows = platforms.last().expect("windows");
+    assert!(windows.windows && windows.id.is_none());
+    let refused = service.romm_create_game("???", None).unwrap_err();
+    assert_eq!(refused.code(), "invalidValue");
+    let made = service.romm_create_game("Alpha", None).expect("created");
+    assert_eq!((made.file.as_str(), made.scan), ("Alpha.dummy", "started"));
+    let game = service.romm_new_game(made.platform, &made.file);
+    let game = game.expect("answer").expect("scanned");
+    assert_eq!(game.linked_to, None);
+
+    link(&service, "Alpha", game.id);
+    let view = service
+        .cloud_sync(CloudDirection::Upload, None, &NoEvents)
+        .expect("sync");
+    assert_eq!(view.uploaded, [format!("Alpha/{name}")]);
+    assert_eq!(server.saves()[0].game, game.id);
+}

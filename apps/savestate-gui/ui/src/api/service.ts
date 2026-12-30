@@ -62,6 +62,8 @@ import type {
   RestoreDiskView,
   RommGameRow,
   RommGamesView,
+  RommNewGameView,
+  RommPlatformRow,
   RunnerState,
   SchedulerEvent,
   ServiceEvent,
@@ -206,6 +208,11 @@ export interface Service {
   rommLinkedGame(folder: string): Promise<RommGameRow | null>;
   /** `game` null takes the link away. */
   rommLink(folder: string, game: number | null): Promise<void>;
+  rommPlatforms(): Promise<RommPlatformRow[]>;
+  /** Puts a placeholder file in the library; `platform` null = a new Windows console. */
+  rommCreateGame(name: string, platform: number | null): Promise<RommNewGameView>;
+  /** null until RomM has scanned the file. */
+  rommNewGame(platform: number, file: string): Promise<RommGameRow | null>;
   /** Opens the browser and waits for it; `cancelJob` stops the wait. */
   cloudGoogleLogin(pages: LoginPages): Promise<void>;
   /** The address the browser ended on when it could not reach SaveState. */
@@ -425,6 +432,9 @@ async function tauriService(): Promise<Service> {
     rommGames: (text) => call("romm_games", { text }),
     rommLinkedGame: (folder) => call("romm_linked_game", { folder }),
     rommLink: (folder, game) => call("romm_link", { folder, game }),
+    rommPlatforms: () => call("romm_platforms"),
+    rommCreateGame: (name, platform) => call("romm_create_game", { name, platform }),
+    rommNewGame: (platform, file) => call("romm_new_game", { platform, file }),
     cloudGoogleLogin: (pages) => call("cloud_google_login", { pages }),
     cloudGooglePaste: (address) => call("cloud_google_paste", { address }),
     cloudGoogleLogout: () => call("cloud_google_logout"),

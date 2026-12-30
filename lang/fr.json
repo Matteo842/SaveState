@@ -2017,5 +2017,18 @@
   "The game linked before is not in RomM any more.": "Le jeu lié auparavant n'est plus dans RomM.",
   "Remove link": "Retirer le lien",
   "Link": "Lier",
-  "Skip": "Ignorer"
+  "Skip": "Ignorer",
+  "No games found. Press + to create the game in RomM.": "Aucun jeu trouvé. Appuyez sur + pour créer le jeu dans RomM.",
+  "Create the game in RomM": "Créer le jeu dans RomM",
+  "RomM keeps the backups inside a game. For a game that is not there, SaveState puts <b>a small placeholder file</b> in the RomM library. The game itself is not uploaded.": "RomM garde les sauvegardes dans un jeu. Pour un jeu absent, SaveState place <b>un petit fichier factice</b> dans la bibliothèque de RomM. Le jeu lui-même n'est pas envoyé.",
+  "Console in RomM:": "Console dans RomM :",
+  "Choose...": "Choisir...",
+  "{0} (new in RomM)": "{0} (nouvelle dans RomM)",
+  "Create and link": "Créer et lier",
+  "RomM is adding <b>{0}</b> to the library...": "RomM ajoute <b>{0}</b> à la bibliothèque...",
+  "RomM is busy with another scan: SaveState will ask again by itself.": "RomM effectue déjà une autre analyse : SaveState réessaiera tout seul.",
+  "<b>Start a scan of {0} in RomM.</b> The profile is linked as soon as {1} appears in the library.": "<b>Lancez dans RomM une analyse de {0}.</b> Le profil est lié dès que {1} apparaît dans la bibliothèque.",
+  "If you close this window the file stays in RomM: the profile can be linked later.": "Si vous fermez cette fenêtre, le fichier reste dans RomM : le profil pourra être lié plus tard.",
+  "<b>This name cannot be used:</b> it needs at least a letter or a number.": "<b>Ce nom ne peut pas être utilisé :</b> il faut au moins une lettre ou un chiffre.",
+  "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.": "<b>Le jeton ne peut pas ajouter de jeux.</b> Dans RomM, il lui faut aussi les permissions {0}. Avec {1}, réservée aux administrateurs, SaveState lance aussi l'analyse."
 }

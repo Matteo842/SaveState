@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { CloudLocalView, CloudSetupView, RommGameRow } from "../api/types";
-import { gameToSuggest, profileOf, rommLinked } from "./rommLinks";
+import { consoleToSuggest, gameToSuggest, isEmulatorFolder, profileOf, rommLinked } from "./rommLinks";
 
 const game = (id: number, name: string, linkedTo: string | null = null): RommGameRow => ({ id, name, platform: "GBA", file: `${name}.gba`, linkedTo });
 const view = (...games: RommGameRow[]) => ({ games, total: games.length });
@@ -24,6 +24,24 @@ it("shows the name of the profile, not of its folder nor of its group", () => {
   expect(profileOf(local, "Beta_")).toBe("Beta:");
   expect(profileOf(local, "Other")).toBe("Other");
   expect(profileOf(null, "Beta_")).toBe("Beta_");
+});
+
+it("proposes Windows for a PC game only", () => {
+  const local = {
+    profiles: [
+      { name: "Pack", folders: ["Tidal", "Celeste"], isGroup: true, emulator: false },
+      { name: "Tidal", folders: ["Tidal"], isGroup: false, emulator: true },
+      { name: "Celeste", folders: ["Celeste"], isGroup: false, emulator: false },
+    ],
+  } as unknown as CloudLocalView;
+  expect([isEmulatorFolder(local, "Tidal"), isEmulatorFolder(local, "Celeste"), isEmulatorFolder(null, "Tidal")]).toEqual([true, false, false]);
+  const rows = [
+    { id: 3, name: "Game Boy Advance", windows: false },
+    { id: null, name: "PC (Windows)", windows: true },
+  ];
+  expect(consoleToSuggest(rows, false)).toBe("new");
+  expect(consoleToSuggest(rows, true)).toBe("");
+  expect(consoleToSuggest([], false)).toBe("");
 });
 
 it("proposes a game only when there is no doubt", () => {

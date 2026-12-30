@@ -271,3 +271,106 @@ fn the_library_needs_its_own_permission() {
     let error = provider.find_games("Game").unwrap_err();
     assert_eq!(error.code(), "cloudForbidden");
 }
+
+/// The game appears at the scan, whoever starts it.
+#[test]
+fn a_game_that_is_not_in_the_library_is_created() {
+    let server = FakeRomm::start(&[7]);
+    server.add_platform(3, "gba", "Game Boy Advance");
+    server.add_platform(5, "win", "PC (Microsoft Windows)");
+    let mut provider = provider(&server, TOKEN, &[]);
+    let platforms = provider.platforms().unwrap();
+    let names: Vec<&str> = platforms.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["Game Boy Advance", "PC (Microsoft Windows)"]);
+    assert!(platforms[1].windows && platforms[1].id == Some(5));
+
+    let file = placeholder_file("Pokémon: ポケモン").unwrap();
+    let made = provider.create_game(Some(3), &file).unwrap();
+    assert_eq!(made.scan, RommScan::Started);
+    let stored = server.files();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].name, "Pokémon - ポケモン.dummy");
+    assert_eq!(stored[0].platform, "Game Boy Advance");
+    let text = String::from_utf8(stored[0].content.clone()).unwrap();
+    assert!(text.contains("\"Pokémon - ポケモン\""), "{text}");
+
+    let game = provider.new_game(made.platform, &made.file).unwrap();
+    let game = game.expect("the scan has added it");
+    assert_eq!((game.file, game.id), (file.clone(), 8));
+    // The same file on another console is another game.
+    assert_eq!(provider.new_game(5, &file).unwrap(), None);
+
+    // Once more: the file is there already, and that is fine.
+    let again = provider.create_game(Some(3), &file).unwrap();
+    assert_eq!((again, server.files().len()), (made, 0));
+}
+
+#[test]
+fn a_library_without_windows_gets_it() {
+    let server = FakeRomm::start(&[]);
+    server.add_platform(3, "gba", "Game Boy Advance");
+    let mut provider = provider(&server, TOKEN, &[]);
+    let windows = provider.platforms().unwrap().pop().unwrap();
+    assert!(windows.windows && windows.id.is_none());
+    let made = provider.create_game(windows.id, "Celeste.dummy").unwrap();
+    assert_eq!(made.platform, 4);
+    let platforms = provider.platforms().unwrap();
+    assert_eq!(platforms.len(), 2);
+    assert_eq!(platforms[1].id, Some(4));
+}
+
+#[test]
+fn the_user_starts_the_scan_when_the_token_cannot() {
+    let by_hand = |server: &FakeRomm, file: &str| {
+        let mut provider = provider(server, TOKEN, &[]);
+        let made = provider.create_game(Some(3), file).unwrap();
+        assert_eq!(made.scan, RommScan::ByHand);
+        assert_eq!(provider.new_game(3, file).unwrap(), None);
+        server.scan();
+        assert!(provider.new_game(3, file).unwrap().is_some());
+    };
+    // A token of a user who is not an administrator.
+    let server = FakeRomm::start(&[]);
+    server.add_platform(3, "gba", "Game Boy Advance");
+    server.forbid("POST /api/tasks");
+    by_hand(&server, "Celeste.dummy");
+
+    // Before 5.4 there is nothing to start; the name is in the header.
+    let old = FakeRomm::start(&[]);
+    old.add_platform(3, "gba", "Game Boy Advance");
+    old.act_like_4_8();
+    by_hand(&old, "Pokémon.dummy");
+    // These letters do not fit there: no file with another name.
+    let refused = provider(&old, TOKEN, &[]).create_game(Some(3), "ポ.dummy");
+    assert!(matches!(refused, Err(CloudError::Server { .. })));
+    assert_eq!(old.files(), []);
+}
+
+#[test]
+fn a_scan_that_is_running_is_waited_for() {
+    let server = FakeRomm::start(&[]);
+    server.add_platform(3, "gba", "Game Boy Advance");
+    server.set_scan_busy(true);
+    let mut provider = provider(&server, TOKEN, &[]);
+    let busy = provider.create_game(Some(3), "Celeste.dummy").unwrap();
+    assert_eq!(busy.scan, RommScan::Busy);
+    server.set_scan_busy(false);
+    let made = provider.create_game(Some(3), "Celeste.dummy").unwrap();
+    assert_eq!(made.scan, RommScan::Started);
+    assert!(provider.new_game(3, "Celeste.dummy").unwrap().is_some());
+}
+
+#[test]
+fn creating_games_needs_its_own_permissions() {
+    let server = FakeRomm::start(&[]);
+    server.add_platform(3, "gba", "Game Boy Advance");
+    server.forbid("GET /api/platforms");
+    server.forbid("PUT /api/roms/upload");
+    let mut provider = provider(&server, TOKEN, &[]);
+    let refused = provider.platforms();
+    assert!(matches!(refused, Err(CloudError::Forbidden { .. })));
+    let refused = provider.create_game(Some(3), "Celeste.dummy");
+    assert!(matches!(refused, Err(CloudError::Forbidden { .. })));
+    assert_eq!(server.files(), []);
+    assert!(server.log().last().unwrap().ends_with("/cancel"));
+}

@@ -537,6 +537,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/cloud_utils/CloudSettingsPanel.tsx` | "Impostazioni salvataggi cloud" (3.x `cloud_settings_panel.py`) |
 | `ui/src/cloud_utils/*ConfigDialog.tsx`, `ProviderForm.tsx` | le finestre di FTP, WebDAV, cartella di rete, Git e RomM, e la parte comune |
 | `ui/src/cloud_utils/RommLinkDialog.tsx`, `rommLinks.ts` | "Collega a RomM": quale gioco riceve i backup di un profilo |
+| `ui/src/cloud_utils/RommNewGame.tsx` | il "+" di quella finestra: crea in RomM un gioco che non c'è e aspetta la scansione |
 | `ui/src/cloud_utils/GoogleSignInDialog.tsx` | l'attesa dell'accesso a Google |
 | `ui/src/cloud_utils/CloudProfileLinkDialog.tsx` | "Configura il backup scaricato" |
 | `ui/src/cloud_utils/Cloud.css` | misure e colori del cloud |

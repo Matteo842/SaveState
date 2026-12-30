@@ -155,6 +155,18 @@ fn romm_library() -> FakeRomm {
     ] {
         romm.add_game(id, name, platform, file);
     }
+    // No Windows: the first PC game creates it.
+    for (id, slug, name) in [
+        (1, "switch", "Nintendo Switch"),
+        (2, "ps4", "PlayStation 4"),
+        (3, "gba", "Game Boy Advance"),
+        (4, "snes", "Super Nintendo"),
+        (5, "ps2", "PlayStation 2"),
+    ] {
+        romm.add_platform(id, slug, name);
+    }
+    // Long enough to see the window wait.
+    romm.set_scan_time(Duration::from_secs(4));
     romm
 }
 

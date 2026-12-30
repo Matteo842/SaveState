@@ -821,6 +821,22 @@ export interface RommGamesView {
   total: number;
 }
 
+/** A console of RomM, for a new game (ss-service `RommPlatformRow`). */
+export interface RommPlatformRow {
+  /** null: Windows, which is created with the game. */
+  id: number | null;
+  name: string;
+  windows: boolean;
+}
+
+/** A new game, that RomM shows only after a scan (ss-service `RommNewGameView`). */
+export interface RommNewGameView {
+  platform: number;
+  file: string;
+  /** "busy": ask again later; "byHand": the user starts it in RomM. */
+  scan: "started" | "busy" | "byHand";
+}
+
 export interface CloudStorageView {
   total: number | null;
   used: number | null;
@@ -832,7 +848,7 @@ export interface CloudStorageView {
 export interface CloudLocalView {
   folders: { folder: string; backups: number; needsSetup: boolean }[];
   /** A group has the folders of its members. */
-  profiles: { id: string; name: string; favorite: boolean; folders: string[]; isGroup: boolean }[];
+  profiles: { id: string; name: string; favorite: boolean; folders: string[]; isGroup: boolean; emulator: boolean }[];
   /** Against the last listing of the cloud; null when there is none. */
   compared: CloudComparedRow[] | null;
 }

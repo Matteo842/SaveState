@@ -103,7 +103,7 @@ pub use platform::{AutostartView, ShortcutRequest};
 pub use profiles::{
     GroupEdit, GroupEditView, GroupMemberView, GroupSettingsEdit, NewGroup, ProfileDeleted,
 };
-pub use romm::{RommGameRow, RommGamesView};
+pub use romm::{RommGameRow, RommGamesView, RommNewGameView, RommPlatformRow};
 pub use safety::SANDBOX_OLD_SAVESTATE_FILE_NAME;
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
 /// The cloud types the window needs.

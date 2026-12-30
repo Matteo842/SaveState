@@ -16,6 +16,7 @@
 //!   only once it has all of it, so no `.tmp` name is needed.
 
 mod games;
+mod new_game;
 
 use std::collections::{BTreeMap, HashMap};
 use std::io::{self, Cursor, Read, Write};
@@ -29,6 +30,7 @@ use ureq::http::{self, StatusCode};
 use ureq::{Agent, SendBody};
 
 pub use self::games::{RommGame, RommGames};
+pub use self::new_game::{RommPlaceholder, RommPlatform, RommScan, placeholder_file};
 use super::tls::{self, Trust};
 use crate::error::{CloudError, redact_url};
 use crate::kind::ProviderKind;
@@ -70,6 +72,19 @@ pub struct RommProvider {
     agent: Option<Agent>,
     /// IDs of the saves seen so far, by folder and file name.
     ids: HashMap<(String, String), u64>,
+}
+
+/// What `RomM` answers without a token.
+#[derive(Deserialize)]
+struct Heartbeat {
+    #[serde(rename = "SYSTEM")]
+    system: System,
+}
+
+#[derive(Deserialize)]
+struct System {
+    #[serde(rename = "VERSION")]
+    version: String,
 }
 
 /// A save as `RomM` lists it (the fields used here).
@@ -126,6 +141,21 @@ impl RommProvider {
             .header("Accept", "application/json")
     }
 
+    /// Sends one request, whatever the answer is.
+    fn run(
+        &self,
+        request: http::request::Builder,
+        body: SendBody<'_>,
+        operation: &str,
+    ) -> Result<http::Response<ureq::Body>, CloudError> {
+        let request = request
+            .body(body)
+            .map_err(|e| CloudError::server(operation, e))?;
+        self.agent()?
+            .run(request)
+            .map_err(|e| self.transport_error(&e))
+    }
+
     /// Sends one request; every status except 2xx is an error. `what` is
     /// the file or folder the request is about.
     fn send(
@@ -135,13 +165,7 @@ impl RommProvider {
         operation: &str,
         what: &str,
     ) -> Result<http::Response<ureq::Body>, CloudError> {
-        let request = request
-            .body(body)
-            .map_err(|e| CloudError::server(operation, e))?;
-        let mut response = self
-            .agent()?
-            .run(request)
-            .map_err(|e| self.transport_error(&e))?;
+        let mut response = self.run(request, body, operation)?;
         let status = response.status();
         if status.is_success() {
             return Ok(response);
@@ -188,6 +212,17 @@ impl RommProvider {
             .map_err(|e| self.transport_error(&e))?;
         serde_json::from_slice(&bytes)
             .map_err(|e| CloudError::server(operation, format!("something unreadable ({e})")))
+    }
+
+    /// `5.5.2` as `(5, 5)`; `None` for a version without numbers (a
+    /// development build).
+    fn version(&self) -> Result<Option<(u32, u32)>, CloudError> {
+        let heartbeat: Heartbeat = self.get("/heartbeat", "RomM")?;
+        let mut numbers = heartbeat.system.version.split('.').map(str::parse);
+        Ok(match (numbers.next(), numbers.next()) {
+            (Some(Ok(major)), Some(Ok(minor))) => Some((major, minor)),
+            _ => None,
+        })
     }
 
     /// Our saves of `games`.
@@ -315,16 +350,6 @@ impl StorageProvider for RommProvider {
     }
 
     fn connect(&mut self) -> Result<(), CloudError> {
-        #[derive(Deserialize)]
-        struct Heartbeat {
-            #[serde(rename = "SYSTEM")]
-            system: System,
-        }
-        #[derive(Deserialize)]
-        struct System {
-            #[serde(rename = "VERSION")]
-            version: String,
-        }
         if self.base.is_empty() {
             return Err(CloudError::NotConfigured(ProviderKind::Romm, "romm_url"));
         }

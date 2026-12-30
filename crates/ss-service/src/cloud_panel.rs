@@ -45,6 +45,8 @@ pub struct CloudProfileRow {
     /// The backup folder of the profile; of each member for a group.
     pub folders: Vec<String>,
     pub is_group: bool,
+    /// Its saves are of a console game.
+    pub emulator: bool,
 }
 
 /// The side of the table that needs no network.
@@ -190,6 +192,9 @@ impl AppService {
                         .collect(),
                 },
                 is_group: profile.as_group().is_some(),
+                emulator: profile
+                    .as_saves()
+                    .is_some_and(|saves| matches!(saves.source, SaveSource::Emulator(_))),
             })
             .collect();
         let compared = self.compare_with_cloud(&ctx, &folders);

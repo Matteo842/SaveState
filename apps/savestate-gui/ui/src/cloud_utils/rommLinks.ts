@@ -1,7 +1,7 @@
 // rommLinks.ts — which profiles have no game in RomM yet, and which game to
 // propose. Pure functions, tested in rommLinks.test.ts.
 
-import type { CloudLocalView, CloudSetupView, RommGamesView } from "../api/types";
+import type { CloudLocalView, CloudSetupView, RommGamesView, RommPlatformRow } from "../api/types";
 
 /** The linked folders; null when the cloud is not RomM, or is not set up. */
 export function rommLinked(setup: CloudSetupView | null): ReadonlySet<string> | null {
@@ -12,6 +12,21 @@ export function rommLinked(setup: CloudSetupView | null): ReadonlySet<string> | 
 /** The name of the profile that has `folder`. */
 export function profileOf(local: CloudLocalView | null, folder: string): string {
   return local?.profiles.find((profile) => !profile.isGroup && profile.folders.includes(folder))?.name ?? folder;
+}
+
+/** The saves of `folder` are of a console game. */
+export function isEmulatorFolder(local: CloudLocalView | null, folder: string): boolean {
+  return local?.profiles.some((profile) => !profile.isGroup && profile.emulator && profile.folders.includes(folder)) ?? false;
+}
+
+/** The key of a console in the list. */
+export const keyOf = (row: RommPlatformRow): string => (row.id === null ? "new" : String(row.id));
+
+/** The console selected at once: Windows for a PC game; which one an
+ *  emulator game is of, only the user knows. */
+export function consoleToSuggest(rows: RommPlatformRow[], emulator: boolean): string {
+  const windows = rows.find((row) => row.windows);
+  return windows && !emulator ? keyOf(windows) : "";
 }
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";

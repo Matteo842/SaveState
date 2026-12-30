@@ -2017,5 +2017,18 @@
   "The game linked before is not in RomM any more.": "Ранее связанной игры больше нет в RomM.",
   "Remove link": "Убрать связь",
   "Link": "Связать",
-  "Skip": "Пропустить"
+  "Skip": "Пропустить",
+  "No games found. Press + to create the game in RomM.": "Игры не найдены. Нажмите +, чтобы создать игру в RomM.",
+  "Create the game in RomM": "Создать игру в RomM",
+  "RomM keeps the backups inside a game. For a game that is not there, SaveState puts <b>a small placeholder file</b> in the RomM library. The game itself is not uploaded.": "RomM хранит резервные копии внутри игры. Если игры там нет, SaveState помещает в библиотеку RomM <b>небольшой файл-заглушку</b>. Сама игра не отправляется.",
+  "Console in RomM:": "Консоль в RomM:",
+  "Choose...": "Выберите...",
+  "{0} (new in RomM)": "{0} (новая в RomM)",
+  "Create and link": "Создать и связать",
+  "RomM is adding <b>{0}</b> to the library...": "RomM добавляет <b>{0}</b> в библиотеку...",
+  "RomM is busy with another scan: SaveState will ask again by itself.": "RomM занят другим сканированием: SaveState повторит попытку сам.",
+  "<b>Start a scan of {0} in RomM.</b> The profile is linked as soon as {1} appears in the library.": "<b>Запустите в RomM сканирование {0}.</b> Профиль будет связан, как только {1} появится в библиотеке.",
+  "If you close this window the file stays in RomM: the profile can be linked later.": "Если закрыть это окно, файл останется в RomM: профиль можно связать позже.",
+  "<b>This name cannot be used:</b> it needs at least a letter or a number.": "<b>Это имя нельзя использовать:</b> нужна хотя бы одна буква или цифра.",
+  "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.": "<b>Токен не может добавлять игры.</b> В RomM ему также нужны разрешения {0}. С {1}, только для администраторов, SaveState сам запускает и сканирование."
 }

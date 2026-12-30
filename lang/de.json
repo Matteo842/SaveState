@@ -2017,5 +2017,18 @@
   "The game linked before is not in RomM any more.": "Das zuvor verknüpfte Spiel ist nicht mehr in RomM.",
   "Remove link": "Verknüpfung entfernen",
   "Link": "Verknüpfen",
-  "Skip": "Überspringen"
+  "Skip": "Überspringen",
+  "No games found. Press + to create the game in RomM.": "Keine Spiele gefunden. Mit + das Spiel in RomM anlegen.",
+  "Create the game in RomM": "Spiel in RomM anlegen",
+  "RomM keeps the backups inside a game. For a game that is not there, SaveState puts <b>a small placeholder file</b> in the RomM library. The game itself is not uploaded.": "RomM bewahrt die Backups in einem Spiel auf. Für ein Spiel, das dort fehlt, legt SaveState <b>eine kleine Platzhalterdatei</b> in die RomM-Bibliothek. Das Spiel selbst wird nicht hochgeladen.",
+  "Console in RomM:": "Konsole in RomM:",
+  "Choose...": "Auswählen...",
+  "{0} (new in RomM)": "{0} (neu in RomM)",
+  "Create and link": "Anlegen und verknüpfen",
+  "RomM is adding <b>{0}</b> to the library...": "RomM fügt <b>{0}</b> zur Bibliothek hinzu...",
+  "RomM is busy with another scan: SaveState will ask again by itself.": "RomM führt gerade einen anderen Scan aus: SaveState versucht es von selbst erneut.",
+  "<b>Start a scan of {0} in RomM.</b> The profile is linked as soon as {1} appears in the library.": "<b>Starte in RomM einen Scan von {0}.</b> Das Profil wird verknüpft, sobald {1} in der Bibliothek erscheint.",
+  "If you close this window the file stays in RomM: the profile can be linked later.": "Wenn du dieses Fenster schließt, bleibt die Datei in RomM: Das Profil kann später verknüpft werden.",
+  "<b>This name cannot be used:</b> it needs at least a letter or a number.": "<b>Dieser Name kann nicht verwendet werden:</b> Er braucht mindestens einen Buchstaben oder eine Zahl.",
+  "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.": "<b>Das Token kann keine Spiele hinzufügen.</b> In RomM braucht es auch die Berechtigungen {0}. Mit {1}, nur für Administratoren, startet SaveState auch den Scan."
 }

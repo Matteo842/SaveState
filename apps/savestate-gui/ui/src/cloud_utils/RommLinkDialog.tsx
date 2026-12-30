@@ -1,7 +1,8 @@
 // RommLinkDialog.tsx — "Link to RomM": which game of the RomM library gets
 // the backups of a profile. The library is searched on the server, first
 // with the name of the profile; two versions of a game are told apart by the
-// console and the file.
+// console and the file. The "+" creates a game that is not there
+// (RommNewGame.tsx).
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { Service } from "../api/service";
@@ -9,7 +10,9 @@ import { asErrorView, type RommGameRow, type RommGamesView } from "../api/types"
 import { escapeHtml, plainText } from "../common/format";
 import { tr } from "../common/i18n";
 import { Dialog, type MessageOptions, Rich, yesNo } from "../dialogs/Dialog";
+import { LineIcon } from "../gui_components/lineIcons";
 import { cloudError } from "./cloudMessages";
+import { RommNewGame } from "./RommNewGame";
 import { gameToSuggest } from "./rommLinks";
 
 /** Typing goes on for this long before the server is asked. */
@@ -23,6 +26,8 @@ interface Props {
   folder: string;
   /** The name of the profile. */
   name: string;
+  /** Its saves are of a console game. */
+  emulator: boolean;
   /** It has a link already: it can change or go. */
   linked: boolean;
   /** Several profiles, one window after the other: which one this is. */
@@ -34,13 +39,15 @@ interface Props {
 /** What the search answered; `text` is what was asked. */
 type Found = { text: string; view: RommGamesView } | { text: string; problem: string };
 
-export function RommLinkDialog({ service, folder, name, linked, step, ask, onDone }: Props) {
+export function RommLinkDialog({ service, folder, name, emulator, linked, step, ask, onDone }: Props) {
   const [text, setText] = useState(name);
   const [found, setFound] = useState<Found | null>(null);
   /** undefined = being read; null = not in the library any more. */
   const [current, setCurrent] = useState<RommGameRow | null | undefined>(undefined);
   const [selected, setSelected] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  /** The "+" was pressed. */
+  const [adding, setAdding] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -98,7 +105,10 @@ export function RommLinkDialog({ service, folder, name, linked, step, ask, onDon
   };
   const link = async (game: RommGameRow) => {
     if (searching || saving || game.linkedTo === folder) return;
-    if (game.linkedTo !== null) {
+    await take(game);
+  };
+  const take = async (game: RommGameRow) => {
+    if (game.linkedTo !== null && game.linkedTo !== folder) {
       const answer = await ask({
         title: tr("Link to RomM"),
         text: tr(
@@ -131,34 +141,66 @@ export function RommLinkDialog({ service, folder, name, linked, step, ask, onDon
   let status = tr("Searching...");
   if (!searching && found) {
     if ("problem" in found) status = found.problem;
-    else if (games.length === 0) status = tr("No games found.");
+    else if (games.length === 0) status = tr("No games found. Press + to create the game in RomM.");
     else if (found.view.total > games.length) status = tr("The first {0} games of {1}: type more of the name.", games.length, found.view.total);
     else status = tr("Games found: {0}", games.length);
   }
   const failed = !searching && found !== null && "problem" in found;
   const more = step !== undefined && step.at < step.of;
 
+  const frame = {
+    title: step && step.of > 1 ? `${tr("Link to RomM")} (${step.at}/${step.of})` : tr("Link to RomM"),
+    onClose: () => onDone("cancel"),
+    width: 600,
+    className: "cloud-dialog romm-link-dialog",
+  };
+  if (adding) {
+    return (
+      <Dialog {...frame}>
+        <RommNewGame
+          {...{ service, name, emulator }}
+          onBack={() => setAdding(false)}
+          onCancel={() => onDone("cancel")}
+          onSkip={more ? () => onDone("skip") : undefined}
+          onFound={(game) => {
+            // If it is not linked in the end, it is in the list.
+            setAdding(false);
+            setFound({ text, view: { games: [game], total: 1 } });
+            setSelected(game.id);
+            void take(game);
+          }}
+        />
+      </Dialog>
+    );
+  }
+
   return (
-    <Dialog
-      title={step && step.of > 1 ? `${tr("Link to RomM")} (${step.at}/${step.of})` : tr("Link to RomM")}
-      onClose={() => onDone("cancel")}
-      width={600}
-      height={520}
-      className="cloud-dialog romm-link-dialog"
-    >
+    <Dialog {...frame} height={520}>
       <div className="dialog-label">
         <Rich text={tr("In which game of RomM do the backups of <b>{0}</b> go?", escapeHtml(name))} />
       </div>
-      <input
-        className="text-input"
-        autoFocus
-        value={text}
-        placeholder={tr("Search...")}
-        aria-label={tr("Search...")}
-        onFocus={(event) => event.target.select()}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKey}
-      />
+      <div className="romm-search">
+        <input
+          className="text-input"
+          autoFocus
+          value={text}
+          placeholder={tr("Search...")}
+          aria-label={tr("Search...")}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={onKey}
+        />
+        <button
+          type="button"
+          className="romm-add"
+          title={tr("Create the game in RomM")}
+          aria-label={tr("Create the game in RomM")}
+          disabled={saving}
+          onClick={() => setAdding(true)}
+        >
+          <LineIcon name="add" />
+        </button>
+      </div>
       <div
         ref={list}
         className={`romm-games ${searching ? "searching" : ""}`}

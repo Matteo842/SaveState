@@ -675,8 +675,31 @@
   border-color: currentColor;
 }
 
-.romm-link-dialog .text-input {
+.romm-search {
+  display: flex;
   flex: none;
+  gap: 8px;
+}
+
+.romm-search > .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dialog .romm-add {
+  display: inline-flex;
+  flex: none;
+  min-width: 0;
+  padding: 0 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.romm-new {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-wrap: anywhere;
 }
 
 .romm-games {

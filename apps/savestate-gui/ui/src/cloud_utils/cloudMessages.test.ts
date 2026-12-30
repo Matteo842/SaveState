@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CloudSyncView } from "../api/types";
-import { cloudError, connectionLost, deleteMessage, downloadMessage, linkError, uploadMessage } from "./cloudMessages";
+import { cloudError, connectionLost, deleteMessage, downloadMessage, linkError, rommCreateError, uploadMessage } from "./cloudMessages";
 
 const view = (patch: Partial<CloudSyncView>): CloudSyncView => ({
   uploaded: [],
@@ -59,6 +59,11 @@ describe("errors", () => {
     expect(cloudError("webdav", error("cloudConnect"))).toContain("WebDAV does not answer");
     expect(cloudError("ftp", error("somethingNew"))).not.toContain("english");
     expect(linkError(error("linkFolderInUse", ["Alpha"]))).toContain("'Alpha'");
+  });
+  it("tells which permissions a new game in RomM needs", () => {
+    expect(rommCreateError(error("cloudForbidden"), false)).toContain("platforms.read, roms.write.");
+    expect(rommCreateError(error("cloudForbidden"), true)).toContain("platforms.write");
+    expect(rommCreateError(error("cloudAuth"), true)).toBe(cloudError("romm", error("cloudAuth")));
   });
   it("knows which problems end the connection", () => {
     expect(connectionLost("cloudAuth")).toBe(true);

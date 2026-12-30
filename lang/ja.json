@@ -2017,5 +2017,18 @@
   "The game linked before is not in RomM any more.": "以前リンクしたゲームは RomM にありません。",
   "Remove link": "リンクを解除",
   "Link": "リンク",
-  "Skip": "スキップ"
+  "Skip": "スキップ",
+  "No games found. Press + to create the game in RomM.": "ゲームが見つかりません。+ を押すと RomM にゲームを作成できます。",
+  "Create the game in RomM": "RomM にゲームを作成",
+  "RomM keeps the backups inside a game. For a game that is not there, SaveState puts <b>a small placeholder file</b> in the RomM library. The game itself is not uploaded.": "RomM はバックアップをゲームの中に保存します。ゲームがない場合、SaveState は RomM のライブラリに<b>小さな仮のファイル</b>を置きます。ゲーム本体はアップロードされません。",
+  "Console in RomM:": "RomM のゲーム機:",
+  "Choose...": "選択...",
+  "{0} (new in RomM)": "{0}（RomM に新規作成）",
+  "Create and link": "作成してリンク",
+  "RomM is adding <b>{0}</b> to the library...": "RomM が <b>{0}</b> をライブラリに追加しています...",
+  "RomM is busy with another scan: SaveState will ask again by itself.": "RomM は別のスキャンを実行中です。SaveState が自動的に再試行します。",
+  "<b>Start a scan of {0} in RomM.</b> The profile is linked as soon as {1} appears in the library.": "<b>RomM で {0} のスキャンを開始してください。</b>{1} がライブラリに表示されると、プロファイルがリンクされます。",
+  "If you close this window the file stays in RomM: the profile can be linked later.": "このウィンドウを閉じてもファイルは RomM に残ります。プロファイルは後でリンクできます。",
+  "<b>This name cannot be used:</b> it needs at least a letter or a number.": "<b>この名前は使用できません。</b>文字か数字が 1 つ以上必要です。",
+  "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.": "<b>このトークンではゲームを追加できません。</b>RomM で {0} の権限も必要です。{1}（管理者のみ）があれば、SaveState がスキャンも開始します。"
 }

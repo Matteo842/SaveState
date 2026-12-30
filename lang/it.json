@@ -2017,5 +2017,18 @@
   "The game linked before is not in RomM any more.": "Il gioco collegato prima non è più in RomM.",
   "Remove link": "Togli collegamento",
   "Link": "Collega",
-  "Skip": "Salta"
+  "Skip": "Salta",
+  "No games found. Press + to create the game in RomM.": "Nessun gioco trovato. Premi + per creare il gioco in RomM.",
+  "Create the game in RomM": "Crea il gioco in RomM",
+  "RomM keeps the backups inside a game. For a game that is not there, SaveState puts <b>a small placeholder file</b> in the RomM library. The game itself is not uploaded.": "RomM tiene i backup dentro un gioco. Per un gioco che non c'è, SaveState mette <b>un piccolo file segnaposto</b> nella libreria di RomM. Il gioco vero non viene caricato.",
+  "Console in RomM:": "Console in RomM:",
+  "Choose...": "Scegli...",
+  "{0} (new in RomM)": "{0} (nuova in RomM)",
+  "Create and link": "Crea e collega",
+  "RomM is adding <b>{0}</b> to the library...": "RomM sta aggiungendo <b>{0}</b> alla libreria...",
+  "RomM is busy with another scan: SaveState will ask again by itself.": "RomM sta già facendo un'altra scansione: SaveState riproverà da solo.",
+  "<b>Start a scan of {0} in RomM.</b> The profile is linked as soon as {1} appears in the library.": "<b>Avvia in RomM una scansione di {0}.</b> Il profilo viene collegato appena {1} compare nella libreria.",
+  "If you close this window the file stays in RomM: the profile can be linked later.": "Se chiudi questa finestra il file resta in RomM: il profilo si può collegare più tardi.",
+  "<b>This name cannot be used:</b> it needs at least a letter or a number.": "<b>Questo nome non si può usare:</b> serve almeno una lettera o un numero.",
+  "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.": "<b>Il token non può aggiungere giochi.</b> In RomM gli servono anche i permessi {0}. Con {1}, solo per amministratori, SaveState avvia anche la scansione."
 }

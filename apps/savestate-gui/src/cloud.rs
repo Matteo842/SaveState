@@ -14,7 +14,7 @@ use ss_service::{
     AppService, CloudAutoLinkView, CloudDeleteView, CloudDirection, CloudFolderRow, CloudLinkInfo,
     CloudLinkTarget, CloudLocalView, CloudSetupView, CloudStorageView, CloudSyncSettings,
     CloudSyncView, LoginPages, PasteHandle, ProviderKind, ProviderSetup, RommGameRow,
-    RommGamesView, ServiceError,
+    RommGamesView, RommNewGameView, RommPlatformRow, ServiceError,
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -193,6 +193,37 @@ pub async fn romm_linked_game(
     state: State<'_, AppState>,
 ) -> Answer<Option<RommGameRow>> {
     with_service(&state, move |service| service.romm_linked_game(&folder)).await
+}
+
+/// The consoles a new game of `RomM` can go to.
+#[tauri::command]
+pub async fn romm_platforms(state: State<'_, AppState>) -> Answer<Vec<RommPlatformRow>> {
+    with_service(&state, AppService::romm_platforms).await
+}
+
+#[tauri::command]
+pub async fn romm_create_game(
+    name: String,
+    platform: Option<u64>,
+    state: State<'_, AppState>,
+) -> Answer<RommNewGameView> {
+    with_service(&state, move |service| {
+        service.romm_create_game(&name, platform)
+    })
+    .await
+}
+
+/// The new game, once `RomM` has scanned its file.
+#[tauri::command]
+pub async fn romm_new_game(
+    platform: u64,
+    file: String,
+    state: State<'_, AppState>,
+) -> Answer<Option<RommGameRow>> {
+    with_service(&state, move |service| {
+        service.romm_new_game(platform, &file)
+    })
+    .await
 }
 
 /// "Link to `RomM`"; `game` `None` takes the link away.

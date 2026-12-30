@@ -39,7 +39,7 @@ import {
 import { CloudProfileLinkDialog } from "./CloudProfileLinkDialog";
 import { storageCheck } from "./cloudTable";
 import { RommLinkDialog, type RommLinkAnswer } from "./RommLinkDialog";
-import { profileOf, rommLinked } from "./rommLinks";
+import { isEmulatorFolder, profileOf, rommLinked } from "./rommLinks";
 
 export type Connection = "off" | "connecting" | "on";
 export type TransferKind = "upload" | "download" | "delete";
@@ -350,7 +350,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
 
   const askRommGame = (folder: string, linked: boolean, step?: { at: number; of: number }) =>
     showDialog<RommLinkAnswer>((done) => (
-      <RommLinkDialog key={folder} {...{ service, folder, linked, step, ask }} name={profileOf(local, folder)} onDone={done} />
+      <RommLinkDialog key={folder} {...{ service, folder, linked, step, ask }} name={profileOf(local, folder)} emulator={isEmulatorFolder(local, folder)} onDone={done} />
     ));
 
   const linkRomm = async (folder: string) => {

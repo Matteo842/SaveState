@@ -10,10 +10,10 @@ const local: CloudLocalView = {
     { folder: "Orphan", backups: 2, needsSetup: true },
   ],
   profiles: [
-    { id: "1", name: "Alpha", favorite: false, folders: ["Alpha"], isGroup: false },
-    { id: "2", name: "Beta:", favorite: true, folders: ["Beta_"], isGroup: false },
-    { id: "3", name: "Pack", favorite: false, folders: ["Alpha", "Beta_"], isGroup: true },
-    { id: "4", name: "Empty pack", favorite: false, folders: [], isGroup: true },
+    { id: "1", name: "Alpha", favorite: false, folders: ["Alpha"], isGroup: false, emulator: false },
+    { id: "2", name: "Beta:", favorite: true, folders: ["Beta_"], isGroup: false, emulator: false },
+    { id: "3", name: "Pack", favorite: false, folders: ["Alpha", "Beta_"], isGroup: true, emulator: false },
+    { id: "4", name: "Empty pack", favorite: false, folders: [], isGroup: true, emulator: false },
   ],
   compared: null,
 };

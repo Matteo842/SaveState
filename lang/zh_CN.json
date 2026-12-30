@@ -2017,5 +2017,18 @@
   "The game linked before is not in RomM any more.": "之前关联的游戏已不在 RomM 中。",
   "Remove link": "取消关联",
   "Link": "关联",
-  "Skip": "跳过"
+  "Skip": "跳过",
+  "No games found. Press + to create the game in RomM.": "未找到游戏。按 + 在 RomM 中创建该游戏。",
+  "Create the game in RomM": "在 RomM 中创建游戏",
+  "RomM keeps the backups inside a game. For a game that is not there, SaveState puts <b>a small placeholder file</b> in the RomM library. The game itself is not uploaded.": "RomM 将备份保存在游戏条目中。如果没有该游戏，SaveState 会在 RomM 库中放入<b>一个很小的占位文件</b>。游戏本身不会被上传。",
+  "Console in RomM:": "RomM 中的主机:",
+  "Choose...": "选择...",
+  "{0} (new in RomM)": "{0}（RomM 中新建）",
+  "Create and link": "创建并关联",
+  "RomM is adding <b>{0}</b> to the library...": "RomM 正在将 <b>{0}</b> 添加到库中...",
+  "RomM is busy with another scan: SaveState will ask again by itself.": "RomM 正在进行另一次扫描: SaveState 会自动重试。",
+  "<b>Start a scan of {0} in RomM.</b> The profile is linked as soon as {1} appears in the library.": "<b>请在 RomM 中扫描 {0}。</b>{1} 出现在库中后，配置文件会立即关联。",
+  "If you close this window the file stays in RomM: the profile can be linked later.": "关闭此窗口后，文件仍保留在 RomM 中: 之后可以再关联配置文件。",
+  "<b>This name cannot be used:</b> it needs at least a letter or a number.": "<b>无法使用此名称:</b> 至少需要一个字母或数字。",
+  "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.": "<b>此令牌无法添加游戏。</b>在 RomM 中还需要权限 {0}。如有 {1}（仅限管理员），SaveState 还会启动扫描。"
 }

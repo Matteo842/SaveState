@@ -38,6 +38,17 @@ export function connectionLost(code: string): boolean {
   return LOST_CODES.has(code);
 }
 
+/** The same for a new game in RomM: it needs more permissions. */
+export function rommCreateError(error: ErrorView, newConsole: boolean): string {
+  if (error.code === "invalidValue") return tr("<b>This name cannot be used:</b> it needs at least a letter or a number.");
+  if (error.code !== "cloudForbidden") return cloudError("romm", error);
+  return tr(
+    "<b>The token cannot add games.</b> In RomM it also needs the permissions {0}. With {1}, for administrators only, SaveState starts the scan too.",
+    ["platforms.read", ...(newConsole ? ["platforms.write"] : []), "roms.write"].join(", "),
+    "tasks.run",
+  );
+}
+
 /** What went wrong with a service, and what to do. */
 export function cloudError(provider: ProviderId, error: ErrorView): string {
   const name = providerName(provider);

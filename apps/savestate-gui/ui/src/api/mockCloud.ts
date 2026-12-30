@@ -73,6 +73,9 @@ type CloudCalls = Pick<
   | "rommGames"
   | "rommLinkedGame"
   | "rommLink"
+  | "rommPlatforms"
+  | "rommCreateGame"
+  | "rommNewGame"
   | "cloudGoogleLogin"
   | "cloudGooglePaste"
   | "cloudGoogleLogout"
@@ -82,7 +85,7 @@ type CloudCalls = Pick<
 >;
 
 export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls {
-  const saved = ["saved", "error", "password", "certificate", "slow"].includes(kind ?? "");
+  const saved = ["saved", "error", "password", "certificate", "slow", "byhand", "noconsoles"].includes(kind ?? "");
   const ready = kind === "ready" || kind === "full";
   let sync: CloudSyncSettings = {
     autoConnectOnStartup: ready,
@@ -245,9 +248,10 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
             favorite: row.favorite,
             folders: row.isGroup ? row.members.map((one) => one.name) : [row.name],
             isGroup: row.isGroup,
+            emulator: false,
           })),
           ...rows.flatMap((row) =>
-            row.members.map((one) => ({ id: one.id, name: one.name, favorite: false, folders: [one.name], isGroup: false })),
+            row.members.map((one) => ({ id: one.id, name: one.name, favorite: false, folders: [one.name], isGroup: false, emulator: false })),
           ),
         ],
         compared: [...new Set([...names, ...LOOSE.keys(), ...remote.keys()])].map(compare),
@@ -318,6 +322,24 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
     rommLink: async (folder, game) => {
       const links = Object.entries(setup.rommLinks).filter(([other, linked]) => other !== folder && linked !== game);
       setup = { ...setup, rommLinks: Object.fromEntries(game === null ? links : [...links, [folder, game]]) };
+    },
+    rommPlatforms: async () => {
+      await answer();
+      if (kind === "noconsoles") throw problem("cloudForbidden", "the token has no platforms.read");
+      const names = [...new Set(ROMM_GAMES.map(([, , platform]) => platform))].sort();
+      return [...names.map((name, at) => ({ id: at + 1, name, windows: false })), { id: null, name: "Windows", windows: true }];
+    },
+    // `?cloud=byhand`: the scan is not started, and the game never comes.
+    rommCreateGame: async (name, platform) => {
+      await answer();
+      if (!/[\p{L}\p{N}]/u.test(name)) throw problem("invalidValue", "name");
+      return { platform: platform ?? 9, file: `${name}.dummy`, scan: kind === "byhand" ? "byHand" : "started" };
+    },
+    rommNewGame: async (_platform, file) => {
+      await sleep(1500);
+      if (kind === "byhand") return null;
+      ROMM_GAMES.push([99, file.replace(".dummy", ""), "Windows", file]);
+      return library().at(-1) ?? null;
     },
     cloudGoogleLogin: async () => {
       cancelled = false;

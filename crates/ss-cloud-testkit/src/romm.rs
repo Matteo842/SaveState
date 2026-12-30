@@ -5,7 +5,8 @@
 //! `heartbeat.py`, `decorators/auth.py`): one form for each upload, the
 //! saves of a user listed by game, a `401` for a wrong token and a `403`
 //! for a missing permission. [`FakeRomm::act_like_4_8`] answers like the
-//! first version with client tokens.
+//! first version with client tokens. A file uploaded to the library
+//! (`roms/upload.py`) becomes a game only with a scan (`tasks.py`).
 //!
 //! Plain blocking `std::net`, one thread for each connection, like
 //! [`crate::gdrive`].
@@ -16,7 +17,7 @@ use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use percent_encoding::percent_decode_str;
 use serde_json::{Value, json};
@@ -42,14 +43,39 @@ struct FakeGame {
     file: String,
 }
 
+/// A file sent in pieces (always one here).
+#[derive(Debug, Clone)]
+struct FakeUpload {
+    platform: u64,
+    file: String,
+    size: usize,
+    piece: Option<Vec<u8>>,
+}
+
+/// A file in the folder of a console, not scanned yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FakeFile {
+    pub platform: String,
+    pub name: String,
+    pub content: Vec<u8>,
+}
+
 #[derive(Debug, Default)]
 struct State {
     next_id: u64,
     games: BTreeMap<u64, FakeGame>,
+    /// ID -> slug and name.
+    platforms: BTreeMap<u64, (String, String)>,
+    uploads: BTreeMap<String, FakeUpload>,
+    files: Vec<FakeFile>,
+    /// How long a scan takes, and when the one running ends.
+    scan_time: Duration,
+    scan_end: Option<Instant>,
+    scan_busy: bool,
+    /// Beginnings of `"<METHOD> <path>"` the token has no permission for.
+    forbidden: Vec<String>,
     saves: Vec<FakeSave>,
     upload_limit: Option<usize>,
-    read_only: bool,
-    no_library: bool,
     old: bool,
     log: Vec<String>,
     /// Bytes of the uploads that were read.
@@ -127,6 +153,36 @@ impl FakeRomm {
         self.lock().games.insert(id, game);
     }
 
+    pub fn add_platform(&self, id: u64, slug: &str, name: &str) {
+        let platform = (slug.to_owned(), name.to_owned());
+        self.lock().platforms.insert(id, platform);
+    }
+
+    /// The token has no permission for the requests that begin with
+    /// `"<METHOD> <path>"`, such as `"POST /api/tasks"`.
+    pub fn forbid(&self, request: &str) {
+        self.lock().forbidden.push(request.to_owned());
+    }
+
+    /// The files uploaded and not scanned yet.
+    pub fn files(&self) -> Vec<FakeFile> {
+        self.lock().files.clone()
+    }
+
+    /// The user starts a scan in the browser.
+    pub fn scan(&self) {
+        scan(&mut self.lock());
+    }
+
+    pub fn set_scan_time(&self, time: Duration) {
+        self.lock().scan_time = time;
+    }
+
+    /// Another scan is running: a new one is refused.
+    pub fn set_scan_busy(&self, busy: bool) {
+        self.lock().scan_busy = busy;
+    }
+
     /// A save put there by another app.
     pub fn add_save(&self, game: u64, emulator: Option<&str>, name: &str, content: &[u8]) {
         let mut state = self.lock();
@@ -151,17 +207,18 @@ impl FakeRomm {
 
     /// The token has `assets.read` but not `assets.write`.
     pub fn make_token_read_only(&self) {
-        self.lock().read_only = true;
+        self.forbid("POST /api/saves");
     }
 
     /// The token has not `roms.read`.
     pub fn hide_library_from_token(&self) {
-        self.lock().no_library = true;
+        self.forbid("GET /api/roms");
     }
 
     /// `RomM` 4.8: a wrong token is a `403`, and `rom_ids` is not known
     /// (the answer has the saves of every game). A search finds the text as
-    /// it is written, not its words.
+    /// it is written, not its words. No request starts a scan, and the name
+    /// of an uploaded file is only in the header.
     pub fn act_like_4_8(&self) {
         self.lock().old = true;
     }
@@ -267,9 +324,17 @@ fn write_answer(stream: &mut TcpStream, answer: &Answer) {
     let _ = stream.flush();
 }
 
+/// One line, each byte a character: headers are Latin-1.
+fn read_line(reader: &mut impl BufRead, line: &mut String) -> usize {
+    let mut bytes = Vec::new();
+    let read = reader.read_until(b'\n', &mut bytes).unwrap_or(0);
+    line.extend(bytes.into_iter().map(char::from));
+    read
+}
+
 fn read_request(reader: &mut impl BufRead) -> Option<(String, Request)> {
     let mut line = String::new();
-    if reader.read_line(&mut line).unwrap_or(0) == 0 {
+    if read_line(reader, &mut line) == 0 {
         return None;
     }
     let mut parts = line.split_whitespace();
@@ -278,7 +343,7 @@ fn read_request(reader: &mut impl BufRead) -> Option<(String, Request)> {
     let mut headers = HashMap::new();
     loop {
         let mut header = String::new();
-        if reader.read_line(&mut header).unwrap_or(0) == 0 {
+        if read_line(reader, &mut header) == 0 {
             return None;
         }
         let header = header.trim_end();
@@ -356,10 +421,8 @@ fn refusal(state: &State, request: &Request, length: usize) -> Option<Answer> {
             Answer::error(401, "Not authenticated")
         });
     }
-    if request.method != "GET" && state.read_only {
-        return Some(Answer::error(403, "Forbidden"));
-    }
-    if state.no_library && request.path.starts_with("/api/roms") {
+    let asked = format!("{} {}", request.method, request.path);
+    if state.forbidden.iter().any(|some| asked.starts_with(some)) {
         return Some(Answer::error(403, "Forbidden"));
     }
     if state.upload_limit.is_some_and(|limit| length > limit) {
@@ -372,6 +435,12 @@ fn refusal(state: &State, request: &Request, length: usize) -> Option<Answer> {
 }
 
 fn handle(state: &mut State, request: &Request, body: &[u8]) -> Answer {
+    if state.scan_end.is_some_and(|end| end <= Instant::now()) {
+        scan(state);
+    }
+    if request.path.starts_with("/api/roms/upload/") {
+        return library_upload(state, request, body);
+    }
     let route = (request.method.as_str(), request.path.as_str());
     match route {
         ("GET", "/api/heartbeat") => {
@@ -405,6 +474,16 @@ fn handle(state: &mut State, request: &Request, body: &[u8]) -> Answer {
                 None => Answer::error(404, "ROM not found"),
             }
         }
+        ("GET", "/api/platforms") => {
+            let found: Vec<Value> = state
+                .platforms
+                .iter()
+                .map(|(id, platform)| platform_json(*id, platform))
+                .collect();
+            Answer::json(&json!(found))
+        }
+        ("POST", "/api/platforms") => add_platform(state, body),
+        ("POST", "/api/tasks/scan") => start_scan(state, body),
         ("POST", "/api/saves") => upload(state, request, body),
         ("POST", "/api/saves/delete") => delete(state, body),
         ("GET", path) => {
@@ -432,6 +511,146 @@ fn game_json(id: u64, game: &FakeGame) -> Value {
     })
 }
 
+fn platform_json(id: u64, (slug, name): &(String, String)) -> Value {
+    json!({ "id": id, "slug": slug, "fs_slug": slug, "name": name, "display_name": name })
+}
+
+fn add_platform(state: &mut State, body: &[u8]) -> Answer {
+    let json: Value = serde_json::from_slice(body).unwrap_or_default();
+    let Some(slug) = json["fs_slug"].as_str() else {
+        return Answer::error(422, "Field required: fs_slug");
+    };
+    let id = state.platforms.keys().max().unwrap_or(&0) + 1;
+    let name = if slug == "win" {
+        "PC (Microsoft Windows)"
+    } else {
+        slug
+    };
+    let platform = (slug.to_owned(), name.to_owned());
+    let answer = Answer::json(&platform_json(id, &platform));
+    state.platforms.insert(id, platform);
+    answer
+}
+
+/// The files become games.
+fn scan(state: &mut State) {
+    state.scan_end = None;
+    for file in std::mem::take(&mut state.files) {
+        let id = state.games.keys().max().unwrap_or(&0) + 1;
+        let game = FakeGame {
+            name: None,
+            platform: file.platform,
+            file: file.name,
+        };
+        state.games.insert(id, game);
+    }
+}
+
+fn start_scan(state: &mut State, body: &[u8]) -> Answer {
+    if state.old {
+        return Answer::error(405, "Method Not Allowed");
+    }
+    if state.scan_busy {
+        return Answer::error(409, "A library scan is already running");
+    }
+    let json: Value = serde_json::from_slice(body).unwrap_or_default();
+    let known = |id: &Value| {
+        id.as_u64()
+            .is_some_and(|id| state.platforms.contains_key(&id))
+    };
+    if !json["platforms"]
+        .as_array()
+        .is_some_and(|ids| !ids.is_empty() && ids.iter().all(known))
+    {
+        return Answer::error(422, "platforms");
+    }
+    state.scan_end = Some(Instant::now() + state.scan_time);
+    Answer {
+        status: 202,
+        ..Answer::json(&json!({ "task_id": "scan-1", "status": "queued" }))
+    }
+}
+
+/// The routes of `roms/upload.py`.
+fn library_upload(state: &mut State, request: &Request, body: &[u8]) -> Answer {
+    let rest = &request.path["/api/roms/upload/".len()..];
+    let header = |name: &str| request.headers.get(name).map(String::as_str);
+    let number = |name: &str| header(name).and_then(|value| value.parse::<usize>().ok());
+    match (request.method.as_str(), rest.split_once('/')) {
+        ("POST", None) if rest == "start" => {
+            let json: Value = serde_json::from_slice(body).unwrap_or_default();
+            let named = json["filename"].as_str().filter(|_| !state.old);
+            let (Some(file), Some(size), Some(1), Some(platform)) = (
+                named.or(header("x-upload-filename")),
+                number("x-upload-total-size").filter(|size| *size > 0),
+                number("x-upload-total-chunks"),
+                number("x-upload-platform").map(|id| id as u64),
+            ) else {
+                return Answer::error(422, "x-upload headers");
+            };
+            let Some((_, console)) = state.platforms.get(&platform) else {
+                return Answer::error(400, "Platform not found");
+            };
+            let there = state
+                .files
+                .iter()
+                .any(|f| f.platform == *console && f.name == file)
+                || state
+                    .games
+                    .values()
+                    .any(|g| g.platform == *console && g.file == file);
+            if there {
+                return Answer::error(400, &format!("File {file} already exists"));
+            }
+            state.next_id += 1;
+            let id = format!("upload-{}", state.next_id);
+            let started = FakeUpload {
+                platform,
+                file: file.to_owned(),
+                size,
+                piece: None,
+            };
+            state.uploads.insert(id.clone(), started);
+            Answer {
+                status: 201,
+                ..Answer::json(&json!({ "upload_id": id }))
+            }
+        }
+        ("PUT", None) => match (state.uploads.get_mut(rest), number("x-chunk-index")) {
+            (Some(upload), Some(0)) => {
+                upload.piece = Some(body.to_vec());
+                Answer::json(&json!({ "received": 1, "total": 1 }))
+            }
+            _ => Answer::error(404, "Upload session not found or expired"),
+        },
+        ("POST", Some((id, "complete"))) => {
+            let Some(upload) = state.uploads.remove(id) else {
+                return Answer::error(404, "Upload session not found or expired");
+            };
+            let Some(content) = upload.piece.filter(|piece| piece.len() == upload.size) else {
+                return Answer::error(400, "Missing chunks: [0]");
+            };
+            state.files.push(FakeFile {
+                platform: state.platforms[&upload.platform].1.clone(),
+                name: upload.file,
+                content,
+            });
+            Answer {
+                status: 201,
+                body: Vec::new(),
+            }
+        }
+        ("POST", Some((id, "cancel"))) => {
+            state.uploads.remove(id);
+            Answer {
+                status: 204,
+                body: Vec::new(),
+            }
+        }
+        _ => Answer::error(404, "Not Found"),
+    }
+}
+
 /// A page of the library (`roms_handler.py`, `_filter_by_search_term`).
 fn games(state: &State, request: &Request) -> Answer {
     let search = request.all("search_term").concat().to_lowercase();
@@ -449,9 +668,16 @@ fn games(state: &State, request: &Request) -> Answer {
             term.split_whitespace().all(has)
         }
     };
+    let consoles: Vec<&str> = request
+        .all("platform_ids")
+        .iter()
+        .filter_map(|id| state.platforms.get(&id.parse().ok()?))
+        .map(|(_, name)| name.as_str())
+        .collect();
     let found: Vec<Value> = state
         .games
         .iter()
+        .filter(|(_, game)| consoles.is_empty() || consoles.contains(&game.platform.as_str()))
         .filter(|(_, game)| terms.is_empty() || terms.iter().any(|term| holds(game, term)))
         .map(|(id, game)| game_json(*id, game))
         .collect();
