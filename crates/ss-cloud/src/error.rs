@@ -45,7 +45,7 @@ pub enum CloudError {
     Auth { target: String },
     /// Signed in, but not allowed to do this (`RomM`: the token lacks a
     /// permission; before 5.x also a wrong token).
-    #[error("{target} does not let this token read and write saves")]
+    #[error("{target} does not give this token every permission it needs")]
     Forbidden { target: String },
     /// The file is above the upload limit of the server.
     #[error("{0} is larger than the server accepts")]

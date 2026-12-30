@@ -250,6 +250,15 @@ pub enum CloudCommand {
         new: Option<String>,
         save_paths: Vec<PathBuf>,
     },
+    /// `romm-games [<text>...]`: searches the `RomM` library.
+    RommGames {
+        text: String,
+    },
+    /// `romm-link <folder> <game id>`, `romm-unlink <folder>`.
+    RommLink {
+        folder: String,
+        game: Option<u64>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -406,7 +415,7 @@ fn cloud(
     let (action, rest) = match words.split_first() {
         Some((action, rest)) => (action.as_str(), rest.to_vec()),
         None => return Err(
-            "cloud needs an action: status, configure, logout, list, upload, download, sync, delete, link"
+            "cloud needs an action: status, configure, logout, list, upload, download, sync, delete, link, romm-games, romm-link, romm-unlink"
                 .to_owned(),
         ),
     };
@@ -474,33 +483,61 @@ fn cloud(
         "link" => {
             allow(flags, &[])?;
             only(&["--profile", "--new", "--save-path"])?;
-            let [folder] = <[String; 1]>::try_from(rest)
-                .map_err(|_| "cloud link needs exactly one folder name".to_owned())?;
-            let value = |name: &str| -> Vec<String> {
-                values
-                    .iter()
-                    .filter(|(o, _)| o == name)
-                    .map(|(_, v)| v.clone())
-                    .collect()
-            };
-            let profile = value("--profile").into_iter().next();
-            let new = value("--new").into_iter().next();
-            if profile.is_some() == new.is_some() {
-                return Err(
-                    "cloud link needs --profile <name> or --new <name> (one of them)".to_owned(),
-                );
-            }
-            Ok(CloudCommand::Link {
-                folder,
-                profile,
-                new,
-                save_paths: value("--save-path")
-                    .into_iter()
-                    .map(PathBuf::from)
-                    .collect(),
-            })
+            link(rest, &values)
+        }
+        "romm-games" | "romm-link" | "romm-unlink" => {
+            allow(flags, &[])?;
+            only(&[])?;
+            romm(action, &rest)
         }
         other => Err(format!("unknown cloud action: {other}")),
+    }
+}
+
+fn link(rest: Vec<String>, values: &[(String, String)]) -> Result<CloudCommand, String> {
+    let [folder] = <[String; 1]>::try_from(rest)
+        .map_err(|_| "cloud link needs exactly one folder name".to_owned())?;
+    let value = |name: &str| -> Vec<String> {
+        values
+            .iter()
+            .filter(|(o, _)| o == name)
+            .map(|(_, v)| v.clone())
+            .collect()
+    };
+    let profile = value("--profile").into_iter().next();
+    let new = value("--new").into_iter().next();
+    if profile.is_some() == new.is_some() {
+        return Err("cloud link needs --profile <name> or --new <name> (one of them)".to_owned());
+    }
+    Ok(CloudCommand::Link {
+        folder,
+        profile,
+        new,
+        save_paths: value("--save-path")
+            .into_iter()
+            .map(PathBuf::from)
+            .collect(),
+    })
+}
+
+fn romm(action: &str, rest: &[String]) -> Result<CloudCommand, String> {
+    match (action, rest) {
+        ("romm-games", words) => Ok(CloudCommand::RommGames {
+            text: words.join(" "),
+        }),
+        ("romm-link", [folder, game]) => Ok(CloudCommand::RommLink {
+            folder: folder.clone(),
+            game: Some(
+                game.parse()
+                    .map_err(|_| format!("not the ID of a RomM game: {game}"))?,
+            ),
+        }),
+        ("romm-link", _) => Err("cloud romm-link needs a folder name and a game ID".to_owned()),
+        (_, [folder]) => Ok(CloudCommand::RommLink {
+            folder: folder.clone(),
+            game: None,
+        }),
+        _ => Err("cloud romm-unlink needs exactly one folder name".to_owned()),
     }
 }
 
@@ -1230,6 +1267,19 @@ mod tests {
         assert!(parse_words(&["cloud", "configure", "google-drive", "--password"]).is_err());
         assert!(parse_words(&["cloud", "configure", "ftp", "--no-browser"]).is_err());
         assert_eq!(
+            command(&["cloud", "romm-link", "A", "7"]),
+            Command::Cloud(CloudCommand::RommLink {
+                folder: "A".to_owned(),
+                game: Some(7),
+            })
+        );
+        assert_eq!(
+            command(&["cloud", "romm-games", "Lunar", "Farm"]),
+            Command::Cloud(CloudCommand::RommGames {
+                text: "Lunar Farm".to_owned(),
+            })
+        );
+        assert_eq!(
             command(&["cloud", "logout"]),
             Command::Cloud(CloudCommand::GoogleLogout)
         );
@@ -1353,6 +1403,9 @@ mod tests {
             &["cloud"],
             &["cloud", "delete"],
             &["cloud", "link", "A"],
+            &["cloud", "romm-link", "A"],
+            &["cloud", "romm-link", "A", "x"],
+            &["cloud", "romm-unlink"],
             &["cloud", "link", "A", "--profile", "P", "--new", "N"],
             &["list", "--set", "a=b"],
             &["restore", "--yes"],

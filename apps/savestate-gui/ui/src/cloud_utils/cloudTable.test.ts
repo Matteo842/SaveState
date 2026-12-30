@@ -36,6 +36,19 @@ const folder = (name: string, backups: number, size = 0, usable = true): CloudFo
 });
 
 describe("cloudRows", () => {
+  it("says which profiles have no game in RomM", () => {
+    const states = (linked: ReadonlySet<string> | null) =>
+      cloudRows(local, [folder("Far", 1)], { showAll: true, linked }).map((row) => [row.name, row.linked, row.state]);
+    expect(states(new Set(["Alpha"]))).toEqual([
+      ["Alpha", true, "local"],
+      ["Beta:", false, "unlinked"],
+      ["Old", null, "empty"],
+      ["Orphan", false, "setup"],
+      ["Far", null, "cloud"],
+      ["Pack", null, "local"],
+    ]);
+    expect(states(null).every(([, linked]) => linked === null)).toBe(true);
+  });
   it("joins the two sides by folder and names the row after its profile", () => {
     const rows = cloudRows(local, [folder("Beta_", 4), folder("Far", 1)], { showAll: false });
     expect(rows.map((row) => row.name)).toEqual(["Alpha", "Beta:", "Orphan", "Far", "Pack"]);

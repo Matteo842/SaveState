@@ -10,7 +10,7 @@
 //! Plain blocking `std::net`, one thread for each connection, like
 //! [`crate::gdrive`].
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,13 +34,22 @@ pub struct FakeSave {
     pub content: Vec<u8>,
 }
 
+/// A game of the library.
+#[derive(Debug, Clone)]
+struct FakeGame {
+    name: Option<String>,
+    platform: String,
+    file: String,
+}
+
 #[derive(Debug, Default)]
 struct State {
     next_id: u64,
-    games: BTreeSet<u64>,
+    games: BTreeMap<u64, FakeGame>,
     saves: Vec<FakeSave>,
     upload_limit: Option<usize>,
     read_only: bool,
+    no_library: bool,
     old: bool,
     log: Vec<String>,
     /// Bytes of the uploads that were read.
@@ -55,7 +64,7 @@ pub struct FakeRomm {
 }
 
 impl FakeRomm {
-    /// A library with the games `games` (their IDs).
+    /// A library with the games `games` (their IDs), called "Game <ID>".
     ///
     /// # Panics
     /// The server cannot start (no local port): the test cannot run.
@@ -64,7 +73,17 @@ impl FakeRomm {
         listener.set_nonblocking(true).expect("nonblocking");
         let port = listener.local_addr().expect("address").port();
         let state = Arc::new(Mutex::new(State {
-            games: games.iter().copied().collect(),
+            games: games
+                .iter()
+                .map(|id| {
+                    let game = FakeGame {
+                        name: Some(format!("Game {id}")),
+                        platform: "Test Console".to_owned(),
+                        file: format!("Game {id} (World).bin"),
+                    };
+                    (*id, game)
+                })
+                .collect(),
             ..State::default()
         }));
         let stop = Arc::new(AtomicBool::new(false));
@@ -98,6 +117,16 @@ impl FakeRomm {
         &self.url
     }
 
+    /// `name` `None`: a file `RomM` did not recognize.
+    pub fn add_game(&self, id: u64, name: Option<&str>, platform: &str, file: &str) {
+        let game = FakeGame {
+            name: name.map(str::to_owned),
+            platform: platform.to_owned(),
+            file: file.to_owned(),
+        };
+        self.lock().games.insert(id, game);
+    }
+
     /// A save put there by another app.
     pub fn add_save(&self, game: u64, emulator: Option<&str>, name: &str, content: &[u8]) {
         let mut state = self.lock();
@@ -125,8 +154,14 @@ impl FakeRomm {
         self.lock().read_only = true;
     }
 
+    /// The token has not `roms.read`.
+    pub fn hide_library_from_token(&self) {
+        self.lock().no_library = true;
+    }
+
     /// `RomM` 4.8: a wrong token is a `403`, and `rom_ids` is not known
-    /// (the answer has the saves of every game).
+    /// (the answer has the saves of every game). A search finds the text as
+    /// it is written, not its words.
     pub fn act_like_4_8(&self) {
         self.lock().old = true;
     }
@@ -324,6 +359,9 @@ fn refusal(state: &State, request: &Request, length: usize) -> Option<Answer> {
     if request.method != "GET" && state.read_only {
         return Some(Answer::error(403, "Forbidden"));
     }
+    if state.no_library && request.path.starts_with("/api/roms") {
+        return Some(Answer::error(403, "Forbidden"));
+    }
     if state.upload_limit.is_some_and(|limit| length > limit) {
         return Some(Answer::error(
             413,
@@ -359,6 +397,14 @@ fn handle(state: &mut State, request: &Request, body: &[u8]) -> Answer {
                 .collect();
             Answer::json(&json!(found))
         }
+        ("GET", "/api/roms") => games(state, request),
+        ("GET", path) if path.starts_with("/api/roms/") => {
+            let id = path["/api/roms/".len()..].parse().unwrap_or(0);
+            match state.games.get(&id) {
+                Some(game) => Answer::json(&game_json(id, game)),
+                None => Answer::error(404, "ROM not found"),
+            }
+        }
         ("POST", "/api/saves") => upload(state, request, body),
         ("POST", "/api/saves/delete") => delete(state, body),
         ("GET", path) => {
@@ -379,6 +425,46 @@ fn handle(state: &mut State, request: &Request, body: &[u8]) -> Answer {
     }
 }
 
+fn game_json(id: u64, game: &FakeGame) -> Value {
+    json!({
+        "id": id, "name": game.name, "fs_name": game.file,
+        "platform_id": 1, "platform_display_name": game.platform
+    })
+}
+
+/// A page of the library (`roms_handler.py`, `_filter_by_search_term`).
+fn games(state: &State, request: &Request) -> Answer {
+    let search = request.all("search_term").concat().to_lowercase();
+    let terms: Vec<&str> = search
+        .split('|')
+        .map(str::trim)
+        .filter(|term| !term.is_empty())
+        .collect();
+    let holds = |game: &FakeGame, term: &str| {
+        let texts = [game.name.as_deref().unwrap_or_default(), &game.file];
+        let has = |word: &str| texts.iter().any(|text| text.to_lowercase().contains(word));
+        if state.old {
+            has(term)
+        } else {
+            term.split_whitespace().all(has)
+        }
+    };
+    let found: Vec<Value> = state
+        .games
+        .iter()
+        .filter(|(_, game)| terms.is_empty() || terms.iter().any(|term| holds(game, term)))
+        .map(|(id, game)| game_json(*id, game))
+        .collect();
+    let limit = request
+        .all("limit")
+        .first()
+        .and_then(|limit| limit.parse().ok())
+        .unwrap_or(50);
+    let total = found.len();
+    let items: Vec<Value> = found.into_iter().take(limit).collect();
+    Answer::json(&json!({ "items": items, "total": total, "limit": limit, "offset": 0 }))
+}
+
 fn delete(state: &mut State, body: &[u8]) -> Answer {
     let ids: Vec<u64> = serde_json::from_slice::<Value>(body)
         .ok()
@@ -397,7 +483,7 @@ fn delete(state: &mut State, body: &[u8]) -> Answer {
 
 fn upload(state: &mut State, request: &Request, body: &[u8]) -> Answer {
     let game = request.all("rom_id").first().and_then(|id| id.parse().ok());
-    let Some(game) = game.filter(|id| state.games.contains(id)) else {
+    let Some(game) = game.filter(|id| state.games.contains_key(id)) else {
         return Answer::error(404, "ROM not found");
     };
     let boundary = request

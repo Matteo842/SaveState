@@ -11,6 +11,7 @@ const CLOUD = "M6 15.5h8a3.3 3.3 0 0 0 .7-6.5A4.8 4.8 0 0 0 5.5 7.9 3.9 3.9 0 0 
 const OPEN_CLOUD = "M6 16H5.8a3.8 3.8 0 0 1-.4-7.5 4.8 4.8 0 0 1 9.3-.4A3.9 3.9 0 0 1 14.5 16H14";
 const FOLDER = "M2.5 5h5l1.7 2h8.3v9h-15z";
 const SCREEN = "M2.5 4h15v9.5h-15zM7 16.5h6M10 13.5v3";
+const LINK = "M8 12l4-4M9 5.5l1.5-1.5a3.9 3.9 0 0 1 5.5 5.5L14.5 11M11 14.5 9.5 16A3.9 3.9 0 0 1 4 10.5L5.5 9";
 const RING = "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z";
 const STAR = "M10.00 2.70L12.20 7.57L17.51 8.16L13.57 11.76L14.64 16.99L10.00 14.35L5.36 16.99L6.43 11.76L2.49 8.16L7.80 7.57Z";
 const GEAR =
@@ -57,7 +58,8 @@ export const LINES = {
   cloud: CLOUD,
   local: SCREEN,
   offline: SCREEN,
-  setup: "M8 12l4-4M9 5.5l1.5-1.5a3.9 3.9 0 0 1 5.5 5.5L14.5 11M11 14.5 9.5 16A3.9 3.9 0 0 1 4 10.5L5.5 9",
+  setup: LINK,
+  unlinked: LINK,
   empty: FOLDER,
   // ---- The buttons
   send: "M10 13V3.5M6.5 7 10 3.5 13.5 7M3.5 13v3.5h13V13",

@@ -2001,5 +2001,21 @@
   "<b>The backup is too large for {0}.</b> The limit is set on the server.": "<b>备份对 {0} 来说太大。</b>该限制在服务器上设置。",
   "It is larger than {0} accepts.": "它超过了 {0} 允许的大小。",
   "<b>This profile is not linked to a game in RomM,</b> so its backups have no place there.": "<b>此配置文件未关联 RomM 中的游戏，</b>因此其备份在那里没有存放位置。",
-  "This profile is not linked to a game in RomM.": "此配置文件未关联 RomM 中的游戏。"
+  "This profile is not linked to a game in RomM.": "此配置文件未关联 RomM 中的游戏。",
+  "Link to a game...": "关联到游戏...",
+  "RomM keeps the backups with a game: choose which one": "RomM 将备份与游戏一起保存：请选择是哪个游戏",
+  "Without a game: {0}": "未关联游戏：{0}",
+  "Linked to a game in RomM. Click to change it.": "已关联到 RomM 中的游戏。点击可更改。",
+  "Link to RomM": "关联到 RomM",
+  "<b>This game is already linked to '{0}'.</b> A game takes the backups of one profile only.\n\n<b>Link it to '{1}' instead?</b>": "<b>此游戏已关联到“{0}”。</b>一个游戏只能存放一个配置文件的备份。\n\n<b>要改为关联到“{1}”吗？</b>",
+  "The first {0} games of {1}: type more of the name.": "共 {1} 个游戏，显示前 {0} 个：请输入更多名称。",
+  "Games found: {0}": "找到的游戏：{0}",
+  "In which game of RomM do the backups of <b>{0}</b> go?": "<b>{0}</b> 的备份要存放到 RomM 的哪个游戏？",
+  "Linked now": "当前已关联",
+  "Linked to {0}": "已关联到 {0}",
+  "Now: {0} ({1}). The backups already sent stay on that game.": "当前：{0}（{1}）。已发送的备份会保留在该游戏中。",
+  "The game linked before is not in RomM any more.": "之前关联的游戏已不在 RomM 中。",
+  "Remove link": "取消关联",
+  "Link": "关联",
+  "Skip": "跳过"
 }

@@ -86,6 +86,9 @@ Commands:
   cloud delete <folder>      delete a cloud folder; --yes to really delete
   cloud link <folder>        bind a backup folder to --profile <name> or --new <name>
       --save-path <path>     the save folder of the profile (repeatable)
+  cloud romm-games [<text>]  the games of the RomM library that look like a text, with their IDs
+  cloud romm-link <folder> <id>  put the backups of a folder on a game of RomM
+  cloud romm-unlink <folder>  take that link away (the backups in RomM stay)
   auto-backup run            automatic backups and cloud sync timing until Ctrl+C
                              (the profiles' \"Automatic Backup\" settings, as in the GUI)
   auto-backup status         what would run when; nothing is run

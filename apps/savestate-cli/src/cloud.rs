@@ -76,6 +76,8 @@ pub fn run(
             new,
             save_paths,
         } => link(&service, &folder, profile, new, save_paths),
+        CloudCommand::RommGames { text } => romm_games(&service, &text),
+        CloudCommand::RommLink { folder, game } => romm_link(&service, &folder, game),
     }
 }
 
@@ -398,6 +400,34 @@ fn print_report(report: &CloudSyncView) {
         report.failed.len(),
         if report.cancelled { ", cancelled" } else { "" }
     );
+}
+
+fn romm_games(service: &AppService, text: &str) -> Result<bool, String> {
+    let found = service.romm_games(text).map_err(|e| message(&e))?;
+    for game in &found.games {
+        let mut line = format!(
+            "{}  {}  [{}]  {}",
+            game.id, game.name, game.platform, game.file
+        );
+        if let Some(folder) = &game.linked_to {
+            let _ = write!(line, "  (linked to {folder})");
+        }
+        println!("{line}");
+    }
+    println!("{} of {} game(s)", found.games.len(), found.total);
+    Ok(true)
+}
+
+fn romm_link(service: &AppService, folder: &str, game: Option<u64>) -> Result<bool, String> {
+    let before = service.romm_link(folder, game).map_err(|e| message(&e))?;
+    match game {
+        Some(game) => println!("{folder:?} is linked to the RomM game {game}."),
+        None => println!("{folder:?} is not linked to a RomM game."),
+    }
+    if let Some(other) = before {
+        println!("That game was linked to {other:?}, which has no game now.");
+    }
+    Ok(true)
 }
 
 fn link(

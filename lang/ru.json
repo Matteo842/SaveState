@@ -2001,5 +2001,21 @@
   "<b>The backup is too large for {0}.</b> The limit is set on the server.": "<b>Резервная копия слишком велика для {0}.</b> Ограничение задано на сервере.",
   "It is larger than {0} accepts.": "Размер больше, чем принимает {0}.",
   "<b>This profile is not linked to a game in RomM,</b> so its backups have no place there.": "<b>Этот профиль не связан с игрой в RomM,</b> поэтому его копиям там нет места.",
-  "This profile is not linked to a game in RomM.": "Этот профиль не связан с игрой в RomM."
+  "This profile is not linked to a game in RomM.": "Этот профиль не связан с игрой в RomM.",
+  "Link to a game...": "Связать с игрой...",
+  "RomM keeps the backups with a game: choose which one": "RomM хранит резервные копии вместе с игрой: выберите, с какой",
+  "Without a game: {0}": "Без игры: {0}",
+  "Linked to a game in RomM. Click to change it.": "Связано с игрой в RomM. Нажмите, чтобы изменить.",
+  "Link to RomM": "Связать с RomM",
+  "<b>This game is already linked to '{0}'.</b> A game takes the backups of one profile only.\n\n<b>Link it to '{1}' instead?</b>": "<b>Эта игра уже связана с '{0}'.</b> Игра принимает резервные копии только одного профиля.\n\n<b>Связать её с '{1}' вместо этого?</b>",
+  "The first {0} games of {1}: type more of the name.": "Первые {0} игр из {1}: введите больше букв названия.",
+  "Games found: {0}": "Найдено игр: {0}",
+  "In which game of RomM do the backups of <b>{0}</b> go?": "К какой игре в RomM относятся резервные копии <b>{0}</b>?",
+  "Linked now": "Связано сейчас",
+  "Linked to {0}": "Связано с {0}",
+  "Now: {0} ({1}). The backups already sent stay on that game.": "Сейчас: {0} ({1}). Уже отправленные копии останутся у этой игры.",
+  "The game linked before is not in RomM any more.": "Ранее связанной игры больше нет в RomM.",
+  "Remove link": "Убрать связь",
+  "Link": "Связать",
+  "Skip": "Пропустить"
 }

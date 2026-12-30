@@ -13,7 +13,8 @@ use serde::{Deserialize, Serialize};
 use ss_service::{
     AppService, CloudAutoLinkView, CloudDeleteView, CloudDirection, CloudFolderRow, CloudLinkInfo,
     CloudLinkTarget, CloudLocalView, CloudSetupView, CloudStorageView, CloudSyncSettings,
-    CloudSyncView, LoginPages, PasteHandle, ProviderKind, ProviderSetup, ServiceError,
+    CloudSyncView, LoginPages, PasteHandle, ProviderKind, ProviderSetup, RommGameRow,
+    RommGamesView, ServiceError,
 };
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
@@ -174,6 +175,35 @@ pub async fn cloud_link(link: LinkArgs, state: State<'_, AppState>) -> Answer<()
         service
             .cloud_link(&link.folder, &target, link.save_paths)
             .map(drop)
+    })
+    .await;
+    state.background.reload();
+    answer
+}
+
+/// The games of `RomM` that look like `text`.
+#[tauri::command]
+pub async fn romm_games(text: String, state: State<'_, AppState>) -> Answer<RommGamesView> {
+    with_service(&state, move |service| service.romm_games(&text)).await
+}
+
+#[tauri::command]
+pub async fn romm_linked_game(
+    folder: String,
+    state: State<'_, AppState>,
+) -> Answer<Option<RommGameRow>> {
+    with_service(&state, move |service| service.romm_linked_game(&folder)).await
+}
+
+/// "Link to `RomM`"; `game` `None` takes the link away.
+#[tauri::command]
+pub async fn romm_link(
+    folder: String,
+    game: Option<u64>,
+    state: State<'_, AppState>,
+) -> Answer<()> {
+    let answer = with_service(&state, move |service| {
+        service.romm_link(&folder, game).map(drop)
     })
     .await;
     state.background.reload();

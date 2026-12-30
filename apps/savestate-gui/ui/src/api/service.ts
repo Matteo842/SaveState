@@ -60,6 +60,8 @@ import type {
   PickedTheme,
   RomFolderRequest,
   RestoreDiskView,
+  RommGameRow,
+  RommGamesView,
   RunnerState,
   SchedulerEvent,
   ServiceEvent,
@@ -198,6 +200,12 @@ export interface Service {
   cloudAutoLink(folders: string[]): Promise<CloudAutoLinkView>;
   cloudLinkInfo(folder: string): Promise<CloudLinkInfo>;
   cloudLink(link: CloudLinkRequest): Promise<void>;
+  /** The games of RomM that look like `text`. */
+  rommGames(text: string): Promise<RommGamesView>;
+  /** null: no link, or its game is not in RomM any more. */
+  rommLinkedGame(folder: string): Promise<RommGameRow | null>;
+  /** `game` null takes the link away. */
+  rommLink(folder: string, game: number | null): Promise<void>;
   /** Opens the browser and waits for it; `cancelJob` stops the wait. */
   cloudGoogleLogin(pages: LoginPages): Promise<void>;
   /** The address the browser ended on when it could not reach SaveState. */
@@ -414,6 +422,9 @@ async function tauriService(): Promise<Service> {
     cloudAutoLink: (folders) => call("cloud_auto_link", { folders }),
     cloudLinkInfo: (folder) => call("cloud_link_info", { folder }),
     cloudLink: (link) => call("cloud_link", { link }),
+    rommGames: (text) => call("romm_games", { text }),
+    rommLinkedGame: (folder) => call("romm_linked_game", { folder }),
+    rommLink: (folder, game) => call("romm_link", { folder, game }),
     cloudGoogleLogin: (pages) => call("cloud_google_login", { pages }),
     cloudGooglePaste: (address) => call("cloud_google_paste", { address }),
     cloudGoogleLogout: () => call("cloud_google_logout"),

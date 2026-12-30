@@ -5,6 +5,7 @@
 //! test keeps it in memory. The window never gets a password back, only
 //! whether one is stored.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, mpsc};
 use std::thread;
@@ -12,10 +13,11 @@ use std::time::Duration;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use ss_cloud::google::{GoogleClient, GoogleEndpoints, GoogleSetup};
+use ss_cloud::providers::romm::RommProvider;
 use ss_cloud::{
-    CLOUD_SETTINGS_FILE_NAME, CloudError, CloudSettings, ProviderKind, Quota, RemoteFolder, Secret,
-    SecretError, SecretKey, SecretStore, open_provider, provider_config_with, read_cloud_settings,
-    redact_url,
+    CLOUD_SETTINGS_FILE_NAME, CloudError, CloudSettings, ProviderConfig, ProviderKind, Quota,
+    RemoteFolder, Secret, SecretError, SecretKey, SecretStore, StorageProvider, open_provider,
+    provider_config_with, read_cloud_settings, redact_url,
 };
 use ss_log::Work;
 
@@ -290,6 +292,8 @@ pub struct CloudSetupView {
     pub webdav: WebDavSetup,
     pub git: GitSetup,
     pub romm: RommSetup,
+    /// Backup folder -> ID of its game in `RomM`.
+    pub romm_links: BTreeMap<String, u64>,
     /// The broken file was copied here and the defaults are used.
     pub corrupt_copy: Option<String>,
     /// Passwords of a 3.x file the keychain refused: to be typed again.
@@ -330,6 +334,17 @@ impl SecretStore for TypedPassword {
     fn delete(&self, key: &SecretKey) -> Result<(), SecretError> {
         self.saved.delete(key)
     }
+}
+
+/// Connects, and for `RomM` also looks at the library: without that
+/// permission of the token no profile could be linked to a game.
+fn try_provider(config: ProviderConfig) -> Result<(), CloudError> {
+    if let ProviderConfig::Romm(options) = config {
+        let mut romm = RommProvider::new(options);
+        romm.connect()?;
+        return romm.find_games("").map(drop);
+    }
+    open_provider(config).connect()
 }
 
 /// In the root folder of a sandbox: a fake Google on this computer, for
@@ -452,6 +467,7 @@ impl AppService {
                 password_saved: saved(ProviderKind::Romm),
                 password: None,
             },
+            romm_links: s.romm.links.clone(),
             configured,
             corrupt_copy: opened
                 .corrupt_copy
@@ -558,7 +574,7 @@ impl AppService {
         let target = setup.kind().to_string();
         let (tell, answer) = mpsc::channel();
         thread::spawn(move || {
-            let _ = tell.send(open_provider(config).connect());
+            let _ = tell.send(try_provider(config));
         });
         match answer.recv_timeout(limit) {
             Ok(connected) => Ok(connected?),

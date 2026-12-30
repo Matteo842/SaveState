@@ -2001,5 +2001,21 @@
   "<b>The backup is too large for {0}.</b> The limit is set on the server.": "<b>La sauvegarde est trop volumineuse pour {0}.</b> La limite est fixée sur le serveur.",
   "It is larger than {0} accepts.": "Elle dépasse la taille acceptée par {0}.",
   "<b>This profile is not linked to a game in RomM,</b> so its backups have no place there.": "<b>Ce profil n'est lié à aucun jeu dans RomM,</b> ses sauvegardes n'y ont donc pas de place.",
-  "This profile is not linked to a game in RomM.": "Ce profil n'est lié à aucun jeu dans RomM."
+  "This profile is not linked to a game in RomM.": "Ce profil n'est lié à aucun jeu dans RomM.",
+  "Link to a game...": "Lier à un jeu...",
+  "RomM keeps the backups with a game: choose which one": "RomM range les sauvegardes avec un jeu : choisissez lequel",
+  "Without a game: {0}": "Sans jeu : {0}",
+  "Linked to a game in RomM. Click to change it.": "Lié à un jeu dans RomM. Cliquez pour le changer.",
+  "Link to RomM": "Lier à RomM",
+  "<b>This game is already linked to '{0}'.</b> A game takes the backups of one profile only.\n\n<b>Link it to '{1}' instead?</b>": "<b>Ce jeu est déjà lié à '{0}'.</b> Un jeu ne reçoit les sauvegardes que d'un seul profil.\n\n<b>Le lier plutôt à '{1}' ?</b>",
+  "The first {0} games of {1}: type more of the name.": "Les {0} premiers jeux sur {1} : tapez une plus grande partie du nom.",
+  "Games found: {0}": "Jeux trouvés : {0}",
+  "In which game of RomM do the backups of <b>{0}</b> go?": "Dans quel jeu de RomM vont les sauvegardes de <b>{0}</b> ?",
+  "Linked now": "Lié actuellement",
+  "Linked to {0}": "Lié à {0}",
+  "Now: {0} ({1}). The backups already sent stay on that game.": "Actuellement : {0} ({1}). Les sauvegardes déjà envoyées restent sur ce jeu.",
+  "The game linked before is not in RomM any more.": "Le jeu lié auparavant n'est plus dans RomM.",
+  "Remove link": "Retirer le lien",
+  "Link": "Lier",
+  "Skip": "Ignorer"
 }

@@ -2001,5 +2001,21 @@
   "<b>The backup is too large for {0}.</b> The limit is set on the server.": "<b>バックアップが {0} には大きすぎます。</b>上限はサーバー側で設定されています。",
   "It is larger than {0} accepts.": "{0} が受け付けるサイズを超えています。",
   "<b>This profile is not linked to a game in RomM,</b> so its backups have no place there.": "<b>このプロファイルは RomM のゲームにリンクされていない</b>ため、バックアップの保存先がありません。",
-  "This profile is not linked to a game in RomM.": "このプロファイルは RomM のゲームにリンクされていません。"
+  "This profile is not linked to a game in RomM.": "このプロファイルは RomM のゲームにリンクされていません。",
+  "Link to a game...": "ゲームにリンク...",
+  "RomM keeps the backups with a game: choose which one": "RomM はバックアップをゲームごとに保存します。ゲームを選んでください",
+  "Without a game: {0}": "ゲームなし: {0}",
+  "Linked to a game in RomM. Click to change it.": "RomM のゲームにリンク済み。クリックして変更します。",
+  "Link to RomM": "RomM にリンク",
+  "<b>This game is already linked to '{0}'.</b> A game takes the backups of one profile only.\n\n<b>Link it to '{1}' instead?</b>": "<b>このゲームはすでに '{0}' にリンクされています。</b> 1 つのゲームに保存できるのは 1 つのプロファイルのバックアップだけです。\n\n<b>代わりに '{1}' にリンクしますか？</b>",
+  "The first {0} games of {1}: type more of the name.": "{1} 件中最初の {0} 件です。名前をもう少し入力してください。",
+  "Games found: {0}": "見つかったゲーム: {0}",
+  "In which game of RomM do the backups of <b>{0}</b> go?": "<b>{0}</b> のバックアップを RomM のどのゲームに保存しますか？",
+  "Linked now": "現在リンク中",
+  "Linked to {0}": "{0} にリンク済み",
+  "Now: {0} ({1}). The backups already sent stay on that game.": "現在: {0} ({1})。送信済みのバックアップはそのゲームに残ります。",
+  "The game linked before is not in RomM any more.": "以前リンクしたゲームは RomM にありません。",
+  "Remove link": "リンクを解除",
+  "Link": "リンク",
+  "Skip": "スキップ"
 }

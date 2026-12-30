@@ -214,3 +214,60 @@ fn another_web_server_is_not_romm() {
     assert_eq!(error.code(), "cloudConnect");
     assert!(error.to_string().contains("no RomM at this address"));
 }
+
+fn names(found: &RommGames) -> Vec<&str> {
+    found.games.iter().map(|game| game.name.as_str()).collect()
+}
+
+#[test]
+fn a_game_is_found_from_the_name_of_a_profile() {
+    let server = FakeRomm::start(&[]);
+    server.add_game(1, Some("Metroid Fusion"), "GBA", "Metroid Fusion (USA).gba");
+    server.add_game(
+        2,
+        Some("The Legend of Zelda: The Minish Cap"),
+        "GBA",
+        "Zelda - Minish Cap (Europe).gba",
+    );
+    server.add_game(3, Some("The Legend of Zelda"), "NES", "Zelda (USA).nes");
+    server.add_game(4, None, "SNES", "100% & Co. (Japan).sfc");
+    // No connection first: the window only searches.
+    let mut provider = provider(&server, TOKEN, &[]);
+    for old in [false, true] {
+        if old {
+            server.act_like_4_8();
+        }
+        let mut find = |text: &str| provider.find_games(text).unwrap();
+        // Another title, more words, a region: the right one is still first.
+        for profile in [
+            "Zelda - The Minish Cap (USA)",
+            "Minish Cap",
+            "zelda minish cap",
+        ] {
+            assert_eq!(find(profile).games[0].id, 2, "{profile} {old}");
+        }
+        assert_eq!(names(&find("Metroid")), ["Metroid Fusion"]);
+        assert_eq!(names(&find("100% & Co.")), ["100% & Co. (Japan).sfc"]);
+        assert_eq!(find("Something else").games, []);
+        assert_eq!(find(" ").games.len(), 4);
+    }
+    assert_eq!(provider.game(3).unwrap().unwrap().platform, "NES");
+    assert_eq!(provider.game(99).unwrap(), None);
+}
+
+#[test]
+fn a_long_list_is_cut_and_says_so() {
+    let games: Vec<u64> = (1..=70).collect();
+    let server = FakeRomm::start(&games);
+    let found = provider(&server, TOKEN, &[]).find_games("Game").unwrap();
+    assert_eq!((found.games.len(), found.total), (GAMES_SHOWN, 70));
+}
+
+#[test]
+fn the_library_needs_its_own_permission() {
+    let server = FakeRomm::start(&[7]);
+    server.hide_library_from_token();
+    let mut provider = connected(&server, &[]);
+    let error = provider.find_games("Game").unwrap_err();
+    assert_eq!(error.code(), "cloudForbidden");
+}

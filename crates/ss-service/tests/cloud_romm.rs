@@ -30,11 +30,7 @@ fn set_up(service: &AppService, server: &FakeRomm) {
 }
 
 fn link(service: &AppService, folder: &str, game: u64) {
-    service
-        .update_cloud_settings(|s| {
-            s.romm.links.insert(folder.to_owned(), game);
-        })
-        .expect("link");
+    service.romm_link(folder, Some(game)).expect("link");
 }
 
 fn links(service: &AppService) -> usize {
@@ -135,4 +131,52 @@ fn the_links_do_not_follow_to_another_server() {
         .cloud_save_setup(&form("https://other.example", TOKEN))
         .expect("save");
     assert_eq!(links(&service), 0);
+}
+
+#[test]
+fn a_game_has_one_profile() {
+    let server = FakeRomm::start(&[7, 8]);
+    let fixture = Fixture::new(&json!({}));
+    let service = fixture.open();
+    set_up(&service, &server);
+    let owner = |id: u64| {
+        let found = service.romm_games("Game").expect("games").games;
+        let game = found.into_iter().find(|game| game.id == id);
+        game.expect("game").linked_to
+    };
+    assert_eq!(owner(7), None);
+    assert_eq!(service.romm_linked_game("Alpha").expect("none"), None);
+
+    assert_eq!(service.romm_link("Alpha", Some(7)).expect("link"), None);
+    assert_eq!(owner(7).as_deref(), Some("Alpha"));
+    let game = service.romm_linked_game("Alpha").expect("game");
+    assert_eq!(game.expect("linked").name, "Game 7");
+    // The same link again changes nothing.
+    assert_eq!(service.romm_link("Alpha", Some(7)).expect("link"), None);
+
+    let before = service.romm_link("Beta", Some(7)).expect("moved");
+    assert_eq!(before.as_deref(), Some("Alpha"));
+    let links = service.cloud_setup().expect("view").romm_links;
+    assert_eq!(
+        links.into_iter().collect::<Vec<_>>(),
+        [("Beta".to_owned(), 7)]
+    );
+
+    service.romm_link("Beta", Some(8)).expect("another game");
+    assert_eq!((owner(7), owner(8).as_deref()), (None, Some("Beta")));
+    server.remove_game(8);
+    assert_eq!(service.romm_linked_game("Beta").expect("gone"), None);
+    service.romm_link("Beta", None).expect("unlink");
+    assert_eq!(service.cloud_status().expect("status").romm_links, 0);
+    let refused = service.romm_link("../Beta", Some(8)).unwrap_err();
+    assert_eq!(refused.code(), "invalidValue");
+}
+
+#[test]
+fn the_test_of_the_connection_wants_the_library_too() {
+    let server = FakeRomm::start(&[7]);
+    server.hide_library_from_token();
+    let fixture = Fixture::new(&json!({}));
+    let refused = fixture.open().cloud_test(&form(server.url(), TOKEN));
+    assert_eq!(refused.unwrap_err().code(), "cloudForbidden");
 }

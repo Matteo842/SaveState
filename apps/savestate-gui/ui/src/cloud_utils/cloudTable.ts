@@ -11,6 +11,8 @@ import type { CloudDifference, CloudFolderRow, CloudLocalView } from "../api/typ
 export type RowState =
   /** Downloaded, but no profile on this computer can use it yet. */
   | "setup"
+  /** RomM: no game takes its backups yet. */
+  | "unlinked"
   /** Both ways: this computer and another one made backups. */
   | "exchange"
   /** "Upload" would send something. */
@@ -47,6 +49,8 @@ export interface CloudRow {
   hasCloud: boolean;
   /** Downloaded, but no profile on this computer can use it yet. */
   needsSetup: boolean;
+  /** RomM: whether a game takes its backups; null with the other services. */
+  linked: boolean | null;
   /** false: a cloud folder with a name this system cannot use. */
   usable: boolean;
   state: RowState;
@@ -58,6 +62,8 @@ export interface RowOptions {
   /** Also the empty folders that no profile has. */
   showAll: boolean;
   needsSetup?: ReadonlySet<string>;
+  /** RomM: the folders with a game; null with the other services. */
+  linked?: ReadonlySet<string> | null;
 }
 
 export type SortColumn = "state" | "profile" | "local" | "cloud";
@@ -113,6 +119,11 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
     const needsSetup = localFiles > 0 && Boolean(mine?.needsSetup || options.needsSetup?.has(folder));
     const cloudFiles = cloud?.backups ?? 0;
     const difference = compared.get(folder) ?? null;
+    // An empty folder without a profile has nothing to send.
+    const linked = options.linked && (owner || localFiles > 0) ? options.linked.has(folder) : null;
+    let state = stateOf(localFiles, cloudFiles, remote !== null, difference, difference?.upToDate ?? false);
+    if (needsSetup) state = "setup";
+    else if (linked === false) state = "unlinked";
     rows.push({
       key: folder,
       name: owner?.name ?? folder,
@@ -127,8 +138,9 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
       hasLocal: localFiles > 0 || Boolean(mine && !cloud),
       hasCloud: Boolean(cloud),
       needsSetup,
+      linked,
       usable: cloud?.usable ?? true,
-      state: needsSetup ? "setup" : stateOf(localFiles, cloudFiles, remote !== null, difference, difference?.upToDate ?? false),
+      state,
       difference,
     });
   }
@@ -153,6 +165,7 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
       hasLocal: members.some((row) => row.hasLocal),
       hasCloud: members.some((row) => row.hasCloud),
       needsSetup: false,
+      linked: null,
       usable: true,
       state: stateOf(localFiles, cloudFiles, remote !== null, difference, upToDate),
       difference,
@@ -166,7 +179,7 @@ export function cloudRows(local: CloudLocalView, remote: CloudFolderRow[] | null
  * "cloud only" last, under all the folders of this computer, where nobody
  * found it.
  */
-const STATE_ORDER: RowState[] = ["exchange", "upload", "download", "partial", "both", "setup", "same", "cloud", "local", "offline", "empty"];
+const STATE_ORDER: RowState[] = ["exchange", "upload", "download", "partial", "both", "setup", "unlinked", "same", "cloud", "local", "offline", "empty"];
 
 function stateRank(row: CloudRow): number {
   return STATE_ORDER.indexOf(row.state) + (row.hasCloud ? 0 : STATE_ORDER.length);

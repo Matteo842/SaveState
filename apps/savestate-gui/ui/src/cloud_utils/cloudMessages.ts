@@ -64,8 +64,8 @@ export function cloudError(provider: ProviderId, error: ErrorView): string {
     case "cloudForbidden":
       return tr(
         "<b>The token is not valid or cannot read and write saves.</b> In RomM it needs the permissions {0} and {1}.",
-        "assets.read",
-        "assets.write",
+        "assets.read, assets.write",
+        "roms.read",
       );
     case "cloudNotLinked":
       return tr("<b>This profile is not linked to a game in RomM,</b> so its backups have no place there.");

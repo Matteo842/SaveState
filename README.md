@@ -24,7 +24,7 @@ A user-friendly GUI for **Windows** and **Linux** to back up and restore video g
 - **One-click backup & restore** with compressed `.zip` archives and automatic rotation
 - **Drag & drop** from Steam, Epic, GOG, Battle.net, Ubisoft, EA App, Playnite, Heroic, and more
 - **Smart save detection** — Steam awareness, deep scan, and fuzzy matching when paths aren't obvious
-- **Cloud sync** (optional) — Google Drive, WebDAV, FTP/FTPS, SMB/NAS, or Git
+- **Cloud sync** (optional) — Google Drive, WebDAV, FTP/FTPS, SMB/NAS, Git, or RomM (from 4.1)
 - **Deep emulator support** — RetroArch, Dolphin, ares, and many more with guided setup where it helps
 - **Automatic backup** of a game when you close it, or at regular intervals
 - **Themes** — dark, light, OLED black, or [your own](docs/themes.md)

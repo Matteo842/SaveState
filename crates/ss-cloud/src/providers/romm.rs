@@ -15,16 +15,20 @@
 //! - An upload is one form (`multipart/form-data`): `RomM` stores the file
 //!   only once it has all of it, so no `.tmp` name is needed.
 
+mod games;
+
 use std::collections::{BTreeMap, HashMap};
 use std::io::{self, Cursor, Read, Write};
 use std::time::Duration;
 
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use ss_model::FolderName;
 use ureq::http::{self, StatusCode};
 use ureq::{Agent, SendBody};
 
+pub use self::games::{RommGame, RommGames};
 use super::tls::{self, Trust};
 use crate::error::{CloudError, redact_url};
 use crate::kind::ProviderKind;
@@ -36,6 +40,9 @@ pub const EMULATOR: &str = "savestate";
 
 /// Games asked for in one listing, so the address stays short.
 const GAMES_PER_LISTING: usize = 50;
+
+/// Games found by one search: who wants others types more.
+const GAMES_SHOWN: usize = 50;
 
 /// Largest listing read (about 1 KB for each save).
 const MAX_ANSWER_BYTES: u64 = 64 * 1024 * 1024;
@@ -109,20 +116,6 @@ impl RommProvider {
             target: self.target(),
             detail: "not connected".to_owned(),
         })
-    }
-
-    fn build_agent(&self) -> Agent {
-        Agent::config_builder()
-            .http_status_as_error(false)
-            // A redirect would carry the token to another address.
-            .max_redirects(0)
-            .timeout_connect(Some(Duration::from_secs(30)))
-            .timeout_recv_response(Some(Duration::from_secs(60)))
-            .timeout_per_read(Some(Duration::from_secs(120)))
-            .user_agent("SaveState")
-            .tls_config(tls::ureq_config(&self.trust))
-            .build()
-            .new_agent()
     }
 
     fn request(&self, method: &str, path: &str) -> http::request::Builder {
@@ -248,6 +241,50 @@ impl RommProvider {
             .ok_or_else(|| CloudError::NotFound(name.to_owned()))
     }
 
+    /// The games of the library that look like `text`, the most alike first;
+    /// all of them, by name, when it is empty. Needs no
+    /// [`StorageProvider::connect`] first.
+    ///
+    /// # Errors
+    /// Server unreachable, token refused or without `roms.read`.
+    pub fn find_games(&mut self, text: &str) -> Result<RommGames, CloudError> {
+        self.agent.get_or_insert_with(|| build_agent(&self.trust));
+        let mut found = RommGames::default();
+        for search in games::searches(text) {
+            let page: games::Page = self.get(
+                &format!(
+                    "/roms?limit={GAMES_SHOWN}&with_char_index=false&with_filter_values=false\
+                     &with_rom_id_index=false&with_provider_metadata=false{}",
+                    if search.is_empty() {
+                        String::new()
+                    } else {
+                        let term = utf8_percent_encode(&search, NON_ALPHANUMERIC);
+                        format!("&search_term={term}")
+                    }
+                ),
+                "games",
+            )?;
+            found = page.into_games(text);
+            if !found.games.is_empty() {
+                break;
+            }
+        }
+        Ok(found)
+    }
+
+    /// The game with this ID; `None` when it is not in the library any more.
+    ///
+    /// # Errors
+    /// As [`RommProvider::find_games`].
+    pub fn game(&mut self, id: u64) -> Result<Option<RommGame>, CloudError> {
+        self.agent.get_or_insert_with(|| build_agent(&self.trust));
+        match self.get::<games::Rom>(&format!("/roms/{id}"), "game") {
+            Ok(rom) => Ok(Some(rom.into())),
+            Err(CloudError::NotFound(_)) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
     fn delete(&self, ids: &[u64], what: &str) -> Result<(), CloudError> {
         let body = serde_json::json!({ "saves": ids }).to_string();
         let request = self
@@ -291,7 +328,7 @@ impl StorageProvider for RommProvider {
         if self.base.is_empty() {
             return Err(CloudError::NotConfigured(ProviderKind::Romm, "romm_url"));
         }
-        self.agent = Some(self.build_agent());
+        self.agent = Some(build_agent(&self.trust));
         self.ids.clear();
         // Any web server answers something: only RomM answers this.
         let heartbeat: Heartbeat = self
@@ -434,6 +471,20 @@ impl StorageProvider for RommProvider {
     fn quota(&mut self) -> Result<Option<Quota>, CloudError> {
         Ok(None)
     }
+}
+
+fn build_agent(trust: &Trust) -> Agent {
+    Agent::config_builder()
+        .http_status_as_error(false)
+        // A redirect would carry the token to another address.
+        .max_redirects(0)
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_recv_response(Some(Duration::from_secs(60)))
+        .timeout_per_read(Some(Duration::from_secs(120)))
+        .user_agent("SaveState")
+        .tls_config(tls::ureq_config(trust))
+        .build()
+        .new_agent()
 }
 
 /// A form separator that is not in the file.

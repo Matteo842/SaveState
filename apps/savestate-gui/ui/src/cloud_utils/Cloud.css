@@ -283,6 +283,11 @@
   font: inherit;
 }
 
+/* Not a problem: a PC game is often not in RomM. */
+.cloud-state.setup.unlinked {
+  color: var(--status-text);
+}
+
 .cloud-state.setup:hover:enabled {
   border-color: currentColor;
 }
@@ -653,4 +658,95 @@
   height: 4px;
   background: linear-gradient(var(--row-selected-bar), var(--row-selected-bar)) no-repeat var(--upload-track);
   background-size: var(--upload-percent) 100%;
+}
+
+/* ---- RomM: the game of a profile ---- */
+.cloud-linked {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--status-text);
+}
+
+.cloud-linked:hover:enabled {
+  border-color: currentColor;
+}
+
+.romm-link-dialog .text-input {
+  flex: none;
+}
+
+.romm-games {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--input-bg);
+  border: 1px solid var(--list-border);
+  border-radius: 3px;
+  outline: none;
+}
+
+/* Still the games of the text before. */
+.romm-games.searching {
+  opacity: 0.6;
+}
+
+.romm-game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(230px);
+  gap: 1px 12px;
+  padding: 5px 10px 6px;
+  border-bottom: 1px solid var(--game-row-line);
+  cursor: default;
+  user-select: none;
+}
+
+/* Whole, on more lines: the region is at the end of the file name. */
+.romm-game > span {
+  overflow-wrap: anywhere;
+}
+
+.romm-game:hover {
+  background: var(--cell-hover-bg);
+}
+
+.romm-game-name {
+  font-weight: 700;
+}
+
+.romm-game-platform,
+.romm-game-linked {
+  text-align: right;
+}
+
+.romm-game-file,
+.romm-game-linked {
+  color: var(--status-text);
+  font-size: 12px;
+}
+
+.romm-game.selected {
+  background: var(--row-selected-bg);
+  color: var(--row-selected-text);
+}
+
+.romm-game.selected > span {
+  color: inherit;
+}
+
+.romm-status {
+  flex: none;
+  color: var(--status-text);
+  overflow-wrap: anywhere;
+}
+
+.romm-status.failed {
+  color: var(--cloud-failed);
+}
+
+.romm-link-dialog .romm-unlink {
+  margin-right: auto;
 }

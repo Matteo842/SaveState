@@ -39,7 +39,7 @@ export function RommConfigDialog({ service, initial, ask, onSaved, onClose }: Co
         hint={
           kept
             ? tr("The saved token will be used if left blank")
-            : tr("Create it in RomM under \"Client API Tokens\", with the permissions {0} and {1}.", "assets.read", "assets.write")
+            : tr("Create it in RomM under \"Client API Tokens\", with the permissions {0} and {1}.", "assets.read, assets.write", "roms.read")
         }
         value={form.password ?? ""}
         placeholder={kept ? tr("Token saved") : "rmm_..."}

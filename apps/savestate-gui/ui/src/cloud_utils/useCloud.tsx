@@ -38,6 +38,8 @@ import {
 } from "./cloudMessages";
 import { CloudProfileLinkDialog } from "./CloudProfileLinkDialog";
 import { storageCheck } from "./cloudTable";
+import { RommLinkDialog, type RommLinkAnswer } from "./RommLinkDialog";
+import { profileOf, rommLinked } from "./rommLinks";
 
 export type Connection = "off" | "connecting" | "on";
 export type TransferKind = "upload" | "download" | "delete";
@@ -91,6 +93,8 @@ export interface Cloud {
   cancelTransfer: () => void;
   /** "Set Up Downloaded Backup"; true when the folder has a profile now. */
   setUpFolder: (folder: string, announce: boolean) => Promise<boolean>;
+  /** "Link to RomM" for one profile. */
+  linkRomm: (folder: string) => Promise<void>;
 }
 
 export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, showDialog }: Deps): Cloud {
@@ -113,6 +117,9 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
   const readings = useRef({ asked: 0, shown: 0 });
   const running = useRef(false);
   const signInCancelled = useRef(false);
+  /** Profiles the user left without a game in RomM: not asked again at the
+   *  next upload (a PC game is often not there). */
+  const leftUnlinked = useRef(new Set<string>());
   const provider = setup?.activeProvider ?? "google_drive";
 
   useEffect(() => {
@@ -341,6 +348,42 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     return true;
   };
 
+  const askRommGame = (folder: string, linked: boolean, step?: { at: number; of: number }) =>
+    showDialog<RommLinkAnswer>((done) => (
+      <RommLinkDialog key={folder} {...{ service, folder, linked, step, ask }} name={profileOf(local, folder)} onDone={done} />
+    ));
+
+  const linkRomm = async (folder: string) => {
+    if ((await askRommGame(folder, rommLinked(setup)?.has(folder) ?? false)) !== "linked") return;
+    leftUnlinked.current.delete(folder);
+    await loadSetup();
+    // The game can have backups of another computer already.
+    void latestRefresh.current();
+  };
+
+  /** RomM: asks for the game of each profile that has none. Returns the
+   *  folders to send: without the ones the user left out just now. */
+  const linkBeforeUpload = async (folders: string[], settings: CloudSetupView | null) => {
+    const linked = rommLinked(settings);
+    if (!linked) return folders;
+    const without = folders.filter((folder) => !linked.has(folder));
+    const toAsk = without.filter((folder) => !leftUnlinked.current.has(folder));
+    let stopped = false;
+    let changed = false;
+    for (const [index, folder] of toAsk.entries()) {
+      const answer = stopped ? "cancel" : await askRommGame(folder, false, { at: index + 1, of: toAsk.length });
+      if (answer === "cancel") stopped = true;
+      if (answer === "linked") changed = true;
+      else leftUnlinked.current.add(folder);
+    }
+    if (changed) await loadSetup();
+    const ready = folders.filter((folder) => linked.has(folder) || !leftUnlinked.current.has(folder));
+    const out = folders.length - ready.length;
+    if (out > 0) addLog(`RomM: ${out} profile(s) without a game left out of the upload`);
+    // Nothing left and nothing asked: the service says why.
+    return ready.length === 0 && toAsk.length === 0 ? folders : ready;
+  };
+
   /** After a download: each folder without a profile asks for one, until
    *  the user says no (3.x went on asking for all of them). */
   const offerSetup = async (view: CloudSyncView, links: CloudAutoLinkView) => {
@@ -375,7 +418,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     return () => offerSetup(view, links);
   };
 
-  const transferNow = async (kind: TransferKind, folders: string[]) => {
+  const transferNow = async (kind: TransferKind, wanted: string[]) => {
     if (running.current) {
       await ask({
         title: tr("Operation in Progress"),
@@ -385,7 +428,7 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       });
       return;
     }
-    if (folders.length === 0) return;
+    if (wanted.length === 0) return;
     running.current = true;
     const name = providerName(provider);
     const label = {
@@ -394,8 +437,11 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
       delete: tr("Deleting from {0}...", name),
     }[kind];
     const settings = setup ?? (await loadSetup());
+    let folders = wanted;
     let words: () => Promise<TransferMessage>;
     try {
+      if (kind === "upload") folders = await linkBeforeUpload(wanted, settings);
+      if (folders.length === 0) return;
       if (kind === "upload" && !(await roomForUpload(settings))) return;
       setTransfer({ kind, folders, percent: 0, label, cancelling: false });
       setStatus(label);
@@ -462,5 +508,6 @@ export function useCloud({ service, ask, addLog, setStatus, reloadProfiles, show
     transferNow,
     cancelTransfer,
     setUpFolder,
+    linkRomm,
   };
 }

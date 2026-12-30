@@ -22,6 +22,7 @@ import type {
   GoogleAddress,
   ProfileRow,
   ProviderId,
+  RommGameRow,
   ServiceEvent,
 } from "./types";
 import type { Service } from "./service";
@@ -35,6 +36,16 @@ const LOOSE = new Map([
   ["Old Tests", 0],
 ]);
 const MB = 1024 ** 2;
+
+const ROMM_GAMES: [number, string, string, string][] = [
+  [11, "Hollow Lantern", "Nintendo Switch", "Hollow Lantern (World).nsp"],
+  [12, "Hollow Lantern", "PlayStation 4", "Hollow Lantern (Europe).pkg"],
+  [13, "Lunar Farm", "Game Boy Advance", "Lunar Farm (USA, Europe) (Rev 1).gba"],
+  [14, "Neon Drift", "PlayStation 2", "Neon Drift (USA).iso"],
+  [15, "Neon Drift 2: The Long Road Back to the City of Lights", "Super Nintendo Entertainment System", "Neon Drift 2 - The Long Road Back to the City of Lights (Japan) [T-En].sfc"],
+  [16, "Tidal Echo", "Nintendo 64", "Tidal Echo (USA).z64"],
+  [17, "Pixel Knights", "Nintendo DS", "Pixel Knights (Europe) (En,Fr,De,Es,It).nds"],
+];
 
 export interface MockCloudHost {
   profiles: () => ProfileRow[];
@@ -59,6 +70,9 @@ type CloudCalls = Pick<
   | "cloudAutoLink"
   | "cloudLinkInfo"
   | "cloudLink"
+  | "rommGames"
+  | "rommLinkedGame"
+  | "rommLink"
   | "cloudGoogleLogin"
   | "cloudGooglePaste"
   | "cloudGoogleLogout"
@@ -110,9 +124,18 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
     },
     git: { repoPath: saved ? "D:\\savestate-backups" : "", remoteUrl: "", branch: "main", autoPush: true, autoPull: true, autoConnect: false },
     romm: { url: saved ? "https://romm.example.com" : "", verifySsl: true, autoConnect: false, passwordSaved: saved },
+    rommLinks: saved ? { "Hollow Lantern": 11, "Lunar Farm": 13, "Tidal Echo": 16 } : {},
     corruptCopy: kind === "damaged" ? "C:\\Mock\\config\\cloud_settings.json.corrupt" : null,
     lostPasswords: kind === "damaged" ? ["WebDAV"] : [],
   };
+  const library = (): RommGameRow[] =>
+    ROMM_GAMES.map(([id, name, platform, file]) => ({
+      id,
+      name,
+      platform,
+      file,
+      linkedTo: Object.entries(setup.rommLinks).find(([, game]) => game === id)?.[0] ?? null,
+    }));
   const size = kind === "full" ? 1500 * MB : 40 * MB;
   /** `same` as here, `newer` than here, and what else the engine found. */
   const remote = new Map<string, { same: number; newer: number; more?: Partial<CloudComparedRow> }>([
@@ -281,6 +304,20 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
       if (link.savePaths?.some((path) => !path.trim())) throw problem("linkInvalidSavePath", "no such path");
       LOOSE.delete(link.folder);
       if (link.profile === null) host.addProfile(link.folder);
+    },
+    // As the server: every word, then any of them.
+    rommGames: async (text) => {
+      await answer();
+      const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+      const has = (game: RommGameRow) => (word: string) => `${game.name} ${game.file}`.toLowerCase().includes(word);
+      const all = library().filter((game) => words.every(has(game)));
+      const games = all.length > 0 ? all : library().filter((game) => words.some(has(game)));
+      return { games, total: words.length === 0 ? 312 : games.length };
+    },
+    rommLinkedGame: async (folder) => library().find((game) => game.linkedTo === folder) ?? null,
+    rommLink: async (folder, game) => {
+      const links = Object.entries(setup.rommLinks).filter(([other, linked]) => other !== folder && linked !== game);
+      setup = { ...setup, rommLinks: Object.fromEntries(game === null ? links : [...links, [folder, game]]) };
     },
     cloudGoogleLogin: async () => {
       cancelled = false;

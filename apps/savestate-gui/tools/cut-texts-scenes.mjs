@@ -13,6 +13,9 @@ const GAMES = (names) => DROP(names).replace(".dialog", ".games-page");
 const CLOUD = (provider, then) =>
   `async (h) => { await h.home(); await h.press("Cloud Sync"); await h.shown(".cloud-panel"); await h.sleep(150); h.choose(".cloud-provider", ${quoted(provider)}); await h.sleep(100); ${then} }`;
 const CONFIG = (provider, then = "") => CLOUD(provider, `h.click(await h.shown(".cloud-configure:enabled")); await h.shown(".cloud-dialog"); ${then}`);
+/** "Link to RomM" from the row of a profile. */
+const ROMM = (profile, button, then = "", wait = ".romm-game") =>
+  CLOUD("romm", `h.click([...document.querySelectorAll(".cloud-row")].find((row) => row.innerText.includes(${quoted(profile)})).querySelector(${quoted(button)})); await h.shown(${quoted(wait)}); ${then}`);
 const UPDATE = `async (h) => { await h.home(); await h.shown(".update-indicator", 3000).catch(() => null); const mark = document.querySelector(".update-indicator"); if (mark) h.click(mark); else { h.click(document.querySelector(".settings-slot button")); await h.section("Updates"); await h.press("Check for updates"); } await h.shown(".update-dialog"); }`;
 const START = `async (h) => { await h.shown(".dialog"); }`;
 
@@ -190,6 +193,12 @@ export const SCENES = [
   { name: "cloud-config-webdav-http", query: "cloud=certificate", steps: CONFIG("webdav", `h.type("[placeholder^=https]", "http://nas.local/remote.php/webdav/"); h.type("[type=password]", "x"); await h.press("Test Connection"); await h.shown(".cloud-test.failed");`) },
   { name: "cloud-config-romm-http", query: "cloud=password", steps: CONFIG("romm", `h.type("[placeholder^=https]", "http://nas.local:8080"); h.type("[type=password]", "x"); await h.press("Test Connection"); await h.shown(".cloud-test.failed");`) },
   { name: "cloud-config-romm-missing", query: "cloud", steps: CONFIG("romm", `await h.press("Test Connection"); await h.shown(".set-hint.problem");`) },
+  { name: "romm-link", query: "cloud=saved", steps: ROMM("Neon Drift", ".cloud-state.setup") },
+  { name: "romm-link-change", query: "cloud=saved", steps: ROMM("Lunar Farm", ".cloud-linked", `h.type(".text-input", ""); await h.sleep(1300);`) },
+  { name: "romm-link-taken", query: "cloud=saved", steps: ROMM("Neon Drift", ".cloud-state.setup", `h.type(".text-input", "Lunar"); await h.sleep(1300); h.click(await h.shown(".romm-game")); await h.press("Link"); await h.shown(".message-box");`) },
+  { name: "romm-link-error", query: "cloud=error", steps: ROMM("Neon Drift", ".cloud-state.setup", "", ".romm-status.failed") },
+  { name: "romm-link-many", query: "cloud=saved", steps: CLOUD("romm", `h.click(await h.shown(".cloud-connect:enabled")); await h.shown(".cloud-status.on"); h.click(document.querySelector(".cloud-table thead input")); h.click(await h.shown("[data-pad-key=X]:enabled")); await h.shown(".romm-link-dialog .romm-game");`) },
+  { name: "romm-connected", query: "cloud=saved", steps: CLOUD("romm", `h.click(await h.shown(".cloud-connect:enabled")); await h.shown(".cloud-status.on"); await h.sleep(150);`) },
   { name: "cloud-config-webdav-missing", query: "cloud", steps: CONFIG("webdav", `await h.press("Test Connection"); await h.shown(".set-hint.problem");`) },
   { name: "cloud-config-ftp-pad", query: "cloud=saved&pad=on", steps: CONFIG("ftp", `for (let step = 0; step < 7; step += 1) { pad.press("Down"); await h.sleep(40); } pad.press("A"); await h.sleep(60); pad.press("Down"); await h.sleep(60);`) },
   { name: "cloud-config-git-tested", query: "cloud=saved", steps: CONFIG("git", `await h.press("Test Connection"); await h.shown(".cloud-test.ok");`) },

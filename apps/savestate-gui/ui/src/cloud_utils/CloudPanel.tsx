@@ -31,6 +31,7 @@ import { FtpConfigDialog } from "./FtpConfigDialog";
 import { GitConfigDialog } from "./GitConfigDialog";
 import { GoogleSignInDialog } from "./GoogleSignInDialog";
 import { RommConfigDialog } from "./RommConfigDialog";
+import { rommLinked } from "./rommLinks";
 import { SmbConfigDialog } from "./SmbConfigDialog";
 import type { Cloud } from "./useCloud";
 import { WebdavConfigDialog } from "./WebdavConfigDialog";
@@ -64,6 +65,8 @@ function stateText({ state, difference }: CloudRow): string {
   switch (state) {
     case "setup":
       return tr("To set up...");
+    case "unlinked":
+      return tr("Link to a game...");
     case "exchange":
       return tr("Upload {0}, download {1}", up, down);
     case "upload":
@@ -90,6 +93,7 @@ function stateText({ state, difference }: CloudRow): string {
 /** Why the row says so: one line for each fact. */
 function stateHint({ state, difference }: CloudRow): string | undefined {
   if (state === "setup") return tr("Choose where the saves of this game go on this PC");
+  if (state === "unlinked") return tr("RomM keeps the backups with a game: choose which one");
   if (state === "offline") return tr("Connect to see what is in the cloud");
   if (state === "empty" || state === "cloud") return undefined;
   if (!difference) return state === "both" ? tr("Not compared: press \"Refresh List\".") : undefined;
@@ -166,8 +170,8 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
   }, [typing]);
 
   const rows = useMemo(
-    () => (local ? cloudRows(local, remote, { showAll, needsSetup }) : []),
-    [local, remote, showAll, needsSetup],
+    () => (local ? cloudRows(local, remote, { showAll, needsSetup, linked: rommLinked(setup) }) : []),
+    [local, remote, showAll, needsSetup, setup],
   );
   const shown = useMemo(() => {
     const term = filter.trim().toLowerCase();
@@ -288,12 +292,13 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
     await cloud.transferNow(kind, folders);
   };
 
-  /** A double click presses the button of the row twice. */
+  /** The button of a row; a double click presses it twice. */
   const setUp = async (row: CloudRow) => {
     if (settingUp.current || busy) return;
     settingUp.current = true;
     try {
-      await cloud.setUpFolder(row.key, true);
+      if (row.needsSetup) await cloud.setUpFolder(row.key, true);
+      else await cloud.linkRomm(row.key);
     } finally {
       settingUp.current = false;
     }
@@ -355,6 +360,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
         howMany("upload", "exchange") > 0 && tr("To upload: {0}", howMany("upload", "exchange")),
         howMany("download", "exchange") > 0 && tr("To download: {0}", howMany("download", "exchange")),
         howMany("same") > 0 && tr("Up to date: {0}", howMany("same")),
+        howMany("unlinked") > 0 && tr("Without a game: {0}", howMany("unlinked")),
         howMany("local") > 0 && tr("Only on this PC: {0}", howMany("local")),
         howMany("cloud") > 0 && tr("Only in the cloud: {0}", howMany("cloud")),
       ].filter((part) => part !== false)
@@ -607,6 +613,7 @@ interface RowProps {
 
 function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetUp }: RowProps) {
   const locked = disabled || !row.usable;
+  const opens = row.needsSetup || row.linked !== null;
   const look = checked ? `selected ${alone ? "" : "multi"}` : "";
   const hint = row.usable ? stateHint(row) : tr("This system cannot use this folder name: it stays in the cloud.");
   const words = (
@@ -618,12 +625,12 @@ function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetU
   return (
     <tr
       className={`cloud-row ${row.known ? "" : "unknown-row"} ${look}`}
-      data-pad-double={row.needsSetup || undefined}
+      data-pad-double={opens || undefined}
       onClick={(event) => {
         if (!locked && !(event.target as HTMLElement).closest("input, button")) onToggle(event.shiftKey);
       }}
       onDoubleClick={(event) => {
-        if (row.needsSetup && !disabled && !(event.target as HTMLElement).closest("input")) onSetUp();
+        if (opens && !disabled && !(event.target as HTMLElement).closest("input")) onSetUp();
       }}
     >
       <td className="cloud-col-select">
@@ -643,11 +650,23 @@ function Row({ row, first, checked, alone, cloudSide, disabled, onToggle, onSetU
           {row.favorite && <Icon name="star" size={15} />}
           {row.isGroup && <LineIcon name="group" />}
           <span>{row.name}</span>
+          {row.linked && !row.needsSetup && (
+            <button
+              type="button"
+              className="cloud-linked"
+              title={tr("Linked to a game in RomM. Click to change it.")}
+              aria-label={tr("Linked to a game in RomM. Click to change it.")}
+              disabled={disabled}
+              onClick={onSetUp}
+            >
+              <LineIcon name="unlinked" size={14} />
+            </button>
+          )}
         </span>
       </td>
       <td className="cloud-col-state" title={hint}>
-        {row.needsSetup ? (
-          <button type="button" className="cloud-state setup" disabled={disabled} onClick={onSetUp}>
+        {row.needsSetup || row.state === "unlinked" ? (
+          <button type="button" className={`cloud-state setup ${row.state}`} disabled={disabled} onClick={onSetUp}>
             {words}
           </button>
         ) : (

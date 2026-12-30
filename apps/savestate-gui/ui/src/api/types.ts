@@ -796,10 +796,29 @@ export interface CloudSetupView {
   webdav: WebDavSetup;
   git: GitSetup;
   romm: RommSetup;
+  /** Backup folder -> ID of its game in RomM. */
+  rommLinks: Record<string, number>;
   /** cloud_settings.json was damaged: where its copy is. */
   corruptCopy: string | null;
   /** Services whose 3.x password could not be read. */
   lostPasswords: string[];
+}
+
+/** A game of the RomM library (ss-service `RommGameRow`). */
+export interface RommGameRow {
+  id: number;
+  name: string;
+  platform: string;
+  file: string;
+  /** The backup folder linked to it. */
+  linkedTo: string | null;
+}
+
+export interface RommGamesView {
+  /** The most alike first. */
+  games: RommGameRow[];
+  /** Also the ones that are not in `games`: too many. */
+  total: number;
 }
 
 export interface CloudStorageView {

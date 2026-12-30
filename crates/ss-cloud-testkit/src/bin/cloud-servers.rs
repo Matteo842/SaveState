@@ -111,6 +111,53 @@ fn steam_store() -> std::io::Result<u16> {
     Ok(port)
 }
 
+/// A `RomM` whose games look like the profiles of the demo sandbox, but are
+/// not called the same.
+fn romm_library() -> FakeRomm {
+    let romm = FakeRomm::start(&[1, 2, 3]);
+    for (id, name, platform, file) in [
+        (
+            11,
+            Some("Hollow Lantern"),
+            "Nintendo Switch",
+            "Hollow Lantern (World).nsp",
+        ),
+        (
+            12,
+            Some("Hollow Lantern"),
+            "PlayStation 4",
+            "Hollow Lantern (Europe).pkg",
+        ),
+        (
+            13,
+            Some("Pixel Knights: Remastered"),
+            "Game Boy Advance",
+            "Pixel Knights (USA).gba",
+        ),
+        (
+            14,
+            None,
+            "Super Nintendo",
+            "Starfall Odyssey (Japan) [T-En].sfc",
+        ),
+        (
+            15,
+            Some("Neon Drift"),
+            "PlayStation 2",
+            "Neon Drift (USA).iso",
+        ),
+        (
+            16,
+            Some("Neon Drift 2"),
+            "PlayStation 2",
+            "Neon Drift 2 (USA).iso",
+        ),
+    ] {
+        romm.add_game(id, name, platform, file);
+    }
+    romm
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let Some(sandbox) = std::env::args_os().nth(1) else {
         return Err("usage: cloud-servers <sandbox folder>".into());
@@ -137,7 +184,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ftps = FtpServer::start(&folder("ftps")?, &FtpSetup { login, tls: true });
     let google = FakeDrive::start();
     google.set_quota(Some(15 * 1024 * 1024 * 1024), 4 * 1024 * 1024 * 1024);
-    let romm = FakeRomm::start(&[1, 2, 3]);
+    let romm = romm_library();
     let network = folder("network-folder")?;
     let port = webdav.url().rsplit(':').next().unwrap_or("0").parse()?;
     let slow = slow_line(port)?;
@@ -165,10 +212,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ftps.port()
     );
     println!("Network folder:     {}", network.display());
-    println!(
-        "RomM:               {}, token {TOKEN}, games 1, 2 and 3",
-        romm.url()
-    );
+    println!("RomM:               {}, token {TOKEN}, 9 games", romm.url());
     println!("Google Drive:       \"Connect\" in the window opens the fake Google");
     println!(
         "Steam store:        \"Manage Steam\" asks this computer, half of the games have the cloud"

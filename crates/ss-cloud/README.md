@@ -21,8 +21,8 @@
   codice `cloudNotLinked`. I nostri file hanno "emulatore" `savestate`: i
   salvataggi messi lì da altre app non si vedono e non si toccano. Se cambia
   il server i collegamenti si dimenticano, perché gli ID sono suoi. L'accesso
-  è con un token ("Client API Tokens" in RomM, permessi `assets.read` e
-  `assets.write`), nel portachiavi come le password. Provato solo con un
+  è con un token ("Client API Tokens" in RomM, permessi `assets.read`,
+  `assets.write` e `roms.read`), nel portachiavi come le password. Provato solo con un
   RomM finto in locale.
 - `cloud_settings.json` con le stesse chiavi della 3.x (`src/settings.rs`).
   **Nessuna password nel file né nel log**: le password vanno nel
@@ -266,6 +266,7 @@ o arrivano da `--password-stdin`.
 | `src/providers/gdrive.rs` | Google Drive: elenchi, invio a pezzi con ripresa, download con ripresa, quota |
 | `src/google.rs`, `src/google/login.rs` | client OAuth incorporato, rinnovo del token, riprova; accesso nel browser con PKCE e indirizzo incollato |
 | `src/providers/romm.rs` | RomM: salvataggi dei giochi collegati, invio con un modulo `multipart` |
+| `src/providers/romm/games.rs` | la ricerca di un gioco nella libreria di RomM: cosa chiedere e in che ordine mostrarlo |
 | `src/providers/ftp.rs` | FTP e FTPS (passivo, attivo, IPv6) |
 | `src/providers/smb.rs`, `folder.rs` | SMB: UNC su Windows, GVFS su Linux; cartella locale comune |
 | `src/providers/git.rs`, `process.rs` | Git tramite il programma `git`, con tempi massimi |
