@@ -16,6 +16,7 @@ ss-log = { path = "../ss-log" }
 ss-model = { path = "../ss-model" }
 ss-store = { path = "../ss-store" }
 thiserror.workspace = true
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 zip.workspace = true
 serde = { workspace = true, features = ["derive"] }
 # Free space of a network folder.

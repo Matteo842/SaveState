@@ -1,8 +1,8 @@
-// providerRules.ts — what the four provider windows know about their values:
+// providerRules.ts — what the provider windows know about their values:
 // what is missing, whether the saved password still belongs to them, which
 // options matter now. No drawing here.
 
-import type { FtpSetup, GitSetup, ProviderSetup, SmbSetup, WebDavSetup } from "../api/types";
+import type { FtpSetup, GitSetup, ProviderSetup, RommSetup, SmbSetup, WebDavSetup } from "../api/types";
 import { tr } from "../common/i18n";
 
 /** A needed field that is empty, and what to say there. */
@@ -15,7 +15,8 @@ export interface MissingField {
  *  service asks for it again, so the window does not promise it. */
 export function keepsPassword(setup: ProviderSetup, saved: ProviderSetup): boolean {
   if (setup.kind === "git" || saved.kind !== setup.kind || !setup.passwordSaved) return false;
-  if (setup.username.trim() !== saved.username) return false;
+  if (setup.kind === "romm") return setup.url.trim() === (saved as RommSetup).url;
+  if (setup.username.trim() !== (saved as SmbSetup).username) return false;
   if (setup.kind === "smb") return setup.path.trim() === (saved as SmbSetup).path;
   if (setup.kind === "webdav") return setup.url.trim() === (saved as WebDavSetup).url;
   return setup.host.trim() === (saved as FtpSetup).host && setup.port === (saved as FtpSetup).port;
@@ -31,6 +32,10 @@ export function missingFields(setup: ProviderSetup, saved: ProviderSetup): Missi
   if (setup.kind === "ftp") need("host", setup.host.trim() !== "", tr("Please enter a server address."));
   if (setup.kind === "webdav") need("url", setup.url.trim() !== "", tr("Please enter a WebDAV URL."));
   if (setup.kind === "git") need("repoPath", setup.repoPath.trim() !== "", tr("Please enter a repository path."));
+  if (setup.kind === "romm") {
+    need("url", setup.url.trim() !== "", tr("Please enter the address of RomM."));
+    need("password", Boolean(setup.password) || keepsPassword(setup, saved), tr("Please enter a token."));
+  }
   if (setup.kind === "webdav" || (setup.kind === "smb" && setup.useCredentials)) {
     need("username", setup.username.trim() !== "", tr("Please enter a username."));
     need("password", Boolean(setup.password) || keepsPassword(setup, saved), tr("Please enter a password."));

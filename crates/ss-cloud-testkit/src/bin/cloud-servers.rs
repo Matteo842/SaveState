@@ -20,6 +20,7 @@ use std::time::Duration;
 
 use serde_json::json;
 use ss_cloud_testkit::gdrive::{CLIENT_ID, CLIENT_SECRET, FakeDrive};
+use ss_cloud_testkit::romm::{FakeRomm, TOKEN};
 use ss_cloud_testkit::{FtpServer, FtpSetup, WebDavServer};
 
 const MARKER: &str = "SAVESTATE-SANDBOX.txt";
@@ -136,6 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ftps = FtpServer::start(&folder("ftps")?, &FtpSetup { login, tls: true });
     let google = FakeDrive::start();
     google.set_quota(Some(15 * 1024 * 1024 * 1024), 4 * 1024 * 1024 * 1024);
+    let romm = FakeRomm::start(&[1, 2, 3]);
     let network = folder("network-folder")?;
     let port = webdav.url().rsplit(':').next().unwrap_or("0").parse()?;
     let slow = slow_line(port)?;
@@ -163,6 +165,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ftps.port()
     );
     println!("Network folder:     {}", network.display());
+    println!(
+        "RomM:               {}, token {TOKEN}, games 1, 2 and 3",
+        romm.url()
+    );
     println!("Google Drive:       \"Connect\" in the window opens the fake Google");
     println!(
         "Steam store:        \"Manage Steam\" asks this computer, half of the games have the cloud"

@@ -161,6 +161,20 @@ pub struct GitSetup {
     pub auto_connect: bool,
 }
 
+/// `RomM`: the token is its password.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RommSetup {
+    /// Without `user:password@` when the file has it.
+    pub url: String,
+    pub verify_ssl: bool,
+    pub auto_connect: bool,
+    #[serde(default)]
+    pub password_saved: bool,
+    #[serde(default, skip_serializing, deserialize_with = "typed_password")]
+    pub password: Option<Secret>,
+}
+
 /// A form the user filled.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -170,6 +184,7 @@ pub enum ProviderSetup {
     #[serde(rename = "webdav")]
     WebDav(WebDavSetup),
     Git(GitSetup),
+    Romm(RommSetup),
 }
 
 /// `typed` unless it is what the window was shown for `saved`: then the
@@ -190,6 +205,7 @@ impl ProviderSetup {
             Self::Ftp(_) => ProviderKind::Ftp,
             Self::WebDav(_) => ProviderKind::WebDav,
             Self::Git(_) => ProviderKind::Git,
+            Self::Romm(_) => ProviderKind::Romm,
         }
     }
 
@@ -198,6 +214,7 @@ impl ProviderSetup {
             Self::Smb(form) if form.use_credentials => form.password.as_ref(),
             Self::Ftp(form) => form.password.as_ref(),
             Self::WebDav(form) => form.password.as_ref(),
+            Self::Romm(form) => form.password.as_ref(),
             Self::Smb(_) | Self::Git(_) => None,
         }
     }
@@ -245,6 +262,11 @@ impl ProviderSetup {
                 s.git.auto_pull = form.auto_pull;
                 s.git.auto_connect = form.auto_connect;
             }
+            Self::Romm(form) => {
+                s.romm.url = keep_redacted(&form.url, &s.romm.url);
+                s.romm.verify_ssl = form.verify_ssl;
+                s.romm.auto_connect = form.auto_connect;
+            }
         }
     }
 }
@@ -267,6 +289,7 @@ pub struct CloudSetupView {
     pub ftp: FtpSetup,
     pub webdav: WebDavSetup,
     pub git: GitSetup,
+    pub romm: RommSetup,
     /// The broken file was copied here and the defaults are used.
     pub corrupt_copy: Option<String>,
     /// Passwords of a 3.x file the keychain refused: to be typed again.
@@ -361,6 +384,7 @@ impl AppService {
             ProviderKind::Ftp,
             ProviderKind::WebDav,
             ProviderKind::Git,
+            ProviderKind::Romm,
         ]
         .into_iter()
         .filter(|kind| s.is_configured(*kind))
@@ -420,6 +444,13 @@ impl AppService {
                 auto_push: s.git.auto_push,
                 auto_pull: s.git.auto_pull,
                 auto_connect: s.git.auto_connect,
+            },
+            romm: RommSetup {
+                url: redact_url(&s.romm.url),
+                verify_ssl: s.romm.verify_ssl,
+                auto_connect: s.romm.auto_connect,
+                password_saved: saved(ProviderKind::Romm),
+                password: None,
             },
             configured,
             corrupt_copy: opened

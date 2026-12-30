@@ -26,6 +26,7 @@ const webdav: Of<"webdav"> = {
   passwordSaved: true,
 };
 const git: Of<"git"> = { kind: "git", repoPath: "D:\\saves", remoteUrl: "", branch: "main", autoPush: true, autoPull: true, autoConnect: false };
+const romm: Of<"romm"> = { kind: "romm", url: "https://romm.example.com", verifySsl: true, autoConnect: false, passwordSaved: true };
 const fields = (setup: ProviderSetup, saved: ProviderSetup) => missingFields(setup, saved).map((one) => one.field);
 
 test("the saved password is only for the saved server and user", () => {
@@ -40,6 +41,8 @@ test("the saved password is only for the saved server and user", () => {
   expect(keepsPassword({ ...ftp, port: 2121 }, ftp)).toBe(false);
   expect(keepsPassword({ ...webdav, url: "https://other.example.com/" }, webdav)).toBe(false);
   expect(keepsPassword(git, git)).toBe(false);
+  expect(keepsPassword({ ...romm, url: ` ${romm.url} ` }, romm)).toBe(true);
+  expect(keepsPassword({ ...romm, url: "https://other.example.com" }, romm)).toBe(false);
 });
 
 test("only what is needed can be missing", () => {
@@ -51,6 +54,9 @@ test("only what is needed can be missing", () => {
   expect(fields({ ...webdav, username: "other", password: "new" }, webdav)).toEqual([]);
   expect(fields({ ...git, repoPath: "" }, git)).toEqual(["repoPath"]);
   expect(fields(git, git)).toEqual([]);
+  expect(fields(romm, romm)).toEqual([]);
+  expect(fields({ ...romm, url: "" }, romm)).toEqual(["url", "password"]);
+  expect(fields({ ...romm, url: "https://other.example.com", password: "rmm_x" }, romm)).toEqual([]);
 });
 
 test("the address tells the kind of server and the encryption", () => {

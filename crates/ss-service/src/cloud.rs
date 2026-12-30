@@ -22,10 +22,11 @@ use ss_cloud::sync::{
     SyncSelection, execute, local_folder, plan, sync_folders,
 };
 use ss_cloud::{
-    CLOUD_SETTINGS_FILE_NAME, CancelToken, CloudSettings, KeychainSecretStore, LoadedCloudSettings,
-    MemorySecretStore, OpenedCloudSettings, Progress, ProviderKind, RemoteFolder, Secret,
-    SecretKey, SecretStore, StorageProvider, is_transfer_file, open_cloud_settings, open_provider,
-    provider_config_with, read_cloud_settings, save_cloud_settings, write_cloud_settings,
+    CLOUD_SETTINGS_FILE_NAME, CancelToken, CloudError, CloudSettings, KeychainSecretStore,
+    LoadedCloudSettings, MemorySecretStore, OpenedCloudSettings, Progress, ProviderKind,
+    RemoteFolder, Secret, SecretKey, SecretStore, StorageProvider, is_transfer_file,
+    open_cloud_settings, open_provider, provider_config_with, read_cloud_settings,
+    save_cloud_settings, write_cloud_settings,
 };
 use ss_log::{Work, count, size};
 use ss_model::{FolderName, ProfileId, ProfileSet};
@@ -64,6 +65,9 @@ pub struct CloudStatusView {
     /// Without `user:password@`.
     pub git_remote_url: String,
     pub git_branch: String,
+    pub romm_url: String,
+    /// Backup folders linked to a game of `RomM`.
+    pub romm_links: usize,
     /// `(provider, stored)` for the providers with a password.
     pub passwords: Vec<(String, bool)>,
     /// This build can use Google Drive (it has the Google client).
@@ -138,6 +142,9 @@ pub struct CloudFailure {
     pub message: String,
 }
 
+/// Why a folder without a game in `RomM` was left out of a sync of all.
+pub(crate) const NOT_LINKED: &str = "notLinked";
+
 /// The result of a sync.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -149,7 +156,7 @@ pub struct CloudSyncView {
     pub deleted: Vec<String>,
     pub failed: Vec<CloudFailure>,
     /// Not done, with the reason (`rotatedAway`, `storageLimit`,
-    /// `unsafeName`, `locksUnreadable`).
+    /// `unsafeName`, `locksUnreadable`, `notLinked`).
     pub skipped: Vec<(String, &'static str)>,
     /// Already the same on both sides.
     pub unchanged: usize,
@@ -251,7 +258,12 @@ impl AppService {
         let opened = self.open_cloud()?;
         let secrets = self.secret_store()?;
         let mut passwords = Vec::new();
-        for kind in [ProviderKind::Ftp, ProviderKind::WebDav, ProviderKind::Smb] {
+        for kind in [
+            ProviderKind::Ftp,
+            ProviderKind::WebDav,
+            ProviderKind::Smb,
+            ProviderKind::Romm,
+        ] {
             if let Some(key) = opened.settings.secret_key(kind) {
                 passwords.push((
                     kind.as_str().to_owned(),
@@ -294,6 +306,8 @@ impl AppService {
             git_repo_path: s.git.repo_path.clone(),
             git_remote_url: ss_cloud::redact_url(&s.git.remote_url),
             git_branch: s.git.branch.clone(),
+            romm_url: ss_cloud::redact_url(&s.romm.url),
+            romm_links: s.romm.links.len(),
             passwords,
             google_drive_available: google.client.is_some(),
             google_drive_signed_in: signed_in,
@@ -369,7 +383,9 @@ impl AppService {
     ) -> Result<CloudStatusView, ServiceError> {
         let mut opened = self.open_cloud()?;
         let before = write_cloud_settings(&opened.settings);
+        let romm = opened.settings.romm.clone();
         change(&mut opened.settings);
+        opened.settings.romm.drop_foreign_links(&romm);
         let (config_dir, mirror) = self.cloud_dirs()?;
         save_cloud_settings(
             &config_dir,
@@ -637,6 +653,21 @@ impl AppService {
             folders,
             settings.sync_all_profiles,
         )?;
+        // RomM: a folder without a game has no place there. Asked for by
+        // name it is a problem to tell, in "all the profiles" it is not.
+        let (chosen, homeless): (Vec<_>, Vec<_>) = if direction == CloudDirection::Download {
+            (chosen, Vec::new())
+        } else {
+            chosen
+                .into_iter()
+                .partition(|folder| provider.accepts(folder))
+        };
+        if folders.is_some()
+            && chosen.is_empty()
+            && let Some(first) = homeless.first()
+        {
+            return Err(CloudError::NotLinked(first.as_str().to_owned()).into());
+        }
         let mut local: Vec<LocalFolder> = Vec::new();
         for folder in &chosen {
             let name = profile_of(folder);
@@ -715,7 +746,21 @@ impl AppService {
             kind: JobKind::Cloud,
         });
 
-        let view = sync_view(&planned, &report);
+        let mut view = sync_view(&planned, &report);
+        for folder in homeless {
+            let folder = folder.as_str().to_owned();
+            if folders.is_some() {
+                let error = CloudError::NotLinked(folder.clone());
+                view.failed.push(CloudFailure {
+                    folder,
+                    file: None,
+                    code: error.code(),
+                    message: error.to_string(),
+                });
+            } else {
+                view.skipped.push((folder, NOT_LINKED));
+            }
+        }
         crate::log::cloud_done(&view, &work);
         Ok(view)
     }

@@ -1,4 +1,4 @@
-//! TLS for `WebDAV` and FTPS: rustls with the ring crypto, certificates
+//! TLS for `WebDAV`, `RomM` and FTPS: rustls with the ring crypto, certificates
 //! checked by the system (Windows certificate store, or the system roots on
 //! Linux), so a NAS whose certificate authority the user installed in the
 //! system is trusted like in a browser.
@@ -9,6 +9,7 @@ use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, Server
 use rustls::crypto::{CryptoProvider, verify_tls12_signature, verify_tls13_signature};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, SignatureScheme};
+use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 use crate::error::CloudError;
 
@@ -61,6 +62,37 @@ pub(crate) fn client_config(trust: &Trust) -> Result<Arc<ClientConfig>, CloudErr
         .with_custom_certificate_verifier(verifier)
         .with_no_client_auth();
     Ok(Arc::new(config))
+}
+
+/// The same for the HTTP client (ureq).
+pub(crate) fn ureq_config(trust: &Trust) -> TlsConfig {
+    let tls = TlsConfig::builder()
+        .provider(TlsProvider::Rustls)
+        .unversioned_rustls_crypto_provider(crypto());
+    match trust {
+        Trust::System => tls.root_certs(RootCerts::PlatformVerifier),
+        Trust::SystemPlus(roots) => tls.root_certs(RootCerts::Specific(Arc::new(
+            roots
+                .iter()
+                .map(|r| ureq::tls::Certificate::from_der(r.as_ref()).to_owned())
+                .collect(),
+        ))),
+        Trust::Nothing => tls.disable_verification(true),
+    }
+    .build()
+}
+
+/// An HTTP request that got no answer from `target`: its certificate, or
+/// the network.
+pub(crate) fn transport_error(target: String, error: &ureq::Error) -> CloudError {
+    let detail = error.to_string();
+    if matches!(error, ureq::Error::Tls(_) | ureq::Error::Rustls(_))
+        || is_certificate_error(&detail)
+    {
+        CloudError::Certificate { target, detail }
+    } else {
+        CloudError::Connect { target, detail }
+    }
 }
 
 /// Accepts any certificate but still checks that the server owns it (the

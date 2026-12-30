@@ -75,6 +75,12 @@ pub trait StorageProvider: Send {
     /// Server unreachable, login refused, root folder not creatable.
     fn connect(&mut self) -> Result<(), CloudError>;
 
+    /// Whether backups of `folder` have a place there. `RomM` needs a game
+    /// for each folder; the others make a folder for any profile.
+    fn accepts(&self, _folder: &FolderName) -> bool {
+        true
+    }
+
     /// Every folder of the root folder with its files.
     ///
     /// # Errors

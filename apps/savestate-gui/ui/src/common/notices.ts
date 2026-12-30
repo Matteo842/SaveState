@@ -21,6 +21,8 @@ export function providerName(provider: string): string {
       return "WebDAV";
     case "git":
       return tr("Git Repository");
+    case "romm":
+      return "RomM";
     default:
       return tr("Cloud");
   }
@@ -42,6 +44,8 @@ export function cloudProblem(provider: string, code: string): string {
           return tr("WebDAV server is not configured (Cloud panel → Configure)");
         case "git":
           return tr("Git repository is not configured (Cloud panel → Configure)");
+        case "romm":
+          return tr("RomM is not configured (Cloud panel → Configure)");
         default:
           return tr("Unknown cloud provider '{0}'", provider);
       }
@@ -59,6 +63,12 @@ export function cloudProblem(provider: string, code: string): string {
     case "cloudMissingPassword":
     case "cloudKeychain":
       return tr("{0} is not connected (open the Cloud panel and connect)", providerName(provider));
+    case "cloudForbidden":
+      return tr("The token is not valid or cannot read and write saves.");
+    case "cloudNotLinked":
+      return tr("This profile is not linked to a game in RomM.");
+    case "cloudTooLarge":
+      return tr("It is larger than {0} accepts.", providerName(provider));
     case "cloudConnect":
       return tr("{0} does not answer", providerName(provider));
     case "cloudCertificate":

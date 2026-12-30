@@ -13,14 +13,12 @@
 //!   the server has asked.
 
 use std::io::{self, Read, Write};
-use std::sync::Arc;
 use std::time::Duration;
 
 use jiff::Timestamp;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use ss_model::FolderName;
 use ureq::http::{self, Method, StatusCode};
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::{Agent, SendBody};
 
 use super::digest::{Challenge, DigestState, basic_header};
@@ -124,19 +122,6 @@ impl WebDavProvider {
     }
 
     fn build_agent(&self) -> Agent {
-        let tls = TlsConfig::builder()
-            .provider(TlsProvider::Rustls)
-            .unversioned_rustls_crypto_provider(tls::crypto());
-        let tls = match &self.trust {
-            Trust::System => tls.root_certs(RootCerts::PlatformVerifier),
-            Trust::SystemPlus(roots) => tls.root_certs(RootCerts::Specific(Arc::new(
-                roots
-                    .iter()
-                    .map(|r| ureq::tls::Certificate::from_der(r.as_ref()).to_owned())
-                    .collect(),
-            ))),
-            Trust::Nothing => tls.disable_verification(true),
-        };
         Agent::config_builder()
             .http_status_as_error(false)
             .allow_non_standard_methods(true)
@@ -145,7 +130,7 @@ impl WebDavProvider {
             .timeout_recv_response(Some(Duration::from_secs(60)))
             .timeout_per_read(Some(Duration::from_secs(120)))
             .user_agent("SaveState")
-            .tls_config(tls.build())
+            .tls_config(tls::ureq_config(&self.trust))
             .build()
             .new_agent()
     }
@@ -258,20 +243,7 @@ impl WebDavProvider {
     }
 
     fn transport_error(&self, error: &ureq::Error) -> CloudError {
-        let detail = error.to_string();
-        let tls = matches!(error, ureq::Error::Tls(_) | ureq::Error::Rustls(_))
-            || tls::is_certificate_error(&detail);
-        if tls {
-            CloudError::Certificate {
-                target: self.target(),
-                detail,
-            }
-        } else {
-            CloudError::Connect {
-                target: self.target(),
-                detail,
-            }
-        }
+        tls::transport_error(self.target(), error)
     }
 
     fn propfind(

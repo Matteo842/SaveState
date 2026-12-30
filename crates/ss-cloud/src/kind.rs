@@ -1,4 +1,4 @@
-//! The five kinds of cloud storage and the name of their root folder.
+//! The six kinds of cloud storage and the name of their root folder.
 
 use std::fmt;
 
@@ -19,18 +19,22 @@ pub enum ProviderKind {
     Ftp,
     WebDav,
     Git,
+    /// Saves of the games of a `RomM` library (new in 4.1).
+    Romm,
 }
 
 impl ProviderKind {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::GoogleDrive,
         Self::Smb,
         Self::Ftp,
         Self::WebDav,
         Self::Git,
+        Self::Romm,
     ];
 
-    /// The 3.x value (`google_drive`, `smb`, `ftp`, `webdav`, `git`).
+    /// The 3.x value (`google_drive`, `smb`, `ftp`, `webdav`, `git`), or
+    /// `romm`.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::GoogleDrive => "google_drive",
@@ -38,6 +42,7 @@ impl ProviderKind {
             Self::Ftp => "ftp",
             Self::WebDav => "webdav",
             Self::Git => "git",
+            Self::Romm => "romm",
         }
     }
 
@@ -50,11 +55,13 @@ impl ProviderKind {
 
     /// The folder that holds one folder per profile. The two spellings are
     /// both 3.x and must not be "fixed": 4.0 would no longer see the
-    /// backups 3.x and the Android app put there.
+    /// backups 3.x and the Android app put there. `RomM` has no such folder:
+    /// it is the one it makes for our saves inside each game.
     pub fn root_folder_name(self) -> &'static str {
         match self {
             Self::GoogleDrive | Self::Smb => ROOT_FOLDER_SPACE,
             Self::Ftp | Self::WebDav | Self::Git => ROOT_FOLDER_UNDERSCORE,
+            Self::Romm => crate::providers::romm::EMULATOR,
         }
     }
 }

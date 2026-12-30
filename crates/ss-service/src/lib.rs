@@ -66,7 +66,7 @@ pub use cloud_panel::{
 };
 pub use cloud_setup::{
     CloudSetupView, CloudStorageView, CloudSyncSettings, FtpSetup, GitSetup, ProviderSetup,
-    SmbSetup, WebDavSetup,
+    RommSetup, SmbSetup, WebDavSetup,
 };
 pub use computer::{
     SANDBOX_COMPUTER_DIR, SANDBOX_PROGRAM_DIR, SANDBOX_STEAM_FILE_NAME, sandbox_env,

@@ -43,6 +43,16 @@ pub enum CloudError {
     Connect { target: String, detail: String },
     #[error("{target} refused the user name or password")]
     Auth { target: String },
+    /// Signed in, but not allowed to do this (`RomM`: the token lacks a
+    /// permission; before 5.x also a wrong token).
+    #[error("{target} does not let this token read and write saves")]
+    Forbidden { target: String },
+    /// The file is above the upload limit of the server.
+    #[error("{0} is larger than the server accepts")]
+    TooLarge(String),
+    /// `RomM`: the backup folder has no game to put its backups on.
+    #[error("{0} is not linked to a game")]
+    NotLinked(String),
     #[error("the TLS certificate of {target} is not trusted: {detail}")]
     Certificate { target: String, detail: String },
     /// The server answered something else than expected.
@@ -103,6 +113,9 @@ impl CloudError {
             Self::LoginWithoutDrive => "cloudLoginWithoutDrive",
             Self::Connect { .. } => "cloudConnect",
             Self::Auth { .. } => "cloudAuth",
+            Self::Forbidden { .. } => "cloudForbidden",
+            Self::TooLarge(_) => "cloudTooLarge",
+            Self::NotLinked(_) => "cloudNotLinked",
             Self::Certificate { .. } => "cloudCertificate",
             Self::Server { .. } => "cloudServer",
             Self::NotFound(_) => "cloudNotFound",

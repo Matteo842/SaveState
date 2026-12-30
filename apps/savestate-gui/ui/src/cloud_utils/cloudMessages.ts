@@ -58,9 +58,23 @@ export function cloudError(provider: ProviderId, error: ErrorView): string {
     case "cloudConnect":
       return tr("<b>{0} does not answer.</b> Check the address, and that the server is on and reachable from this computer.", name);
     case "cloudAuth":
-      return tr("<b>Username or password is wrong.</b>");
+      return provider === "romm"
+        ? tr("<b>RomM did not accept the token.</b> It may be wrong, expired or deleted: create a new one in RomM.")
+        : tr("<b>Username or password is wrong.</b>");
+    case "cloudForbidden":
+      return tr(
+        "<b>The token is not valid or cannot read and write saves.</b> In RomM it needs the permissions {0} and {1}.",
+        "assets.read",
+        "assets.write",
+      );
+    case "cloudNotLinked":
+      return tr("<b>This profile is not linked to a game in RomM,</b> so its backups have no place there.");
+    case "cloudTooLarge":
+      return tr("<b>The backup is too large for {0}.</b> The limit is set on the server.", name);
     case "cloudMissingPassword":
-      return tr("<b>The password is missing:</b> type it in the configuration window.");
+      return provider === "romm"
+        ? tr("<b>The token is missing:</b> type it in the configuration window.")
+        : tr("<b>The password is missing:</b> type it in the configuration window.");
     case "cloudCertificate":
       return tr("<b>The security certificate of the server is not valid.</b> If it is your own server with a certificate made by you, turn off the certificate check in the configuration window.");
     case "cloudKeychain":

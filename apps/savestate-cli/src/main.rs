@@ -70,7 +70,7 @@ Commands:
       --refresh              ask again even when known
   minecraft                  Minecraft worlds (official launcher and Prism Launcher)
   cloud status               the cloud settings (never a password)
-  cloud configure <provider> make smb, ftp, webdav or git the cloud and change its settings
+  cloud configure <provider> make smb, ftp, webdav, git or romm the cloud and change its settings
       --set <key>=<value>    a cloud_settings.json key, for example webdav_url=https://nas/dav
       --password             ask for the password without showing it (kept in the keychain)
       --password-stdin       read the password from the first line of stdin

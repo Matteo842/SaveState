@@ -956,7 +956,7 @@ fn set_pairs(values: Vec<(String, String)>) -> Result<Vec<(String, String)>, Str
         let (key, value) = pair
             .split_once('=')
             .ok_or_else(|| format!("--set needs key=value, not {pair:?}"))?;
-        if key.trim().ends_with("_password") {
+        if key.trim().ends_with("_password") || key.trim().ends_with("_token") {
             return Err(
                 "passwords are never given on the command line: use --password or --password-stdin"
                     .to_owned(),
@@ -974,7 +974,7 @@ fn configure(
     values: Vec<(String, String)>,
 ) -> Result<CloudCommand, String> {
     let [provider] = <[String; 1]>::try_from(rest).map_err(|_| {
-        "cloud configure needs one provider: smb, ftp, webdav, git or google-drive".to_owned()
+        "cloud configure needs one provider: smb, ftp, webdav, git, romm or google-drive".to_owned()
     })?;
     if flags.len() > 1 {
         return Err("choose one of --password, --password-stdin, --no-password".to_owned());
@@ -1241,6 +1241,7 @@ mod tests {
     fn passwords_never_come_from_the_command_line() {
         let error =
             parse_words(&["cloud", "configure", "ftp", "--set", "ftp_password=x"]).unwrap_err();
+        parse_words(&["cloud", "configure", "romm", "--set", "romm_token=x"]).unwrap_err();
         assert!(error.contains("never"), "{error}");
         assert!(parse_words(&["cloud", "configure", "ftp", "--password", "x"]).is_err());
     }

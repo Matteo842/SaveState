@@ -163,7 +163,7 @@ primo avvio e log).
   La pagina scrive nel log le finestre aperte e chiuse, i messaggi con la
   risposta data, le notifiche e i tempi dell'avvio.
 - Cloud: "Sync cloud" apre il pannello al posto di tutta l'area sotto la
-  barra del titolo. Google Drive, cartella di rete, FTP, WebDAV e Git:
+  barra del titolo. Google Drive, cartella di rete, FTP, WebDAV, Git e RomM:
   collega e scollega, elenco con uno stato in parole per ogni profilo
   (quando si può dire: `08-ui-ux.md` §9), ordine per colonna, ricerca
   scrivendo; carica, scarica ed elimina (con conferma) si vedono solo con
@@ -329,8 +329,8 @@ cargo run -p ss-cloud-testkit --bin cloud-servers -- target/gui-sandbox
 ```
 
 Avvia su questo computer server finti (WebDAV, WebDAV lento, WebDAV che non
-risponde, FTP, FTPS, una cartella di rete e un Google finto) e scrive gli
-indirizzi. Nome utente e password sono sempre `test`. Con il file
+risponde, FTP, FTPS, una cartella di rete, un RomM e un Google finti) e scrive gli
+indirizzi. Nome utente e password sono sempre `test`, per RomM c'è il token. Con il file
 `google-test.json`, che scrive nella sandbox e toglie con Invio, la finestra
 usa il Google finto. Fuori da una sandbox quel file non viene mai letto, e
 sono accettati solo indirizzi `127.0.0.1`. Con le stesse regole avvia anche
@@ -535,7 +535,7 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/cloud_utils/CloudPanel.tsx` | "Sync cloud", il pannello principale (3.x `cloud_panel.py`) |
 | `ui/src/cloud_utils/cloudTable.ts`, `cloudMessages.ts` | righe della tabella, ordine, stati; testi di errori e risultati |
 | `ui/src/cloud_utils/CloudSettingsPanel.tsx` | "Impostazioni salvataggi cloud" (3.x `cloud_settings_panel.py`) |
-| `ui/src/cloud_utils/*ConfigDialog.tsx`, `ProviderForm.tsx` | le finestre di FTP, WebDAV, cartella di rete e Git, e la parte comune |
+| `ui/src/cloud_utils/*ConfigDialog.tsx`, `ProviderForm.tsx` | le finestre di FTP, WebDAV, cartella di rete, Git e RomM, e la parte comune |
 | `ui/src/cloud_utils/GoogleSignInDialog.tsx` | l'attesa dell'accesso a Google |
 | `ui/src/cloud_utils/CloudProfileLinkDialog.tsx` | "Configura il backup scaricato" |
 | `ui/src/cloud_utils/Cloud.css` | misure e colori del cloud |

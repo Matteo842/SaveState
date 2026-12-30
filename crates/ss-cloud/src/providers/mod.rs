@@ -7,6 +7,7 @@ pub mod gdrive;
 pub mod git;
 pub mod memory;
 mod process;
+pub mod romm;
 pub mod smb;
 pub(crate) mod tls;
 pub mod webdav;

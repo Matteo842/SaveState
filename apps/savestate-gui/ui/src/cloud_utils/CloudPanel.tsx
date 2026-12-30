@@ -30,11 +30,12 @@ import {
 import { FtpConfigDialog } from "./FtpConfigDialog";
 import { GitConfigDialog } from "./GitConfigDialog";
 import { GoogleSignInDialog } from "./GoogleSignInDialog";
+import { RommConfigDialog } from "./RommConfigDialog";
 import { SmbConfigDialog } from "./SmbConfigDialog";
 import type { Cloud } from "./useCloud";
 import { WebdavConfigDialog } from "./WebdavConfigDialog";
 
-const PROVIDERS: ProviderId[] = ["google_drive", "smb", "ftp", "webdav", "git"];
+const PROVIDERS: ProviderId[] = ["google_drive", "smb", "ftp", "webdav", "git", "romm"];
 /** Between two "Refresh List" (3.x: 3 s, for the limits of Google). */
 const REFRESH_PAUSE_S = 3;
 
@@ -185,7 +186,16 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
   const noGoogle = google && setup !== null && !setup.googleAvailable;
 
   /** Where the backups go: a folder, a server; for Google nothing. */
-  const place = setup && { google_drive: "", smb: setup.smb.path, ftp: setup.ftp.host, webdav: setup.webdav.url, git: setup.git.repoPath }[provider];
+  const place =
+    setup &&
+    {
+      google_drive: "",
+      smb: setup.smb.path,
+      ftp: setup.ftp.host,
+      webdav: setup.webdav.url,
+      git: setup.git.repoPath,
+      romm: setup.romm.url,
+    }[provider];
 
   // ---- Connection --------------------------------------------------------
   const report = async (problem: ErrorView | null) => {
@@ -573,6 +583,7 @@ export function CloudPanel({ service, cloud, profiles, ask, addLog, setStatus, s
       {setup && config === "ftp" && <FtpConfigDialog {...dialogProps} initial={setup.ftp} />}
       {setup && config === "webdav" && <WebdavConfigDialog {...dialogProps} initial={setup.webdav} />}
       {setup && config === "git" && <GitConfigDialog {...dialogProps} initial={setup.git} />}
+      {setup && config === "romm" && <RommConfigDialog {...dialogProps} initial={setup.romm} />}
       {signIn && <GoogleSignInDialog service={service} address={signIn} onCancel={cloud.cancelSignIn} />}
     </fieldset>
   );

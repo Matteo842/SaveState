@@ -54,6 +54,8 @@ pub enum SecretKind {
     /// The Google Drive refresh token (3.x kept it in a pickle file,
     /// `google_drive_token.pickle`, which 4.0 never reads).
     GoogleDriveToken,
+    /// A client API token of `RomM` (new in 4.1).
+    RommToken,
 }
 
 impl SecretKind {
@@ -66,6 +68,7 @@ impl SecretKind {
             Self::WebDavPassword => "webdav_password",
             Self::SmbPassword => "smb_password",
             Self::GoogleDriveToken => "google_drive_token",
+            Self::RommToken => "romm_token",
         }
     }
 
@@ -75,6 +78,7 @@ impl SecretKind {
             Self::WebDavPassword => "webdav",
             Self::SmbPassword => "smb",
             Self::GoogleDriveToken => "google_drive",
+            Self::RommToken => "romm",
         }
     }
 }
@@ -108,6 +112,15 @@ impl SecretKey {
         Self {
             kind: SecretKind::SmbPassword,
             account: format!("{}@{}", user.trim(), path.trim()),
+        }
+    }
+
+    /// `romm:<url>` (the URL without a final `/`): the token says who the
+    /// user is.
+    pub fn romm(url: &str) -> Self {
+        Self {
+            kind: SecretKind::RommToken,
+            account: url.trim().trim_end_matches('/').to_owned(),
         }
     }
 

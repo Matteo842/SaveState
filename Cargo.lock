@@ -4621,6 +4621,7 @@ dependencies = [
  "suppaftp",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
  "ureq",
  "windows-native-keyring-store",
  "zbus-secret-service-keyring-store",

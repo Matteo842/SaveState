@@ -8,8 +8,11 @@
 //! - [`gdrive::FakeDrive`]: a fake Google (OAuth token endpoint and the
 //!   Drive API v3 calls SaveState makes), in memory, with failures to
 //!   order.
+//! - [`romm::FakeRomm`]: a fake `RomM` with the calls SaveState makes, in
+//!   memory.
 
 pub mod gdrive;
+pub mod romm;
 
 use std::convert::Infallible;
 use std::net::SocketAddr;

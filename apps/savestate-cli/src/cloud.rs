@@ -122,6 +122,10 @@ fn status(service: &AppService) -> Result<bool, String> {
             "Repository: {} (remote {:?}, branch {})",
             s.git_repo_path, s.git_remote_url, s.git_branch
         ),
+        "romm" => println!(
+            "URL: {} (backup folders linked to a game: {})",
+            s.romm_url, s.romm_links
+        ),
         _ => {}
     }
     for (provider, stored) in &s.passwords {
@@ -237,7 +241,7 @@ fn configure(
     let kind = ProviderKind::parse(provider)
         .filter(|k| *k != ProviderKind::GoogleDrive)
         .ok_or_else(|| {
-            format!("unknown provider {provider:?}: smb, ftp, webdav, git or google-drive")
+            format!("unknown provider {provider:?}: smb, ftp, webdav, git, romm or google-drive")
         })?;
     // Wrong keys or values are refused before anything is written.
     apply(&mut CloudSettings::default(), set)?;

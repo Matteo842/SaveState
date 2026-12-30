@@ -15,7 +15,7 @@ use ss_model::{Settings, SizeLimit};
 use ss_scheduler::{MissingKind, SchedulerEvent, SchedulerSink};
 use ss_store::{ConfigStore, LocationKind};
 
-use crate::cloud::{CloudFailure, CloudSyncView};
+use crate::cloud::{CloudFailure, CloudSyncView, NOT_LINKED};
 use crate::cloud_panel::CloudDeleteView;
 use crate::guard::{Sandbox, check};
 use crate::log_games::some_names;
@@ -299,8 +299,20 @@ pub(crate) fn cloud_done(view: &CloudSyncView, work: &Work) {
         view.unchanged,
         if view.cancelled { ", cancelled" } else { "" }
     );
-    for (name, reason) in &view.skipped {
+    let (homeless, skipped): (Vec<_>, Vec<_>) = view
+        .skipped
+        .iter()
+        .partition(|(_, reason)| *reason == NOT_LINKED);
+    for (name, reason) in skipped {
         tracing::info!("Cloud: {name} skipped [{reason}]");
+    }
+    // Usually most of the profiles: one line, not one for each.
+    if !homeless.is_empty() {
+        tracing::info!(
+            "Cloud: {} skipped, not linked to a game: {}",
+            count(homeless.len(), "folder"),
+            some_names(homeless.iter().map(|(name, _)| name.as_str()))
+        );
     }
     cloud_failures(&view.failed);
 }

@@ -10,6 +10,7 @@
 //! - Saving is atomic, under the same `config.lock` as the other files, after
 //!   the `backup-v3/` copy of the 3.x files.
 
+use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -93,6 +94,39 @@ pub struct GitSettings {
     pub auto_connect: bool,
 }
 
+/// `RomM` (`romm_*`, new in 4.1).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RommSettings {
+    pub url: String,
+    pub verify_ssl: bool,
+    pub auto_connect: bool,
+    /// Backup folder -> ID of its game in `RomM`; a game belongs to one
+    /// folder only. The IDs are those of the server in `url`.
+    pub links: BTreeMap<String, u64>,
+}
+
+impl RommSettings {
+    /// The computer in `url`, in lower case, without scheme and port:
+    /// `http://nas:8080` and `https://NAS/` are the same server.
+    fn host(&self) -> String {
+        let url = self.url.trim();
+        let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+        let host = authority.rsplit('@').next().unwrap_or_default();
+        // An IPv6 address has its own colons, between brackets.
+        let port_at = host.rfind(':').filter(|at| !host[*at..].contains(']'));
+        host[..port_at.unwrap_or(host.len())].to_lowercase()
+    }
+
+    /// Forgets the links when `before` was another server: its game IDs
+    /// are other games here, and the backups would end up on them.
+    pub fn drop_foreign_links(&mut self, before: &Self) {
+        if self.host() != before.host() && self.links == before.links {
+            self.links.clear();
+        }
+    }
+}
+
 /// Everything `cloud_settings.json` says.
 #[derive(Debug, Clone, PartialEq)]
 #[allow(clippy::struct_excessive_bools)] // the 3.x keys, one bool each
@@ -116,6 +150,7 @@ pub struct CloudSettings {
     pub ftp: FtpSettings,
     pub webdav: WebDavSettings,
     pub git: GitSettings,
+    pub romm: RommSettings,
     /// Keys 4.0 does not know, kept as they were.
     pub extra: Map<String, Value>,
     /// Key order of the file that was read, kept when writing.
@@ -174,6 +209,12 @@ impl Default for CloudSettings {
                 auto_pull: true,
                 auto_connect: false,
             },
+            romm: RommSettings {
+                url: String::new(),
+                verify_ssl: true,
+                auto_connect: false,
+                links: BTreeMap::new(),
+            },
             extra: Map::new(),
             key_order: Vec::new(),
         }
@@ -197,6 +238,7 @@ impl CloudSettings {
             ProviderKind::Git => {
                 !self.git.repo_path.trim().is_empty() || !self.git.remote_url.trim().is_empty()
             }
+            ProviderKind::Romm => !self.romm.url.trim().is_empty(),
         }
     }
 
@@ -209,6 +251,7 @@ impl CloudSettings {
             ProviderKind::Ftp => self.ftp.auto_connect,
             ProviderKind::WebDav => self.webdav.auto_connect,
             ProviderKind::Git => self.git.auto_connect,
+            ProviderKind::Romm => self.romm.auto_connect,
         }
     }
 
@@ -253,6 +296,7 @@ impl CloudSettings {
                 Some(SecretKey::webdav(&self.webdav.username, &self.webdav.url))
             }
             ProviderKind::Smb => Some(SecretKey::smb(&self.smb.username, &self.smb.path)),
+            ProviderKind::Romm => Some(SecretKey::romm(&self.romm.url)),
             ProviderKind::GoogleDrive | ProviderKind::Git => None,
         }
     }
@@ -270,6 +314,7 @@ impl CloudSettings {
                 Some(SecretKey::webdav(&self.webdav.username, &self.webdav.url))
             }
             SecretKind::SmbPassword => Some(SecretKey::smb(&self.smb.username, &self.smb.path)),
+            SecretKind::RommToken => Some(SecretKey::romm(&self.romm.url)),
             SecretKind::GoogleDriveToken => None,
         }
     }
@@ -356,12 +401,18 @@ const KEY_ORDER: &[&str] = &[
     "git_auto_push",
     "git_auto_pull",
     "git_auto_connect",
+    "romm_url",
+    "romm_verify_ssl",
+    "romm_auto_connect",
+    "romm_links",
 ];
 
-const SECRET_KINDS: [SecretKind; 3] = [
+const SECRET_KINDS: [SecretKind; 4] = [
     SecretKind::FtpPassword,
     SecretKind::WebDavPassword,
     SecretKind::SmbPassword,
+    // Never written either, but someone may type it in the file by hand.
+    SecretKind::RommToken,
 ];
 
 /// Reads the values with the 3.x tolerance.
@@ -434,6 +485,35 @@ impl Reader<'_> {
                 }
             },
         }
+    }
+}
+
+impl Reader<'_> {
+    /// Folder name -> game ID. An entry that is not a number, or a game
+    /// that already belongs to another folder, is left out: the backups of
+    /// two profiles must not end up together.
+    fn links(&mut self, key: &str) -> BTreeMap<String, u64> {
+        let mut links = BTreeMap::new();
+        let mut games = HashSet::new();
+        let mut good = true;
+        match self.map.get(key) {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(entries)) => {
+                for (folder, id) in entries {
+                    match id.as_u64().filter(|id| *id > 0 && games.insert(*id)) {
+                        Some(id) => {
+                            links.insert(folder.clone(), id);
+                        }
+                        None => good = false,
+                    }
+                }
+            }
+            Some(_) => good = false,
+        }
+        if !good {
+            self.bad(key);
+        }
+        links
     }
 }
 
@@ -514,6 +594,12 @@ pub fn read_cloud_settings(text: &str) -> Result<LoadedCloudSettings, CloudSetti
             auto_push: r.flag("git_auto_push", d.git.auto_push),
             auto_pull: r.flag("git_auto_pull", d.git.auto_pull),
             auto_connect: r.flag("git_auto_connect", d.git.auto_connect),
+        },
+        romm: RommSettings {
+            url: r.text("romm_url", &d.romm.url),
+            verify_ssl: r.flag("romm_verify_ssl", d.romm.verify_ssl),
+            auto_connect: r.flag("romm_auto_connect", d.romm.auto_connect),
+            links: r.links("romm_links"),
         },
         extra: map
             .iter()
@@ -630,6 +716,12 @@ pub fn write_cloud_settings(settings: &CloudSettings) -> String {
     put("git_auto_push", Value::Bool(s.git.auto_push));
     put("git_auto_pull", Value::Bool(s.git.auto_pull));
     put("git_auto_connect", Value::Bool(s.git.auto_connect));
+    put("romm_url", text(&s.romm.url));
+    put("romm_verify_ssl", Value::Bool(s.romm.verify_ssl));
+    put("romm_auto_connect", Value::Bool(s.romm.auto_connect));
+    let links = s.romm.links.iter();
+    let links = links.map(|(folder, id)| (folder.clone(), Value::from(*id)));
+    put("romm_links", Value::Object(links.collect()));
 
     let mut out = Map::new();
     for key in &s.key_order {

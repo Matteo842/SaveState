@@ -9,11 +9,21 @@
 - Servizi pronti: **WebDAV**, **FTP/FTPS**, **SMB** (cartella di rete:
   percorso UNC su Windows, `gio`/GVFS su Linux), **Git** (il `git` di
   sistema) e **Google Drive** (API Drive v3, accesso Google nel browser:
-  vedi sotto). Tutti con lo stesso tratto.
+  vedi sotto) e **RomM** (dalla 4.1, server RomM 4.8.0 o più nuovo). Tutti
+  con lo stesso tratto.
 - Sul server la struttura è quella della 3.x: cartella radice
   `SaveState_Backups` (WebDAV, FTP, Git) o `SaveState Backups` (SMB e Google
   Drive), dentro una cartella per profilo con gli stessi nomi della 3.x.
   Un cloud già usato dalla 3.x si legge così com'è, e viceversa.
+- RomM non ha cartelle libere: un salvataggio sta sempre sotto un gioco.
+  Ogni cartella di backup è collegata all'ID di un gioco (`romm_links` in
+  `cloud_settings.json`); quelle senza collegamento non si inviano, con
+  codice `cloudNotLinked`. I nostri file hanno "emulatore" `savestate`: i
+  salvataggi messi lì da altre app non si vedono e non si toccano. Se cambia
+  il server i collegamenti si dimenticano, perché gli ID sono suoi. L'accesso
+  è con un token ("Client API Tokens" in RomM, permessi `assets.read` e
+  `assets.write`), nel portachiavi come le password. Provato solo con un
+  RomM finto in locale.
 - `cloud_settings.json` con le stesse chiavi della 3.x (`src/settings.rs`).
   **Nessuna password nel file né nel log**: le password vanno nel
   portachiavi del sistema (Gestione credenziali su Windows, Secret Service
@@ -31,7 +41,8 @@
   esistente (`src/link.rs`, porting della 3.x).
 
 Ogni scrittura sul server è atomica: il file va prima in `<file>.tmp` e poi
-viene rinominato. Un invio interrotto non lascia un backup a metà.
+viene rinominato. Un invio interrotto non lascia un backup a metà. (RomM e
+Google Drive registrano il file solo quando è arrivato tutto.)
 
 **Stato:** fase 4, pezzi 1 e 2. Collegato a `ss-service` (`src/cloud.rs`) e
 a `savestate-cli` (comando `cloud`). Manca la GUI (fase 5). Google Drive è
@@ -254,6 +265,7 @@ o arrivano da `--password-stdin`.
 | `src/providers/webdav.rs`, `digest.rs` | WebDAV con Basic e Digest |
 | `src/providers/gdrive.rs` | Google Drive: elenchi, invio a pezzi con ripresa, download con ripresa, quota |
 | `src/google.rs`, `src/google/login.rs` | client OAuth incorporato, rinnovo del token, riprova; accesso nel browser con PKCE e indirizzo incollato |
+| `src/providers/romm.rs` | RomM: salvataggi dei giochi collegati, invio con un modulo `multipart` |
 | `src/providers/ftp.rs` | FTP e FTPS (passivo, attivo, IPv6) |
 | `src/providers/smb.rs`, `folder.rs` | SMB: UNC su Windows, GVFS su Linux; cartella locale comune |
 | `src/providers/git.rs`, `process.rs` | Git tramite il programma `git`, con tempi massimi |

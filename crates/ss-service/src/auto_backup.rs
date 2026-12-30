@@ -143,14 +143,16 @@ fn not_done(code: &'static str, message: String, retry: bool) -> BackupOutcome {
 }
 
 /// Codes of cloud problems that only the user can solve (settings,
-/// sign-in, password, certificate): trying again would fail the same way.
-const NEEDS_SETUP: [&str; 13] = [
+/// sign-in, password, certificate, link to a game): trying again would fail the same way.
+const NEEDS_SETUP: [&str; 15] = [
     "cloudNotConfigured",
     "cloudNotAvailable",
     "cloudNoGoogleClient",
     "cloudLoginNeeded",
     "cloudLoginFailed",
     "cloudAuth",
+    "cloudForbidden",
+    "cloudNotLinked",
     "cloudCertificate",
     "cloudMissingPassword",
     "cloudKeychain",

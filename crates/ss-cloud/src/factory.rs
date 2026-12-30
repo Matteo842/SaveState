@@ -11,10 +11,11 @@ use crate::providers::Trust;
 use crate::providers::ftp::{FtpOptions, FtpProvider};
 use crate::providers::gdrive::{GoogleDriveOptions, GoogleDriveProvider};
 use crate::providers::git::{GitOptions, GitProvider};
+use crate::providers::romm::{RommOptions, RommProvider};
 use crate::providers::smb::{SmbCredentials, SmbProvider, parse_share_path};
 use crate::providers::webdav::{WebDavOptions, WebDavProvider};
 use crate::secrets::{Secret, SecretKey, SecretStore};
-use crate::settings::CloudSettings;
+use crate::settings::{CloudSettings, RommSettings};
 
 /// Everything a provider needs, password included. Built by
 /// [`provider_config`]; fields are public so tests can point a provider
@@ -31,6 +32,7 @@ pub enum ProviderConfig {
     WebDav(WebDavOptions),
     Git(GitOptions),
     GoogleDrive(GoogleDriveOptions),
+    Romm(RommOptions),
 }
 
 impl ProviderConfig {
@@ -41,6 +43,7 @@ impl ProviderConfig {
             Self::Ftp(_) => ProviderKind::Ftp,
             Self::WebDav(_) => ProviderKind::WebDav,
             Self::Git(_) => ProviderKind::Git,
+            Self::Romm(_) => ProviderKind::Romm,
         }
     }
 
@@ -181,7 +184,29 @@ pub fn provider_config_with(
                 auto_pull: git.auto_pull,
             }))
         }
+        ProviderKind::Romm => romm_config(&settings.romm, || password(kind)),
     }
+}
+
+/// `token` is asked only when there is an address.
+fn romm_config(
+    romm: &RommSettings,
+    token: impl FnOnce() -> Result<Option<Secret>, CloudError>,
+) -> Result<ProviderConfig, CloudError> {
+    let kind = ProviderKind::Romm;
+    if romm.url.trim().is_empty() {
+        return Err(CloudError::NotConfigured(kind, "romm_url"));
+    }
+    Ok(ProviderConfig::Romm(RommOptions {
+        url: romm.url.trim().to_owned(),
+        token: token()?.ok_or(CloudError::MissingPassword(kind))?,
+        links: romm.links.clone(),
+        trust: if romm.verify_ssl {
+            Trust::System
+        } else {
+            Trust::Nothing
+        },
+    }))
 }
 
 /// A provider for `config`, not connected yet.
@@ -199,6 +224,7 @@ pub fn open_provider(config: ProviderConfig) -> Box<dyn StorageProvider> {
         ProviderConfig::WebDav(options) => Box::new(WebDavProvider::new(options)),
         ProviderConfig::Git(options) => Box::new(GitProvider::new(options)),
         ProviderConfig::GoogleDrive(options) => Box::new(GoogleDriveProvider::new(options)),
+        ProviderConfig::Romm(options) => Box::new(RommProvider::new(options)),
     }
 }
 
@@ -261,6 +287,7 @@ mod tests {
             ProviderKind::Ftp,
             ProviderKind::WebDav,
             ProviderKind::Git,
+            ProviderKind::Romm,
         ] {
             assert!(matches!(
                 provider_config(&s, kind, &store),

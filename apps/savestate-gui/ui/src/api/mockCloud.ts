@@ -109,6 +109,7 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
       passwordSaved: saved,
     },
     git: { repoPath: saved ? "D:\\savestate-backups" : "", remoteUrl: "", branch: "main", autoPush: true, autoPull: true, autoConnect: false },
+    romm: { url: saved ? "https://romm.example.com" : "", verifySsl: true, autoConnect: false, passwordSaved: saved },
     corruptCopy: kind === "damaged" ? "C:\\Mock\\config\\cloud_settings.json.corrupt" : null,
     lostPasswords: kind === "damaged" ? ["WebDAV"] : [],
   };
@@ -144,6 +145,7 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
     ...(setup.ftp.host ? (["ftp"] as const) : []),
     ...(setup.webdav.url ? (["webdav"] as const) : []),
     ...(setup.git.repoPath ? (["git"] as const) : []),
+    ...(setup.romm.url ? (["romm"] as const) : []),
   ];
   const autoConnect = () =>
     ({
@@ -152,6 +154,7 @@ export function mockCloud(kind: string | null, host: MockCloudHost): CloudCalls 
       ftp: setup.ftp.autoConnect,
       webdav: setup.webdav.autoConnect,
       git: setup.git.autoConnect,
+      romm: setup.romm.autoConnect,
     })[setup.activeProvider];
 
   const answer = async () => {

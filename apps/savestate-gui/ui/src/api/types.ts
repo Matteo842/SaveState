@@ -706,7 +706,7 @@ export interface IconFilterNames {
 // ---- Cloud (ss-service cloud.rs, cloud_panel.rs, cloud_setup.rs) ----------
 
 /** The `active_provider` values. */
-export type ProviderId = "google_drive" | "smb" | "ftp" | "webdav" | "git";
+export type ProviderId = "google_drive" | "smb" | "ftp" | "webdav" | "git" | "romm";
 
 /** The cloud settings panel (ss-service `CloudSyncSettings`). */
 export interface CloudSyncSettings {
@@ -767,11 +767,19 @@ export interface GitSetup {
   autoConnect: boolean;
 }
 
+/** The token is its password. */
+export interface RommSetup extends PasswordField {
+  url: string;
+  verifySsl: boolean;
+  autoConnect: boolean;
+}
+
 export type ProviderSetup =
   | ({ kind: "smb" } & SmbSetup)
   | ({ kind: "ftp" } & FtpSetup)
   | ({ kind: "webdav" } & WebDavSetup)
-  | ({ kind: "git" } & GitSetup);
+  | ({ kind: "git" } & GitSetup)
+  | ({ kind: "romm" } & RommSetup);
 
 export interface CloudSetupView {
   activeProvider: ProviderId;
@@ -787,6 +795,7 @@ export interface CloudSetupView {
   ftp: FtpSetup;
   webdav: WebDavSetup;
   git: GitSetup;
+  romm: RommSetup;
   /** cloud_settings.json was damaged: where its copy is. */
   corruptCopy: string | null;
   /** Services whose 3.x password could not be read. */

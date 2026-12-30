@@ -1,5 +1,5 @@
-// ProviderForm.tsx — what the windows of the four services share (network
-// folder, FTP, WebDAV, Git): the frame, "Test Connection" with its answer,
+// ProviderForm.tsx — what the windows of the services share (network
+// folder, FTP, WebDAV, Git, RomM): the frame, "Test Connection" with its answer,
 // Save and Cancel, and the fields. Same rows as the settings
 // (SettingsPages.tsx), decision 22 in 08-ui-ux.md. The window keeps its
 // height: the rows scroll, the answer of the test has its own place.

@@ -123,9 +123,66 @@ fn writing_keeps_order_and_unknown_keys_and_drops_passwords() {
     let mut expected = keys(FILE_3X);
     expected.retain(|k| !k.ends_with("_password"));
     expected.push("auto_connect_on_startup".to_owned());
+    // New in 4.1: 3.x keeps the keys it does not know.
+    expected.extend(
+        [
+            "romm_url",
+            "romm_verify_ssl",
+            "romm_auto_connect",
+            "romm_links",
+        ]
+        .map(String::from),
+    );
     assert_eq!(keys(&text), expected);
     let again = read_cloud_settings(&text).unwrap().settings;
     assert_eq!(write_cloud_settings(&again), text);
+}
+
+#[test]
+fn romm_links_are_read_and_a_game_belongs_to_one_folder() {
+    let text = r#"{"romm_url": "http://nas:8080", "romm_token": "by hand",
+        "romm_links": {"Alpha": 7, "Beta": 7, "Gamma": "9", "Delta": 0, "Neon": 12}}"#;
+    let loaded = read_cloud_settings(text).unwrap();
+    let links: Vec<(&str, u64)> = loaded
+        .settings
+        .romm
+        .links
+        .iter()
+        .map(|(folder, id)| (folder.as_str(), *id))
+        .collect();
+    assert_eq!(links, [("Alpha", 7), ("Neon", 12)]);
+    assert_eq!(loaded.invalid, ["romm_links"]);
+    // A token typed in the file goes to the keychain, not back into it.
+    assert_eq!(loaded.clear_secrets.len(), 1);
+    let written = write_cloud_settings(&loaded.settings);
+    assert!(!written.contains("by hand"));
+    let again = read_cloud_settings(&written).unwrap();
+    assert_eq!(again.settings.romm, loaded.settings.romm);
+    assert_eq!(again.invalid, Vec::<String>::new());
+}
+
+#[test]
+fn romm_links_belong_to_their_server() {
+    let at = |url: &str| RommSettings {
+        url: url.to_owned(),
+        links: [("Alpha".to_owned(), 7)].into(),
+        ..CloudSettings::default().romm
+    };
+    let kept = |from: &str, to: &str| {
+        let mut new = at(to);
+        new.drop_foreign_links(&at(from));
+        !new.links.is_empty()
+    };
+    assert!(kept("http://nas:8080", "https://NAS/"));
+    assert!(kept("http://[::1]:8080/", "http://[::1]"));
+    assert!(kept("https://u:p@romm.example", "https://romm.example/app"));
+    assert!(!kept("http://nas:8080", "http://nas2:8080"));
+    assert!(!kept("http://[::1]:8080", "http://[::2]:8080"));
+    // New links for the new server, given together with it.
+    let mut new = at("http://other");
+    new.links.insert("Beta".to_owned(), 9);
+    new.drop_foreign_links(&at("http://nas"));
+    assert_eq!(new.links.len(), 2);
 }
 
 #[test]

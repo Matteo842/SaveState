@@ -1,7 +1,7 @@
 //! Cloud storage of the backups (`cloud_utils/` in 3.x).
 //!
 //! - [`StorageProvider`]: one trait for every place backups can go (`WebDAV`,
-//!   FTP/FTPS, network folder, Git, Google Drive). A provider
+//!   FTP/FTPS, network folder, Git, Google Drive, `RomM`). A provider
 //!   only lists, sends, fetches and deletes files; everything else is shared.
 //! - Remote layout identical to 3.x: `<root>/<profile backup folder>/<zip>`,
 //!   where `<root>` is `SaveState_Backups` or `SaveState Backups` depending
@@ -41,7 +41,8 @@ pub use secrets::{
 };
 pub use settings::{
     CLOUD_SETTINGS_FILE_NAME, CloudSaveReport, CloudSettings, CloudSettingsError, FtpSettings,
-    GitSettings, LoadedCloudSettings, Migration, OpenedCloudSettings, SmbSettings, WebDavSettings,
-    open_cloud_settings, read_cloud_settings, save_cloud_settings, write_cloud_settings,
+    GitSettings, LoadedCloudSettings, Migration, OpenedCloudSettings, RommSettings, SmbSettings,
+    WebDavSettings, open_cloud_settings, read_cloud_settings, save_cloud_settings,
+    write_cloud_settings,
 };
 pub use transfer::{CancelToken, NoProgress, Progress};
