@@ -32,6 +32,24 @@ const NON_GAME_APP_IDS: &[&str] = &[
     "228980", "1070560", "1391110", "1628350", "1493710", "1420170", "1826330",
 ];
 
+/// Programs sold on Steam that have no saves: not in "Find Games". The
+/// command line still lists them, as 3.x did.
+const PROGRAM_APP_IDS: &[&str] = &[
+    "431960",  // Wallpaper Engine
+    "250820",  // SteamVR
+    "365670",  // Blender
+    "404790",  // Godot Engine
+    "431730",  // Aseprite
+    "629520",  // Soundpad
+    "993090",  // Lossless Scaling
+    "1905180", // OBS Studio
+];
+
+/// A program, not a game.
+pub(crate) fn is_program(app_id: &str) -> bool {
+    PROGRAM_APP_IDS.contains(&app_id)
+}
+
 const NON_GAME_NAME_KEYWORDS: &[&str] = &[
     "redistributables",
     "dedicated server",

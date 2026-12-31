@@ -14,10 +14,11 @@
 //! <sandbox>/pc/Users/Public            PUBLIC
 //! <sandbox>/pc/ProgramData             ProgramData
 //! <sandbox>/steam-test.json            {"url": "http://127.0.0.1:<port>/..."}
+//! <sandbox>/list-test.json             the same for the list of save folders
 //! ```
 //!
 //! With `pc/` the real Steam store is never asked: only the local one of
-//! `steam-test.json`, or none. A sandbox without `pc/` (a copy of the real
+//! `steam-test.json`, or none (the list of save folders: `list-test.json`). A sandbox without `pc/` (a copy of the real
 //! configuration) reads the real computer, as before.
 
 use std::path::{Path, PathBuf};
@@ -27,6 +28,7 @@ use ss_emulators::{EmuContext, Emulators};
 use ss_sources::py::{Environ, Os};
 use ss_store::Env;
 
+use crate::save_list::SaveListSource;
 use crate::service::AppService;
 use crate::steam::{SteamStore, steam_folder};
 
@@ -34,6 +36,8 @@ use crate::steam::{SteamStore, steam_folder};
 pub const SANDBOX_COMPUTER_DIR: &str = "pc";
 /// The address of a pretended Steam store, in the root of a sandbox.
 pub const SANDBOX_STEAM_FILE_NAME: &str = "steam-test.json";
+/// The address of a pretended list of save folders, in the same place.
+pub const SANDBOX_LIST_FILE_NAME: &str = "list-test.json";
 
 /// The folder where a sandbox pretends the program is installed: the
 /// pointer of portable mode goes there.
@@ -95,12 +99,26 @@ impl AppService {
         if self.sandbox_computer().is_none() {
             return Some(SteamStore::steam());
         }
-        let file = self.sandbox()?.root().join(SANDBOX_STEAM_FILE_NAME);
+        self.sandbox_url(SANDBOX_STEAM_FILE_NAME)
+            .map(|url| SteamStore::at(&url))
+    }
+
+    /// Where the list of save folders is downloaded from, `None` when it
+    /// must not be.
+    pub fn save_list_source(&self) -> Option<SaveListSource> {
+        if self.sandbox_computer().is_none() {
+            return Some(SaveListSource::ludusavi());
+        }
+        self.sandbox_url(SANDBOX_LIST_FILE_NAME)
+            .map(|url| SaveListSource::at(&url))
+    }
+
+    /// The address in a file of the sandbox: only one on this computer.
+    fn sandbox_url(&self, file: &str) -> Option<String> {
+        let file = self.sandbox()?.root().join(file);
         let value: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
         let url = value.get("url")?.as_str()?;
-        // Only a store on this computer.
-        url.starts_with("http://127.0.0.1:")
-            .then(|| SteamStore::at(url))
+        url.starts_with("http://127.0.0.1:").then(|| url.to_owned())
     }
 }
 

@@ -7,7 +7,7 @@
 //!
 //! It serves folders inside `<sandbox folder>/cloud-servers` and writes
 //! `google-test.json` in the sandbox, where the window finds the fake
-//! Google, and `steam-test.json`, the fake Steam store ("Manage Steam" asks
+//! Google, and `steam-test.json`, the fake Steam store ("Find Games" asks
 //! it only when the sandbox has a pretended computer, `pc/`). It prints the addresses and runs until Enter (or the end of its
 //! input); then the files are removed. The sandbox marker is required, so it
 //! never writes next to real data.
@@ -227,7 +227,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("RomM:               {}, token {TOKEN}, 9 games", romm.url());
     println!("Google Drive:       \"Connect\" in the window opens the fake Google");
     println!(
-        "Steam store:        \"Manage Steam\" asks this computer, half of the games have the cloud"
+        "Steam store:        \"Find Games\" asks this computer, half of the games have the cloud"
     );
     println!("Press Enter to stop.");
     let _ = std::io::stdin().read_line(&mut String::new());

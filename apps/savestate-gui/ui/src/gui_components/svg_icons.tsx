@@ -18,6 +18,7 @@ import controller from "@icons/controller.svg";
 import desktopShortcut from "@icons/desktop_shortcut.svg";
 import emptyStar from "@icons/emptystar.svg";
 import exit from "@icons/exit.svg";
+import findGames from "@icons/find_games.svg";
 import heroic from "@icons/heroic.png";
 import local from "@icons/local.svg";
 import lock from "@icons/lock.svg";
@@ -56,6 +57,7 @@ export const ICONS = {
   desktopShortcut,
   emptyStar,
   exit,
+  findGames,
   heroic,
   local,
   lock,
@@ -93,6 +95,7 @@ export const LINE_OF: Record<IconName, { line: LineName; color?: string } | null
   desktopShortcut: { line: "desktopShortcut" },
   emptyStar: { line: "emptyStar", color: "--icon-star-empty" },
   exit: { line: "signOut" },
+  findGames: { line: "findGames" },
   heroic: { line: "heroic" },
   local: { line: "local" },
   lock: { line: "lock", color: "--icon-lock" },

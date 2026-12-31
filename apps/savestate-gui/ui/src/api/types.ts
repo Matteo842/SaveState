@@ -455,16 +455,6 @@ export interface ExistingProfile {
   path: string;
 }
 
-/** One game of the Steam window (ss-service `SteamGameRow`). */
-export interface SteamGameRow {
-  appId: string;
-  name: string;
-  installDir: string;
-  /** null = not known (yet). */
-  cloud: boolean | null;
-  existing: ExistingProfile | null;
-}
-
 /** A Steam account of this computer (ss-service `SteamAccountView`). */
 export interface SteamAccountView {
   id: string;
@@ -508,7 +498,7 @@ export interface GameItem {
 }
 
 /** ss-service `GameSource`. */
-export type GameSource = { kind: "items" } | { kind: "steam"; account: string | null };
+export type GameSource = { kind: "items" } | { kind: "steam"; account: string | null } | { kind: "installed" };
 
 export interface GameToAnalyze {
   /** The page's own number for the line. */
@@ -525,6 +515,38 @@ export interface GameAnalyzed {
   found: FoundPath | null;
   executable: string | null;
   installDir: string | null;
+  /** The profile that saves `found` already, also under another name. */
+  existing: ExistingProfile | null;
+}
+
+/** The kept list of save folders (ss-service `SaveListView`). */
+export interface SaveListView {
+  /** The games whose save folders it knows. */
+  games: number;
+  /** Seconds since 1970. */
+  updated: number;
+}
+
+/** "Find Games" (ss-service `FoundGamesView`). */
+export interface FoundGamesView {
+  groups: { launcher: string | null; games: FoundGameView[] }[];
+  /** Playnite is open: its games are missing. */
+  playniteLocked: boolean;
+  /** null: never downloaded. */
+  list: SaveListView | null;
+}
+
+export interface FoundGameView {
+  name: string;
+  /** null: found by its saves. */
+  installDir: string | null;
+  appId: string | null;
+  /** null: its saves must be searched. */
+  found: FoundPath | null;
+  /** The profile it has already: only Steam lists these games too. */
+  existing: ExistingProfile | null;
+  /** Steam Cloud, of the Steam games; null = not known (yet). */
+  cloud: boolean | null;
 }
 
 export type AnalysisStep = { type: "started"; id: number } | { type: "finished"; game: GameAnalyzed };

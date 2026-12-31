@@ -4828,6 +4828,7 @@ version = "4.0.0"
 dependencies = [
  "flate2",
  "rustix",
+ "serde",
  "serde_json",
  "ss-log",
  "ss-model",

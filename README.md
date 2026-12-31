@@ -84,7 +84,7 @@ The Flatpak version works like the AppImage, so its sandbox is open: it can read
 ## Quick start
 
 1. Launch the app — defaults work out of the box.
-2. Drag a game shortcut onto the window (or use **Manage Steam** / **New Profile...**).
+2. Drag a game shortcut onto the window (or use **Find Games** / **New Profile...**).
 3. Select a profile → **Backup** / **Restore**.
 
 Optional: Settings for backup folder, cloud sync, and per-profile limits. Right-click a profile for more options.

@@ -33,6 +33,7 @@ pub mod names;
 mod own_shortcut;
 pub mod playnite;
 pub mod py;
+pub mod save_list;
 pub mod steam;
 pub mod steam_cloud;
 pub mod stores;

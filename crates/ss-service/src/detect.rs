@@ -316,6 +316,16 @@ impl Search {
         }
     }
 
+    /// A save folder known without a search (the list of save folders).
+    pub(crate) fn known(&self, path: &str, install_dir: Option<&str>) -> FoundPath {
+        let entry = PathEntry {
+            path: path.to_owned(),
+            score: 0,
+            has_saves: Some(true),
+        };
+        found_path(&entry, self.shorten, install_dir, &self.env.environ)
+    }
+
     fn found(&self, entries: &[PathEntry], install_dir: Option<&str>) -> Detection {
         Detection::Found {
             paths: entries

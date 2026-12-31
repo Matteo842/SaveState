@@ -1,7 +1,8 @@
-/* GameDialogs.css — what adds games: the windows "Manage Steam" and "Select
-   Minecraft World", the page "Manage Profiles". */
+/* GameDialogs.css — what adds games: the window "Select Minecraft
+   World", the pages "Manage Profiles" and "Find Games". */
 
-:is(.dialog-body, .panel-body) .game-search {
+/* One line high: in a page the field would take the room of the list. */
+:is(.dialog-body, .panel-body) .text-input.game-search {
   flex: none;
 }
 
@@ -10,118 +11,6 @@
   color: var(--status-text);
   font-size: 12px;
   font-weight: 400;
-}
-
-/* ---- Manage Steam (steam.png) ---- */
-.steam-dialog .dialog-body {
-  padding: 14px 16px;
-}
-
-.steam-table {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--input-bg);
-  border: 1px solid var(--list-border);
-  border-radius: 3px;
-}
-
-/* Header and rows share the columns. The AppID ("AppID: 1234567") and the
-   Cloud title fit in every language (3.4 cut them, 08-ui-ux.md §18). */
-.steam-header,
-.steam-row {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 78px 130px;
-  align-items: center;
-}
-
-.steam-header {
-  flex: none;
-  height: 34px;
-  /* The scroll bar of the list. */
-  padding-right: 14px;
-  background: var(--header-bg);
-  border-bottom: 2px solid var(--header-line);
-  color: var(--header-text);
-  font-weight: 700;
-}
-
-.steam-header .center {
-  text-align: center;
-}
-
-.steam-list {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: scroll;
-  outline: none;
-}
-
-.steam-row {
-  position: relative;
-  height: 38px;
-  border-bottom: 1px solid var(--game-row-line);
-  cursor: default;
-  user-select: none;
-  /* Rows out of sight are not drawn. */
-  content-visibility: auto;
-  contain-intrinsic-height: 38px;
-}
-
-.steam-row:hover {
-  background: var(--cell-hover-bg);
-}
-
-.steam-row.selected {
-  background: var(--row-selected-bg);
-  color: var(--row-selected-text);
-}
-
-.steam-row.selected .existing-mark {
-  color: inherit;
-}
-
-.steam-check {
-  display: flex;
-  justify-content: center;
-}
-
-.steam-check input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-.steam-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding-right: 8px;
-}
-
-.steam-name .item-text {
-  flex: 0 1 auto;
-}
-
-.steam-cloud {
-  display: flex;
-  justify-content: center;
-}
-
-.steam-id {
-  text-align: center;
-  white-space: nowrap;
-}
-
-.steam-status {
-  overflow: hidden;
-  color: var(--status-text);
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---- Small windows with a combo box ---- */
@@ -290,6 +179,162 @@
 .game-row-bin:hover {
   background: var(--button-hover-bg);
   border-color: var(--button-hover-border);
+}
+
+/* ---- Find Games: the categories, then one line for each game ---- */
+.find-head {
+  align-items: center;
+  min-height: 28px;
+}
+
+.find-head b {
+  flex: 1;
+}
+
+.find-head .text-input.find-search {
+  flex: none;
+  width: 210px;
+  height: 28px;
+}
+
+/* The categories stand on the list. With every launcher they take two
+   lines: nothing is cut. */
+.find-tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  margin-bottom: -6px;
+}
+
+.find-tab {
+  position: relative;
+  height: 32px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  border-radius: 4px 4px 0 0;
+  color: var(--status-text);
+  white-space: nowrap;
+}
+
+.find-tab:hover {
+  background: var(--set-hover);
+  color: var(--text);
+}
+
+.find-tab[aria-selected="true"] {
+  background: var(--set-open);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.find-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--group-mark);
+}
+
+.find-ticked {
+  margin-left: 5px;
+  color: var(--game-path-found);
+  font-weight: 700;
+}
+
+.find-all .combo.find-account {
+  flex: none;
+  width: 290px;
+  height: 24px;
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.find-row {
+  grid-template-columns: 18px minmax(0, 2fr) minmax(0, 3fr);
+  padding-right: 10px;
+}
+
+.find-row.with-cloud {
+  grid-template-columns: 18px minmax(0, 2fr) minmax(0, 3fr) 24px;
+}
+
+.find-row.no-folder .game-row-name {
+  color: var(--status-text);
+}
+
+.steam-cloud {
+  display: flex;
+  justify-content: center;
+}
+
+/* Text that opens the choice of the folder. */
+.find-choose {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.find-choose:hover {
+  text-decoration: underline;
+}
+
+.find-page input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* It stays while the games scroll. */
+.find-all {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-line);
+  color: var(--header-text);
+  font-weight: 700;
+}
+
+.find-all label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.find-account + .find-count {
+  margin-left: 0;
+}
+
+.find-count {
+  margin-left: auto;
+  opacity: 0.7;
+  font-weight: 400;
+}
+
+.find-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--list-border);
+  border-radius: 4px;
+}
+
+.find-notice > span {
+  flex: 1;
 }
 
 /* ---- The ROM folder under the list of an emulator ---- */

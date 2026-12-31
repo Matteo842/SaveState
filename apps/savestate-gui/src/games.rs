@@ -1,4 +1,4 @@
-//! The commands that add games: the Steam window, the Minecraft worlds and
+//! The commands that add games: "Find Games", the Minecraft worlds and
 //! the "Manage Profiles" list. The results of the two long searches (the
 //! Steam store and the saves of many games) come one by one through a
 //! Tauri `Channel`, and each search has its own stop flag: neither is a
@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ss_service::{
-    AnalysisStep, BatchProfiles, BatchSaved, Detection, GameSource, GameToAnalyze,
-    MinecraftSourceView, ServiceError, SteamAccountView, SteamCloudStep, SteamGameRow,
+    AnalysisStep, BatchProfiles, BatchSaved, Detection, FoundGamesView, GameSource, GameToAnalyze,
+    MinecraftSourceView, SaveListView, SteamAccountView, SteamCloudStep,
 };
 use tauri::State;
 use tauri::ipc::Channel;
@@ -45,15 +45,32 @@ pub struct Searches {
     analysis: Stoppable,
 }
 
-/// "Manage Steam": the installed games, at once.
+/// "Find Games": the games of this computer.
 #[tauri::command]
-pub async fn steam_games(state: State<'_, AppState>) -> Answer<Vec<SteamGameRow>> {
+pub async fn find_games(state: State<'_, AppState>) -> Answer<FoundGamesView> {
     let service = service(&state)?;
     blocking(move || {
-        let steam = service
-            .steam_path()
-            .ok_or_else(|| ServiceError::SteamNotFound.view())?;
-        Ok(service.steam_games(Some(&steam)))
+        let places = service.launcher_places();
+        Ok(service.find_games(service.steam_path().as_deref(), &places))
+    })
+    .await
+}
+
+/// The kept list of save folders, when there is one.
+#[tauri::command]
+pub async fn save_list(state: State<'_, AppState>) -> Answer<Option<SaveListView>> {
+    let service = service(&state)?;
+    blocking(move || Ok(service.save_list())).await
+}
+
+/// Downloads the list of save folders: only when the user asks for it.
+#[tauri::command]
+pub async fn update_save_list(state: State<'_, AppState>) -> Answer<SaveListView> {
+    let service = service(&state)?;
+    blocking(move || {
+        service
+            .update_save_list(service.save_list_source().as_ref())
+            .map_err(|error| error.view())
     })
     .await
 }
@@ -87,7 +104,7 @@ pub async fn steam_cloud(
     .await
 }
 
-/// The Steam window was closed.
+/// The "Find Games" page was closed.
 #[tauri::command]
 pub async fn stop_steam_cloud(state: State<'_, AppState>) -> Answer<()> {
     state.searches.steam_cloud.stop();
@@ -100,7 +117,7 @@ pub async fn steam_accounts(state: State<'_, AppState>) -> Answer<Vec<SteamAccou
     blocking(move || Ok(service.steam_accounts(service.steam_path().as_deref()))).await
 }
 
-/// The save-folder search for a game of the Steam window (`cancel_job`
+/// The save-folder search for one Steam game (`cancel_job`
 /// stops it, as for a dropped game).
 #[tauri::command]
 pub async fn search_steam_game(

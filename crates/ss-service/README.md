@@ -51,7 +51,8 @@ dalla finestra, aggiornamenti in due passi, righe del log.
 `rustls` (con *ring*) per lo store Steam: la stessa pila HTTPS di
 `ss-cloud` e `ss-updater`, quindi nessun crate nuovo nell'albero. `sha2`
 (già nel workspace) dà il nome ai file delle icone. Nei test:
-`tempfile` e `flate2` (il `level.dat` gzip dei mondi Minecraft di prova).
+`tempfile`. `flate2` legge la lista delle cartelle dei salvataggi, che
+arriva compressa.
 
 **Riferimenti:** `docs/rust-rewrite/02-architettura-rust.md` §7,
 `docs/rust-rewrite/08-ui-ux.md`.
@@ -107,7 +108,8 @@ in lettura.
 | `src/update.rs` | aggiornamenti: controllo, scaricamento, installazione, versione saltata |
 | `src/log.rs` | cosa si scrive nel log: configurazione all'avvio, inizio ed esito dei lavori, cloud, backup automatici, errori mostrati all'utente |
 | `src/log_games.rs` | lo stesso per drop e ricerche: che cosa è stato trascinato, come è stato riconosciuto, dove si cerca, risultati e tempi |
-| `src/installed.rs` | i giochi installati di tutti i launcher, con il profilo che ognuno ha già (4.1, "Find Games") |
+| `src/installed.rs` | "Find Games" (4.1): i giochi senza profilo, dai launcher e dalla lista delle cartelle dei salvataggi |
+| `src/save_list.rs` | la lista delle cartelle dei salvataggi: scaricata da GitHub (Ludusavi) solo quando lo chiede l'utente, tenuta in `save_folder_list.json` con solo quello che serve (4.1) |
 | `src/steam.rs` | cartella di Steam, giochi installati, account, profilo che un gioco ha già, stato Steam Cloud con la cache `steam_cloud_cache.json`, mondi di Minecraft |
 | `tests/real_configuration.rs` | senza sandbox, su un computer finto con i file della 3.x: copia al primo avvio, copia che non riesce, ritorno alla 3.x byte per byte, 3.x aperta, modalità portatile |
 | `tests/service.rs` | il servizio su una cartella temporanea: righe, backup, ripristino, blocchi, cancellazione, sandbox |

@@ -18,11 +18,18 @@ pub(crate) const LINK_WITH_OTHERS: &str = "a link dropped together with other it
 // The games of the launchers (`installed.rs`).
 pub(crate) const ADD_ON: &str = "an add-on of another game";
 pub(crate) const NOT_A_GAME: &str = "a program of the launcher that is not a game";
+pub(crate) const PROGRAM: &str = "a program that is not a game";
 pub(crate) const NOT_FINISHED: &str = "a game that is not fully installed";
 pub(crate) const FOLDER_GONE: &str = "a game whose folder is not there any more";
 pub(crate) const OTHER_LAUNCHER: &str = "a game that another launcher already has";
 pub(crate) const SHARED_FOLDER: &str = "a game in a folder with others (ROMs)";
 pub(crate) const TWICE: &str = "a game that is in the list of the launcher twice";
+
+// The games of the list of save folders (`save_list/finder.rs`).
+pub(crate) const EMULATOR_SAVES: &str = "an emulator: drop it to add its games";
+pub(crate) const ONLY_SHARED: &str = "a game whose saves are only in a folder of many games";
+pub(crate) const NO_SAVES: &str = "a game whose save folders are empty";
+pub(crate) const SAME_SAVES: &str = "a game with the save folder of another one";
 
 /// How many names a line of the log shows.
 const NAMES: usize = 5;

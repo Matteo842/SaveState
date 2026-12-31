@@ -7,7 +7,8 @@
 3. **Add Profiles:**
    * **Drag & Drop (Recommended):** Drag any game shortcut (`.lnk`, `.url`, `.desktop`) from your Desktop or launcher onto the main window. SaveState will detect the game and automatically search for its save location.
    * **Multi Profile:** Drop a folder containing multiple games onto the main window. You can review, filter, and add all detected profiles at once.
-   * **Steam:** Click **Manage Steam** to see your installed Steam games. Select one or more games and click **Configure** — SaveState will automatically detect the save path for most titles.
+   * **Find Games** (from 4.1): Lists the games on this computer that have no profile yet: installed with Steam, GOG, Epic, Ubisoft Connect, EA, Xbox, Heroic or Playnite, or found by the saves they left. Each launcher has its own category, with the number of games you ticked next to its name. Tick the ones you want, in one or more categories, and click **Add profiles**. To recognize the games that are not in any launcher, SaveState asks to download once the list of save folders of [Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) (made with the data of [PCGamingWiki](https://www.pcgamingwiki.com)); you can update it in the settings, section **Find Games**.
+   * **Steam:** Click **Find Games**, then the category **Steam** to see all your installed Steam games, also the ones that already have a profile, with their Steam Cloud status. Click **Already has a profile** or **(No path found)** to choose the save folder of that game yourself.
    * **Minecraft:** Click **New Profile...** and select **"Select from Minecraft World..."** to choose a world directly. A profile will be created using the world name and folder path.
    * **Manual Entry (Fallback):** If automatic detection fails, click **New Profile...**, enter a name, and provide the full path to the game's save folder manually.
 4. **Manage Profiles:**
@@ -43,7 +44,7 @@ SaveState works with any launcher via drag & drop of shortcuts. Extra integratio
 |----------|--------|
 | **Playnite** | Open-source library manager that unifies all your games |
 | **Heroic Games Launcher** | Open-source launcher for Epic, GOG, and Amazon Games |
-| **Steam** | Built-in **Manage Steam** dialog for installed games |
+| **Steam** | **Find Games**, category **Steam**, for installed games |
 
 Also works with Epic Games, GOG Galaxy, Battle.net, Ubisoft Connect, EA App, and more — drop the game shortcut onto SaveState.
 

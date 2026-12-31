@@ -1,6 +1,6 @@
 // MultiProfileDialog.tsx — "Manage Profiles": several games at once (3.x
 // gui_components/multi_profile_dialog.py). One list for files dropped
-// together, a launcher's library and the games checked in the Steam window.
+// together and a launcher's library.
 // 3.x opened a window with high cards; here it is a page in place of the
 // Home, one line for each game, so that a library can be looked through.
 //
@@ -11,7 +11,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Service } from "../api/service";
-import type { ExistingProfile, FoundPath, GameAnalyzed, GameSource } from "../api/types";
+import type { ExistingProfile, FoundPath, GameAnalyzed } from "../api/types";
 import { asErrorView } from "../api/types";
 import { errorBox } from "../common/errors";
 import { folderKey, pathParts } from "../common/format";
@@ -122,27 +122,24 @@ export function progressText(done: number, total: number): string {
 }
 
 /** The line above the list, all bold as in 3.x (some translations have no <b>). */
-function headline(phase: Phase, source: GameSource, launcher: string | null, count: number): string {
+function headline(phase: Phase, launcher: string | null, count: number): string {
   let text: string;
   if (phase === "searching") text = tr("<b>Analysis in progress...</b>");
   else if (phase === "done") text = tr("<b>Analysis complete</b>");
-  else if (source.kind === "steam") text = trn("{0} Steam game selected", "<b>{0} Steam games selected</b>", count);
   else if (launcher) text = trn("{0} item", "<b>{0} items</b>", count);
   else text = trn("{0} file detected", "<b>{0} files detected</b>", count);
   return text.replace(/<\/?b>/g, "");
 }
 
-function explanation(phase: Phase, source: GameSource): string {
+function explanation(phase: Phase): string {
   if (phase === "searching") return tr("Scanning for save paths. Results will appear as they are found.");
   if (phase === "done") return tr("Profiles will be created with the detected save paths. You can still remove any you don't want.");
-  return source.kind === "steam"
-    ? tr("Click 'Start Analysis' to scan for save paths. You can remove games you don't want before starting.")
-    : tr("Click 'Start Analysis' to scan for save paths. You can remove items you don't want before starting.");
+  return tr("Click 'Start Analysis' to scan for save paths. You can remove items you don't want before starting.");
 }
 
 /** Shortened as in "Confirm Save Path" (setting "Shorten paths"): the service
  *  splits the path, the whole one is in the tooltip. */
-function FoundPathText({ found, warning }: { found: FoundPath; warning: string }) {
+export function FoundPathText({ found, warning }: { found: FoundPath; warning: string }) {
   const [head, tail] = pathParts(found.rest);
   return (
     <span className="game-row-path" title={found.path}>
@@ -215,7 +212,6 @@ const Row = memo(function Row({
 export function MultiProfilePage({
   service,
   ask,
-  source,
   launcher,
   games: first,
   save,
@@ -224,8 +220,7 @@ export function MultiProfilePage({
 }: {
   service: Service;
   ask: (options: MessageOptions) => Promise<string | null>;
-  source: GameSource;
-  /** The library's launcher; null for files and Steam games. */
+  /** The library's launcher; null for files. */
   launcher: string | null;
   games: ListedGame[];
   /** Saves the profiles; false = not done, the list stays open. */
@@ -291,7 +286,7 @@ export function MultiProfilePage({
     setBegun([]);
     try {
       await service.analyzeGames(
-        source,
+        { kind: "items" },
         games.map(({ id, name, path, appId }) => ({ id, name, path, appId })),
         (step) => {
           if (!open.current) return;
@@ -372,8 +367,8 @@ export function MultiProfilePage({
       <legend>{launcher ? tr("{0} Library", launcher) : tr("Manage Profiles")}</legend>
       <div className="panel-body">
         <div className="games-head">
-          <b>{headline(phase, source, launcher, games.length)}</b>
-          <span className="games-explanation">{explanation(phase, source)}</span>
+          <b>{headline(phase, launcher, games.length)}</b>
+          <span className="games-explanation">{explanation(phase)}</span>
         </div>
         {phase !== "ready" && (
           <div

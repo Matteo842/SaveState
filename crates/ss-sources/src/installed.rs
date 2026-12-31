@@ -20,7 +20,8 @@ use ss_log::count;
 use crate::left_out::{self, LeftOut};
 use crate::playnite::{self, PlayniteError};
 use crate::py::{Environ, Os, host};
-use crate::steam::InstalledSteamGames;
+use crate::save_list::name_key;
+use crate::steam::{self, InstalledSteamGames};
 use crate::stores::{self, LauncherPlaces, StoreGame};
 use crate::{fsx, heroic};
 
@@ -97,6 +98,13 @@ pub fn find(
 ) -> InstalledGames {
     let mut out = LeftOut::default();
     let mut found = InstalledGames::default();
+    // The programs of Steam, that Playnite lists again as games.
+    let programs: Vec<(PathBuf, String)> = steam
+        .games
+        .iter()
+        .filter(|game| steam::is_program(&game.app_id))
+        .map(|game| (folder_key(&game.install_dir), name_key(&game.name)))
+        .collect();
     for store in Store::ALL {
         let games = match store {
             Store::Steam => steam
@@ -126,6 +134,7 @@ pub fn find(
             }
         };
         let listed = games.len();
+        let games = without_programs(games, &programs, &mut out);
         let added = add(&mut found.games, store, games, &mut out);
         if listed > 0 {
             tracing::info!("{}: {}, {added} new", store.name(), count(listed, "game"));
@@ -147,6 +156,25 @@ fn listed(games: Vec<crate::launchers::LauncherGame>) -> Vec<StoreGame> {
             path: game.path,
         })
         .collect()
+}
+
+/// Without the programs that are not games, by folder or by name.
+fn without_programs(
+    mut games: Vec<StoreGame>,
+    programs: &[(PathBuf, String)],
+    out: &mut LeftOut,
+) -> Vec<StoreGame> {
+    games.retain(|game| {
+        let (folder, key) = (folder_key(&game.path), name_key(&game.name));
+        let program = programs
+            .iter()
+            .any(|(known_folder, known)| *known_folder == folder || *known == key);
+        if program {
+            out.add(&game.name, left_out::PROGRAM);
+        }
+        !program
+    });
+    games
 }
 
 /// Playnite also lists the ROMs of the emulators, all with the folder of the
@@ -231,17 +259,6 @@ fn folder_key(path: &str) -> PathBuf {
     } else {
         real
     }
-}
-
-/// Launchers write the same name with other marks (`Hotline Miami 2: Wrong
-/// Number`, `Hotline Miami 2 - Wrong Number`): only letters and digits.
-fn name_key(name: &str) -> String {
-    let key: String = name
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect();
-    if key.is_empty() { name.to_owned() } else { key }
 }
 
 #[cfg(test)]
@@ -330,6 +347,24 @@ mod tests {
             ]
         );
         assert_eq!(found.playnite_locked, None);
+    }
+
+    #[test]
+    fn a_program_of_steam_is_left_out_of_every_launcher() {
+        let disk = Disk::new(&["wallpaper", "copy", "prey"]);
+        let steam = disk.steam(&[
+            ("431960", "Wallpaper Engine", "wallpaper"),
+            ("480490", "Prey", "prey"),
+        ]);
+        let places = LauncherPlaces {
+            gog: vec![
+                disk.gog("Wallpaper Engine", "copy"),
+                disk.gog("Wallpapers", "wallpaper"),
+            ],
+            ..LauncherPlaces::default()
+        };
+        let found = find(&steam, &places, Os::HOST, &nothing_else());
+        assert_eq!(names(&found), [("Steam", "Prey")]);
     }
 
     #[test]

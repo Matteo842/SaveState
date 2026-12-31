@@ -74,11 +74,12 @@ import type {
   StartupView,
   SteamAccountView,
   SteamCloudStep,
-  SteamGameRow,
   ToastArgs,
   ThemeFile,
   ThemesInUse,
   UpdateState,
+  FoundGamesView,
+  SaveListView,
 } from "./types";
 import type { Side } from "../common/themeFile";
 import { asErrorView } from "./types";
@@ -134,8 +135,11 @@ export interface Service {
   emulatorRomFolder(request: RomFolderRequest): Promise<DropView>;
   /** Forgets the remembered ROM folder (only the setting): what the next drop shows. */
   forgetRomFolder(request: ForgetRomFolder): Promise<DropView>;
-  /** The installed Steam games, at once. */
-  steamGames(): Promise<SteamGameRow[]>;
+  /** "Find Games": the games without a profile. */
+  findGames(): Promise<FoundGamesView>;
+  saveList(): Promise<SaveListView | null>;
+  /** Downloads the list of save folders, when there is a newer one. */
+  updateSaveList(): Promise<SaveListView>;
   /** Asks the store for the unknown ones (`refresh`: all); ends when finished or stopped. */
   steamCloud(appIds: string[], refresh: boolean, onStep: (step: SteamCloudStep) => void): Promise<void>;
   stopSteamCloud(): Promise<void>;
@@ -382,7 +386,9 @@ async function tauriService(): Promise<Service> {
     createEmulatorProfiles: (request) => call("create_emulator_profiles", { request }),
     emulatorRomFolder: (request) => call("emulator_rom_folder", { request }),
     forgetRomFolder: (request) => call("forget_rom_folder", { request }),
-    steamGames: () => call("steam_games"),
+    findGames: () => call("find_games"),
+    saveList: () => call("save_list"),
+    updateSaveList: () => call("update_save_list"),
     steamCloud: (appIds, refresh, onStep) => call("steam_cloud", { appIds, refresh, onStep: steps(onStep) }),
     stopSteamCloud: () => call("stop_steam_cloud"),
     steamAccounts: () => call("steam_accounts"),

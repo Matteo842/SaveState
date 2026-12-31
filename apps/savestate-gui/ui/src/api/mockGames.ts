@@ -1,12 +1,14 @@
 // mockGames.ts — the pretended Steam, Minecraft, launchers, RetroArch and
 // ares of the browser preview (see mock.ts). Chosen in the address:
 //   ?steam=none|empty|one|many   Steam missing, no games, one account, 600 games
+//   ?find=none|new|playnite      "Find Games": nothing new, the list of save
+//                                folders never downloaded, Playnite open
 //   ?minecraft=none              no Minecraft on this computer
 // Dropped file names decide the rest: several files together, a name with
 // "playnite" (600 games) or "heroic" (empty library), "retroarch", "ares".
 
 import type { Service } from "./service";
-import type { DropView, EmulatorGameGroup, FoundPath, GameItem, MinecraftSourceView, ProfileRow, SteamGameRow } from "./types";
+import type { DropView, EmulatorGameGroup, FoundPath, GameItem, MinecraftSourceView, ProfileRow, SaveListView } from "./types";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -45,7 +47,9 @@ interface MockProfiles {
 
 type GameCalls = Pick<
   Service,
-  | "steamGames"
+  | "findGames"
+  | "saveList"
+  | "updateSaveList"
   | "steamCloud"
   | "stopSteamCloud"
   | "steamAccounts"
@@ -61,20 +65,50 @@ export function mockGames(choice: URLSearchParams, profiles: MockProfiles): Game
   const clouds = new Map<string, boolean | null>();
   const existing = (name: string) =>
     profiles.rows().some((row) => row.name === name) ? { name, path: `C:\\Users\\Player\\Documents\\${name}` } : null;
-  const names = steam === "empty" ? [] : steam === "many" ? manyNames(STEAM_NAMES, 600) : STEAM_NAMES;
-  const games = (): SteamGameRow[] =>
-    names.map((name, index) => {
-      const appId = String(index % 2 ? 1_100_000 + index * 137 : 4000 + index * 10);
-      return { appId, name, installDir: `D:\\Steam\\steamapps\\common\\${name}`, cloud: clouds.get(appId) ?? null, existing: existing(name) };
-    });
+  const appIdOf = (index: number) => String(index % 2 ? 1_100_000 + index * 137 : 4000 + index * 10);
+  const find = choice.get("find");
+  let kept: SaveListView | null = find === "new" ? null : { games: 21_069, updated: 1_797_000_000 };
+  const FOUND: [string | null, string[]][] = [
+    ["Steam", steam === "many" ? manyNames(STEAM_NAMES, 600) : STEAM_NAMES],
+    ["GOG", ["Paper Planets", "Tiny Harbor"]],
+    // Every launcher at once: the longest row of categories.
+    ...(find === "all" ? ["Epic Games", "Ubisoft Connect", "EA", "Xbox", "Heroic"].map((name): [string, string[]] => [name, [`${name} Quest`]]) : []),
+    ["Playnite", ["Game", "Windmill Wars"]],
+    [null, manyNames(["Aurora Drift", "Bitter Orchard", "Twin Peaks Golf"], 30)],
+  ];
   let cloudRun = 0;
   let analysisRun = 0;
 
   return {
-    steamGames: async () => {
-      await sleep(150);
-      if (steam === "none") throw { code: "steamNotFound", message: "Steam not found", details: [] };
-      return games();
+    findGames: async () => {
+      await sleep(900);
+      const groups = FOUND.filter(([launcher]) => (launcher !== null || kept) && !(find === "playnite" && launcher === "Playnite")).map(
+        ([launcher, all]) => ({
+          launcher,
+          games: all.map((name, index) => {
+            const isSteam = launcher === "Steam";
+            const appId = isSteam ? appIdOf(index) : null;
+            const profile = isSteam ? existing(name) : null;
+            return {
+              name,
+              installDir: launcher && `D:\\Games\\${name}`,
+              appId,
+              // Two of three are in the list.
+              found: !profile && (launcher === null || (kept && index % 3 !== 2)) ? found(name) : null,
+              existing: profile,
+              cloud: clouds.get(appId ?? "") ?? null,
+            };
+          }),
+        }),
+      );
+      return { groups: find === "none" ? [] : groups, playniteLocked: find === "playnite", list: kept };
+    },
+    saveList: async () => kept,
+    updateSaveList: async () => {
+      await sleep(1500);
+      if (choice.has("offline")) throw { code: "saveList", message: "no answer", details: [] };
+      kept = { games: 21_084, updated: Math.floor(Date.now() / 1000) };
+      return kept;
     },
     steamCloud: async (appIds, refresh, onStep) => {
       const mine = ++cloudRun;
@@ -98,16 +132,16 @@ export function mockGames(choice: URLSearchParams, profiles: MockProfiles): Game
     ],
     searchSteamGame: async (appId) => {
       await sleep(900);
-      const game = games().find((row) => row.appId === appId);
-      if (!game || !hasSaves(game.name)) return { status: "notFound" };
+      const name = STEAM_NAMES.find((_, index) => appIdOf(index) === appId);
+      if (!name || !hasSaves(name)) return { status: "notFound" };
       const other: FoundPath = {
-        path: `C:\\Users\\Player\\Documents\\${game.name}`,
+        path: `C:\\Users\\Player\\Documents\\${name}`,
         prefix: "Documents",
-        rest: `\\${game.name}`,
+        rest: `\\${name}`,
         score: 640,
         hasSaves: false,
       };
-      return { status: "found", paths: [found(game.name), other] };
+      return { status: "found", paths: [found(name), other] };
     },
     minecraftWorlds: async (): Promise<MinecraftSourceView[]> => {
       if (choice.get("minecraft") === "none") return [];
@@ -129,7 +163,7 @@ export function mockGames(choice: URLSearchParams, profiles: MockProfiles): Game
           onStep({ type: "started", id });
           await sleep(list.length > 50 ? 15 : 500 + (id % 4) * 200);
           if (mine !== analysisRun) return;
-          onStep({ type: "finished", game: { id, found: hasSaves(name) ? found(name) : null, executable: null, installDir: path } });
+          onStep({ type: "finished", game: { id, found: hasSaves(name) ? found(name) : null, executable: null, installDir: path, existing: null } });
         }
       };
       await Promise.all([search(), search(), search(), search()]);

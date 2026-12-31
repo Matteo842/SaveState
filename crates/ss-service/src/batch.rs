@@ -3,7 +3,7 @@
 //! `start_steam_batch_configuration`, without the windows).
 //!
 //! One list for three sources: files dropped together, a launcher's
-//! library, games picked in the Steam window. The page shows the list, the
+//! library, games of "Find Games". The page shows the list, the
 //! user removes what they do not want, then:
 //!
 //! 1. [`AppService::analyze_games`] searches the saves of each game and
@@ -64,8 +64,11 @@ pub struct GameItem {
 pub enum GameSource {
     /// Dropped files, or the games of a launcher's library.
     Items,
-    /// The Steam window, for one Steam account (`None`: the most recent).
+    /// Steam games of "Find Games", for one Steam account (`None`: the most recent).
     Steam { account: Option<String> },
+    /// "Find Games": the games with an `appId` are searched as in the Steam
+    /// window (most recent account), the others as a library.
+    Installed,
 }
 
 /// One game to search. `id` is the page's own number for the line.
@@ -89,6 +92,8 @@ pub struct GameAnalyzed {
     /// Sent back in [`BatchProfile`].
     pub executable: Option<String>,
     pub install_dir: Option<String>,
+    /// The profile that saves `found` already, also under another name.
+    pub existing: Option<ExistingProfile>,
 }
 
 /// What [`AppService::analyze_games`] tells while it works.
@@ -193,18 +198,39 @@ impl<'a> KnownProfiles<'a> {
             .find_by_name(name)
             .filter(|profile| profile.as_group().is_none())
             .or_else(by_folder)?;
-        let ProfileKind::Saves(saves) = &profile.kind else {
-            return None;
-        };
-        Some(ExistingProfile {
-            name: profile.name.clone(),
-            path: saves
-                .source
-                .paths()
-                .first()
-                .map_or_else(String::new, |path| path.display().to_string()),
-        })
+        existing(profile)
     }
+
+    /// The profile that saves `path`, a folder of it or a folder with it
+    /// inside: the game is the same, whatever its name is.
+    pub(crate) fn find_by_save(&self, path: &str) -> Option<ExistingProfile> {
+        let path = comparable(path)?;
+        let profile = self.profiles.profiles.iter().find(|profile| {
+            let ProfileKind::Saves(saves) = &profile.kind else {
+                return false;
+            };
+            saves.source.paths().iter().any(|known| {
+                comparable(&known.display().to_string())
+                    .is_some_and(|known| known.starts_with(&path) || path.starts_with(&known))
+            })
+        })?;
+        existing(profile)
+    }
+}
+
+/// `None`: a group.
+fn existing(profile: &Profile) -> Option<ExistingProfile> {
+    let ProfileKind::Saves(saves) = &profile.kind else {
+        return None;
+    };
+    Some(ExistingProfile {
+        name: profile.name.clone(),
+        path: saves
+            .source
+            .paths()
+            .first()
+            .map_or_else(String::new, |path| path.display().to_string()),
+    })
 }
 
 /// A folder to compare: uniform separators, no case on Windows.
@@ -249,7 +275,7 @@ fn free_name(name: String, is_taken: impl Fn(&str) -> bool) -> String {
 /// place of the game in the list.
 enum Told {
     Started(usize),
-    Finished(usize, GameAnalyzed, Detection, Effort),
+    Finished(usize, Box<GameAnalyzed>, Detection, Effort),
 }
 
 /// A game whose search broke: it has no folder, the others go on.
@@ -259,6 +285,7 @@ fn failed(game: &GameToAnalyze) -> (GameAnalyzed, Detection) {
         found: None,
         executable: None,
         install_dir: None,
+        existing: None,
     };
     let message = Some("internal error of the search".to_owned());
     (analyzed, Detection::Error { message })
@@ -299,7 +326,7 @@ fn search_together(
                     let (analyzed, detection) = catch_unwind(AssertUnwindSafe(|| one_game(game)))
                         .unwrap_or_else(|_| failed(game));
                     let effort = Effort::of(&one);
-                    let _ = say.send(Told::Finished(at, analyzed, detection, effort));
+                    let _ = say.send(Told::Finished(at, Box::new(analyzed), detection, effort));
                 }
             });
         }
@@ -354,17 +381,24 @@ impl AppService {
             games.len(),
             match source {
                 GameSource::Items => "of the list",
-                GameSource::Steam { .. } => "of the Steam window",
+                GameSource::Steam { .. } => "of one Steam account",
+                GameSource::Installed => "of \"Find Games\"",
             },
         );
         let steam_games = installed_games_for(steam_path);
         let search = Search::new(self, steam_path, &steam_games);
         let account = match source {
-            GameSource::Items => None,
             GameSource::Steam { account } => {
                 Some(SteamAccount::choose(steam_path, account.as_deref())?)
             }
+            GameSource::Installed if games.iter().any(|game| game.app_id.is_some()) => {
+                Some(SteamAccount::choose(steam_path, None)?)
+            }
+            GameSource::Items | GameSource::Installed => None,
         };
+        let is_library = *source == GameSource::Installed;
+        let profiles = self.context().profiles;
+        let known = KnownProfiles::of(&profiles);
         let environ = self.environ();
         let emulators = self.emulators();
         search.log_places();
@@ -374,8 +408,12 @@ impl AppService {
                 found: None,
                 executable: None,
                 install_dir: None,
+                existing: None,
             };
-            let detection = if let Some(account) = &account {
+            let account = account
+                .as_ref()
+                .filter(|_| !is_library || game.app_id.is_some());
+            let detection = if let Some(account) = account {
                 // A game uninstalled in the meantime has no path.
                 let app_id = game.app_id.as_deref();
                 match app_id.and_then(|app_id| steam_games.get(app_id)) {
@@ -420,10 +458,14 @@ impl AppService {
                     if let Detection::Found { paths } = detection {
                         // Best first.
                         analyzed.found = paths.into_iter().next();
+                        analyzed.existing = analyzed
+                            .found
+                            .as_ref()
+                            .and_then(|found| known.find_by_save(&found.path));
                     }
                     done += 1;
                     ss_log::step(|| format!("{done} of {} done", games.len()));
-                    on_step(AnalysisStep::Finished { game: analyzed });
+                    on_step(AnalysisStep::Finished { game: *analyzed });
                 }
             }
         });

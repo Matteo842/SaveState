@@ -20,6 +20,8 @@ serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 # Names of the cached and custom icon files.
 sha2.workspace = true
+# The list of save folders comes compressed: the same build as ss-sources.
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 ss-archive = { path = "../ss-archive" }
 ss-cloud = { path = "../ss-cloud" }
 ss-detect = { path = "../ss-detect" }
@@ -45,8 +47,6 @@ ss-saturn-bup = { path = "../ss-saturn-bup" }
 # Reads the titles of the xemu test disk after a restore.
 ss-xemu = { path = "../ss-xemu" }
 tempfile.workspace = true
-# Writes the gzip `level.dat` of the Minecraft test worlds.
-flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 # Writes the zips without a profile that a restore refuses.
 zip.workspace = true
 # A local WebDAV server for the cloud commands' tests.

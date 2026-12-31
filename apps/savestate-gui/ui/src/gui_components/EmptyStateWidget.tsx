@@ -36,7 +36,7 @@ export function EmptyStateWidget() {
           ))}
         </div>
         <div className="empty-text">
-          {tr('Nothing to drag? Use "{0}" or "{1}" below.', tr("Manage Steam"), tr("New Profile...").replace(/(\.\.\.|…)$/, ""))}
+          {tr('Nothing to drag? Use "{0}" or "{1}" below.', tr("Find Games"), tr("New Profile...").replace(/(\.\.\.|…)$/, ""))}
         </div>
       </div>
     </div>

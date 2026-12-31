@@ -46,7 +46,7 @@ import { CenteredIconButton } from "./gui_components/CenteredIconButton";
 import { ConsoleLog, LogButton } from "./gui_components/ConsoleLog";
 import { ControllerPanel, MIN_PROFILES_FOR_ALL } from "./gui_components/ControllerPanel";
 import { DragDropOverlay } from "./gui_components/DragDropHandler";
-import { type DropDeps, handleDrop, handleNewProfile, handleSteam } from "./gui_components/ProfileCreationManager";
+import { type DropDeps, handleDrop, handleNewProfile, handleFindGames } from "./gui_components/ProfileCreationManager";
 import { EmptyStateWidget } from "./gui_components/EmptyStateWidget";
 import { type MenuActions, ProfileContextMenu } from "./gui_components/ProfileContextMenu";
 import { NOTE_HIDE_DELAY, type NoteAnchor, NotePopupWidget } from "./gui_components/NotePopupWidget";
@@ -1369,10 +1369,10 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
               />
               <CenteredIconButton
                 className="general-button"
-                icon={<Icon name="steam" size={20} />}
-                text={tr("Manage Steam")}
+                icon={<Icon name="findGames" size={20} />}
+                text={tr("Find Games")}
                 disabled={busy}
-                onClick={() => void handleSteam(creationDeps())}
+                onClick={() => void handleFindGames(creationDeps())}
                 padGeneral="restore"
               />
               <CenteredIconButton

@@ -62,6 +62,7 @@ su Linux `rustix` (per sapere se un file è eseguibile). Nei test:
 | `src/playnite.rs` | Playnite e il suo database (BSON) |
 | `src/litedb.rs` | lettore delle pagine di un file LiteDB 4 (il database di Playnite) |
 | `src/stores.rs` | GOG, Epic, Ubisoft Connect, EA e Xbox: i giochi installati, come li scrive ogni negozio (4.1) |
+| `src/save_list/` | la lista delle cartelle dei salvataggi (4.1): lettura del manifesto di Ludusavi (`manifest.rs`) e ricerca sul disco dei giochi che hanno lasciato salvataggi, anche senza launcher (`finder.rs`) |
 | `src/installed.rs` | i giochi di tutti i launcher insieme, ognuno una volta sola (4.1) |
 | `src/names.rs` | nomi dei profili (regole della 3.x) |
 | `src/fsx.rs` | controlli sul disco (esiste, è una cartella, è eseguibile) |

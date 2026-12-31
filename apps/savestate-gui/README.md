@@ -499,9 +499,10 @@ foto. Una finestra nuova va aggiunta in `tools/cut-texts-scenes.mjs`.
 | `ui/src/gui_components/DragDropHandler.tsx` | l'overlay "Drop Here" e la lettura del drop |
 | `ui/src/gui_components/SearchOverlay.tsx` | "Ricerca..." sopra tutta la finestra, con Annulla ed Esc |
 | `ui/src/gui_components/BusyIndicator.tsx` | la barra in basso mentre il programma lavora o cerca (3.x `BusyIndicator`) |
-| `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop, Gestisci Steam o Nuovo profilo: messaggi, percorso dei salvataggi, nuovo profilo |
+| `ui/src/gui_components/ProfileCreationManager.tsx` | dopo il drop, Trova giochi o Nuovo profilo: messaggi, percorso dei salvataggi, nuovo profilo |
 | `ui/src/gui_components/MultiProfileDialog.tsx` | "Gestisci profili": più giochi insieme (3.x `multi_profile_dialog.py`) |
-| `ui/src/dialogs/SteamDialog.tsx` | "Gestione giochi Steam" e la scelta dell'account (3.x `steam_dialog.py`) |
+| `ui/src/gui_components/FindGamesPage.tsx` | "Trova giochi" (4.1): una categoria per ogni launcher e una per i giochi trovati dai loro salvataggi |
+| `ui/src/gui_components/FindGamesSteam.tsx` | la categoria Steam: Steam Cloud e scelta dell'account (3.x `steam_dialog.py`) |
 | `ui/src/dialogs/MinecraftDialog.tsx` | "Seleziona mondo Minecraft" (3.x `minecraft_dialog.py`) |
 | `ui/src/dialogs/GameDialogs.css` | misure e colori di queste tre finestre |
 | `ui/src/dialogs/EmulatorSelectionDialog.tsx` | "Seleziona gioco ...": i giochi di un emulatore trascinato e la cartella di ognuno (3.x `emulator_selection_dialog.py`); le due pagine di RetroArch e ares (3.x `retroarch_dialog.py`, `ares_dialog.py`) |

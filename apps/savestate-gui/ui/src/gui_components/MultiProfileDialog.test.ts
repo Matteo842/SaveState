@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BatchSaved, FoundPath, GameAnalyzed } from "../api/types";
 import { pathParts } from "../common/format";
 import { gamesWithFolder, type GameWithFolder, type ListedGame, neighboursText, progressText, sharedFolders } from "./MultiProfileDialog";
-import { notSavedLines, profilesToChange } from "./ProfileCreationManager";
+import { notSavedLines } from "./ProfileCreationManager";
 import { samePath } from "./SavePathSelectionDialog";
 
 const listed = (id: number, name: string, path?: string): ListedGame => ({
@@ -15,7 +15,7 @@ const listed = (id: number, name: string, path?: string): ListedGame => ({
 const folder = (path: string): FoundPath => ({ path, prefix: "", rest: path, score: 1, hasSaves: true });
 const result = (id: number, path: string | null): [number, GameAnalyzed] => [
   id,
-  { id, found: path ? folder(path) : null, executable: null, installDir: `D:\\Games\\${id}` },
+  { id, found: path ? folder(path) : null, executable: null, installDir: `D:\\Games\\${id}`, existing: null },
 ];
 
 describe("Manage Profiles list", () => {
@@ -34,15 +34,6 @@ describe("Manage Profiles list", () => {
   it("writes the progress as Qt's format", () => {
     expect(progressText(2, 3)).toBe("2/3 file processed (66%)");
     expect(progressText(0, 0)).toBe("0/0 file processed (0%)");
-  });
-
-  // 3.x gave the profile the new folder without a word.
-  it("differs_from_3x_asks_only_for_profiles_whose_folder_changes", () => {
-    const ready = (game: ListedGame, path: string): GameWithFolder => ({ game, folder: path, executable: null, installDir: null });
-    const same = ready(listed(0, "Comet", "C:/Saves/Comet/"), "c:\\saves\\comet");
-    const changed = ready(listed(1, "Harbor", "C:\\Old\\Harbor"), "C:\\Saves\\Harbor");
-    const fresh = ready(listed(2, "Saga"), "C:\\Saves\\Saga");
-    expect(profilesToChange([same, changed, fresh])).toEqual([changed]);
   });
 
   it("compares folders as Windows does", () => {

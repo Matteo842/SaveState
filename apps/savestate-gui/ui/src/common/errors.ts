@@ -178,9 +178,11 @@ export function errorHtml(problem: ProblemFacts): string {
     case "groupWithoutMembers":
       return tr("<b>The group has no profiles.</b> Choose at least one.");
 
+    // Find Games
+    case "saveList":
+      return tr("<b>The list was not downloaded.</b> Check the internet connection, then try again.");
+
     // Steam
-    case "steamNotFound":
-      return tr("<b>Steam was not found on this computer.</b>");
     case "steamGameNotInstalled":
       return tr("<b>This Steam game is not installed.</b>");
 

@@ -8,6 +8,13 @@ const DROP = (names) => `async (h) => { await h.home(); h.drop(${quoted(names)})
 const MENU = (row, label, then = "") =>
   `async (h) => { await h.home(); await h.menu(${quoted(row)}); await h.press(${quoted(label)}); ${then} }`;
 const HOME = (label, then = "") => `async (h) => { await h.home(); await h.press(${quoted(label)}); ${then} }`;
+/** The end of the search of "Find Games". */
+const ALL_FOUND = `await h.shown(".find-all", 9000); await h.sleep(100); await h.shown(".find-page:not(:has(.games-progress))", 9000);`;
+const TICK_ALL = `document.querySelector(".find-all input").click(); await h.sleep(50);`;
+/** "Find Games" with the category of Steam open. */
+const STEAM = (then) => HOME("Find Games", `await h.shown(".find-page .find-tab", 9000); await h.pressTab("Steam"); ${then}`);
+// A character opens the search, one line high.
+const SEARCH = `h.key("a"); const field = await h.shown(".game-search"); if (field.offsetHeight > 40) throw new Error("the search field is " + field.offsetHeight + " px high");`;
 const GAMES = (names) => DROP(names).replace(".dialog", ".games-page");
 /** The cloud panel with a service chosen. */
 const CLOUD = (provider, then) =>
@@ -68,7 +75,7 @@ export const SCENES = [
   { name: "ask-wrong-name", steps: HOME("New Profile...", `h.type(".text-input", "???"); await h.press("OK"); await h.sleep(100);`) },
   { name: "ask-library-empty", steps: DROP(["heroic.exe"]) },
   { name: "ask-exists", steps: DROP(["Neon Drift.exe"]) },
-  { name: "ask-nothing", query: "steam=none", steps: HOME("Manage Steam", `await h.shown(".message-box");`) },
+  { name: "ask-nothing", query: "steam=many", steps: STEAM(`h.click(await h.shown(".missing .find-choose", 9000)); await h.shown(".message-box", 9000);`) },
   { name: "ask-minecraft-none", query: "minecraft=none", steps: HOME("New Profile...", `h.click(await h.shown(".minecraft-button")); await h.shown(".message-box");`) },
   { name: "ask-tray", query: "tray=off", steps: MENU("Neon Drift", "Edit Profile", `await h.tick("Enable automatic backup"); await h.shown(".message-box");`) },
   { name: "ask-tray-off", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Minimize to tray on close"); await h.shown(".message-box"); }` },
@@ -97,6 +104,7 @@ export const SCENES = [
   { name: "backup-failed", query: "fail=tooBig", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); h.click(await h.shown(".backup-button:enabled")); await h.shown(".message-box"); }` },
   { name: "backup-all-failed", query: "fail=notEnoughSpace", steps: `async (h) => { await h.home(); await h.row("Hollow Lantern"); await h.row("Neon Drift", true); await h.row("Weekend Pack", true); await h.press("Backup Selected"); await h.shown(".message-box", 9000); }` },
   { name: "games-running", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe", "Gamma.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.sleep(300); }`, settle: 0 },
+  { name: "games-search", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe"]); await h.shown(".games-page"); ${SEARCH} }` },
   { name: "games-done", steps: `async (h) => { await h.home(); h.drop(["Alpha.exe", "Neon Drift.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.shown(".games-page .save-button:enabled", 5000); }` },
   { name: "games-shared", steps: `async (h) => { await h.home(); h.drop(["Twin Comets.exe", "Twin Harbor.exe", "Nested Saga.exe", "Beta.exe"]); await h.shown(".games-page"); await h.press("Start Analysis"); await h.shown(".games-page .save-button:enabled", 5000); await h.shown(".game-row-warning"); }` },
   { name: "games-library", steps: GAMES(["playnite.exe"]) },
@@ -115,9 +123,16 @@ export const SCENES = [
   { name: "emulator-rom-folder-forgotten", steps: `async (h) => { await h.home(); h.drop(["sameboy roms.exe"]); await h.shown(".emu-rom-folder"); await h.press("Forget"); await h.shown(".message-box"); }` },
   { name: "emulator-roms", steps: DROP(["melonDS.exe"]) },
   { name: "emulator-roms-none", steps: `async (h) => { await h.home(); h.drop(["melonDS.exe"]); await h.press("Choose ROM Folder..."); await h.sleep(700); }` },
-  { name: "steam", steps: HOME("Manage Steam", `await h.shown(".steam-row"); await h.sleep(400); h.click(document.querySelector(".steam-row"));`) },
-  { name: "steam-several", steps: HOME("Manage Steam", `await h.shown(".steam-row"); for (const box of [...document.querySelectorAll(".steam-check input")].slice(0, 3)) box.click();`) },
-  { name: "steam-account", steps: HOME("Manage Steam", `h.click(await h.shown(".steam-row")); h.click(await h.shown(".steam-dialog .save-button:enabled")); await h.sleep(300);`) },
+  { name: "find-games", steps: HOME("Find Games", `${ALL_FOUND} ${TICK_ALL}`) },
+  { name: "find-games-all", query: "find=all", steps: HOME("Find Games", `${ALL_FOUND} ${TICK_ALL}`) },
+  { name: "find-games-search", steps: HOME("Find Games", `${ALL_FOUND} ${TICK_ALL} h.key("p"); await h.sleep(100);`) },
+  { name: "find-games-running", query: "find=new", steps: HOME("Find Games", `await h.shown(".games-progress", 3000);`), settle: 0 },
+  { name: "find-games-new", query: "find=new", steps: HOME("Find Games", `${ALL_FOUND} ${TICK_ALL}`) },
+  { name: "find-games-playnite", query: "find=playnite", steps: HOME("Find Games", `${ALL_FOUND} ${TICK_ALL}`) },
+  { name: "find-games-none", query: "find=none", steps: HOME("Find Games", `await h.shown(".find-page .games-line"); await h.sleep(1200);`) },
+  { name: "find-games-steam", steps: STEAM(`await h.shown(".find-account"); await h.shown(".find-choose", 9000); await h.sleep(300);`) },
+  { name: "find-games-steam-one", query: "steam=one", steps: STEAM(`${ALL_FOUND} ${TICK_ALL}`) },
+  { name: "find-games-steam-folder", steps: STEAM(`h.click(await h.shown(".waiting .find-choose", 9000)); await h.shown(".dialog", 9000);`) },
   // ---- Editor, groups, scripts
   { name: "editor", steps: MENU("Quiet Meadow", "Edit Profile", `await h.shown(".editor-row");`) },
   { name: "editor-all", steps: MENU("Clockwork Garden", "Edit Profile", `await h.shown(".process-field");`) },
@@ -129,6 +144,7 @@ export const SCENES = [
   // ---- Settings
   { name: "settings", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.shown(".set-row"); }` },
   { name: "settings-general", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("General"); await h.tick("Start with Windows (minimized to tray)").catch(() => {}); }` },
+  { name: "settings-games", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Find Games"); await h.shown(".set-page button:enabled"); }` },
   { name: "settings-interface", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("UI Settings"); }` },
   { name: "settings-themes", steps: `async (h) => { await h.home(); h.click(document.querySelector(".settings-slot button")); await h.section("Themes"); await h.shown(".theme-card"); }` },
   { name: "themes-many", query: "themes=many", steps: THEME("Deep forest", "") },
@@ -256,6 +272,11 @@ export function helpers() {
     section: async (label) => {
       await shown(".set-tab");
       click([...document.querySelectorAll(".set-tab")].find((one) => one.textContent.trim() === tr(label)));
+      await sleep(20);
+    },
+    /** Opens a category of "Find Games". */
+    pressTab: async (name) => {
+      click([...document.querySelectorAll(".find-tab")].find((one) => one.textContent.startsWith(name)));
       await sleep(20);
     },
     home: () => shown(".profile-row"),

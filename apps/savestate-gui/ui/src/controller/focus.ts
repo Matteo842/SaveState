@@ -602,7 +602,7 @@ export class PadFocus {
       const section = this.keyButton(root, button);
       if (section) section.click();
       // At the first and the last section there is nowhere to go.
-      else if (!root.querySelector(".set-rail")) this.page(place, button === "LB" ? -1 : 1);
+      else if (!root.querySelector(".set-rail, .find-tabs")) this.page(place, button === "LB" ? -1 : 1);
       return;
     }
     const focused = this.focused;

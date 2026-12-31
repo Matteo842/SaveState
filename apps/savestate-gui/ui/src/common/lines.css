@@ -134,7 +134,7 @@
 
 /* ---- Light: a thin line that is on under the selected row, and what it
    lights of the row. Two gradients, no blur to compute. ---- */
-:root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected:not(.multi)::after,
+:root[data-glow] :is(.profile-row, .list-item, .backup-row).selected:not(.multi)::after,
 .mini[data-glow] .mini-row.selected::after,
 :root[data-glow] .sample-row.selected::after {
   height: 100%;
@@ -144,11 +144,11 @@
   pointer-events: none;
 }
 
-:root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected:not(.multi)::after {
+:root[data-glow] :is(.profile-row, .list-item, .backup-row).selected:not(.multi)::after {
   animation: light-up 180ms ease-out;
 }
 
-:root[data-glow] :is(.profile-row, .list-item, .backup-row, .steam-row).selected.multi::after {
+:root[data-glow] :is(.profile-row, .list-item, .backup-row).selected.multi::after {
   width: 90px;
   background:
     linear-gradient(var(--glow), var(--glow)) left / 2px 100% no-repeat,

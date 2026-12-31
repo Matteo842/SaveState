@@ -12,6 +12,8 @@ publish.workspace = true
 # Minecraft `level.dat` is gzip-compressed; the same flate2 + zlib-rs build
 # the zip crate already uses, so no new crate.
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+# The list of the save folders is kept as JSON.
+serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 # Counts and "where is it now" for the log.
 ss-log = { path = "../ss-log" }

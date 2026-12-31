@@ -82,6 +82,11 @@ impl SteamStore {
 
 /// The HTTPS client of the store questions.
 fn store_agent() -> Agent {
+    web_agent(Duration::from_secs(15))
+}
+
+/// An HTTPS client whose whole question and answer take `limit` at most.
+pub(crate) fn web_agent(limit: Duration) -> Agent {
     let tls = TlsConfig::builder()
         .provider(TlsProvider::Rustls)
         .unversioned_rustls_crypto_provider(crypto())
@@ -89,7 +94,7 @@ fn store_agent() -> Agent {
         .build();
     Agent::config_builder()
         .http_status_as_error(false)
-        .timeout_global(Some(Duration::from_secs(15)))
+        .timeout_global(Some(limit))
         .user_agent(concat!("SaveState/", env!("CARGO_PKG_VERSION")))
         .tls_config(tls)
         .build()
@@ -215,7 +220,7 @@ impl AppService {
             .collect();
         rows.sort_by_cached_key(|row| (row.name.to_lowercase(), row.app_id.clone()));
         tracing::info!(
-            "Steam window: {} in {}, {} with a profile already (read in {})",
+            "Steam: {} in {}, {} with a profile already (read in {})",
             count(rows.len(), "installed game"),
             steam_path.unwrap_or("no Steam folder"),
             rows.iter().filter(|row| row.existing.is_some()).count(),
@@ -248,7 +253,7 @@ impl AppService {
             .collect()
     }
 
-    /// The save search of the Steam window for one installed game (3.x
+    /// The save search for one installed Steam game (3.x
     /// `SteamSearchWorkerThread`): it also looks in the `userdata` folder of
     /// `account`. Without an account the most recent one is used. As
     /// [`AppService::detect_save_paths`]: one at a time with backups and
@@ -420,7 +425,7 @@ impl AppService {
         found
     }
 
-    fn steam_cloud_cache(&self) -> CloudCache {
+    pub(crate) fn steam_cloud_cache(&self) -> CloudCache {
         read_cache(&self.config_dir().join(CACHE_FILE_NAME))
     }
 }

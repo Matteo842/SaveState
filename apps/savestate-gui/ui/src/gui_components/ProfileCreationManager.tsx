@@ -8,9 +8,9 @@
 // 3.x `on_detection_finished`: one folder is confirmed, several are chosen
 // from a list, none (or "manual") opens the "Manual Save Path" dialog.
 //
-// Also "Manage Steam" (3.x gui_handlers.py, from handle_steam) and the
-// "Manage Profiles" list: one flow for dropped files, a launcher's library
-// and several Steam games.
+// Also "Find Games", with the folder of one Steam game (3.x gui_handlers.py,
+// from handle_steam), and the "Manage Profiles" list: one flow for dropped
+// files and a launcher's library.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Service } from "../api/service";
@@ -23,13 +23,13 @@ import type {
   EmulatorDropView,
   EmulatorGameView,
   ErrorView,
+  ExistingProfile,
+  FoundGameView,
   GameRequest,
   GamesDropView,
   MinecraftSourceView,
   MinecraftWorldView,
   RomFolderView,
-  SteamAccountView,
-  SteamGameRow,
 } from "../api/types";
 import { asErrorView } from "../api/types";
 import { errorBox, errorLine, unknownProblem } from "../common/errors";
@@ -38,10 +38,10 @@ import { tr } from "../common/i18n";
 import { Dialog, type MessageIcon, type MessageOptions, Rich, yesNo } from "../dialogs/Dialog";
 import { EmulatorGameSelectionDialog, otherName, translatedName } from "../dialogs/EmulatorSelectionDialog";
 import { MinecraftDialog } from "../dialogs/MinecraftDialog";
-import { SteamAccountDialog, SteamDialog } from "../dialogs/SteamDialog";
+import { FindGamesPage } from "./FindGamesPage";
 import { type GameWithFolder, type ListedGame, MultiProfilePage } from "./MultiProfileDialog";
 import type { RunSearch } from "./SearchOverlay";
-import { type PathChoice, samePath, SavePathSelectionDialog } from "./SavePathSelectionDialog";
+import { type PathChoice, SavePathSelectionDialog } from "./SavePathSelectionDialog";
 import { GrassBlockGlyph, Icon } from "./svg_icons";
 
 /** "Manual Save Path for '{0}'": a text field with a folder button (3.x SavePathDialog). */
@@ -776,7 +776,6 @@ async function addListedGames(view: GamesDropView, deps: DropDeps) {
       service={service}
       ask={ask}
       onSearching={deps.analyzing}
-      source={{ kind: "items" }}
       launcher={view.launcher}
       games={games}
       save={save}
@@ -796,57 +795,49 @@ async function addMinecraftWorld(world: MinecraftWorldView, deps: DropDeps) {
   deps.setStatus(tr("Profile '{0}' created.", saved.added[0].name));
 }
 
-/** "Manage Steam": the window, the account, then one game or several. */
-export async function handleSteam(deps: DropDeps) {
-  const { service, ask, setStatus } = deps;
-  const games = await deps.showDialog<SteamGameRow[] | null>((done) => <SteamDialog service={service} ask={ask} onDone={done} />);
-  if (!games || games.length === 0) return;
-  const accounts = await service.steamAccounts().catch((error): SteamAccountView[] => {
-    deps.addLog(`steam accounts: ${asErrorView(error).message}`);
-    return [];
-  });
-  let account: string | null = accounts[0]?.id ?? null;
-  if (accounts.length > 1) {
-    account = await deps.showDialog<string | null>((done) => (
-      <SteamAccountDialog accounts={accounts} games={games.length} onDone={done} />
-    ));
-    if (account === null) {
-      setStatus(
-        games.length > 1
-          ? tr("Batch configuration cancelled (no Steam profile selected).")
-          : tr("Configuration cancelled (no Steam profile selected)."),
-      );
-      return;
-    }
-  }
-  if (games.length === 1) await configureSteamGame(games[0], account, deps);
-  else await addSteamGames(games, account, deps);
+/** "Find Games": the page, then the profiles of the ticked games. */
+export async function handleFindGames(deps: DropDeps) {
+  const save = async (ready: GameWithFolder[]) => {
+    const saved = await saveBatch({ profiles: ready.map(newBatchProfile), cleanNames: false }, deps);
+    if (saved) deps.setStatus(tr("Added {0} profile(s).", saved.added.length));
+    return saved !== null;
+  };
+  await deps.showPage<boolean>("find games", (done) => (
+    <FindGamesPage
+      service={deps.service}
+      ask={deps.ask}
+      save={save}
+      configure={(game, account) => configureSteamGame(game, account, deps)}
+      onSearching={deps.analyzing}
+      onDone={done}
+    />
+  ));
 }
 
 /** One Steam game: its saves, the folder, then the profile (new, or the one it already has). */
-async function configureSteamGame(game: SteamGameRow, account: string | null, deps: DropDeps) {
+async function configureSteamGame(game: FoundGameView, account: string | null, deps: DropDeps): Promise<ExistingProfile | null> {
   const { service, ask, setStatus } = deps;
   const { existing } = game;
   const cancelled = () => setStatus(tr("Profile configuration cancelled or failed."));
   setStatus(tr("Searching for path for '{0}'...", game.name));
   let detection;
   try {
-    detection = await deps.search(game.name, () => service.searchSteamGame(game.appId, account), true);
+    detection = await deps.search(game.name, () => service.searchSteamGame(game.appId ?? "", account), true);
   } catch (error) {
     setStatus("");
     const problem = asErrorView(error);
     if (problem.code === "steamGameNotInstalled") await showDropMessage(problem.code, problem.details, deps);
     else await ask({ title: tr("Path Search Error"), text: errorBox(problem), rich: true, icon: "critical" });
-    return;
+    return null;
   }
   if (detection === null || detection.status === "interrupted") {
     setStatus(tr("Search interrupted."));
-    return;
+    return null;
   }
   if (detection.status === "error") {
     await showSearchError(deps, detection.message);
     cancelled();
-    return;
+    return null;
   }
 
   // null = enter it by hand.
@@ -858,7 +849,7 @@ async function configureSteamGame(game: SteamGameRow, account: string | null, de
     ));
     if (choice === null) {
       cancelled();
-      return;
+      return null;
     }
     if (choice !== "manual") chosen = choice;
   } else if (existing) {
@@ -876,7 +867,7 @@ async function configureSteamGame(game: SteamGameRow, account: string | null, de
     if (answer === "yes") chosen = existing.path;
     else if (answer !== "no") {
       cancelled();
-      return;
+      return null;
     }
   } else {
     await ask({
@@ -899,7 +890,7 @@ async function configureSteamGame(game: SteamGameRow, account: string | null, de
     )));
   if (path === null) {
     cancelled();
-    return;
+    return null;
   }
   // The profile it has keeps its name, id, backups and settings.
   const name = existing?.name ?? game.name;
@@ -913,72 +904,12 @@ async function configureSteamGame(game: SteamGameRow, account: string | null, de
     });
     await deps.created(id);
     setStatus(tr("Profile '{0}' configured.", name));
+    return { name, path };
   } catch (error) {
     await showCreateError(asErrorView(error), deps);
     cancelled();
+    return null;
   }
-}
-
-/** Steam games whose profile has another save folder than the one just found. */
-export function profilesToChange(ready: GameWithFolder[]): GameWithFolder[] {
-  return ready.filter(({ game, folder }) => game.existing !== null && !samePath(game.existing.path, folder));
-}
-
-/** Several Steam games: the "Manage Profiles" list. */
-async function addSteamGames(picked: SteamGameRow[], account: string | null, deps: DropDeps) {
-  const { service, ask, setStatus } = deps;
-  const games: ListedGame[] = picked.map(({ name, installDir, appId, existing }, id) => ({ id, name, path: installDir, appId, existing }));
-  const save = async (ready: GameWithFolder[]) => {
-    const changed = profilesToChange(ready);
-    let updateThem = true;
-    if (changed.length > 0) {
-      // An existing profile never changes without a word (3.x replaced it).
-      const onlyThese = ready.every(({ game }) => game.existing !== null);
-      const answer = await ask({
-        title: tr("Existing Profile"),
-        text: [
-          tr("<b>These games already have a profile with another save folder. Use the new folder?</b>"),
-          "",
-          ...changed.map(({ game }) => `• ${escapeHtml(game.existing?.name ?? game.name)}`),
-          "",
-          tr("Their backups and settings stay."),
-        ].join("<br>"),
-        rich: true,
-        icon: "question",
-        buttons: [
-          { id: "yes", label: tr("Yes") },
-          ...(onlyThese ? [] : [{ id: "no", label: tr("No, only add the new ones"), isDefault: true }]),
-          { id: "cancel", label: tr("Cancel"), reject: true, isDefault: onlyThese },
-        ],
-      });
-      if (answer !== "yes" && answer !== "no") return false;
-      updateThem = answer === "yes";
-    }
-    const profiles = ready
-      .filter(({ game }) => game.existing === null || updateThem)
-      .map((one) => ({ ...newBatchProfile(one), replaces: one.game.existing?.name ?? null }));
-    const saved = await saveBatch({ profiles, cleanNames: false }, deps);
-    if (!saved) return false;
-    const lines: string[] = [];
-    if (saved.added.length === 1) lines.push(tr("Profile '{0}' created.", saved.added[0].name));
-    else if (saved.added.length > 1) lines.push(tr("{0} profiles created successfully.", saved.added.length));
-    if (saved.updated.length > 0) lines.push(tr("Existing profiles updated: {0}.", saved.updated.length));
-    setStatus(lines.join(" "));
-    return true;
-  };
-  const added = await deps.showPage<boolean>("games to add", (done) => (
-    <MultiProfilePage
-      service={service}
-      ask={ask}
-      onSearching={deps.analyzing}
-      source={{ kind: "steam", account }}
-      launcher={null}
-      games={games}
-      save={save}
-      onDone={done}
-    />
-  ));
-  if (!added) setStatus(tr("Profile configuration cancelled or failed."));
 }
 
 /** One drop, from what was dropped to the message or the new profile. */

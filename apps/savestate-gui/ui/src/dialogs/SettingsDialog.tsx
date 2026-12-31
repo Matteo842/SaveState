@@ -21,6 +21,7 @@ import type { Theme } from "../common/themeFile";
 import { AUTO, currentLanguage, resolveLanguage, tr, trFor } from "../common/i18n";
 import { LanguageButton, LanguageSelector } from "../gui_components/LanguageSelector";
 import { sizeOptions } from "../gui_components/ProfileEditor";
+import { SaveListRows } from "../gui_components/SaveListRows";
 import { SettingRow, SettingsPages, SwitchRow } from "../gui_components/SettingsPages";
 import { SpinBox } from "../gui_components/SpinBox";
 import { Icon } from "../gui_components/svg_icons";
@@ -510,6 +511,7 @@ export function SettingsPanel({
             </>
           ),
         },
+        { id: "games", title: tr("Find Games"), content: <SaveListRows service={service} /> },
         {
           id: "themes",
           title: tr("Themes"),

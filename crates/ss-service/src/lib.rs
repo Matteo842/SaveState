@@ -42,6 +42,7 @@ mod platform;
 mod profiles;
 mod romm;
 mod safety;
+mod save_list;
 mod service;
 mod startup;
 mod steam;
@@ -71,7 +72,8 @@ pub use cloud_setup::{
     RommSetup, SmbSetup, WebDavSetup,
 };
 pub use computer::{
-    SANDBOX_COMPUTER_DIR, SANDBOX_PROGRAM_DIR, SANDBOX_STEAM_FILE_NAME, sandbox_env,
+    SANDBOX_COMPUTER_DIR, SANDBOX_LIST_FILE_NAME, SANDBOX_PROGRAM_DIR, SANDBOX_STEAM_FILE_NAME,
+    sandbox_env,
 };
 pub use config_files::ConfigMoveReport;
 pub use controller::{
@@ -93,7 +95,10 @@ pub use events::{EventSink, JobKind, NoEvents, ServiceEvent};
 pub use game_process::pickable_programs;
 pub use guard::{SANDBOX_MARKER_FILE_NAME, Sandbox};
 pub use icons::IconChange;
-pub use installed::{InstalledGameView, InstalledGamesView, InstalledStoreView};
+pub use installed::{
+    FoundGameView, FoundGamesView, FoundGroupView, InstalledGameView, InstalledGamesView,
+    InstalledStoreView,
+};
 pub use launch::{
     InstanceListener, InstanceMessage, InstanceServer, InstanceStart, LaunchArgs,
     ShortcutBackupView, ShortcutRun, instance_name, launch_args, run_shortcut_backup,
@@ -107,6 +112,7 @@ pub use profiles::{
 };
 pub use romm::{RommGameRow, RommGamesView, RommNewGameView, RommPlatformRow};
 pub use safety::SANDBOX_OLD_SAVESTATE_FILE_NAME;
+pub use save_list::{SAVE_LIST_FILE_NAME, SaveListSource, SaveListView};
 pub use service::{AppService, BackupChoices, RestoreRequest, ServiceConfig};
 /// The cloud types the window needs.
 pub use ss_cloud::{

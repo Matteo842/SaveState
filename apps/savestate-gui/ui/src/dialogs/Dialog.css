@@ -191,7 +191,7 @@
 
 /* As the profiles of the Home: a bar under the only selected row, on the
    left of the rows when they are several. */
-:is(.list-item, .backup-row, .steam-row).selected::after {
+:is(.list-item, .backup-row).selected::after {
   content: "";
   position: absolute;
   right: 0;
@@ -201,7 +201,7 @@
   background: var(--row-selected-bar);
 }
 
-:is(.list-item, .backup-row, .steam-row).selected.multi::after {
+:is(.list-item, .backup-row).selected.multi::after {
   top: 0;
   right: auto;
   width: 4px;

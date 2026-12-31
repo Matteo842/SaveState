@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SaveState "Find Games" icon: a magnifying glass with the buttons of a
+       controller in it. Big shapes and a dark outline, as "New profile", so
+       it stays readable at 16 px. -->
+  <defs>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="47">
+      <stop offset="0" stop-color="#6FB8F2"/>
+      <stop offset="1" stop-color="#2F73C4"/>
+    </linearGradient>
+  </defs>
+  <path d="M42 42 L56 56" stroke="#1B1F27" stroke-width="14" stroke-linecap="round"/>
+  <path d="M43 43 L56 56" stroke="#F2B544" stroke-width="7.5" stroke-linecap="round"/>
+  <circle cx="26" cy="26" r="21" fill="url(#glass)" stroke="#1B1F27" stroke-width="3.5"/>
+  <path d="M15 21 h5 v5 h5 v5 h-5 v5 h-5 v-5 h-5 v-5 h5 z" transform="translate(1.5 -2.5)" fill="#FFFFFF"/>
+  <circle cx="35" cy="21.5" r="3.6" fill="#FFFFFF"/>
+  <circle cx="35" cy="30.5" r="3.6" fill="#FFFFFF"/>
+</svg>

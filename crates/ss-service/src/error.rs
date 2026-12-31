@@ -125,10 +125,7 @@ pub enum ServiceError {
     /// "At least one profile must be selected for the group".
     #[error("a group needs at least one profile")]
     GroupWithoutMembers,
-    /// The Steam window: no Steam on this computer.
-    #[error("Steam was not found")]
-    SteamNotFound,
-    /// The Steam window: the game was uninstalled in the meantime.
+    /// "Find Games": the Steam game was uninstalled in the meantime.
     #[error("the Steam game {0} is not installed")]
     SteamGameNotInstalled(String),
     /// A theme file longer than a theme can be; it was not read.
@@ -139,6 +136,9 @@ pub enum ServiceError {
     NotATheme(PathBuf),
     #[error("there are already {0} themes")]
     TooManyThemes(usize),
+    /// The list of the save folders was not downloaded, or is not a list.
+    #[error("the list of save folders was not updated: {0}")]
+    SaveList(String),
     /// Importing the configuration from the `.savestate` mirror, or
     /// switching portable mode, cannot be done (the reason in English, for
     /// the log).
@@ -230,6 +230,7 @@ impl ServiceError {
             Self::PathNotFound(_) => "pathNotFound",
             Self::PathInsideBackupFolder(_) => "pathInsideBackup",
             Self::Icon(_) => "icon",
+            Self::SaveList(_) => "saveList",
             Self::InvalidValue(_) => "invalidValue",
             Self::Io { .. } => "io",
             Self::Cloud(error) => error.code(),
@@ -257,7 +258,6 @@ impl ServiceError {
             Self::NestedGroup(_) => "nestedGroup",
             Self::AlreadyInGroup { .. } => "alreadyInGroup",
             Self::GroupWithoutMembers => "groupWithoutMembers",
-            Self::SteamNotFound => "steamNotFound",
             Self::SteamGameNotInstalled(_) => "steamGameNotInstalled",
             Self::ThemeTooBig(_) => "themeTooBig",
             Self::NotATheme(_) => "notATheme",

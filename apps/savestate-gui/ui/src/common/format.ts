@@ -92,6 +92,11 @@ export function formatDateTime(iso: string, locale?: string): string {
   return `${day.format(date)} ${time.format(date)}`;
 }
 
+/** The day of a time in seconds since 1970, in the user's format. */
+export function formatDay(seconds: number, locale?: string): string {
+  return dateFormatters(locale).day.format(new Date(seconds * 1000));
+}
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** `now` is up to a minute old (useBackupInfo.ts): a backup made in the
