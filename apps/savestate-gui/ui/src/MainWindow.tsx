@@ -1186,7 +1186,7 @@ export function MainWindow({ service, info, firstList, notes }: Props) {
         }}
       >
         <span className="title-label" onMouseDown={(event) => event.button === 0 && void service.startDragging()}>
-          SaveState - 4.0
+          SaveState - 4.1
         </span>
         <UpdateIndicator update={update} onClick={() => setUpdateOpen(true)} />
         <span className="title-spacer" onMouseDown={(event) => event.button === 0 && void service.startDragging()} />

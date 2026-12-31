@@ -4112,7 +4112,7 @@ dependencies = [
 
 [[package]]
 name = "savestate-cli"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "ctrlc",
  "flate2",
@@ -4136,7 +4136,7 @@ dependencies = [
 
 [[package]]
 name = "savestate-gui"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "open",
  "rfd",
@@ -4584,7 +4584,7 @@ dependencies = [
 
 [[package]]
 name = "ss-archive"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "jiff",
  "serde_json",
@@ -4598,7 +4598,7 @@ dependencies = [
 
 [[package]]
 name = "ss-cloud"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "base64 0.23.1",
  "fs4",
@@ -4630,7 +4630,7 @@ dependencies = [
 
 [[package]]
 name = "ss-cloud-testkit"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4652,7 +4652,7 @@ dependencies = [
 
 [[package]]
 name = "ss-controller"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "gilrs",
  "rusty-xinput",
@@ -4661,7 +4661,7 @@ dependencies = [
 
 [[package]]
 name = "ss-detect"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "serde_json",
  "ss-log",
@@ -4674,7 +4674,7 @@ dependencies = [
 
 [[package]]
 name = "ss-emulators"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "encoding_rs",
  "flate2",
@@ -4693,7 +4693,7 @@ dependencies = [
 
 [[package]]
 name = "ss-engine"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "flate2",
  "fs4",
@@ -4713,7 +4713,7 @@ dependencies = [
 
 [[package]]
 name = "ss-log"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "jiff",
  "regex",
@@ -4724,7 +4724,7 @@ dependencies = [
 
 [[package]]
 name = "ss-model"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4734,7 +4734,7 @@ dependencies = [
 
 [[package]]
 name = "ss-platform"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "dirs",
  "image",
@@ -4754,7 +4754,7 @@ dependencies = [
 
 [[package]]
 name = "ss-ps2mc"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "encoding_rs",
  "serde_json",
@@ -4766,7 +4766,7 @@ dependencies = [
 
 [[package]]
 name = "ss-saturn-bup"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "serde_json",
  "sha2",
@@ -4777,7 +4777,7 @@ dependencies = [
 
 [[package]]
 name = "ss-scheduler"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "jiff",
  "notify",
@@ -4791,7 +4791,7 @@ dependencies = [
 
 [[package]]
 name = "ss-service"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "flate2",
  "jiff",
@@ -4824,7 +4824,7 @@ dependencies = [
 
 [[package]]
 name = "ss-sources"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "flate2",
  "rustix",
@@ -4839,7 +4839,7 @@ dependencies = [
 
 [[package]]
 name = "ss-store"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "jiff",
  "serde_json",
@@ -4852,7 +4852,7 @@ dependencies = [
 
 [[package]]
 name = "ss-updater"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "minisign",
  "minisign-verify",
@@ -4869,7 +4869,7 @@ dependencies = [
 
 [[package]]
 name = "ss-xemu"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "flate2",
  "jiff",
@@ -6714,7 +6714,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "jiff",
  "serde_json",

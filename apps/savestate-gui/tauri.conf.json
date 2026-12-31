@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "SaveState",
   "mainBinaryName": "SaveState",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "identifier": "io.github.matteo842.savestate",
   "build": {
     "beforeDevCommand": "pnpm dev",

@@ -106,7 +106,7 @@ export function Startup({ service, info, first, list }: Props) {
     <div className="main-window">
       <div className="title-bar startup-bar">
         <span className="title-label" {...drag}>
-          SaveState - 4.0
+          SaveState - 4.1
         </span>
         <span className="title-spacer" {...drag} />
         <button type="button" className="title-button" onClick={() => void service.minimize()}>
