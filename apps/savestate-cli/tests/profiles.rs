@@ -358,8 +358,14 @@ fn games_lists_the_installed_games_of_every_launcher() {
     for folder in ["Alpha", "Tiny Harbor", "Half-Life"] {
         fs::create_dir_all(games.join(folder)).expect("mkdir");
     }
+    // On Linux Heroic keeps its files in the home folder.
+    let heroic = if cfg!(windows) {
+        "appdata/heroic/gog_store/installed.json"
+    } else {
+        "home/.config/heroic/gog_store/installed.json"
+    };
     sandbox.write(
-        "appdata/heroic/gog_store/installed.json",
+        heroic,
         &json!({"installed": [
             {"title": "Tiny Harbor", "install_path": games.join("Tiny Harbor"), "appName": "1"},
             {"title": "Alpha", "install_path": games.join("Alpha"), "appName": "2"},
